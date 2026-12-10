@@ -165,3 +165,8 @@ table.board { width: 100%; border-collapse: collapse; }
 .open-all { font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
 
 .search button:disabled { opacity: 0.6; cursor: progress; }
+
+.band .clarity { margin-top: 8px; font-size: 14px; color: var(--ink-3); }
+.band .clarity b { font-family: var(--serif), serif; font-size: 18px; color: var(--ink); }
+.others { padding-top: 16px; }
+.others blockquote b { display: block; font-family: var(--sans), sans-serif; font-size: 15px; margin-bottom: 4px; }

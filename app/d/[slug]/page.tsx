@@ -55,6 +55,7 @@ export default async function Page({ params }: PageProps<"/d/[slug]">) {
   const type = doc.doc_type as DocType;
   const points = (doc.points as { n: number; label: Label; finding: string; quotes: Quote[] }[]).sort((a, b) => a.n - b.n);
   const s = score(type, points);
+  const others = (doc.other_docs ?? []) as { name: string; quote: string }[];
   const { table, median } = await loadLeague();
   const readOn = new Date(doc.read_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   const place = table.find((d) => d.id === doc.id)?.rank;
@@ -101,6 +102,11 @@ export default async function Page({ params }: PageProps<"/d/[slug]">) {
           <p>
             {s.found} of 8 points found. Scored on {s.applying} points.
           </p>
+          {doc.clarity != null && (
+            <p className="clarity">
+              Clarity <b className="num">{doc.clarity}</b> / 100. How plainly it is written. Not used in the rank.
+            </p>
+          )}
         </div>
       </section>
 
@@ -155,6 +161,29 @@ export default async function Page({ params }: PageProps<"/d/[slug]">) {
           );
         })}
       </section>
+
+      {others.length > 0 && (
+        <section className="sec">
+          <h2>
+            Other documents this page says apply
+            <span>{others.length} found</span>
+          </h2>
+          <div className="quotes others">
+            {others.map((o, i) => (
+              <blockquote key={i}>
+                <b>{o.name}</b>
+                <mark>{o.quote}</mark>
+                <cite>
+                  <a href={fragment(doc.url, o.quote)} target="_blank" rel="noopener nofollow">
+                    See it in the document
+                  </a>
+                </cite>
+              </blockquote>
+            ))}
+          </div>
+          <p className="small">We read this page only, not the documents it lists.</p>
+        </section>
+      )}
 
       <section className="sec">
         <h2>About this reading</h2>
