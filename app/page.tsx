@@ -16,6 +16,14 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const term = typeof q === "string" ? q.toLowerCase() : "";
   const rows = term ? table.filter((d) => `${d.company} ${d.title} ${d.industry}`.toLowerCase().includes(term)) : table;
 
+  // Mini leagues: top three per industry, biggest industries first.
+  const groups = new Map<string, typeof table>();
+  for (const d of table) {
+    const key = (d.industry || "Other").trim();
+    groups.set(key, [...(groups.get(key) ?? []), d]);
+  }
+  const minis = [...groups.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+
   return (
     <>
       <section className="hero">
@@ -49,7 +57,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       <section className="sec">
         <h2>
           {term ? `Results for “${q}”` : "The league table"}
-          <span>{table.length} documents ranked</span>
+          <span>
+            {table.length} documents ranked · median {median.toFixed(1)}
+          </span>
         </h2>
         {rows.length === 0 ? (
           <p>{term ? "Nothing yet. Paste a link to read it." : "No readings yet. Paste a link to start."}</p>
@@ -87,9 +97,40 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           </table>
         )}
         <p className="small">
-          Higher is better for you. The tick marks the median. <Link href="/method">How we score</Link>
+          Higher is better for you. The tick marks the median, {median.toFixed(1)}. <Link href="/method">How we score</Link>
         </p>
       </section>
+
+      {!term && minis.length > 0 && (
+        <section className="sec">
+          <h2>
+            By industry
+            <span>Top three in each</span>
+          </h2>
+          <div className="minis">
+            {minis.map(([name, list]) => (
+              <div className="mini" key={name}>
+                <h3>
+                  {name}
+                  <span>{list.length} ranked</span>
+                </h3>
+                <ol>
+                  {list.slice(0, 3).map((d, i) => (
+                    <li key={d.id}>
+                      <i className="num">{i + 1}</i>
+                      <Link href={`/d/${d.slug}`}>
+                        {d.company}
+                        <small>{kindWords(d.doc_type)}</small>
+                      </Link>
+                      <b className="num">{d.score.value.toFixed(1)}</b>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </>
   );
 }
