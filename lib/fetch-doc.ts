@@ -109,7 +109,7 @@ export async function fetchDocument(raw: string) {
   }
   if ([401, 403, 429, 451].includes(res.status)) throw new Refused("The site refused our reader.");
   if (!res.ok) throw new Refused("We could not open that page.");
-  if (/tdm-reservation\s*[:=]?\s*1/i.test(res.headers.get("tdm-reservation") === "1" ? "tdm-reservation: 1" : "")) throw new Refused("This site reserves its text from machine reading.");
+  if (res.headers.get("tdm-reservation") === "1") throw new Refused("This site reserves its text from machine reading.");
   const type = res.headers.get("content-type") ?? "";
   if (!/text\/(html|plain)/.test(type)) throw new Refused("That address is not a web page we can read.");
   const html = (await res.text()).slice(0, MAX_BYTES);

@@ -2,7 +2,7 @@
 
 import { after } from "next/server";
 import { redirect } from "next/navigation";
-import { checkedUrl, countWords, Refused } from "@/lib/fetch-doc";
+import { checkedUrl, countWords } from "@/lib/fetch-doc";
 import { DAILY_LIMIT } from "@/lib/questions";
 import { runReading } from "@/lib/run-reading";
 import { getViewer, serverClient } from "@/lib/supabase/server";
@@ -22,8 +22,8 @@ export async function search(form: FormData) {
   let url: URL;
   try {
     url = await checkedUrl(q);
-  } catch (e) {
-    redirect(`/?problem=${e instanceof Refused ? "address" : "address"}`);
+  } catch {
+    redirect("/?problem=address");
   }
   const db = serverClient();
   const { data: existing } = await db.from("documents").select("slug").eq("url", url.toString()).maybeSingle();

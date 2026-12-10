@@ -1,0 +1,65 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { readMany, readPasted, removeDoc } from "../actions";
+import { getViewer, visitorClient } from "@/lib/supabase/server";
+
+export const metadata = { title: "Admin" };
+export const maxDuration = 300;
+
+export default async function Page({ searchParams }: PageProps<"/admin">) {
+  const viewer = await getViewer();
+  if (!viewer?.isAdmin) redirect("/");
+  const { queued, problem } = await searchParams;
+  const supabase = await visitorClient();
+  const { data: docs } = await supabase.from("documents").select("id, slug, company, url, status, error").order("created_at", { ascending: false });
+
+  return (
+    <div className="wide">
+      <header className="doc-head">
+        <div className="co">Admin</div>
+        <h1>Read documents</h1>
+      </header>
+      {queued && <p className="problem">{queued} queued. They appear below as they finish.</p>}
+      {problem && <p className="problem">Problem: {String(problem)}</p>}
+      <section className="sec">
+        <h2>Many links</h2>
+        <form action={readMany}>
+          <p>One link per line. Twelve at most.</p>
+          <textarea name="links" rows={6} required />
+          <p><button className="btn">Read them</button></p>
+        </form>
+      </section>
+      <section className="sec">
+        <h2>Paste the text</h2>
+        <form action={readPasted}>
+          <p>For sites that block robots. Give the source address too.</p>
+          <input name="url" placeholder="https://" required />
+          <p><textarea name="text" rows={8} required /></p>
+          <button className="btn">Read it</button>
+        </form>
+      </section>
+      <section className="sec">
+        <h2>All documents</h2>
+        <table className="board">
+          <tbody>
+            {(docs ?? []).map((d) => (
+              <tr key={d.id}>
+                <td className="who">
+                  <Link href={`/d/${d.slug}`}>{d.company}</Link>
+                  <span>{d.url}</span>
+                </td>
+                <td>{d.status}{d.error ? `: ${d.error}` : ""}</td>
+                <td>
+                  <form action={removeDoc}>
+                    <input type="hidden" name="id" value={d.id} />
+                    <button className="link">Remove</button>
+                  </form>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    </div>
+  );
+}
