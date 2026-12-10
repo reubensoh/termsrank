@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Live } from "@/app/_ui/live";
+import { OpenAll } from "@/app/_ui/open-all";
 import { LineMark } from "@/app/_ui/linemark";
 import { kindWords, loadLeague, ordinal } from "@/lib/league";
 import { applies, labelWords, NOT_COVERED, POINTS, score, type DocType, type Label } from "@/lib/questions";
@@ -75,6 +76,10 @@ export default async function Page({ params }: PageProps<"/d/[slug]">) {
         <p className="dates">
           {doc.own_date ? `The document is dated ${doc.own_date}.` : "The document gives no date."} We read it on {readOn}.
         </p>
+        <p className="dates">
+          Our AI can be wrong. Think we got something wrong? Tell us at{" "}
+          <a href="mailto:support@termsrank.com">support@termsrank.com</a>. Quote the section and we will check.
+        </p>
       </header>
 
       <section className="band">
@@ -113,6 +118,9 @@ export default async function Page({ params }: PageProps<"/d/[slug]">) {
         <span><LineMark label="X" /> Dashed: not found</span>
       </div>
 
+      <div className="tools">
+        <OpenAll />
+      </div>
       <section className="points">
         {points.map((p) => {
           const counts = applies(type, p.n, p.label);
