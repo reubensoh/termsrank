@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { search } from "./actions";
+import { CheckButton } from "./_ui/check-button";
 import { kindWords, loadLeague, medianOf } from "@/lib/league";
 
 export const maxDuration = 300;
@@ -38,7 +39,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         <p>Nobody reads the terms. Paste a link and our AI will.</p>
         <form className="search" action={search}>
           <input name="q" defaultValue={typeof q === "string" ? q : ""} placeholder="Company name, or paste a link" aria-label="Search or paste a link" autoComplete="off" />
-          <button>Check</button>
+          <CheckButton />
         </form>
         <div className="hint">Eight questions, answered in the document&apos;s own words. Scored out of 100.</div>
         {typeof problem === "string" && PROBLEMS[problem] && <p className="problem">{PROBLEMS[problem]}</p>}

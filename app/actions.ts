@@ -15,8 +15,10 @@ function slugFor(url: URL) {
 
 // The one search box: a name searches, an address starts a reading.
 export async function search(form: FormData) {
-  const q = String(form.get("q") ?? "").trim();
+  let q = String(form.get("q") ?? "").trim();
   if (!q) redirect("/");
+  // "example.com/terms" without https:// is still a link.
+  if (!/^https?:\/\//i.test(q) && /^[^\s/]+\.[a-z]{2,}(\/\S*)?$/i.test(q)) q = `https://${q}`;
   if (!/^https?:\/\//i.test(q)) redirect(`/?q=${encodeURIComponent(q)}`);
 
   let url: URL;

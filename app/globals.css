@@ -163,3 +163,5 @@ table.board { width: 100%; border-collapse: collapse; }
 
 .tools { display: flex; justify-content: flex-end; padding: 4px 0; border-bottom: 1px solid var(--ink); }
 .open-all { font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+
+.search button:disabled { opacity: 0.6; cursor: progress; }

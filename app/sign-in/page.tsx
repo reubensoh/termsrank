@@ -4,7 +4,7 @@ const PROBLEMS: Record<string, string> = {
   wrong: "That email and password did not match.",
   signup: "We could not make that account. Try a longer password.",
   confirm: "Check your email to confirm, then sign in.",
-  needed: "Sign in to read a new link.",
+  needed: "Sign in to read a new link. It is free.",
 };
 
 export const metadata = { title: "Sign in" };
