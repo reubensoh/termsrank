@@ -30,12 +30,12 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         <h1>
           What did you <mark>agree to</mark>?
         </h1>
-        <p>Paste a link to any terms or privacy policy. AI reads it, quotes it, and ranks it.</p>
+        <p>Nobody reads the terms. Paste a link and our AI will.</p>
         <form className="search" action={search}>
           <input name="q" defaultValue={typeof q === "string" ? q : ""} placeholder="Company name, or paste a link" aria-label="Search or paste a link" autoComplete="off" />
           <button>Check</button>
         </form>
-        <div className="hint">Eight questions. Exact quotes. One score out of 100.</div>
+        <div className="hint">Eight questions, answered in the document&apos;s own words. Scored out of 100.</div>
         {typeof problem === "string" && PROBLEMS[problem] && <p className="problem">{PROBLEMS[problem]}</p>}
       </section>
 
@@ -62,7 +62,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           </span>
         </h2>
         {rows.length === 0 ? (
-          <p>{term ? "Nothing yet. Paste a link to read it." : "No readings yet. Paste a link to start."}</p>
+          <p>{term ? "Not on the table yet. Paste its link above." : "No readings yet. Paste a link to start."}</p>
         ) : (
           <table className="board">
             <thead>

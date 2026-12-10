@@ -14,7 +14,7 @@ export default async function Page({ searchParams }: PageProps<"/sign-in">) {
   return (
     <form className="form">
       <h1>Sign in</h1>
-      <p>Signed in people can read three new links a day.</p>
+      <p>Sign in to read three new links a day.</p>
       {typeof problem === "string" && PROBLEMS[problem] && <p className="problem">{PROBLEMS[problem]}</p>}
       <label htmlFor="email">Email</label>
       <input id="email" name="email" type="email" required autoComplete="email" />

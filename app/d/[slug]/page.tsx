@@ -34,7 +34,7 @@ export default async function Page({ params }: PageProps<"/d/[slug]">) {
     return (
       <div className="waiting">
         {!failed && <Live id={doc.id} />}
-        <h1>{failed ? "We could not read this one" : "Reading the document"}</h1>
+        <h1>{failed ? "We could not read this one" : "Reading the small print"}</h1>
         {!failed && <div className="pulse" />}
         <p>{failed ? doc.error : "This takes about half a minute. The page updates itself."}</p>
         <p className="small">{doc.url}</p>
@@ -71,7 +71,7 @@ export default async function Page({ params }: PageProps<"/d/[slug]">) {
             <b>{place ? `${ordinal(place)} of ${table.length} ranked documents.` : "Not enough points to rank."}</b>
           </p>
           <p>
-            {s.found} of 8 points found. Scored on {s.applying}.
+            {s.found} of 8 points found. Scored on {s.applying} points.
           </p>
         </div>
       </section>

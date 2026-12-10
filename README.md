@@ -1,6 +1,6 @@
 # TermsRank
 
-Terms and privacy policies, read by AI and ranked. Built at Supabase Builder Day Singapore, 10 December 2026.
+Nobody reads the terms. TermsRank does, then ranks them. Built at Supabase Builder Day Singapore, 10 December 2026.
 
 Paste a link to a terms of service or privacy policy. The app fetches the page once, asks Claude eight fixed questions, keeps only quotes it can find word for word in the text, and saves the answers. Scores are worked out from the saved labels and shown in a league table.
 

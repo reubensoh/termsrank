@@ -78,7 +78,7 @@ RULES
 - Return exactly eight points, n = 1 to 8, in order.
 - Every label other than X needs at least one quote. Quotes are copied character for character from the document, at most 60 words each, at most two per point. Pick the lines that decide the label. Do not stitch separate passages together and do not use ellipses.
 - "section" is the nearest heading above the quote, as written. Empty string if none.
-- Each finding is one or two plain sentences that start with "It says". For X, write "It says nothing on this point."
+- Each finding is one or two plain sentences that start with "It says". For X, write "It says nothing on this point." Use plain British English, short sentences, no dashes, no semicolons, and no adjective about the company.
 - If the document is neither terms nor a privacy policy, still answer, choosing the closer doc_type.`;
 
 const client = new Anthropic();
