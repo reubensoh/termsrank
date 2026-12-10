@@ -16,10 +16,13 @@ export async function loadLeague() {
   const ranked = docs.filter((d) => d.score.ranked).sort((a, b) => b.score.value - a.score.value);
   // Equal scores share a place.
   const table = ranked.map((d) => ({ ...d, rank: 1 + ranked.filter((o) => o.score.value > d.score.value).length }));
-  const values = ranked.map((d) => d.score.value).sort((a, b) => a - b);
+  return { docs, table, median: medianOf(table.map((d) => d.score.value)) };
+}
+
+export function medianOf(list: number[]) {
+  const values = [...list].sort((a, b) => a - b);
   const mid = Math.floor(values.length / 2);
-  const median = values.length ? (values.length % 2 ? values[mid] : (values[mid - 1] + values[mid]) / 2) : 0;
-  return { docs, table, median };
+  return values.length ? (values.length % 2 ? values[mid] : (values[mid - 1] + values[mid]) / 2) : 0;
 }
 
 export const kindWords = (t: DocType) => (t === "privacy" ? "Privacy policy" : "Terms of service");

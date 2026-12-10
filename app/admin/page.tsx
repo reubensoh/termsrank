@@ -9,7 +9,7 @@ export const maxDuration = 300;
 export default async function Page({ searchParams }: PageProps<"/admin">) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
-  const { queued, problem } = await searchParams;
+  const { queued, problem, url } = await searchParams;
   const supabase = await visitorClient();
   const { data: docs } = await supabase.from("documents").select("id, slug, company, url, status, error").order("created_at", { ascending: false });
 
@@ -29,11 +29,11 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
           <p><button className="btn">Read them</button></p>
         </form>
       </section>
-      <section className="sec">
+      <section className="sec" id="paste">
         <h2>Paste the text</h2>
         <form action={readPasted}>
           <p>For sites that block robots. Give the source address too.</p>
-          <input name="url" placeholder="https://" required />
+          <input name="url" placeholder="https://" defaultValue={typeof url === "string" ? url : ""} required />
           <p><textarea name="text" rows={8} required /></p>
           <button className="btn">Read it</button>
         </form>

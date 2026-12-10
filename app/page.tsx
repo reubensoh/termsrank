@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { search } from "./actions";
-import { kindWords, loadLeague } from "@/lib/league";
+import { kindWords, loadLeague, medianOf } from "@/lib/league";
 
 export const maxDuration = 300;
 
@@ -11,10 +11,15 @@ const PROBLEMS: Record<string, string> = {
 };
 
 export default async function Home({ searchParams }: PageProps<"/">) {
-  const { q, problem } = await searchParams;
-  const { docs, table, median } = await loadLeague();
+  const { q, problem, i } = await searchParams;
+  const { docs, table, median: allMedian } = await loadLeague();
+  const industry = typeof i === "string" ? i : "";
   const term = typeof q === "string" ? q.toLowerCase() : "";
-  const rows = term ? table.filter((d) => `${d.company} ${d.title} ${d.industry}`.toLowerCase().includes(term)) : table;
+  const inIndustry = industry ? table.filter((d) => d.industry === industry) : table;
+  const rows = term ? table.filter((d) => `${d.company} ${d.title} ${d.industry}`.toLowerCase().includes(term)) : inIndustry;
+  // An industry table carries its own median and its own places.
+  const median = industry ? medianOf(rows.map((d) => d.score.value)) : allMedian;
+  const place = (d: (typeof table)[number]) => (industry ? 1 + rows.filter((o) => o.score.value > d.score.value).length : d.rank);
 
   // Mini leagues: top three per industry, biggest industries first.
   const groups = new Map<string, typeof table>();
@@ -22,7 +27,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     const key = (d.industry || "Other").trim();
     groups.set(key, [...(groups.get(key) ?? []), d]);
   }
-  const minis = [...groups.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+  const minis = [...groups.entries()].filter(([, list]) => list.length >= 3).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
 
   return (
     <>
@@ -39,7 +44,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         {typeof problem === "string" && PROBLEMS[problem] && <p className="problem">{PROBLEMS[problem]}</p>}
       </section>
 
-      {!term && docs.length > 0 && (
+      {!term && !industry && docs.length > 0 && (
         <section className="sec">
           <h2>Recently read</h2>
           <div className="recent">
@@ -56,9 +61,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
       <section className="sec">
         <h2>
-          {term ? `Results for “${q}”` : "The league table"}
+          {term ? `Results for “${q}”` : industry ? `${industry} league` : "The league table"}
           <span>
-            {table.length} documents ranked · median {median.toFixed(1)}
+            {industry && <Link href="/">All industries</Link>}
+            {industry && " · "}
+            {term ? rows.length : inIndustry.length} documents ranked · median {median.toFixed(1)}
           </span>
         </h2>
         {rows.length === 0 ? (
@@ -75,7 +82,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             <tbody>
               {rows.map((d) => (
                 <tr key={d.id}>
-                  <td className="rank num">{d.rank}</td>
+                  <td className="rank num">{place(d)}</td>
                   <td className="who">
                     <Link href={`/d/${d.slug}`}>{d.company}</Link>
                     <span>
@@ -101,7 +108,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         </p>
       </section>
 
-      {!term && minis.length > 0 && (
+      {!term && !industry && minis.length > 0 && (
         <section className="sec">
           <h2>
             By industry
@@ -111,8 +118,10 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             {minis.map(([name, list]) => (
               <div className="mini" key={name}>
                 <h3>
-                  {name}
-                  <span>{list.length} ranked</span>
+                  <Link href={`/?i=${encodeURIComponent(name)}`}>{name}</Link>
+                  <span>
+                    {list.length} ranked · median {medianOf(list.map((d) => d.score.value)).toFixed(1)}
+                  </span>
                 </h3>
                 <ol>
                   {list.slice(0, 3).map((d, i) => (

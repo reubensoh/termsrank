@@ -4,7 +4,7 @@ import { Live } from "@/app/_ui/live";
 import { LineMark } from "@/app/_ui/linemark";
 import { kindWords, loadLeague, ordinal } from "@/lib/league";
 import { applies, labelWords, NOT_COVERED, POINTS, score, type DocType, type Label } from "@/lib/questions";
-import { visitorClient } from "@/lib/supabase/server";
+import { getViewer, visitorClient } from "@/lib/supabase/server";
 
 type Quote = { text: string; section: string };
 
@@ -31,6 +31,7 @@ export default async function Page({ params }: PageProps<"/d/[slug]">) {
 
   if (doc.status !== "done") {
     const failed = doc.status === "failed";
+    const viewer = failed ? await getViewer() : null;
     return (
       <div className="waiting">
         {!failed && <Live id={doc.id} />}
@@ -38,6 +39,13 @@ export default async function Page({ params }: PageProps<"/d/[slug]">) {
         {!failed && <div className="pulse" />}
         <p>{failed ? doc.error : "This takes about half a minute. The page updates itself."}</p>
         <p className="small">{doc.url}</p>
+        {failed && <p>Some sites block robots, or need a browser to load.</p>}
+        {failed && viewer?.isAdmin && (
+          <p>
+            <Link href={`/admin?url=${encodeURIComponent(doc.url)}#paste`}>Paste the text by hand instead</Link>
+          </p>
+        )}
+        {failed && !viewer?.isAdmin && <p>Try the page that holds the full text.</p>}
         {failed && <Link href="/">Back to the table</Link>}
       </div>
     );
@@ -46,25 +54,40 @@ export default async function Page({ params }: PageProps<"/d/[slug]">) {
   const type = doc.doc_type as DocType;
   const points = (doc.points as { n: number; label: Label; finding: string; quotes: Quote[] }[]).sort((a, b) => a.n - b.n);
   const s = score(type, points);
-  const { table } = await loadLeague();
+  const { table, median } = await loadLeague();
+  const readOn = new Date(doc.read_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   const place = table.find((d) => d.id === doc.id)?.rank;
 
   return (
     <>
+      <p className="back">
+        <Link href="/">← League table</Link>
+      </p>
       <header className="doc-head">
         <div className="co">
-          {doc.company} · {doc.industry} · {doc.service_kind === "business" ? "For businesses" : "For consumers"}
+          {doc.industry} · {doc.service_kind === "business" ? "For businesses" : "For consumers"}
         </div>
-        <h1>{doc.title || kindWords(type)}</h1>
+        <h1>{doc.company}</h1>
+        <p className="kind">{doc.title || kindWords(type)}</p>
         <a className="src" href={doc.url} rel="noopener nofollow" target="_blank">
           {doc.url}
         </a>
+        <p className="dates">
+          {doc.own_date ? `The document is dated ${doc.own_date}.` : "The document gives no date."} We read it on {readOn}.
+        </p>
       </header>
 
       <section className="band">
         <div className="big num">
           {s.ranked ? s.value.toFixed(1) : "n/a"}
           <small> / 100</small>
+          {s.ranked && (
+            <div className="bar">
+              <i style={{ width: `${s.value}%` }} />
+              <u style={{ left: `${median}%` }} />
+            </div>
+          )}
+          {s.ranked && <span className="med">Median {median.toFixed(1)}</span>}
         </div>
         <div>
           <p>
@@ -97,12 +120,15 @@ export default async function Page({ params }: PageProps<"/d/[slug]">) {
             <details key={p.n} open={p.n === points.find((x) => x.label !== "X")?.n}>
               <summary>
                 <span className="n">{p.n}</span>
-                <span className="q">{POINTS[p.n - 1].q}</span>
+                <span className="q">
+                  {POINTS[p.n - 1].q}
+                  <small>{p.finding}</small>
+                </span>
                 <span className="l">{counts ? labelWords(p.label, p.n) : NOT_COVERED}</span>
                 <LineMark label={p.label} muted={!counts} />
               </summary>
               <div className="body">
-                <p>{p.finding}</p>
+                {p.quotes.length === 0 && <p className="small">No quote for this point.</p>}
                 <div className="quotes">
                   {p.quotes.map((q, i) => (
                     <blockquote key={i}>
@@ -126,7 +152,7 @@ export default async function Page({ params }: PageProps<"/d/[slug]">) {
         <h2>About this reading</h2>
         <dl className="facts">
           <dt>Read on</dt>
-          <dd>{new Date(doc.read_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</dd>
+          <dd>{readOn}</dd>
           <dt>Document dated</dt>
           <dd>{doc.own_date || "No date given"}</dd>
           <dt>Length</dt>

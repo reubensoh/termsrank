@@ -84,14 +84,20 @@ export async function readPasted(form: FormData) {
   }
   if (countWords(text) < 200) redirect("/admin?problem=short");
   const db = serverClient();
-  const slug = slugFor(url);
-  const { data: row } = await db
-    .from("documents")
-    .insert({ slug, url: url.toString(), company: url.hostname.replace(/^www\./, ""), created_by: viewer.id })
-    .select("id")
-    .single();
-  if (!row) redirect("/admin?problem=exists");
-  after(() => runReading(row.id, url.toString(), text));
+  // A failed or earlier reading at this address is read again from the pasted text.
+  const { data: old } = await db.from("documents").select("id, slug").eq("url", url.toString()).maybeSingle();
+  let row = old;
+  if (!row) {
+    const made = await db
+      .from("documents")
+      .insert({ slug: slugFor(url), url: url.toString(), company: url.hostname.replace(/^www\./, ""), created_by: viewer.id })
+      .select("id, slug")
+      .single();
+    row = made.data;
+  }
+  if (!row) redirect("/admin?problem=save");
+  const { id, slug } = row;
+  after(() => runReading(id, url.toString(), text));
   redirect(`/d/${slug}`);
 }
 
