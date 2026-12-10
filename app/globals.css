@@ -158,3 +158,5 @@ table.board { width: 100%; border-collapse: collapse; }
 .points details[open] summary .q small { color: var(--ink); }
 .mini h3 a { text-decoration: none; } .mini h3 a:hover { text-decoration: underline; }
 .sec > h2 span a { color: inherit; }
+
+.who-am-i { color: var(--ink-3); max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
