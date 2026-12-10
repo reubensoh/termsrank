@@ -1,0 +1,52 @@
+export type Label = "C" | "CC" | "N" | "R" | "X";
+export type DocType = "terms" | "privacy";
+
+export const POINTS = [
+  { n: 1, short: "AI training", q: "Do they train AI on your data?" },
+  { n: 2, short: "Keeping data", q: "How long do they keep your data?" },
+  { n: 3, short: "Selling data", q: "Do they sell your data, or pass it on?" },
+  { n: 4, short: "Deletion", q: "Can you get your data deleted when you ask?" },
+  { n: 5, short: "Changes", q: "Do they tell you before the terms change?" },
+  { n: 6, short: "Your content", q: "What rights do they get over your content?" },
+  { n: 7, short: "Disputes", q: "How are disputes settled, and what can you recover?" },
+  { n: 8, short: "Closing", q: "When can they close your account, and what then?" },
+];
+
+const WORDS: Record<Label, string> = {
+  C: "In your favour",
+  CC: "In your favour, with exceptions",
+  N: "No promise either way",
+  R: "The company keeps the right",
+  X: "We didn't find it",
+};
+
+export function labelWords(label: Label, n: number) {
+  if (label === "R" && n === 7) return "You give up a right";
+  return WORDS[label];
+}
+
+export const NOT_COVERED = "Not covered by this kind of document";
+
+// How much each answer earns. Labels are stored; scores are worked out on show.
+export const VALUE: Record<Label, number> = { C: 1, CC: 0.75, N: 0.5, X: 0.25, R: 0 };
+
+// The points each kind of document ought to answer.
+export const EXPECTED: Record<DocType, number[]> = {
+  privacy: [1, 2, 3, 4],
+  terms: [1, 5, 6, 7, 8],
+};
+
+export const MIN_TO_RANK = 4;
+export const DAILY_LIMIT = 3;
+
+export function applies(type: DocType, n: number, label: Label) {
+  return EXPECTED[type].includes(n) || label !== "X";
+}
+
+export function score(type: DocType, points: { n: number; label: Label }[]) {
+  const used = points.filter((p) => applies(type, p.n, p.label));
+  const earned = used.reduce((s, p) => s + VALUE[p.label], 0);
+  const found = points.filter((p) => p.label !== "X").length;
+  const value = used.length ? Math.round((earned / used.length) * 1000) / 10 : 0;
+  return { value, found, applying: used.length, ranked: used.length >= MIN_TO_RANK };
+}

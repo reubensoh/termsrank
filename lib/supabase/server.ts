@@ -1,0 +1,42 @@
+import { createServerClient } from "@supabase/ssr";
+import { createClient } from "@supabase/supabase-js";
+import { cookies } from "next/headers";
+
+const URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+const PUB = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
+
+// Acts as the visitor. Row level security applies.
+export async function visitorClient() {
+  const jar = await cookies();
+  return createServerClient(URL, PUB, {
+    cookies: {
+      getAll: () => jar.getAll(),
+      setAll: (list) => {
+        try {
+          list.forEach(({ name, value, options }) => jar.set(name, value, options));
+        } catch {
+          // Called from a page render; the proxy refreshes the session instead.
+        }
+      },
+    },
+  });
+}
+
+// Server only. Skips row level security. Never import into client code.
+export function serverClient() {
+  return createClient(URL, process.env.SUPABASE_SECRET_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+export async function getViewer() {
+  const supabase = await visitorClient();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) return null;
+  const { data: row } = await supabase
+    .from("admins")
+    .select("user_id")
+    .eq("user_id", data.user.id)
+    .maybeSingle();
+  return { id: data.user.id, email: data.user.email ?? "", isAdmin: !!row };
+}
