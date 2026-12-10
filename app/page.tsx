@@ -70,7 +70,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           </span>
         </h2>
         {rows.length === 0 ? (
-          <p>{term ? "Not on the table yet. Paste its link above." : "No readings yet. Paste a link to start."}</p>
+          <p>{term ? "Not read yet. Paste the link to its terms page." : "No readings yet. Paste a link to start."}</p>
         ) : (
           <table className="board">
             <thead>

@@ -53,12 +53,21 @@ export default function Page() {
           <p>Score = marks earned ÷ points marked. Out of 100.</p>
           <p>All questions weigh the same. Equal scores share a place.</p>
         </div>
+        <h2>Clarity</h2>
+        <div>
+          <p>Clarity marks how plainly a document is written.</p>
+          <p>It looks at plain words, short sentences and clear headings.</p>
+          <p>Clarity is shown beside the score. It never changes the rank.</p>
+        </div>
         <h2>What a reading is</h2>
         <div>
           <p>Our readings are made with Anthropic&apos;s Claude.</p>
           <p>We also hold startup credits from Anthropic.</p>
           <p>No person has checked these readings yet.</p>
           <p>A reading is not legal advice.</p>
+          <p>
+            Think we got one wrong? Write to <a href="mailto:support@termsrank.com">support@termsrank.com</a>.
+          </p>
           <p className="small">
             Model {MODEL}. Prompt {PROMPT_VERSION}. We fetch a page once and obey robots.txt.
           </p>

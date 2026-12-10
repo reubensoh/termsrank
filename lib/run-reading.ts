@@ -33,6 +33,8 @@ export async function runReading(documentId: string, url: string, pasted?: strin
         service_kind: reading.service_kind,
         industry: reading.industry,
         own_date: reading.own_date,
+        clarity: reading.clarity,
+        other_docs: reading.other_docs,
         model: MODEL,
         prompt_version: PROMPT_VERSION,
         word_count: page.words,

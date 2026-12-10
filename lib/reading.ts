@@ -26,6 +26,11 @@ const Reading = z.object({
   service_kind: z.enum(["consumer", "business"]),
   industry: z.enum(INDUSTRIES).describe("The closest fit from the fixed list."),
   own_date: z.string().nullable().describe("The effective or last updated date the document states, as written. Null if none."),
+  clarity: z.number().int().min(0).max(100).describe("How plainly the document is written, 0 to 100."),
+  other_docs: z
+    .array(z.object({ name: z.string(), quote: z.string() }))
+    .max(8)
+    .describe("Other documents this one says also apply, each with the exact line that says so."),
   points: z.array(
     z.object({
       n: z.number().int().min(1).max(8),
@@ -74,6 +79,12 @@ PER QUESTION
 7 Disputes. C: ordinary courts, your local consumer rights kept, no class waiver. CC: arbitration with a real opt-out, or small-claims carve-out. N: names a governing law and courts with a normal liability cap. R: forced arbitration, class action waiver, jury waiver, or liability capped at a token sum. For R on this question the person gives up a right.
 8 Closing. C: closure only for stated reasons, with notice and a way to get your data out. CC: notice in most cases, or data export for a limited time. N: can close for breach; little said on what happens next. R: can close at any time, for any or no reason, without notice.
 
+CLARITY
+Separately, give a clarity mark from 0 to 100 for how plainly the document is written for an ordinary reader. This is about the writing only, never about whether the terms are good or bad. Around 90: plain words, short sentences, clear headings, summaries or examples, defined terms used sparingly. Around 70: readable with effort, mostly clear structure. Around 50: typical legal drafting, long sentences, heavy cross-references. Around 30: dense, capitalised blocks, undefined terms, hard to find anything.
+
+OTHER DOCUMENTS
+List other documents this one says also apply to the person (for example a privacy policy, acceptable use policy, community guidelines, data processing addendum). Give each one's name as written and one exact quoted line, at most 60 words, where this document says it applies. Empty list if none.
+
 RULES
 - Return exactly eight points, n = 1 to 8, in order.
 - Every label other than X needs at least one quote. Quotes are copied character for character from the document, at most 60 words each, at most two per point. Pick the lines that decide the label. Do not stitch separate passages together and do not use ellipses.
@@ -109,5 +120,12 @@ export async function readDocument(text: string, url: string) {
       return { n, label: "X" as const, finding: "We could not confirm a quote for this point.", quotes: [] };
     return { n, label: p.label, finding: p.finding, quotes: p.label === "X" ? [] : quotes };
   });
-  return { ...out, points, usage: response.usage };
+  const seen = new Set<string>();
+  const other_docs = out.other_docs.filter((d) => {
+    const key = d.name.trim().toLowerCase();
+    if (!key || seen.has(key) || d.quote.split(/\s+/).length > 60 || !hay.includes(flat(d.quote))) return false;
+    seen.add(key);
+    return true;
+  });
+  return { ...out, points, other_docs, usage: response.usage };
 }
