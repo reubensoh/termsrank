@@ -3,12 +3,28 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { MODEL } from "./versions";
 
+// A fixed list, so the industry tables group cleanly.
+export const INDUSTRIES = [
+  "Developer tools",
+  "AI tools",
+  "Social media",
+  "Messaging",
+  "Design tools",
+  "Cloud storage",
+  "Productivity",
+  "Security and privacy",
+  "Shopping",
+  "Finance",
+  "Entertainment",
+  "Other",
+] as const;
+
 const Reading = z.object({
   company: z.string().describe("The company or product name, short, as people say it."),
   title: z.string().describe("The document's own title, without the company name."),
   doc_type: z.enum(["terms", "privacy"]),
   service_kind: z.enum(["consumer", "business"]),
-  industry: z.string().describe("Two or three words, such as 'Developer tools' or 'Social media'."),
+  industry: z.enum(INDUSTRIES).describe("The closest fit from the fixed list."),
   own_date: z.string().nullable().describe("The effective or last updated date the document states, as written. Null if none."),
   points: z.array(
     z.object({
