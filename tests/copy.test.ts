@@ -11,13 +11,14 @@ describe("copy", () => {
     expect(copy.DOC_QUESTION).toBe("What did you agree to?");
     expect(copy.ORIGIN_LINE).toBe("Built at Supabase Builder Day, Singapore, 10 December 2026.");
     expect(copy.MADE_BY).toBe("Made by Regal Pines.");
+    expect(copy.TAB_TITLE).toBe("TermsRank: Fair terms, ranked.");
   });
 
-  it.each(["HOME_HEADLINE", "DOC_QUESTION", "ORIGIN_LINE", "MADE_BY"])("holds the signed line %s", (name) => {
+  it.each(["HOME_HEADLINE", "DOC_QUESTION", "ORIGIN_LINE", "MADE_BY", "TAB_TITLE"])("holds the signed line %s", (name) => {
     expect(lines.map(([k]) => k)).toContain(name);
   });
 
-  it.each(lines.filter(([k]) => ["HOME_HEADLINE", "DOC_QUESTION", "ORIGIN_LINE", "MADE_BY", "BANNER", "TAGLINE"].includes(k)))(
+  it.each(lines.filter(([k]) => ["HOME_HEADLINE", "DOC_QUESTION", "ORIGIN_LINE", "MADE_BY", "TAB_TITLE", "BANNER"].includes(k)))(
     "%s keeps sentences to 10 words",
     (_k, v) => expect(longest(v)).toBeLessThanOrEqual(10),
   );
