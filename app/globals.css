@@ -30,7 +30,8 @@ mark { background: var(--hl); color: inherit; padding: 0.05em 0.15em; }
 .mast { border-bottom: 2px solid var(--ink); }
 .mast .wrap { display: flex; justify-content: space-between; align-items: center; height: 60px; gap: 16px; }
 .brand { font-family: var(--serif), Georgia, serif; font-weight: 700; font-size: 22px; text-decoration: none; letter-spacing: -0.01em; }
-.brand mark { padding: 0 0.12em; }
+.brand { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); }
+.logo-mark { display: block; flex: none; }
 .mast nav { display: flex; gap: 20px; align-items: center; font-size: 14px; }
 .mast nav form { display: contents; }
 .mast nav a { text-decoration: none; }

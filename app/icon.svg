@@ -1,1 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#f7f6f2"/><rect x="10" y="36" width="44" height="14" fill="#f268b2" opacity=".55"/><text x="32" y="47" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="44" fill="#1d2738">T</text></svg>
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_1" data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: #efc6da;
+      }
+    </style>
+  </defs>
+  <rect class="cls-1" width="30" height="30" rx="4.7" ry="4.7"/>
+  <g>
+    <rect x="6.22" y="7.14" width="4.16" height="4.48"/>
+    <rect x="19.62" y="7.14" width="4.16" height="6.56"/>
+    <rect x="12.89" y="7.14" width="4.16" height="15.73"/>
+  </g>
+</svg>
