@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Public_Sans, Source_Serif_4 } from "next/font/google";
-import { BANNER, DESCRIPTION, SITE, TAGLINE } from "@/lib/copy";
+import { BANNER, DESCRIPTION, MADE_BY, SITE, TAGLINE } from "@/lib/copy";
 import { getViewer } from "@/lib/supabase/server";
 import { signOut } from "./sign-in/actions";
 import "./globals.css";
@@ -47,8 +47,7 @@ export default async function Layout({ children }: LayoutProps<"/">) {
         <main className="wrap">{children}</main>
         <footer>
           <div className="wrap">
-            <span>Made by Regal Pines at Supabase Builder Day.</span>
-            <span>Readings are made with Anthropic&apos;s Claude.</span>
+            <span>{MADE_BY}</span>
           </div>
         </footer>
       </body>

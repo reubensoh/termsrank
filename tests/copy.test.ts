@@ -6,11 +6,18 @@ const lines = Object.entries(copy as Record<string, unknown>).filter((e): e is [
 const longest = (s: string) => Math.max(0, ...s.split(/(?<=[.?!])\s+/).map((x) => x.split(/\s+/).filter(Boolean).length));
 
 describe("copy", () => {
-  it.each(["HOME_HEADLINE", "DOC_QUESTION", "ORIGIN_LINE"])("holds the pending line %s", (name) => {
+  it("keeps the signed words exactly", () => {
+    expect(copy.HOME_HEADLINE).toBe("Fair terms, ranked.");
+    expect(copy.DOC_QUESTION).toBe("What did you agree to?");
+    expect(copy.ORIGIN_LINE).toBe("Built at Supabase Builder Day, Singapore, 10 December 2026.");
+    expect(copy.MADE_BY).toBe("Made by Regal Pines.");
+  });
+
+  it.each(["HOME_HEADLINE", "DOC_QUESTION", "ORIGIN_LINE", "MADE_BY"])("holds the signed line %s", (name) => {
     expect(lines.map(([k]) => k)).toContain(name);
   });
 
-  it.each(lines.filter(([k]) => ["HOME_HEADLINE", "DOC_QUESTION", "ORIGIN_LINE", "BANNER", "TAGLINE"].includes(k)))(
+  it.each(lines.filter(([k]) => ["HOME_HEADLINE", "DOC_QUESTION", "ORIGIN_LINE", "MADE_BY", "BANNER", "TAGLINE"].includes(k)))(
     "%s keeps sentences to 10 words",
     (_k, v) => expect(longest(v)).toBeLessThanOrEqual(10),
   );
