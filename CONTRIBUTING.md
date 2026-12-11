@@ -17,8 +17,9 @@ npm run lint
 npm test
 ```
 
-The local site (`npm run dev`) needs the project's keys, which contributors do not get. Check your change on your
-branch's Vercel preview instead. The lead can share its address.
+The local site (`npm run dev`) and the Vercel previews need the project's keys. Contributors do not get them, and
+previews do not have them, so pages there show errors. Check your change with the tests, and with screenshots
+the lead takes for you.
 
 ## Using Claude Code
 - Use your own Claude seat. Open the repo in Claude Code, and it reads `CLAUDE.md` and the design skill

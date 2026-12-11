@@ -111,6 +111,7 @@ table.board { width: 100%; border-collapse: collapse; }
 
 .form { max-width: 420px; margin: 56px auto; }
 .form h1 { font-size: 32px; margin-bottom: 18px; }
+.form .sub { font-size: 20px; margin-bottom: 4px; }
 .form label { display: block; font-size: 13px; color: var(--ink-3); margin: 14px 0 4px; }
 .form input, .form textarea, .wide textarea, .wide input { width: 100%; border: 1px solid var(--ink); background: transparent; color: var(--ink); font: inherit; padding: 11px 12px; }
 .form .row { display: flex; gap: 10px; margin-top: 18px; }

@@ -1,8 +1,9 @@
+import { SIGNUP_CLOSED } from "@/lib/copy";
 import { signIn, signUp } from "./actions";
 
 const PROBLEMS: Record<string, string> = {
   wrong: "That email and password did not match.",
-  signup: "We could not make that account. Try a longer password.",
+  signup: SIGNUP_CLOSED,
   confirm: "Check your email to confirm, then sign in.",
   needed: "Sign in to read a new link. It is free.",
 };
@@ -15,7 +16,7 @@ export default async function Page({ searchParams }: PageProps<"/sign-in">) {
     <form className="form">
       <h1>Sign in</h1>
       <p>Sign in to read three new links a day.</p>
-      {typeof problem === "string" && PROBLEMS[problem] && <p className="problem">{PROBLEMS[problem]}</p>}
+      {typeof problem === "string" && Object.hasOwn(PROBLEMS, problem) && <p className="problem" role="alert">{PROBLEMS[problem]}</p>}
       <label htmlFor="email">Email</label>
       <input id="email" name="email" type="email" required autoComplete="email" />
       <label htmlFor="password">Password</label>
