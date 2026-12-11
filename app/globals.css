@@ -83,7 +83,7 @@ table.board { --bx: 84px; --gap: 18px; --pad: 12px; width: 100%; table-layout: f
 .board td.who span { display: block; font-size: 15px; color: var(--ink-2); font-weight: 400; }
 .board td.sc { position: relative; white-space: nowrap; }
 /* The median: one faint hairline down the score column, behind the bars, through ranked rows only. */
-.board td.sc::after { content: ""; position: absolute; z-index: 0; top: 0; bottom: -1px; width: 1px; left: calc(var(--pad) + var(--bx) + var(--gap) + (100% - 2 * var(--pad) - var(--bx) - var(--gap)) * var(--med)); background: var(--ink); opacity: 0.45; pointer-events: none; }
+.board td.sc::after { content: ""; position: absolute; z-index: 0; top: 0; bottom: -1px; width: 1px; margin-left: -0.5px; left: calc(var(--pad) + var(--bx) + var(--gap) + (100% - 2 * var(--pad) - var(--bx) - var(--gap)) * var(--med)); background: var(--ink); opacity: 0.45; pointer-events: none; }
 .scorecell { display: flex; align-items: center; gap: var(--gap); }
 .scorecell b { flex: none; width: var(--bx); font-family: var(--serif), serif; font-weight: 600; font-size: 38px; line-height: 1; letter-spacing: -0.02em; }
 .bar { position: relative; flex: 1; height: 6px; background: var(--track); }

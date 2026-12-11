@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { barLabel, TABLE_CAPTION } from "@/lib/copy";
@@ -26,7 +27,7 @@ const html = renderToStaticMarkup(await Home({ searchParams: Promise.resolve({})
 describe("the league table", () => {
   it("tells screen readers how it is ranked", () => {
     expect(html).toContain(`<caption class="sr">${TABLE_CAPTION}</caption>`);
-    expect(html).toContain('aria-sort="descending"');
+    expect(html).toMatch(/<th class="sc"[^>]*aria-sort="descending"[^>]*>Score<\/th>/);
   });
 
   it("labels each bar with its own score", () => {
@@ -35,6 +36,15 @@ describe("the league table", () => {
 
   it("sets the median for the column hairline", () => {
     expect(html).toContain("--med:0.625");
+  });
+
+  it("centres the hairline on the tick, and hides both where bars are hidden", () => {
+    const css = readFileSync("app/globals.css", "utf8");
+    const line = css.match(/\.board td\.sc::after\s*{[^}]*}/)?.[0] ?? "";
+    expect(line).toContain("margin-left: -0.5px");
+    expect(line).toContain("calc(var(--pad) + var(--bx) + var(--gap) + (100% - 2 * var(--pad) - var(--bx) - var(--gap)) * var(--med))");
+    const phone = css.match(/@media \(max-width: 640px\)\s*{[^@]*table\.board[^@]*}/)?.[0] ?? "";
+    expect(phone).toMatch(/\.board \.bar, \.board td\.sc::after\s*{\s*display:\s*none/);
   });
 });
 
