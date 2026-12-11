@@ -57,8 +57,8 @@ This repository is public. Write nothing here that you would not show a stranger
 - **Betting, casino, lottery and government documents** stay out of public tables until a legal read clears them.
 
 ## Fetching
-- The reader obeys robots.txt and the page's text and data mining signal. **When a site refuses an automated fetch,
-  stop.** Never try another route to the same page.
+- Before reading, `lib/fetch-doc.ts` checks robots.txt and the page's `tdm-reservation` signal. **When a site refuses
+  an automated fetch, stop.** Never try another route to the same page.
 
 ## Data
 - **Never commit fetched text,** a company's full document, or any reading's stored text.

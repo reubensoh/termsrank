@@ -32,7 +32,7 @@ mark on the exact quoted words a label rests on. Authority comes from restraint,
 visible sourcing, not from branding.
 
 **The full example is `reference.html` in this folder.** It is one self-contained static page
-with fictional sample data and three routes: `#leaderboard`,
+with fictional sample data and these routes: `#leaderboard`,
 `#doc/{key}` (try `#doc/sampledrive-terms`, `#doc/sampledevices-media`), `#doc/{key}/{point}` and `#method`.
 Add `?frame=tester` to see the neutral tester frame. Copy markup, CSS and behaviour from it; do
 not reinvent a component this file already describes. Its scores, quotes and dates are invented,
@@ -44,7 +44,7 @@ and its scoring arithmetic is placeholder only: take the method from the product
   new line is a placeholder until the PO signs it. This skill holds no copy.
 - British spelling. At most 10 words a sentence. No dashes. Short, plain sentences.
 - A finding says what the document says, never what the company does, with no adjective about the company.
-- No overall or combined score. Ranked by User Protection only; equal scores share a place and are listed by name.
+- No overall or combined score. Equal scores share a place and are listed by name.
 - Never: worst, bad, dangerous, red flag, avoid, unsafe, safe, trust, badge, seal, certified, approved, verified, meets
   the standard. Never invite a company to display its score.
 - Every page carries the banner (`BANNER`) first and the footer (`MADE_BY`) last.
@@ -59,9 +59,8 @@ and its scoring arithmetic is placeholder only: take the method from the product
 
 ## 2. Palette tokens
 
-One ink, one paper, one pink. Define them on `:root`; redefine for dark under
-`@media (prefers-color-scheme: dark)` guarded by `:root:not([data-theme="light"])`, and again under
-`:root[data-theme="dark"]`. `body` always gets `background: var(--paper)`.
+One ink, one paper, one pink. Define them on `:root`. This build is light mode only: the Dark column is reference
+only. `body` always gets `background: var(--paper)`.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
