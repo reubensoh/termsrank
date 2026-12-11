@@ -145,7 +145,7 @@ export default async function Page({ params }: PageProps<"/d/[slug]">) {
               </summary>
               <div className="body">
                 {p.quotes.length === 0 && <p className="small">No quote for this point.</p>}
-                <div className="quotes">
+                <div className={p.label === "R" || p.label === "N" ? "quotes lg" : "quotes"}>
                   {p.quotes.map((q, i) => (
                     <blockquote key={i}>
                       <mark>{q.text}</mark>
