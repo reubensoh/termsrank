@@ -159,6 +159,7 @@ describe("signed account lines", () => {
 
   it("keeps the signed words exactly", () => {
     expect(SIGNUP_CLOSED).toBe("New accounts are by invitation.");
+    expect(ACCOUNT_CHECK).toEqual({ current: "Current password", wrong: "Your current password did not match." });
     expect(ACCOUNT).toEqual({
       title: "Your account",
       heading: "Change your password",

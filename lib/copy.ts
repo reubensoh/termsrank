@@ -23,7 +23,7 @@ export const ACCOUNT = {
   match: "The two passwords do not match.",
   failed: "We could not change it. Try again.",
 } as const;
-// PENDING the PO's signature: added after review, so a live session alone cannot change the password.
+// Signed by the PO, 11 Dec 2026. Added after review, so a live session alone cannot change the password.
 export const ACCOUNT_CHECK = {
   current: "Current password",
   wrong: "Your current password did not match.",
