@@ -25,17 +25,26 @@ describe("the stylesheet", () => {
   it("uses no colour outside the tokens", () => {
     expect(rest).not.toMatch(/#[0-9a-f]{3,8}\b/i);
     expect(rest).not.toMatch(/\b(rgb|rgba|hsl|hsla)\(/i);
-    expect(rest).not.toMatch(/:\s*(red|green|orange|amber|yellow|blue)\b/i);
+    expect(rest).not.toMatch(/:[^;{}]*\b(red|green|orange|amber|yellow|blue|pink|purple|white|black|grey|gray)\b/i);
   });
 
   it("never sets type under 12.5px", () => {
-    const sizes = [...css.matchAll(/font-size:\s*([\d.]+)px/g)].map((m) => Number(m[1]));
+    const sizes = [...css.matchAll(/font(?:-size)?:[^;{}]*?([\d.]+)px/g)].map((m) => Number(m[1]));
+    expect(css).not.toMatch(/font(?:-size)?:[^;{}]*\d(?:r?em)\b/);
     expect(sizes.length).toBeGreaterThan(0);
     for (const size of sizes) expect(size).toBeGreaterThanOrEqual(12.5);
   });
 
   it("draws a 2px ink focus ring", () => {
     expect(css).toMatch(/:focus-visible\s*{\s*outline:\s*2px solid var\(--ink\)/);
+  });
+
+  it("gives the search field a focus ring, since the field itself draws none", () => {
+    expect(css).toMatch(/\.search:has\(input:focus-visible\)\s*{\s*outline:\s*2px solid var\(--ink\)/);
+  });
+
+  it("lets the masthead wrap, so a narrow phone never scrolls sideways", () => {
+    expect(css).toMatch(/\.mast \.wrap\s*{[^}]*flex-wrap:\s*wrap/);
   });
 
   it("stops every animation when the visitor asks for reduced motion", () => {
