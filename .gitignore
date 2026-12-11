@@ -41,4 +41,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-.claude
+# Claude: only the shared skills are tracked; settings stay local.
+.claude/*
+!.claude/skills/
