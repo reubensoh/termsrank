@@ -2,12 +2,13 @@ import { countWords, fetchDocument, Refused } from "./fetch-doc";
 import { readDocument } from "./reading";
 import { serverClient } from "./supabase/server";
 import { MODEL, PROMPT_VERSION } from "./versions";
+import { READINGS_OFF, readingsOn } from "./readings-switch";
 
 // Fetch, read, check quotes, save. Runs on the server after the response is sent.
 export async function runReading(documentId: string, url: string, pasted?: string) {
   const db = serverClient();
   try {
-    if (process.env.READINGS_ENABLED !== "true") throw new Refused("New readings are switched off right now.");
+    if (!readingsOn()) throw new Refused(READINGS_OFF);
     await db.from("documents").update({ status: "reading", error: null }).eq("id", documentId);
 
     const page = pasted ? { url, title: "", text: pasted, words: countWords(pasted) } : await fetchDocument(url);

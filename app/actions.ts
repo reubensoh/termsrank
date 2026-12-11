@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { checkedUrl, countWords } from "@/lib/fetch-doc";
 import { DAILY_LIMIT } from "@/lib/questions";
 import { runReading } from "@/lib/run-reading";
+import { readingsOn } from "@/lib/readings-switch";
 import { getViewer, serverClient } from "@/lib/supabase/server";
 
 function slugFor(url: URL) {
@@ -30,6 +31,8 @@ export async function search(form: FormData) {
   const db = serverClient();
   const { data: existing } = await db.from("documents").select("slug").eq("url", url.toString()).maybeSingle();
   if (existing) redirect(`/d/${existing.slug}`);
+  // Nothing is written while readings are off, and nobody is sent to sign in.
+  if (!readingsOn()) redirect("/?problem=off");
 
   const viewer = await getViewer();
   if (!viewer) redirect("/sign-in?problem=needed");
@@ -53,6 +56,7 @@ export async function search(form: FormData) {
 export async function readMany(form: FormData) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
+  if (!readingsOn()) redirect("/admin?problem=off");
   const db = serverClient();
   const lines = String(form.get("links") ?? "").split(/\s+/).filter(Boolean).slice(0, 12);
   const jobs: { id: string; url: string }[] = [];
@@ -77,6 +81,7 @@ export async function readMany(form: FormData) {
 export async function readPasted(form: FormData) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
+  if (!readingsOn()) redirect("/admin?problem=off");
   const text = String(form.get("text") ?? "").trim();
   let url: URL;
   try {
