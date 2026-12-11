@@ -29,8 +29,7 @@ mark { background: var(--hl); color: inherit; padding: 0.05em 0.15em; }
 .banner { background: var(--paper-2); border-bottom: 1px solid var(--rule); font-size: 13px; color: var(--ink-2); padding: 7px 0; text-align: center; }
 .mast { border-bottom: 2px solid var(--ink); }
 .mast .wrap { display: flex; justify-content: space-between; align-items: center; height: 60px; gap: 16px; }
-.brand { font-family: var(--serif), Georgia, serif; font-weight: 700; font-size: 22px; text-decoration: none; letter-spacing: -0.01em; }
-.brand { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); }
+.brand { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-family: var(--serif), Georgia, serif; font-weight: 700; font-size: 22px; text-decoration: none; letter-spacing: -0.01em; }
 .logo-mark { display: block; flex: none; }
 .mast nav { display: flex; gap: 20px; align-items: center; font-size: 14px; }
 .mast nav form { display: contents; }
