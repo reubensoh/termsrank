@@ -1,0 +1,152 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readingsOn } from "@/lib/readings-switch";
+
+// ---- The switch itself ----
+
+describe("readingsOn", () => {
+  it("is on only for the exact word true", () => {
+    expect(readingsOn({ READINGS_ENABLED: "true" })).toBe(true);
+    for (const v of [undefined, "", "false", "TRUE", "True", "1", "yes", " true"]) {
+      expect(readingsOn({ READINGS_ENABLED: v })).toBe(false);
+    }
+  });
+});
+
+// ---- The server actions, with every outside call faked ----
+
+class Redirect extends Error {
+  constructor(public to: string) {
+    super(to);
+  }
+}
+
+const state = vi.hoisted(() => ({
+  existing: null as null | { id?: string; slug: string },
+  viewer: null as null | { id: string; email: string; isAdmin: boolean },
+  writes: [] as { table: string; op: string }[],
+}));
+
+vi.mock("next/navigation", () => ({
+  redirect: (to: string) => {
+    throw new Redirect(to);
+  },
+}));
+vi.mock("next/server", () => ({ after: vi.fn() }));
+vi.mock("@/lib/run-reading", () => ({ runReading: vi.fn() }));
+vi.mock("@/lib/fetch-doc", () => ({
+  checkedUrl: async (raw: string) => new URL(raw),
+  countWords: (t: string) => t.split(/\s+/).filter(Boolean).length,
+}));
+vi.mock("@/lib/supabase/server", () => {
+  // A chain that answers reads with state.existing and records every write.
+  const chain = (table: string): unknown =>
+    new Proxy(
+      {},
+      {
+        get(_t, prop: string) {
+          if (prop === "then") return undefined;
+          if (["insert", "upsert", "update", "delete"].includes(prop)) {
+            return () => {
+              state.writes.push({ table, op: prop });
+              return chain(table);
+            };
+          }
+          if (prop === "maybeSingle" || prop === "single") return async () => ({ data: state.existing, error: null });
+          return () => chain(table);
+        },
+      },
+    );
+  return {
+    serverClient: () => ({ from: (table: string) => chain(table) }),
+    getViewer: async () => state.viewer,
+  };
+});
+
+const { search, readMany, readPasted } = await import("@/app/actions");
+
+function form(fields: Record<string, string>) {
+  const f = new FormData();
+  for (const [k, v] of Object.entries(fields)) f.set(k, v);
+  return f;
+}
+
+async function landing(p: Promise<unknown>) {
+  try {
+    await p;
+  } catch (e) {
+    if (e instanceof Redirect) return e.to;
+    throw e;
+  }
+  throw new Error("expected a redirect");
+}
+
+const LONG_TEXT = Array.from({ length: 250 }, (_, i) => `word${i}`).join(" ");
+
+describe("with readings off", () => {
+  beforeEach(() => {
+    vi.stubEnv("READINGS_ENABLED", "false");
+    state.existing = null;
+    state.viewer = null;
+    state.writes = [];
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("a new link shows the off line, writes nothing and asks nobody to sign in", async () => {
+    expect(await landing(search(form({ q: "https://example.com/terms" })))).toBe("/?problem=off");
+    expect(state.writes).toEqual([]);
+  });
+
+  it("a bare new link is treated the same way", async () => {
+    expect(await landing(search(form({ q: "example.com/terms" })))).toBe("/?problem=off");
+    expect(state.writes).toEqual([]);
+  });
+
+  it("a signed-in non-admin with a new link also writes nothing", async () => {
+    state.viewer = { id: "u2", email: "", isAdmin: false };
+    expect(await landing(search(form({ q: "https://example.com/terms" })))).toBe("/?problem=off");
+    expect(state.writes).toEqual([]);
+  });
+
+  it("a link already read still opens its page", async () => {
+    state.existing = { slug: "example-com-terms-ab12" };
+    expect(await landing(search(form({ q: "https://example.com/terms" })))).toBe("/d/example-com-terms-ab12");
+    expect(state.writes).toEqual([]);
+  });
+
+  it("a name still searches the table", async () => {
+    expect(await landing(search(form({ q: "Linear" })))).toBe("/?q=Linear");
+  });
+
+  it("the admin batch writes nothing", async () => {
+    state.viewer = { id: "u1", email: "", isAdmin: true };
+    expect(await landing(readMany(form({ links: "https://a.com/terms https://b.com/privacy" })))).toBe("/admin?problem=off");
+    expect(state.writes).toEqual([]);
+  });
+
+  it("the admin paste writes nothing", async () => {
+    state.viewer = { id: "u1", email: "", isAdmin: true };
+    expect(await landing(readPasted(form({ url: "https://a.com/terms", text: LONG_TEXT })))).toBe("/admin?problem=off");
+    expect(state.writes).toEqual([]);
+  });
+
+  it("a non-admin still cannot reach the admin actions", async () => {
+    state.viewer = { id: "u2", email: "", isAdmin: false };
+    expect(await landing(readMany(form({ links: "https://a.com/terms" })))).toBe("/");
+    expect(await landing(readPasted(form({ url: "https://a.com/terms", text: LONG_TEXT })))).toBe("/");
+  });
+});
+
+describe("with readings on", () => {
+  beforeEach(() => {
+    vi.stubEnv("READINGS_ENABLED", "true");
+    state.existing = null;
+    state.viewer = null;
+    state.writes = [];
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("a signed-out visitor with a new link is asked to sign in, as before", async () => {
+    expect(await landing(search(form({ q: "https://example.com/terms" })))).toBe("/sign-in?problem=needed");
+    expect(state.writes).toEqual([]);
+  });
+});

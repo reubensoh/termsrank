@@ -2,6 +2,7 @@ import Link from "next/link";
 import { search } from "./actions";
 import { CheckButton } from "./_ui/check-button";
 import { kindWords, loadLeague, medianOf } from "@/lib/league";
+import { READINGS_OFF } from "@/lib/readings-switch";
 
 export const maxDuration = 300;
 
@@ -9,6 +10,7 @@ const PROBLEMS: Record<string, string> = {
   address: "We could not use that address. Paste a full https link.",
   limit: "You have used your three readings for today.",
   save: "We could not save that. Try again.",
+  off: READINGS_OFF,
 };
 
 export default async function Home({ searchParams }: PageProps<"/">) {
