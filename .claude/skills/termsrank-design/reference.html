@@ -1,0 +1,1294 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TermsRank</title>
+<!-- the title is set again from the frame: TermsRank for the team, a neutral one for testers -->
+<meta name="description" content="Terms and privacy policies, read against 8 points, given two scores out of 100 and ranked.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+<!--
+  TermsRank reference page: Highlighter on Ledger. The design system's full example.
+  SKILL.md (same folder) is the rule book; this file shows every component in use.
+
+  The rule   Pink means one thing: the exact words a label rests on. It is on every quote and
+             nowhere else (not on the wordmark, not on links, not on numbers). It is drawn,
+             never animated in, so a quote is never half marked.
+  Ink        One slate ink for text, marks, bars and links. Off white paper. Pink is the only
+             other colour.
+  Marks      Five neutral shapes in the slate ink, most to least for you: filled square, half
+             filled square, short bar, outlined square; an empty circle for a point not found.
+             Marks never judge: no cross, strike, red or warning glyph. The label and its quote
+             carry the meaning.
+  Type       Public Sans for reading and data, tabular figures. Source Serif 4 for headings,
+             quotes and the display figures (rank and the Protection score).
+  Rules      Three weights. 2px ink opens a page section or the table. 1px ink opens a group.
+             1px paper rule separates rows.
+  Layout     Leaderboard: title, one sentence, the table. A row shows rank, document and scores
+             only; it opens in place for the 8 points, the key, the version and the change.
+             Document page: dateline, title, our reading note, Protection with rank beside it,
+             a sticky index of the 8 points, then the findings grouped by label.
+  Frames     ?frame=tester shows the neutral frame: no name, no Clarity. The default is the
+             signed-in team frame.
+  Bars       Drawn at their final width in the markup (width = score %). No grow animation.
+-->
+<script>document.documentElement.setAttribute("data-frame", /[?&]frame=tester\b/.test(location.search) ? "tester" : "team");</script>
+<style>
+:root{
+  --paper:#F7F6F2;
+  --paper-2:#EDEBE4;
+  --ink:#1D2738;
+  --ink-2:#3E4859;
+  --ink-3:#5E6778;
+  --rule:#D8D4CA;
+  --track:#E1DED5;
+  --hl:rgba(242,104,178,.36);
+  --edge:#D3CFC4;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#12161D;
+    --paper-2:#1B2029;
+    --ink:#E6E9EF;
+    --ink-2:#BCC3CF;
+    --ink-3:#939CAD;
+    --rule:#2C3341;
+    --track:#272E3B;
+    --hl:rgba(242,104,178,.42);
+    --edge:#05070A;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#12161D;
+  --paper-2:#1B2029;
+  --ink:#E6E9EF;
+  --ink-2:#BCC3CF;
+  --ink-3:#939CAD;
+  --rule:#2C3341;
+  --track:#272E3B;
+  --hl:rgba(242,104,178,.42);
+  --edge:#05070A;
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.5 "Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--ink);text-decoration-thickness:1px;text-underline-offset:.2em}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+button,input{font:inherit;color:inherit}
+[hidden]{display:none !important}
+/* frames: the team sees the name and Clarity; testers see neither */
+:root[data-frame="tester"] .team{display:none !important}
+:root:not([data-frame="tester"]) .tester{display:none !important}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.wrap{max-width:1296px;margin:0 auto;padding:0 32px}
+.tn{font-variant-numeric:tabular-nums lining-nums}
+
+/* Test banner: one line, every page */
+.banner{background:var(--paper-2);border-bottom:1px solid var(--rule);font-size:14px;line-height:1.45;color:var(--ink)}
+.banner .wrap{padding-top:7px;padding-bottom:7px}
+.banner p{margin:0;text-wrap:pretty}
+.banner b{font-weight:600;color:var(--ink)}
+
+/* Site header */
+.site{border-bottom:1px solid var(--rule)}
+.site .wrap{display:flex;align-items:center;justify-content:space-between;gap:0 24px;min-height:60px}
+.brand{font:600 24px/1 "Source Serif 4",Georgia,serif;letter-spacing:-.014em;color:var(--ink);text-decoration:none;padding:8px 0}
+.sitenav{display:flex;gap:28px;font-size:15px;font-weight:500;white-space:nowrap}
+.sitenav a{color:var(--ink-2);text-decoration:none;padding:19px 0 17px;border-bottom:2px solid transparent}
+.sitenav a:hover{color:var(--ink)}
+.sitenav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--ink)}
+
+/* The five marks (shapes come from the sprite; colour is the one slate ink, never a fail colour) */
+.g{display:inline-block;flex:none;width:18px;height:18px;vertical-align:-3px;color:var(--ink);overflow:visible}
+.g.X{color:var(--ink-2)}
+
+/* The highlighter: the exact words a label rests on. Static, always fully drawn. */
+mark{color:inherit;background-color:transparent;background-image:linear-gradient(var(--hl),var(--hl));background-repeat:no-repeat;background-position:0 62%;background-size:100% 80%;padding:0 .12em;margin:0 -.04em;border-radius:.3em .12em .34em .16em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+
+/* Quoted lines: serif, straight on the paper, opening mark hung in the margin */
+.q{position:relative;margin:0;font:400 23px/1.45 "Source Serif 4",Georgia,serif;color:var(--ink);text-wrap:pretty}
+.q p{margin:0}
+.q::before{content:"\201C";position:absolute;left:-.46em;top:0;color:var(--ink-3)}
+.q.xl{font-size:34px;line-height:1.34;letter-spacing:-.008em}
+.q.lg{font-size:27px;line-height:1.42;letter-spacing:-.004em}
+.q.md{font-size:21px;line-height:1.5}
+.q.sm{font-size:17px;line-height:1.5}
+.src{display:flex;flex-wrap:wrap;gap:4px 22px;margin:14px 0 0;font-size:15px;line-height:1.4;color:var(--ink)}
+.src .sec{font-weight:500}
+
+/* Labels */
+.lab{display:flex;align-items:flex-start;gap:10px;margin:0;font-size:16px;line-height:1.35;font-weight:600;color:var(--ink)}
+.lab .g{width:20px;height:20px;margin-top:-1px}
+.lab .cond{font-weight:400}
+.lab.x{font-weight:400;color:var(--ink-2)}
+.lab.sm{font-size:15px;gap:8px}
+.lab.sm .g{width:16px;height:16px;margin-top:1px}
+.wis{margin:18px 0 4px;font-size:14px;font-weight:600;color:var(--ink-2)}
+.says{margin:0;font-size:16.5px;line-height:1.5}
+
+/* Margin and reading columns: the one layout device on every page */
+.cols{display:grid;grid-template-columns:340px minmax(0,1fr);column-gap:56px}
+.sech{align-items:end;padding:0 0 14px;border-bottom:2px solid var(--ink)}
+.sech h2{margin:0;font:600 30px/1.15 "Source Serif 4",Georgia,serif;letter-spacing:-.012em}
+.sech h2:focus{outline:none}
+.sech p{margin:0;font-size:16px;line-height:1.5;color:var(--ink-2);max-width:62ch}
+
+/* ---------- Leaderboard ---------- */
+.mast{padding:40px 0 0}
+.mast h1{font:600 46px/1.06 "Source Serif 4",Georgia,serif;letter-spacing:-.022em;margin:0;max-width:30ch;text-wrap:balance}
+.lede{margin:14px 0 0;font-size:18px;line-height:1.5;color:var(--ink-2);max-width:64ch}
+
+.tools{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px 28px;padding:28px 0 20px}
+.tg{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tg .tl{font-size:13px;font-weight:600;color:var(--ink-2)}
+.tg input{height:38px;width:200px;padding:0 2px;border:0;border-bottom:1.5px solid var(--ink);border-radius:0;background:transparent;font-size:16px;-webkit-appearance:none;appearance:none}
+.tg input::placeholder{color:var(--ink-3)}
+.tg input:focus-visible{outline:none;border-bottom-width:3px}
+.opts{display:flex;gap:18px}
+.opts button{height:38px;padding:2px 0 0;background:none;border:0;border-bottom:2px solid transparent;font-size:15.5px;font-weight:500;color:var(--ink-2);cursor:pointer;white-space:nowrap}
+.opts button:hover{color:var(--ink)}
+.opts button[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+.csv{margin-left:auto;height:38px;padding:0;background:none;border:0;font-size:15.5px;font-weight:500;color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em;cursor:pointer;white-space:nowrap}
+.csv:hover{text-decoration-thickness:2px}
+
+/* the key: inside an open row, and on How we score */
+.legend{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0;padding:0;list-style:none;font-size:13.5px;line-height:1.35;color:var(--ink-2)}
+.legend li{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.legend .g{width:14px;height:14px;vertical-align:-2px;color:var(--ink-2)}
+
+/* ---------- The board: a row shows rank, document and scores; it opens in place for the rest ---------- */
+/* --bx is the score figure's slot; the bar fills the rest of the Protection column */
+.board{--bx:62px;--gap:18px;width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums lining-nums}
+.board th,.board td{padding:0 12px;text-align:left;font-weight:400}
+.board .rk{width:80px}
+.board .doc{width:38%}
+.board .cl{width:96px;text-align:right}
+.board .ex{width:52px;padding:0;text-align:center}
+.board thead th{position:sticky;top:0;z-index:3;height:58px;padding-bottom:11px;vertical-align:bottom;background:var(--paper);box-shadow:inset 0 -2px 0 var(--ink);font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap}
+.board thead th.rk{text-align:right;padding-right:20px}
+
+/* the collapsed row */
+.board tr.row{cursor:pointer}
+.board tr.row > td{height:78px;border-bottom:1px solid var(--rule);vertical-align:middle}
+.board tr.row:hover > td,.board tr.row.open > td,.board tr.det > td{background:var(--paper-2)}
+.board tr.row.open > td{border-bottom-color:transparent}
+.board td.rk{text-align:right;padding-right:20px;font:600 34px/1 "Source Serif 4",Georgia,serif;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
+.rk .eq{margin-right:3px;font-size:.6em;font-weight:400;vertical-align:.24em;color:var(--ink-2)}
+.rowb{display:block;max-width:100%;padding:8px 0;background:none;border:0;text-align:left;cursor:pointer;font-size:18.5px;line-height:1.3;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rowb b{font-weight:650}
+.rowb:hover .ti,.rowb:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em}
+.board td.pr{position:relative;white-space:nowrap}
+.pr .v{display:inline-block;width:var(--bx);text-align:right;vertical-align:middle;font:600 38px/1 "Source Serif 4",Georgia,serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums lining-nums}
+.bar{display:inline-block;position:relative;z-index:1;width:calc(100% - var(--bx) - var(--gap));height:12px;margin-left:var(--gap);background:var(--track);vertical-align:middle}
+.bar i{position:absolute;top:0;bottom:0;left:0;background:var(--ink)}
+.bar .mt{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink);box-shadow:0 0 0 1.5px var(--paper)}
+/* the median: one hairline down the ranked rows only, behind the bars */
+.board tr.rkd td.pr::after,.board th.pr .medk{content:"";position:absolute;left:calc(12px + var(--bx) + var(--gap) + (100% - 24px - var(--bx) - var(--gap)) * var(--med));width:1px;background:var(--ink);opacity:.45;pointer-events:none}
+.board tr.rkd td.pr::after{z-index:0;top:0;bottom:-1px}
+.board th.pr .medk{bottom:0;height:22px}
+.board th.pr .medl{position:absolute;left:calc(12px + var(--bx) + var(--gap) + (100% - 24px - var(--bx) - var(--gap)) * var(--med) + 7px);bottom:11px;font-size:13px;font-weight:500;color:var(--ink-2)}
+.board th.pr .sortb{margin-left:calc(var(--bx) - 4.6em)}
+.sortb{display:inline-flex;align-items:center;gap:7px;padding:0;background:none;border:0;font-weight:600;color:var(--ink);cursor:pointer}
+.sortb .arr{font-size:10px;line-height:1}
+.sortb:hover{text-decoration:underline;text-underline-offset:.2em}
+.board td.cl{font-size:17px;font-weight:500;color:var(--ink-2)}
+.chev{width:14px;height:14px;color:var(--ink-2);vertical-align:middle;transition:transform 160ms}
+.row.open .chev{transform:rotate(180deg);color:var(--ink)}
+
+/* an unranked row: no rank, no bar, a quiet figure */
+.board tr.unr .v{font:400 22px/1 "Public Sans",system-ui,sans-serif;color:var(--ink-3);letter-spacing:0}
+.board tr.unr td.cl{font-weight:400;color:var(--ink-3)}
+.board tr.unr .rowb{font-weight:400}
+.board tr.unr .rowb b{font-weight:600}
+.board tr.unr > td{height:62px}
+
+/* the open row: the rest, in place */
+.board tr.det > td{padding:0 12px 26px;border-bottom:1px solid var(--rule)}
+.detail{display:grid;grid-template-columns:minmax(0,270px) minmax(0,1fr);gap:18px 48px;padding:2px 0 0 80px}
+.dm p{margin:0;font-size:15.5px;line-height:1.45;color:var(--ink-2)}
+.dm p + p{margin-top:5px}
+.dm .fnd{font-size:16.5px;font-weight:650;color:var(--ink)}
+.dm .cg.mv{color:var(--ink);font-weight:600}
+.dm .more{margin-top:16px;font-size:16px;font-weight:600}
+.tri{display:inline-block;font-size:10px;margin-right:6px;vertical-align:1px}
+.strip{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));margin:0;padding:0;list-style:none;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.strip a{display:flex;flex-direction:column;align-items:flex-start;gap:9px;padding:13px 8px 11px 0;font-size:13px;line-height:1.25;color:var(--ink-2);text-decoration:none}
+.strip .g{width:17px;height:17px;color:var(--ink-2)}
+.strip .n{font-weight:600}
+.strip a:hover .pl{color:var(--ink);text-decoration:underline;text-underline-offset:.2em}
+.strip a:hover .g,.strip a:focus-visible .g{outline:2px solid var(--ink);outline-offset:3px}
+.strip a:focus-visible{outline:none}
+.detail .legend{margin-top:12px}
+
+/* group dividers: a 1px ink rule opens a group */
+.board tr.divider > *{height:auto;padding-top:34px;padding-bottom:12px;border-bottom:1px solid var(--ink);vertical-align:bottom;text-align:left;font-weight:400}
+.divider .t{display:block;font:600 21px/1.25 "Source Serif 4",Georgia,serif;color:var(--ink)}
+.divider .s{display:block;margin-top:3px;font-size:14.5px;line-height:1.4;color:var(--ink-2);white-space:normal}
+.board thead + tbody tr.divider:first-child > *{padding-top:22px}
+.empty{margin:0;padding:22px 12px;border-bottom:1px solid var(--rule);color:var(--ink-2)}
+.after{margin:18px 0 0;font-size:15px;line-height:1.5;color:var(--ink-2);max-width:80ch}
+
+/* Point preview on the table */
+.peek{position:fixed;z-index:30;width:390px;max-width:calc(100vw - 32px);padding:16px 20px 16px 26px;background:var(--paper);border:1px solid var(--ink);box-shadow:5px 5px 0 var(--edge);font-size:14px;line-height:1.45}
+.peek .pd{margin:0;font-size:13.5px;color:var(--ink-2)}
+.peek .pt2{margin:2px 0 10px;font-size:16px;font-weight:650}
+.peek .wis{margin-top:12px}
+.peek .says{font-size:15px}
+.peek .q{margin-top:12px}
+.peek .src{font-size:14px;margin-top:8px}
+
+/* Lines that moved a score */
+.changes{margin-top:84px}
+.chi{padding:32px 0 36px;border-bottom:1px solid var(--rule)}
+.chi .dl{margin:0;font-size:14px;color:var(--ink-2)}
+.chi h3{margin:4px 0 0;font-size:19px;line-height:1.3;font-weight:650}
+.chi h3 a{text-decoration:none}
+.chi h3 a:hover{text-decoration:underline;text-decoration-thickness:1px}
+.delta{margin:8px 0 16px;font-size:16.5px;line-height:1.4}
+.delta.dn{font-weight:700}
+.was{margin:8px 0 0;font-size:14px;line-height:1.4;color:var(--ink-2)}
+.chi.minor{padding:24px 0 26px}
+.chi.minor h3{font-size:17px}
+.chi.minor .delta{font-size:15.5px;margin-bottom:12px}
+
+/* ---------- Document page ---------- */
+.dhead{padding:26px 0 30px}
+.back{font-size:15px;color:var(--ink);text-decoration:none}
+.back:hover{text-decoration:underline}
+.dateline{margin:22px 0 8px;font-size:15px;color:var(--ink-2)}
+.dateline b{font-weight:600;color:var(--ink)}
+.dtitle{font:600 58px/1.03 "Source Serif 4",Georgia,serif;letter-spacing:-.024em;margin:0;text-wrap:balance}
+.dtitle:focus{outline:none}
+/* our reading note: beside the version line, not in a banner */
+.rnote{margin:14px 0 0;font-size:15px;line-height:1.5;color:var(--ink-2);max-width:78ch;text-wrap:pretty}
+
+/* Protection is the figure; rank and the change sit beside it; Clarity is a plain line */
+.band{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);border-top:2px solid var(--ink);border-bottom:1px solid var(--rule)}
+.band > div{padding:20px 40px 28px 0}
+.band > div + div{padding-left:40px;border-left:1px solid var(--rule)}
+.band .k{margin:0;font-size:16px;font-weight:650}
+.band .cap{margin:2px 0 0;font-size:14px;line-height:1.4;color:var(--ink-2)}
+.fig{margin:16px 0 0;display:flex;align-items:baseline;gap:10px;font-variant-numeric:tabular-nums lining-nums}
+.fig b{font:600 88px/.84 "Source Serif 4",Georgia,serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums lining-nums}
+.fig.rank b{font-size:46px;line-height:.9;letter-spacing:-.015em}
+.fig b.word{font:600 36px/1 "Source Serif 4",Georgia,serif;letter-spacing:-.01em}
+.fig span{font-size:16px;color:var(--ink-2);white-space:nowrap}
+.band.unr .bp .fig b{font:400 46px/1 "Public Sans",system-ui,sans-serif;color:var(--ink-3);letter-spacing:0}
+.clar{margin:18px 0 0;padding-top:12px;border-top:1px solid var(--rule);font-size:15.5px;line-height:1.45;color:var(--ink-2)}
+.clar b{font-weight:650;color:var(--ink)}
+.sbar{display:block;position:relative;height:12px;margin:20px 0 0;background:var(--track)}
+.sbar i{position:absolute;top:0;bottom:0;left:0;background:var(--ink)}
+.sbar .mt{position:absolute;top:-6px;bottom:-6px;width:2px;margin-left:-1px;background:var(--ink);box-shadow:0 0 0 1.5px var(--paper)}
+.medcap{margin:12px 0 0;font-size:14px;line-height:1.4;color:var(--ink-2)}
+.rline{margin:20px 0 0;font-size:15.5px;line-height:1.45}
+.rline + .rline{margin-top:8px}
+.rline.dn b{font-weight:700}
+
+.ixcap{margin:26px 0 0;font-size:15px;color:var(--ink-2)}
+.ixcap b{font-weight:650;color:var(--ink)}
+.index{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));margin-top:8px;background:var(--paper);border-top:1px solid var(--rule);border-bottom:2px solid var(--ink)}
+.index a{display:flex;align-items:center;gap:9px;min-width:0;padding:14px 8px 12px 0;margin-bottom:-2px;border-bottom:4px solid transparent;font-size:14px;font-weight:500;line-height:1.2;color:var(--ink-2);text-decoration:none;white-space:nowrap}
+.index a:hover{color:var(--ink)}
+.index a:hover .g{outline:2px solid var(--ink);outline-offset:2px}
+.index a[aria-current]{color:var(--ink);font-weight:650;border-bottom-color:var(--ink)}
+.index .g{width:22px;height:22px}
+.index .n{font-variant-numeric:tabular-nums}
+.index .s{overflow:hidden;text-overflow:ellipsis}
+
+.points{padding-top:56px}
+.lgroup{margin-top:8px}
+.lgh{display:flex;align-items:center;gap:12px;margin:0;padding:40px 0 12px;border-bottom:1px solid var(--ink);font:600 22px/1.25 "Source Serif 4",Georgia,serif}
+.lgh .g{width:22px;height:22px}
+.lg-X .lgh{font:500 18px/1.3 "Public Sans",system-ui,sans-serif;color:var(--ink)}
+.lgh .cnt{margin-left:auto;font:500 14px/1 "Public Sans",system-ui,sans-serif;color:var(--ink-2);white-space:nowrap}
+.findings{list-style:none;margin:0;padding:0}
+.finding{padding:30px 0 34px;border-bottom:1px solid var(--rule);scroll-margin-top:84px;transition:background-color 600ms}
+.finding.flash{background:var(--paper-2)}
+.fa h4{display:flex;gap:10px;margin:0 0 12px;font-size:19px;line-height:1.3;font-weight:650}
+.fa h4:focus{outline:none}
+.fa h4 .no{min-width:1.1em;color:var(--ink-2);font-weight:600;font-variant-numeric:tabular-nums}
+.fb{padding-top:2px;padding-left:4px}
+.lg-C .finding,.lg-CC .finding{padding:24px 0 28px}
+.chnote{margin:18px 0 0;padding-left:12px;border-left:2px solid var(--ink);font-size:14.5px;line-height:1.45;color:var(--ink)}
+.chnote b{font-weight:650}
+.corrected{margin:14px 0 0;font-size:14.5px;font-weight:600;color:var(--ink)}
+.finding.nf{padding:16px 0}
+.finding.nf .fa h4{margin:0}
+.finding.nf .fb{padding-top:0}
+
+.sect{padding-top:72px}
+.secbody{padding:6px 0 0}
+.tbl{width:100%;border-collapse:collapse;font-size:16px;font-variant-numeric:tabular-nums lining-nums}
+.tbl th{padding:14px 16px 8px 0;text-align:left;font-size:14px;font-weight:600;color:var(--ink-2);border-bottom:1px solid var(--rule)}
+.tbl td{padding:12px 16px 12px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+.tbl .r{text-align:right}
+.tbl .now{display:block;margin-top:2px;font-size:13.5px;font-weight:650}
+.tbl .nw{white-space:nowrap;padding-right:24px}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:10px 28px;margin:16px 0 0;font-size:16px}
+.kv dt{color:var(--ink-2)}
+.kv dd{margin:0}
+.links{display:flex;flex-wrap:wrap;gap:8px 28px;margin:18px 0 0;font-size:16px}
+.corr{margin:18px 0 0;font-size:16px;max-width:62ch}
+
+/* ---------- How we score ---------- */
+.mhead{padding:40px 0 34px}
+.mhead .lede{margin-top:12px}
+.mrow{padding:26px 0 30px;border-top:1px solid var(--rule)}
+.mrow.first{border-top:2px solid var(--ink)}
+.mrow h2{margin:0 0 10px;font:600 24px/1.25 "Source Serif 4",Georgia,serif}
+.mrow p{margin:0 0 12px;font-size:17px;max-width:62ch}
+.plist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px;margin:8px 0 0;padding:0;list-style:none;border-top:1px solid var(--rule)}
+.plist li{display:grid;grid-template-columns:30px 1fr;padding:10px 0;border-bottom:1px solid var(--rule);font-size:16.5px}
+.plist .no{font-weight:650;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.keylist{margin:8px 0 0;padding:0;list-style:none;border-top:1px solid var(--rule)}
+.keylist li{display:grid;grid-template-columns:36px 1fr;padding:12px 0;border-bottom:1px solid var(--rule);font-size:16px}
+.keylist .g{width:20px;height:20px;margin-top:2px}
+.keylist b{display:block;font-weight:650}
+.keylist .sep{border-bottom:2px solid var(--ink)}
+.example{margin-top:6px;border-top:1px solid var(--ink)}
+.example .finding{border-bottom:1px solid var(--ink)}
+.excap{margin:12px 0 0;font-size:14px;color:var(--ink-2)}
+
+/* Footer */
+.foot{margin-top:88px;border-top:2px solid var(--ink);padding:24px 0 44px;font-size:15px;color:var(--ink-2)}
+.foot .wrap{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:10px 32px}
+.foot p{margin:0}
+.foot .made{color:var(--ink);font-weight:650}
+.foot nav{display:flex;gap:22px}
+.foot .ph{flex-basis:100%;font-size:14px}
+
+/* ---------- Responsive ---------- */
+@media (max-width:1099px){
+  .board .doc{width:40%}
+  .detail{grid-template-columns:minmax(0,220px) minmax(0,1fr);column-gap:32px}
+  .cols{grid-template-columns:280px minmax(0,1fr);column-gap:40px}
+  .dtitle{font-size:50px}
+  .band > div{padding-right:28px}
+  .band > div + div{padding-left:28px}
+  .fig b{font-size:74px}
+}
+@media (max-width:1040px){
+  .index .s{display:none}
+  .index a{justify-content:center;padding-right:0}
+}
+@media (max-width:900px){
+  .detail{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:820px){
+  .cols{display:block}
+  .sech p{margin-top:8px}
+  .fb{padding-top:18px;padding-left:12px}
+  .finding.nf .fb{padding-top:8px;padding-left:0}
+  .mast h1{font-size:38px}
+  .plist{grid-template-columns:1fr}
+  .chi .r{margin-top:18px;padding-left:12px}
+  .board{--bx:52px;--gap:14px}
+  .board .rk{width:64px}
+  .board td.rk{font-size:30px;padding-right:16px}
+  .board thead th.rk{padding-right:16px}
+  .pr .v{font-size:32px}
+  .detail{padding-left:64px}
+}
+@media (max-width:640px){
+  .wrap{padding:0 16px}
+  .site .wrap{min-height:54px}
+  .sitenav{gap:18px;font-size:14px}
+  .sitenav a{padding:17px 0 15px}
+  .mast{padding-top:28px}
+  .mast h1{font-size:31px}
+  .lede{font-size:16px}
+  .tools{flex-direction:column;align-items:stretch;gap:6px;padding:20px 0 14px}
+  .tg{flex-direction:row;align-items:center;gap:12px}
+  .tg .tl{flex:none;width:46px}
+  .tg input{flex:1;width:auto;min-width:0;height:40px}
+  .opts{flex-wrap:wrap;gap:0 14px}
+  .opts button{height:36px;font-size:15px}
+  .csv{display:none}
+  /* the table: rank, document on two lines, the figures; no bars */
+  .board th,.board td{padding-left:4px;padding-right:4px}
+  .board .rk{width:40px}
+  .board .doc{width:auto}
+  .board .pr{width:76px;text-align:right}
+  .board .cl{width:52px}
+  .board .ex{width:22px}
+  .board thead th{height:46px;font-size:12.5px;padding-bottom:9px}
+  .board thead th.rk{padding-right:8px}
+  .board th.pr .sortb .arr{display:none}
+  .board td.rk{font-size:25px;padding-right:8px}
+  .board td.doc{padding-left:6px}
+  .rowb{white-space:normal;font-size:15.5px;line-height:1.3;padding:10px 0}
+  .rowb b,.rowb .ti{display:block}
+  .board tr.row > td{height:70px}
+  .board .bar,.board tr.rkd td.pr::after,.board th.pr .medk,.board th.pr .medl{display:none}
+  .board th.pr .sortb{margin-left:0}
+  .pr .v{width:auto;font-size:30px}
+  .board tr.unr .v{font-size:19px}
+  .board tr.unr > td{height:62px}
+  .board tr.det > td{padding:0 6px 22px}
+  .detail{padding-left:40px;gap:14px}
+  .dm p{font-size:15px}
+  .strip{grid-template-columns:1fr 1fr;column-gap:12px}
+  .strip a{flex-direction:row;align-items:center;gap:9px;min-height:38px;padding:9px 0}
+  .strip li{border-bottom:1px solid var(--rule)}
+  .strip li:nth-last-child(-n+2){border-bottom:0}
+  .detail .legend{display:grid;grid-template-columns:1fr;gap:6px}
+  .detail .legend li{white-space:normal}
+  .divider .t{font-size:19px}
+  .q.xl{font-size:25px}
+  .q.lg{font-size:22px}
+  .q.md{font-size:19px}
+  .dtitle{font-size:38px}
+  .dateline{font-size:14px}
+  .rnote{font-size:14px}
+  .band{grid-template-columns:1fr}
+  .band > div{padding:16px 0 20px}
+  .band > div + div{padding-left:0;border-left:0;border-top:1px solid var(--rule)}
+  .fig b{font-size:64px}
+  .fig.rank b{font-size:38px}
+  .fig b.word{font-size:28px}
+  .fig span{font-size:14px}
+  .medcap{font-size:13px}
+  .index a{padding:12px 0 10px}
+  .index .g{width:20px;height:20px}
+  .index .n{display:none}
+  .sech h2{font-size:26px}
+  .lgh{font-size:20px;padding-top:32px}
+  .lg-X .lgh{font-size:16px}
+  .sect{padding-top:56px}
+  .tbl{font-size:15px}
+  .tbl .nw{padding-right:12px}
+  .foot{margin-top:64px}
+}
+@media (max-width:380px){
+  .site .wrap{gap:0 12px}
+  .brand{font-size:20px}
+  .sitenav{gap:14px;font-size:13.5px}
+  .detail{padding-left:0}
+  .banner{font-size:13px}
+}
+@media (max-width:340px){
+  .strip{grid-template-columns:1fr}
+  .strip li:nth-last-child(2){border-bottom:1px solid var(--rule)}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{transition:none !important;animation:none !important;scroll-behavior:auto !important}
+}
+</style>
+</head>
+<body>
+
+<!-- The five marks: neutral shapes in the slate ink. No cross, strike, diagonal or warning glyph. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <!-- Commits for you: filled square -->
+  <symbol id="g-C" viewBox="0 0 16 16"><rect x="1.5" y="1.5" width="13" height="13" fill="currentColor"/></symbol>
+  <!-- Commits for you with conditions: half filled square -->
+  <symbol id="g-CC" viewBox="0 0 16 16"><rect x="2.25" y="2.25" width="11.5" height="11.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="1.5" y="8.25" width="13" height="6.25" fill="currentColor"/></symbol>
+  <!-- No commitment: a short bar -->
+  <symbol id="g-N" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="2.25" fill="currentColor"/></symbol>
+  <!-- Reserved by the company: outlined square -->
+  <symbol id="g-R" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <!-- Not found: empty circle -->
+  <symbol id="g-X" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+</svg>
+
+<div class="banner" role="note"><div class="wrap">
+  <p><b>Test version:</b> readings are made by AI and not yet checked by a person.</p>
+</div></div>
+
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="#leaderboard"><span class="team">TermsRank</span><span class="tester">Terms readings</span></a>
+    <nav class="sitenav" aria-label="Main">
+      <a href="#leaderboard" data-route="leaderboard">Leaderboard</a>
+      <a href="#method" data-route="method">How we score</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- LEADERBOARD -->
+  <section id="view-leaderboard" class="view" aria-labelledby="lb-title">
+    <div class="wrap">
+      <div class="mast">
+        <h1 id="lb-title">Terms and privacy policies, ranked by what they commit to</h1>
+        <p class="lede"><span class="team">Each document gets two scores out of 100: Protection, for what it commits to on our 8 points, and Clarity.</span><span class="tester">Each document gets a Protection score out of 100, for what it commits to on our 8 points.</span> Ranked by Protection only. Equal scores share a place and are listed by name. <a href="#method">How we score</a></p>
+      </div>
+
+      <div class="tools">
+        <label class="tg find"><span class="tl">Find</span><input type="search" id="q" placeholder="Company or document" autocomplete="off"></label>
+        <div class="tg" role="group" aria-labelledby="tl-show"><span class="tl" id="tl-show">Show</span><div class="opts" id="o-type">
+          <button type="button" data-v="all" aria-pressed="true">All documents</button>
+          <button type="button" data-v="terms" aria-pressed="false">Terms</button>
+          <button type="button" data-v="privacy" aria-pressed="false">Privacy policies</button>
+        </div></div>
+        <div class="tg" role="group" aria-labelledby="tl-view"><span class="tl" id="tl-view">View</span><div class="opts" id="o-view">
+          <button type="button" data-v="ranked" aria-pressed="true">Ranked</button>
+          <button type="button" data-v="company" aria-pressed="false">By company</button>
+        </div></div>
+        <div class="tg" role="group" aria-labelledby="tl-order"><span class="tl" id="tl-order">Order</span><div class="opts" id="o-order">
+          <button type="button" data-v="high" aria-pressed="true">Highest scores first</button>
+          <button type="button" data-v="low" aria-pressed="false">Lowest scores first</button>
+        </div></div>
+        <button type="button" class="csv" id="csv">Download as CSV</button>
+      </div>
+
+      <table class="board" id="board">
+        <caption class="sr">Documents ranked by Protection only. Equal scores share a place and are listed by name. Scores are out of 100. The line through the Protection bars marks the median of ranked documents. Select a document to open its row and see its 8 points.</caption>
+        <thead>
+          <tr id="heads"></tr>
+        </thead>
+      </table>
+      <p class="empty" id="empty" hidden>No documents match your search.</p>
+      <p class="after">Each score is our reading of one dated version of a document and not legal advice. Think we got something wrong? Tell us at <a href="mailto:corrections@example.org">corrections@example.org</a>. Quote the section, and we will check it.</p>
+
+      <section class="changes" aria-labelledby="h-changes" id="changes"></section>
+    </div>
+  </section>
+
+  <!-- DOCUMENT PAGE (drawn from the data below) -->
+  <section id="view-doc" class="view" hidden></section>
+
+  <!-- HOW WE SCORE -->
+  <section id="view-method" class="view" hidden aria-labelledby="m-title">
+    <div class="wrap">
+      <header class="mhead">
+        <h1 class="dtitle" id="m-title" tabindex="-1">How we score</h1>
+        <p class="lede"><span class="team">Each document gets two scores out of 100, Protection and Clarity. There is no combined score.</span><span class="tester">Each document gets a Protection score out of 100.</span></p>
+      </header>
+      <div class="mrow first cols">
+        <h2>Protection</h2>
+        <div>
+          <p>What this document commits to, on our 8 points. We read every document for the same 8 points, in this order.</p>
+          <ol class="plist" id="m-points"></ol>
+        </div>
+      </div>
+      <div class="mrow cols">
+        <h2>The labels</h2>
+        <div>
+          <p>Each point we find carries one of three labels. Here they are from most to least for you, with the mark the leaderboard uses for each.</p>
+          <ul class="keylist" id="m-labels"></ul>
+        </div>
+      </div>
+      <div class="mrow cols">
+        <h2>Reading a finding</h2>
+        <div>
+          <p>Each finding sits under &ldquo;What it says&rdquo; and quotes the line it rests on, with a link to see it in the document. The highlighted words are the exact words the label rests on. Highlighting means that and nothing else.</p>
+          <ol class="findings example" id="m-example"></ol>
+          <p class="excap">An example, from Sample Drive Terms of Service.</p>
+        </div>
+      </div>
+      <div class="mrow cols team">
+        <h2>Clarity</h2>
+        <div><p>How clearly the document is written. Each document page shows the measures behind it: length, sentence length, defined terms and cross references, each set beside the median of every document we have read.</p></div>
+      </div>
+      <div class="mrow cols">
+        <h2>The ranking</h2>
+        <div>
+          <p>Ranked by Protection only. Equal scores share a place and are listed by name.<span class="team"> Clarity plays no part in the order.</span></p>
+          <p>A document with fewer than 5 of the 8 points found is listed after the ranked ones, by name, under Not enough found to rank.</p>
+          <p>Lowest scores first flips the order. So does selecting the Protection column head. By company keeps each company&rsquo;s documents together, in rank order.</p>
+        </div>
+      </div>
+      <div class="mrow cols">
+        <h2>What a reading is</h2>
+        <div><p>Each reading is of one dated version of a document. Readings are made by AI and not yet checked by a person. A reading is not legal advice.</p></div>
+      </div>
+      <div class="mrow cols">
+        <h2>Corrections</h2>
+        <div><p>Think we got something wrong? Tell us at <a href="mailto:corrections@example.org">corrections@example.org</a>. Quote the section, and we will check it. A corrected point shows the date we corrected it.</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p class="made">Made by Regal Pines</p>
+    <nav aria-label="Footer"><a href="#leaderboard">Leaderboard</a><a href="#method">How we score</a></nav>
+    <p class="ph">Placeholder data for design review. Scores, quotes and dates are invented. <span class="team">This is the team frame. <a href="?frame=tester">See the tester frame</a></span><span class="tester">This is the tester frame. <a href="?frame=team">See the team frame</a></span></p>
+  </div>
+</footer>
+
+<div class="peek" id="peek" hidden aria-hidden="true"></div>
+
+<noscript><p class="wrap">This prototype draws its tables with JavaScript. Turn it on to see the data.</p></noscript>
+
+<script>
+(function(){
+"use strict";
+var $ = function(s, r){ return (r || document).querySelector(s); };
+var $$ = function(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- The 8 points and the labels (fixed) ---------- */
+var POINTS = [
+  {id:"ai",          n:1, name:"AI training on your data",   short:"AI training"},
+  {id:"retention",   n:2, name:"Data retention",             short:"Retention"},
+  {id:"sharing",     n:3, name:"Sharing with third parties", short:"Sharing"},
+  {id:"deletion",    n:4, name:"Deletion on request",        short:"Deletion"},
+  {id:"notice",      n:5, name:"Notice of changes",          short:"Notice"},
+  {id:"licence",     n:6, name:"Licence over your content",  short:"Licence"},
+  {id:"disputes",    n:7, name:"Disputes",                   short:"Disputes"},
+  {id:"termination", n:8, name:"Account termination",        short:"Termination"}
+];
+var POINT = {}; POINTS.forEach(function(p){ POINT[p.id] = p; });
+
+var LABEL_TEXT = {
+  C:"Commits for you",
+  CC:"Commits for you with conditions",
+  N:"No commitment",
+  R:"Reserved by the company",
+  X:"We didn't find this in the document."
+};
+/* most to least for you; the document page reads them in the reverse order */
+var SCALE = ["C","CC","N","R"];
+var DOC_ORDER = ["R","N","CC","C","X"];
+var GROUP_TITLE = {C:"Commits for you", CC:"Commits for you with conditions", N:"No commitment", R:"Reserved by the company", X:"We didn't find this in the document."};
+/* the team sees the name; testers see a neutral frame */
+var FRAME = document.documentElement.getAttribute("data-frame") === "tester" ? "tester" : "team";
+var BRAND = FRAME === "team" ? "TermsRank" : "Terms readings";
+/* the board has 5 columns for the team (with Clarity) and 4 for testers */
+var NCOLS = FRAME === "team" ? 5 : 4;
+/* placeholder arithmetic so the prototype's numbers agree with its labels; never shown */
+var WEIGHT = {C:1, CC:0.5, N:0, R:0};
+
+/* ---------- Placeholder documents ---------- */
+var DOCS = [
+  {
+    key:"sampledrive-terms", co:"Sample Drive", title:"Terms of Service", type:"terms",
+    seen:"2026-03-13", read:"2026-03-15", live:"https://example.com/sample-drive/terms", liveLabel:"example.com",
+    words:3890, avgSent:20, longest:68, defined:18, xref:22,
+    history:[
+      {date:"2026-03-12", c:79, changed:"disputes", was:"CC", note:"Disputes must now go to binding arbitration. Before, you could choose a court."},
+      {date:"2025-08-04", c:78, p:63, note:"Billing section rewritten in plainer words. No label changed."},
+      {date:"2025-01-20", c:75, p:63, note:"First version we read."}
+    ],
+    f:{
+      ai:{l:"C", s:"It says your files are not used to train AI models, Sample Drive's own or anyone else's.", q:"[[We will not use your files to train artificial intelligence models]], whether ours or a third party's.", ref:"Section 3, Your files"},
+      retention:{l:"CC", s:"It says your files are deleted within 30 days of closing your account, unless the law requires Sample Drive to keep them.", q:"After you close your account, [[we delete your files within 30 days]], unless we are required by law to keep it.", ref:"Section 10.2, After you leave"},
+      sharing:{l:"CC", s:"It says your files are shared only with people you choose, and with providers who help run the service.", q:"[[We share your files only with the people you choose]] and with service providers who help us run Sample Drive.", ref:"Section 3.2, Sharing your files"},
+      deletion:{l:"C", s:"It says you can delete your account at any time from your settings, and your files go with it.", q:"[[You can delete your account at any time from your account settings]], and your files is deleted with it.", ref:"Section 10.1, Deleting your account"},
+      notice:{l:"C", s:"It says you get at least 30 days' notice before a change that affects you.", q:"If we revise these Terms in a way that materially affects you, [[we will give you at least 30 days' notice]] before the change applies.", ref:"Section 17, Changes to these Terms"},
+      licence:{l:"CC", s:"It says the licence over what you upload covers running and improving the service, and ends when you remove it.", q:"This licence is [[only to operate, improve and provide the Services]], and it ends when your content is removed from them.", ref:"Section 3.1, Your licence to us"},
+      disputes:{l:"R", s:"It says disputes go to final and binding arbitration instead of a court, except small claims.", q:"[[You and we agree to resolve any claim through final and binding arbitration]], except for claims that qualify for a small claims court.", ref:"Section 14.2, Resolving disputes"},
+      termination:{l:"N", s:"It says your access can end if you break these terms or the law requires it, with no promise to tell you first.", q:"We may suspend or end your access [[if you breach these Terms or if the law requires us to]].", ref:"Section 11, Termination", corr:"2026-03-20"}
+    }
+  },
+  {
+    key:"sampledevices-privacy", co:"Sample Devices", title:"Privacy Policy", type:"privacy",
+    seen:"2026-02-04", read:"2026-02-06", live:"https://example.com/sample-devices/privacy/", liveLabel:"example.com",
+    words:4180, avgSent:19, longest:61, defined:12, xref:9,
+    history:[
+      {date:"2026-02-03", c:84, changed:"ai", was:"N", note:"Now says private messages, photos and files stay out of model training unless you agree."},
+      {date:"2025-08-22", c:83, p:38, note:"Shorter retention section. No label changed."},
+      {date:"2025-03-11", c:82, p:38, note:"First version we read."}
+    ],
+    f:{
+      ai:{l:"CC", s:"It says your private messages, photos and files are not used to train its models unless you agree first.", q:"[[We do not use your private messages, photos or files to train our models]] without asking you first.", ref:"Section 8, Machine learning"},
+      retention:{l:"N", s:"It says data is kept for as long as it is needed, with no periods given.", q:"We keep personal data [[only for as long as necessary to fulfil the purposes]] for which it was collected.", ref:"Section 6, Retention"},
+      sharing:{l:"C", s:"It says your data is not sold, or shared with others for their own advertising.", q:"[[We do not sell your personal data]], and we do not share it with third parties for their own advertising.", ref:"Section 4, Disclosure"},
+      deletion:{l:"C", s:"It says you can ask for deletion from the privacy page of your account, and it acts within 30 days.", q:"[[You can request deletion of your personal data from the privacy page of your account]], and we will act on it within 30 days.", ref:"Section 2, Your rights"},
+      notice:{l:"R", s:"It says an updated policy applies from the day it is posted.", q:"We may update this policy from time to time. [[The updated policy applies from the date it is posted.]]", ref:"Section 11, Changes"},
+      disputes:{l:"C", s:"It says you can complain to your local data protection authority at any time.", q:"[[You have the right to lodge a complaint with your local data protection authority]] at any time.", ref:"Section 10, Complaints"}
+    }
+  },
+  {
+    key:"sampledrive-privacy", co:"Sample Drive", title:"Privacy Policy", type:"privacy",
+    seen:"2025-12-19", read:"2025-12-22", live:"https://example.com/sample-drive/privacy", liveLabel:"example.com",
+    words:5020, avgSent:21, longest:74, defined:15, xref:14,
+    history:[
+      {date:"2025-12-18", c:76, note:"Clearer headings and shorter sentences. No label changed."},
+      {date:"2025-05-30", c:74, p:38, note:"First version we read."}
+    ],
+    f:{
+      ai:{l:"C", s:"It says your files are not used to train AI models, Sample Drive's own or a third party's.", q:"[[We do not use your files to train artificial intelligence models]], whether ours or a third party's.", ref:"Section 4, Your files and AI"},
+      retention:{l:"CC", s:"It says account data is deleted within 90 days of closing your account, unless the law requires it to be kept.", q:"[[We delete account data within 90 days of you closing your account]], unless we must keep it to meet a legal duty.", ref:"Section 5, Retention"},
+      sharing:{l:"C", s:"It says your personal information is not sold, or shared with advertisers.", q:"[[We do not sell your personal information]] and we do not share it with advertisers.", ref:"Section 3, Sharing"},
+      deletion:{l:"CC", s:"It says you can delete files at any time, but copies stay in backups for up to 180 days.", q:"[[You can delete files at any time.]] Deleted files may remain in backups for up to 180 days.", ref:"Section 6, Your controls"},
+      notice:{l:"R", s:"It says changes apply as soon as they are posted. An email is possible but not promised.", q:"[[We may change this policy, and changes apply when posted]]; if we make a significant change we may also tell you by email.", ref:"Section 10, Changes"}
+    }
+  },
+  {
+    key:"samplestream-privacy", co:"Sample Stream", title:"Privacy Statement", type:"privacy",
+    seen:"2026-01-07", read:"2026-01-09", live:"https://example.com/sample-stream/privacy", liveLabel:"example.com",
+    words:6740, avgSent:24, longest:96, defined:21, xref:17,
+    history:[
+      {date:"2026-01-06", c:70, changed:"notice", was:"N", note:"Now promises notice before material changes take effect. Before, notice was only possible."},
+      {date:"2025-06-01", c:69, p:19, note:"First version we read."}
+    ],
+    f:{
+      retention:{l:"N", s:"It says information is kept as the law requires or allows, and as long as needed, with no periods given.", q:"We retain personal information [[as required or permitted by applicable laws]] and for as long as needed for our purposes.", ref:"Section 6, Retention"},
+      sharing:{l:"R", s:"It says your data may go to advertising partners on plans with adverts.", q:"We do not sell personal information for money, but [[we may share it with advertising partners]] to measure adverts on plans that include them.", ref:"Section 4, Disclosure"},
+      deletion:{l:"C", s:"It says you can ask for deletion from your Account page.", q:"[[You can request deletion of your personal information by visiting your Account page]] and following the instructions there.", ref:"Section 5, Your choices"},
+      notice:{l:"C", s:"It says you will be told of material changes before they take effect.", q:"[[We will notify you of material changes before they take effect]], by email or through the service.", ref:"Section 11, Changes"},
+      disputes:{l:"CC", s:"It says people in the United Kingdom and the European Union can complain to their local data protection authority.", q:"If you live in the United Kingdom or the European Union, [[you may complain to your local data protection authority]].", ref:"Section 9, Your rights"}
+    }
+  },
+  {
+    key:"samplestream-terms", co:"Sample Stream", title:"Terms of Use", type:"terms",
+    seen:"2025-10-29", read:"2025-10-31", live:"https://example.com/sample-stream/termsofuse", liveLabel:"example.com",
+    words:3310, avgSent:23, longest:88, defined:14, xref:11,
+    history:[
+      {date:"2025-10-28", c:68, note:"Shorter sentences in the billing section. No label changed."},
+      {date:"2025-02-02", c:66, p:19, note:"First version we read."}
+    ],
+    f:{
+      sharing:{l:"N", s:"It says the Privacy Statement covers your information, and makes no promise here itself.", q:"Personal information we collect is subject to [[the Sample Stream Privacy Statement]].", ref:"Section 2, Privacy"},
+      notice:{l:"C", s:"It says you get at least 30 days' notice before changes apply to you.", q:"We may change these Terms of Use from time to time. [[We will notify you at least 30 days before such changes]] apply to you.", ref:"Section 8, Changes"},
+      licence:{l:"R", s:"It says anything you suggest may be used without limit or payment.", q:"Any suggestions you submit [[may be used by us without restriction or payment to you]].", ref:"Section 6, Feedback"},
+      disputes:{l:"R", s:"It says disputes go to binding arbitration instead of a court.", q:"[[You and we agree that any dispute will be resolved by binding arbitration]], rather than in court.", ref:"Section 7.2, Arbitration"},
+      termination:{l:"CC", s:"It says you will be told why your account ends, except where the law does not allow it.", q:"If we end your account, [[we will tell you why]], except where the law does not allow us to.", ref:"Section 4.6, Termination"}
+    }
+  },
+  {
+    key:"sampledevices-media", co:"Sample Devices", title:"Media Terms", type:"terms",
+    seen:"2025-09-16", read:"2025-09-19", live:"https://example.com/sample-devices/media-terms/", liveLabel:"example.com",
+    words:11240, avgSent:31, longest:142, defined:39, xref:64,
+    history:[
+      {date:"2025-09-15", c:52, note:"First version we read."}
+    ],
+    f:{
+      sharing:{l:"N", s:"It says the Sample Devices Privacy Policy covers your information, and makes no promise here itself.", q:"Your use of the Services is subject to [[the Sample Devices Privacy Policy]].", ref:"Section A, Privacy"},
+      notice:{l:"R", s:"It says the agreement can change at any time, and carrying on counts as agreeing.", q:"[[We may revise this Agreement at any time]]; your continued use after a revision means you accept it.", ref:"Section H, Changes"},
+      licence:{l:"C", s:"It says Sample Devices claims no ownership of what you create, and takes only what it needs to show it.", q:"[[We claim no ownership of content you create]]; you grant only the permissions needed to display it within the service.", ref:"Section C, Your submissions"},
+      disputes:{l:"CC", s:"It says people in the United Kingdom may go to the courts where they live.", q:"If you live in the United Kingdom, [[you may bring proceedings in the courts of the country where you live]].", ref:"Section I, Governing law"},
+      termination:{l:"R", s:"It says your access can be ended at Sample Devices's discretion.", q:"[[We may stop providing any service or end your access at our discretion]], and will consider a refund for unused prepaid content.", ref:"Section G, Termination"}
+    }
+  },
+  {
+    key:"samplestream-cookies", co:"Sample Stream", title:"Cookies and Advertising", type:"privacy",
+    seen:"2025-12-02", read:"2025-12-04", live:"https://example.com/sample-stream/privacy#cookies", liveLabel:"example.com",
+    words:2160, avgSent:22, longest:71, defined:9, xref:12,
+    history:[
+      {date:"2025-12-01", c:61, note:"First version we read."}
+    ],
+    f:{
+      retention:{l:"CC", s:"It says the cookies Sample Stream sets expire within 13 months, unless you visit again.", q:"Cookies we set [[expire within 13 months]], unless you visit the service again.", ref:"Section 3, How long cookies last"},
+      sharing:{l:"R", s:"It says Sample Stream and its partners may follow you on other sites and apps for advertising.", q:"[[We and our partners may use cookies and similar technologies on other websites and apps]] to deliver and measure advertising.", ref:"Section 2, Advertising"},
+      deletion:{l:"C", s:"It says you can delete cookies at any time through your browser.", q:"[[You can delete cookies at any time through your browser settings.]]", ref:"Section 4, Your choices"},
+      notice:{l:"N", s:"It says this page may be updated, with no promise to tell you first.", q:"[[We may update this page from time to time.]]", ref:"Section 6, Updates"}
+    }
+  },
+  {
+    key:"sampledrive-aup", co:"Sample Drive", title:"Acceptable Use Policy", type:"terms",
+    seen:"2025-11-04", read:"2025-11-06", live:"https://example.com/sample-drive/acceptable_use", liveLabel:"example.com",
+    words:980, avgSent:15, longest:38, defined:2, xref:3,
+    history:[
+      {date:"2025-11-03", c:88, note:"First version we read."}
+    ],
+    f:{
+      notice:{l:"N", s:"It says the policy may be updated, with no promise to tell you first.", q:"[[We may update this policy as needed]], and the latest version will always be on this page.", ref:"Introduction"},
+      termination:{l:"R", s:"It says your account can be suspended or ended if you break this policy.", q:"[[We may suspend or end your account]] if you break this policy.", ref:"Enforcement"}
+    }
+  }
+];
+
+/* ---------- Derived figures ---------- */
+var byKey = {};
+DOCS.forEach(function(d){
+  var sum = 0, found = 0;
+  POINTS.forEach(function(p){ var f = d.f[p.id]; if (f){ found++; sum += WEIGHT[f.l]; } });
+  d.found = found;
+  d.ranked = found >= 5;
+  d.prot = Math.round(sum / 8 * 100);
+  d.clarity = d.history[0].c;
+  d.history[0].p = d.prot;
+  d.version = d.history[0].date;
+  d.prev = d.history[1] || null;
+  d.chg = d.prev ? d.prot - d.prev.p : null;
+  d.name = d.co + " " + d.title;
+  d.archive = "https://example.org/archive/" + d.key + "/" + d.version;
+  d.minutes = Math.round(d.words / 240);
+  byKey[d.key] = d;
+});
+/* Ranked by Protection only. Equal scores share a place and are listed by name. Clarity plays no part. */
+function byName(a, b){ return a.name.localeCompare(b.name, "en-GB"); }
+function order(a, b){ return (b.prot - a.prot) || byName(a, b); }
+function orderLow(a, b){ return (a.prot - b.prot) || byName(a, b); }
+var RANKED = DOCS.filter(function(d){ return d.ranked; }).sort(order);
+RANKED.forEach(function(d){
+  d.rank = 1 + RANKED.filter(function(x){ return x.prot > d.prot; }).length;
+  d.ties = RANKED.filter(function(x){ return x !== d && x.prot === d.prot; });
+});
+/* unranked documents carry no place, so they are listed by name */
+var UNRANKED = DOCS.filter(function(d){ return !d.ranked; }).sort(byName);
+
+/* ---------- Helpers ---------- */
+var MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+function fmt(iso, short){ var p = iso.split("-"), m = MONTHS[+p[1] - 1]; return (+p[2]) + " " + (short ? m.slice(0, 3) : m) + " " + p[0]; }
+function median(a){ var s = a.slice().sort(function(x, y){ return x - y; }), n = s.length; if (!n) return 0; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; }
+function nice(n){ return Number.isInteger(n) ? n.toLocaleString("en-GB") : n.toFixed(1); }
+function ordinal(n){ var s = ["th","st","nd","rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+function hl(s){ return s.replace(/\[\[(.+?)\]\]/g, "<mark>$1</mark>"); }
+function lc(s){ return /^[A-Z]{2}/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1); }
+function slug(s){ return s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""); }
+function docLink(d, f){ return d.archive + "#" + slug(f.ref); }
+function code(d, pid){ var f = d.f[pid]; return f ? f.l : "X"; }
+function glyph(c){ return '<svg class="g ' + c + '" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><use href="#g-' + c + '"/></svg>'; }
+function labelHTML(c, extra){
+  var txt = c === "CC" ? 'Commits for you <span class="cond">with conditions</span>' : LABEL_TEXT[c];
+  return '<p class="lab' + (c === "X" ? " x" : "") + (extra ? " " + extra : "") + '">' + glyph(c) + "<span>" + txt + "</span></p>";
+}
+function quoteHTML(d, f, size){
+  return '<blockquote class="q' + (size ? " " + size : "") + '"><p>' + hl(f.q) + "”</p></blockquote>" +
+    '<p class="src"><span class="sec">' + f.ref + '</span><a href="' + docLink(d, f) + '" target="_blank" rel="noopener">See it in the document</a></p>';
+}
+/* a bar is drawn at its final width in the markup: width = score % of the track */
+function pct(n){ return Math.max(0, Math.min(100, n)) + "%"; }
+function andList(a){ return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; }
+var MED = median(RANKED.map(function(d){ return d.prot; }));
+var MEDC = median(RANKED.map(function(d){ return d.clarity; }));
+
+/* ---------- Leaderboard ---------- */
+var state = {q:"", type:"all", view:"ranked", flip:false};
+var current = [];
+var openKey = null;
+var CHEV = '<svg class="chev" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="1.75"/></svg>';
+
+/* the key: every mark with its words */
+function legendHTML(){
+  return SCALE.concat("X").map(function(c){ return "<li>" + glyph(c) + LABEL_TEXT[c] + "</li>"; }).join("");
+}
+/* the change since the last version, said once, in one weight */
+function changeLine(d){
+  if (d.chg === null) return '<p class="cg">First version we read.</p>';
+  if (d.chg === 0) return '<p class="cg">Protection unchanged since the version dated ' + fmt(d.prev.date) + ".</p>";
+  var up = d.chg > 0, pid = d.history[0].changed;
+  return '<p class="cg mv"><span class="tri" aria-hidden="true">' + (up ? "▲" : "▼") + "</span>Protection " + (up ? "up " : "down ") + Math.abs(d.chg) +
+    " since the version dated " + fmt(d.prev.date) + ', on <a href="#doc/' + d.key + "/" + pid + '" data-peek="' + d.key + "/" + pid + '">' + lc(POINT[pid].name) + "</a>.</p>";
+}
+/* the open row: the 8 marks and their key, points found, the version, the change, the way in */
+function detailHTML(d){
+  var strip = POINTS.map(function(p){
+    var c = code(d, p.id);
+    return '<li><a href="#doc/' + d.key + "/" + p.id + '" data-peek="' + d.key + "/" + p.id + '" aria-label="' + p.n + ". " + p.name + ": " + LABEL_TEXT[c] + '">' + glyph(c) +
+      '<span class="pl" aria-hidden="true"><span class="n">' + p.n + "</span> " + p.short + "</span></a></li>";
+  }).join("");
+  return '<div class="detail">' +
+    '<div class="dm">' +
+      '<p class="fnd">' + d.found + " of 8 points found</p>" +
+      "<p>Version dated " + fmt(d.version) + "</p>" +
+      changeLine(d) +
+      '<p class="more"><a href="#doc/' + d.key + '">Read the full reading</a></p>' +
+    "</div>" +
+    '<div class="dp">' +
+      '<ol class="strip" aria-label="The 8 points">' + strip + "</ol>" +
+      '<ul class="legend" aria-label="Key">' + legendHTML() + "</ul>" +
+    "</div>" +
+  "</div>";
+}
+function rankHTML(d){
+  if (!d.ranked) return '<span class="sr">Not ranked</span>';
+  if (!d.ties.length) return String(d.rank);
+  return '<span class="eq" aria-hidden="true">=</span>' + d.rank + '<span class="sr">, a shared place</span>';
+}
+/* the collapsed row: rank, document, scores. Nothing else. */
+function rowHTML(d){
+  var did = "det-" + d.key;
+  var pr = '<span class="v">' + d.prot + "</span>" + (d.ranked
+    ? '<span class="bar" role="img" aria-label="Protection ' + d.prot + ' out of 100"><i style="width:' + pct(d.prot) + '"></i><b class="mt" style="left:' + pct(MED) + '"></b></span>'
+    : "");
+  return '<tr class="row ' + (d.ranked ? "rkd" : "unr") + '" data-key="' + d.key + '">' +
+    '<td class="rk">' + rankHTML(d) + "</td>" +
+    '<td class="doc"><button type="button" class="rowb" aria-expanded="false" aria-controls="' + did + '"><b>' + d.co + '</b> <span class="ti">' + d.title + "</span></button></td>" +
+    '<td class="pr">' + pr + "</td>" +
+    '<td class="cl team">' + d.clarity + "</td>" +
+    '<td class="ex">' + CHEV + "</td>" +
+  "</tr>" +
+  '<tr class="det" id="' + did + '" hidden><td colspan="' + NCOLS + '">' + detailHTML(d) + "</td></tr>";
+}
+function dividerHTML(title, note){
+  return '<tr class="divider"><td class="rk"></td><th class="doc" colspan="' + (NCOLS - 1) + '" scope="rowgroup"><span class="t">' + title + '</span><span class="s">' + note + "</span></th></tr>";
+}
+
+function renderHeads(){
+  $("#heads").innerHTML =
+    '<th scope="col" class="rk">Rank</th>' +
+    '<th scope="col" class="doc">Document</th>' +
+    '<th scope="col" class="pr" id="th-pr" aria-sort="descending"><button type="button" class="sortb" id="sortb">Protection<span class="arr" aria-hidden="true">▼</span></button><span class="medk" aria-hidden="true"></span><span class="medl" aria-hidden="true">Median ' + nice(MED) + "</span></th>" +
+    '<th scope="col" class="cl team">Clarity</th>' +
+    '<th scope="col" class="ex"><span class="sr">Open</span></th>';
+}
+
+function renderBoard(){
+  var table = $("#board");
+  var q = state.q.trim().toLowerCase();
+  function ok(d){ return (state.type === "all" || d.type === state.type) && (!q || d.name.toLowerCase().indexOf(q) !== -1); }
+  var ranked = RANKED.slice().sort(state.flip ? orderLow : order);
+  var html = "";
+  current = [];
+  if (state.view === "company") {
+    var cos = [];
+    RANKED.concat(UNRANKED).forEach(function(d){ if (cos.indexOf(d.co) === -1) cos.push(d.co); });
+    if (state.flip) cos.reverse();
+    cos.forEach(function(co){
+      var all = DOCS.filter(function(d){ return d.co === co; });
+      var r = ranked.filter(function(d){ return d.co === co && ok(d); });
+      var u = UNRANKED.filter(function(d){ return d.co === co && ok(d); });
+      var list = r.concat(u);
+      if (!list.length) return;
+      var nr = all.filter(function(d){ return d.ranked; }).length;
+      var note = all.length + " documents read, " + nr + " of them ranked.";
+      html += '<tbody class="cgroup">' + dividerHTML(co, note) + list.map(rowHTML).join("") + "</tbody>";
+      current = current.concat(list);
+    });
+  } else {
+    var r2 = ranked.filter(ok);
+    var u2 = UNRANKED.filter(ok);
+    html += '<tbody class="ranked">' + r2.map(rowHTML).join("") + "</tbody>";
+    if (u2.length) html += '<tbody class="unranked">' + dividerHTML("Not enough found to rank", "Fewer than 5 of our 8 points were found in these documents, so they are listed without a rank, by name.") + u2.map(rowHTML).join("") + "</tbody>";
+    current = r2.concat(u2);
+  }
+  $$("tbody", table).forEach(function(tb){ tb.remove(); });
+  table.insertAdjacentHTML("beforeend", html);
+  /* an open row stays open through a filter or a flip, if it is still listed */
+  if (openKey && !rowFor(openKey)) openKey = null;
+  if (openKey) setRow(openKey, true);
+  $("#empty").hidden = current.length > 0;
+  $("#th-pr").setAttribute("aria-sort", state.flip ? "ascending" : "descending");
+  $(".arr", $("#sortb")).textContent = state.flip ? "▲" : "▼";
+  $("#sortb").setAttribute("aria-label", "Protection. " + (state.flip ? "Lowest scores first" : "Highest scores first") + ". Select to flip the order.");
+  $$("#o-order button").forEach(function(b){ b.setAttribute("aria-pressed", String((b.dataset.v === "low") === state.flip)); });
+}
+
+/* one row open at a time; the row you chose stays where it was on screen */
+function rowFor(key){ return $('#board tr.row[data-key="' + key + '"]'); }
+function setRow(key, on){
+  var tr = rowFor(key);
+  if (!tr) return;
+  tr.classList.toggle("open", on);
+  $(".rowb", tr).setAttribute("aria-expanded", String(on));
+  $("#det-" + key).hidden = !on;
+}
+function toggleRow(key){
+  var tr = rowFor(key);
+  if (!tr) return;
+  var y0 = tr.getBoundingClientRect().top;
+  var next = openKey === key ? null : key;
+  if (openKey) setRow(openKey, false);
+  if (next) setRow(next, true);
+  openKey = next;
+  var y1 = tr.getBoundingClientRect().top;
+  if (Math.abs(y1 - y0) > 1) window.scrollBy(0, y1 - y0);
+  hidePeek();
+}
+
+/* the lines that moved a score, newest first; the newest is the lead */
+function changeItemHTML(d, lead){
+  var p = POINT[d.history[0].changed], f = d.f[p.id], dn = d.chg < 0;
+  return '<article class="chi cols ' + (lead ? "lead" : "minor") + '">' +
+    '<div class="m">' +
+      '<p class="dl">Version dated ' + fmt(d.version) + "</p>" +
+      '<h3><a href="#doc/' + d.key + "/" + p.id + '">' + d.name + "</a></h3>" +
+      '<p class="delta"><span class="tri" aria-hidden="true">' + (dn ? "▼" : "▲") + "</span>Protection " + (dn ? "down " : "up ") + Math.abs(d.chg) + ", from " + d.prev.p + " to " + d.prot + ", on " + lc(p.name) + ".</p>" +
+      labelHTML(f.l, "sm") +
+      '<p class="was">Before, this point read ' + LABEL_TEXT[d.history[0].was] + ".</p>" +
+    "</div>" +
+    '<div class="r">' + quoteHTML(d, f, lead ? "xl" : "md") + "</div>" +
+  "</article>";
+}
+function renderChanges(){
+  var list = DOCS.filter(function(d){ return d.chg; }).sort(function(a, b){ return a.version < b.version ? 1 : -1; });
+  $("#changes").innerHTML =
+    '<div class="sech cols"><h2 id="h-changes">Lines that moved a score</h2><p>The newest versions we read where a label changed, with the line that changed it.</p></div>' +
+    list.map(function(d, i){ return changeItemHTML(d, i === 0); }).join("");
+}
+
+function setPressed(groupSel, v){ $$(groupSel + " button").forEach(function(b){ b.setAttribute("aria-pressed", String(b.dataset.v === v)); }); }
+$("#q").addEventListener("input", function(e){ state.q = e.target.value; renderBoard(); });
+$("#o-type").addEventListener("click", function(e){ var b = e.target.closest("button"); if (!b) return; state.type = b.dataset.v; setPressed("#o-type", state.type); renderBoard(); });
+$("#o-view").addEventListener("click", function(e){ var b = e.target.closest("button"); if (!b) return; state.view = b.dataset.v; setPressed("#o-view", state.view); renderBoard(); });
+$("#o-order").addEventListener("click", function(e){ var b = e.target.closest("button"); if (!b) return; state.flip = b.dataset.v === "low"; renderBoard(); });
+$("#board").addEventListener("click", function(e){
+  if (e.target.closest("#sortb")) { state.flip = !state.flip; renderBoard(); return; }
+  var tr = e.target.closest("tr.row");
+  if (!tr) return;
+  /* the button is the keyboard way in; a click anywhere else on the row does the same */
+  if (e.target.closest(".rowb")) { toggleRow(tr.dataset.key); return; }
+  if (e.target.closest("a,button")) return;
+  var sel = window.getSelection && String(window.getSelection());
+  if (sel) return;
+  toggleRow(tr.dataset.key);
+});
+$("#csv").addEventListener("click", function(){
+  var team = FRAME === "team";
+  var out = [["Rank","Company","Document","Version dated","Protection"].concat(team ? ["Clarity"] : [], ["Points found"], POINTS.map(function(p){ return p.name; }))];
+  current.forEach(function(d){
+    out.push([d.ranked ? d.rank + (d.ties.length ? " (shared)" : "") : "Not enough found to rank", d.co, d.title, d.version, d.prot].concat(team ? [d.clarity] : [], [d.found + " of 8"], POINTS.map(function(p){ return LABEL_TEXT[code(d, p.id)]; })));
+  });
+  var csv = out.map(function(r){ return r.map(function(v){ return '"' + String(v).replace(/"/g, '""') + '"'; }).join(","); }).join("\n");
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], {type:"text/csv"}));
+  a.download = "leaderboard.csv";
+  document.body.appendChild(a); a.click(); a.remove();
+});
+
+/* ---------- Point preview (hover or focus a mark in an open row) ---------- */
+var peek = $("#peek"), peekTimer = null, peekFor = null;
+function peekHTML(d, p){
+  var f = d.f[p.id], c = f ? f.l : "X";
+  var h = '<p class="pd">' + d.name + ", version dated " + fmt(d.version, true) + "</p>" +
+    '<p class="pt2">' + p.n + ". " + p.name + "</p>" + labelHTML(c, "sm");
+  if (f) h += '<p class="wis">What it says</p><p class="says">' + f.s + "</p>" + quoteHTML(d, f, "sm");
+  return h;
+}
+function showPeek(el){
+  var parts = el.dataset.peek.split("/"), d = byKey[parts[0]], p = POINT[parts[1]];
+  peekFor = el;
+  peek.innerHTML = peekHTML(d, p);
+  peek.hidden = false;
+  var r = el.getBoundingClientRect(), w = peek.offsetWidth, h = peek.offsetHeight;
+  var x = Math.min(Math.max(16, r.left - 24), window.innerWidth - w - 16);
+  var y = r.bottom + 8;
+  if (y + h > window.innerHeight - 8) y = Math.max(8, r.top - h - 8);
+  peek.style.left = x + "px"; peek.style.top = y + "px";
+}
+function hidePeek(){ peek.hidden = true; peekFor = null; }
+var finePointer = !window.matchMedia || window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+document.addEventListener("mouseover", function(e){
+  if (!finePointer) return;
+  if (e.target.closest("#peek")) { clearTimeout(peekTimer); return; }
+  var t = e.target.closest("[data-peek]");
+  if (!t) return;
+  clearTimeout(peekTimer);
+  if (t === peekFor && !peek.hidden) return;
+  peekTimer = setTimeout(function(){ showPeek(t); }, 90);
+});
+document.addEventListener("mouseout", function(e){
+  var t = e.target.closest("[data-peek], #peek");
+  if (!t || (e.relatedTarget && t.contains(e.relatedTarget))) return;
+  clearTimeout(peekTimer);
+  peekTimer = setTimeout(hidePeek, 220);
+});
+document.addEventListener("focusin", function(e){
+  var t = e.target.closest && e.target.closest("[data-peek]");
+  if (t && finePointer) { clearTimeout(peekTimer); showPeek(t); } else if (!e.target.closest || !e.target.closest("#peek")) hidePeek();
+});
+document.addEventListener("keydown", function(e){
+  if (e.key !== "Escape") return;
+  if (!peek.hidden) { hidePeek(); return; }
+  /* Escape inside an open row closes it and puts you back on its button */
+  var a = document.activeElement, det = openKey && $("#det-" + openKey), row = openKey && rowFor(openKey);
+  if (det && (det.contains(a) || row.contains(a))) { var k = openKey; toggleRow(k); $(".rowb", rowFor(k)).focus(); }
+});
+window.addEventListener("scroll", function(){ if (!peek.hidden) hidePeek(); }, {passive:true});
+
+/* ---------- Document page ---------- */
+var spy = null, shownDoc = null;
+
+function findingHTML(d, p, withId){
+  var f = d.f[p.id], c = f ? f.l : "X", h0 = d.history[0];
+  var id = withId === false ? "" : ' id="pt-' + p.id + '"';
+  var head = '<h4 tabindex="-1"><span class="no">' + p.n + "</span><span>" + p.name + "</span></h4>";
+  /* a point not found: its group heading carries the circle and the words */
+  if (!f) return '<li class="finding nf cols" data-pid="' + p.id + '"' + id + '><div class="fa">' + head + "</div></li>";
+  var changed = (d.prev && h0.changed === p.id)
+    ? '<p class="chnote"><b>Changed in this version.</b> In the version dated ' + fmt(d.prev.date, true) + " this point read " + LABEL_TEXT[h0.was] + ".</p>"
+    : "";
+  var corrected = f.corr ? '<p class="corrected">Corrected on ' + fmt(f.corr) + "</p>" : "";
+  var size = (c === "R" || c === "N") ? "lg" : "md";
+  return '<li class="finding cols" data-pid="' + p.id + '"' + id + ">" +
+    '<div class="fa">' + head + labelHTML(c) + '<p class="wis">What it says</p><p class="says">' + f.s + "</p>" + changed + corrected + "</div>" +
+    '<div class="fb">' + quoteHTML(d, f, size) + "</div>" +
+  "</li>";
+}
+
+function scoreBar(score, med){
+  return '<span class="sbar" role="img" aria-label="' + score + " out of 100. The median of ranked documents is " + nice(med) + '"><i style="width:' + pct(score) + '"></i><b class="mt" style="left:' + pct(med) + '"></b></span>' +
+    '<p class="medcap">The tick marks the median of ranked documents, ' + nice(med) + ".</p>";
+}
+
+function renderDoc(key){
+  var d = byKey[key] || byKey["sampledrive-terms"], h0 = d.history[0];
+
+  var rankBlock = d.ranked
+    ? '<p class="fig rank"><b>' + ordinal(d.rank) + "</b><span>of " + RANKED.length + " ranked</span></p>" +
+      (d.ties.length ? '<p class="rline">Shares ' + ordinal(d.rank) + " place with " + andList(d.ties.map(function(x){ return x.name; })) + ".</p>" : "")
+    : '<p class="fig rank"><b class="word">Not ranked</b></p><p class="rline">With ' + d.found + " of 8 points found, it is listed under Not enough found to rank.</p>";
+  var chLine = d.chg === null ? '<p class="rline">This is the first version we have read.</p>'
+    : d.chg === 0 ? '<p class="rline">Protection unchanged since the version dated ' + fmt(d.prev.date) + ".</p>"
+    : '<p class="rline"><span class="tri" aria-hidden="true">' + (d.chg < 0 ? "▼" : "▲") + "</span><b>Protection " + (d.chg > 0 ? "up " : "down ") + Math.abs(d.chg) + "</b> since the version dated " + fmt(d.prev.date) + ', on <a href="#doc/' + d.key + "/" + h0.changed + '">' + lc(POINT[h0.changed].name) + "</a>.</p>";
+
+  var index = POINTS.map(function(p){
+    var c = code(d, p.id);
+    return '<a href="#doc/' + d.key + "/" + p.id + '" data-pid="' + p.id + '" aria-label="' + p.n + ". " + p.name + ": " + LABEL_TEXT[c] + '">' + glyph(c) + '<span class="n" aria-hidden="true">' + p.n + '</span><span class="s" aria-hidden="true">' + p.short + "</span></a>";
+  }).join("");
+
+  var groups = DOC_ORDER.map(function(c){
+    var pts = POINTS.filter(function(p){ return code(d, p.id) === c; });
+    if (!pts.length) return "";
+    return '<section class="lgroup lg-' + c + '" aria-labelledby="lg-' + c + '">' +
+      '<h3 class="lgh" id="lg-' + c + '">' + glyph(c) + "<span>" + GROUP_TITLE[c] + '</span><span class="cnt">' + pts.length + (pts.length === 1 ? " point" : " points") + "</span></h3>" +
+      '<ol class="findings">' + pts.map(function(p){ return findingHTML(d, p); }).join("") + "</ol>" +
+    "</section>";
+  }).join("");
+
+  var M = [
+    {k:"words", label:"Length", unit:" words"},
+    {k:"minutes", label:"Time to read", unit:" min"},
+    {k:"avgSent", label:"Average sentence", unit:" words"},
+    {k:"longest", label:"Longest sentence", unit:" words"},
+    {k:"defined", label:"Defined terms", unit:""},
+    {k:"xref", label:"Cross references", unit:""}
+  ];
+  var measures = M.map(function(m){
+    return "<tr><td>" + m.label + '</td><td class="r">' + nice(d[m.k]) + m.unit + '</td><td class="r">' + nice(median(DOCS.map(function(x){ return x[m.k]; }))) + m.unit + "</td></tr>";
+  }).join("");
+  var versions = d.history.map(function(h, i){
+    return '<tr><td class="nw">' + fmt(h.date, true) + (i === 0 ? '<span class="now">This reading</span>' : "") + '</td><td class="r">' + h.p + '</td><td class="r nw team">' + h.c + "</td><td>" + h.note + "</td></tr>";
+  }).join("");
+  var corrections = 'Think we got something wrong? Tell us at <a href="mailto:corrections@example.org">corrections@example.org</a>. Quote the section, and we will check it.';
+
+  var view = $("#view-doc");
+  view.innerHTML =
+  '<div class="wrap">' +
+    '<header class="dhead">' +
+      '<a class="back" href="#leaderboard">← Leaderboard</a>' +
+      '<p class="dateline">Version dated <b>' + fmt(d.version) + "</b>. Read on " + fmt(d.read) + ". " + nice(d.words) + " words, about " + d.minutes + " minutes to read.</p>" +
+      '<h1 class="dtitle" id="doc-title" tabindex="-1">' + d.name + "</h1>" +
+      '<p class="rnote">This is our reading of the version dated ' + fmt(d.version) + ", not legal advice. " + corrections + "</p>" +
+    "</header>" +
+
+    '<section class="band' + (d.ranked ? "" : " unr") + '" aria-label="Scores">' +
+      '<div class="bp">' +
+        '<p class="k">Protection</p><p class="cap">What this document commits to, on our 8 points</p>' +
+        '<p class="fig"><b>' + d.prot + "</b><span>out of 100</span></p>" +
+        (d.ranked ? scoreBar(d.prot, MED) : "") +
+        '<p class="clar team">Clarity <b>' + d.clarity + "</b> out of 100. How clearly it is written.</p>" +
+      "</div>" +
+      '<div class="br">' +
+        '<p class="k">Rank</p><p class="cap">Ranked by Protection only</p>' +
+        rankBlock + chLine +
+      "</div>" +
+    "</section>" +
+
+    '<div class="pblock">' +
+      '<p class="ixcap"><b>' + d.found + " of 8 points found.</b> Select a point to read it.</p>" +
+      '<nav class="index" aria-label="The 8 points">' + index + "</nav>" +
+      '<section class="points" aria-labelledby="h-points">' +
+        '<div class="sech cols"><h2 id="h-points">The 8 points</h2><p>Grouped by label, with what the company keeps for itself first. Each finding quotes the line it rests on.</p></div>' +
+        groups +
+      "</section>" +
+    "</div>" +
+
+    '<section class="sect team" aria-labelledby="h-clarity">' +
+      '<div class="sech cols"><h2 id="h-clarity">How clearly it is written</h2><p>Clarity ' + d.clarity + " out of 100. For each measure, lower reads more easily.</p></div>" +
+      '<div class="cols secbody"><div></div><table class="tbl"><thead><tr><th>Measure</th><th class="r">This version</th><th class="r">Median of ' + DOCS.length + " documents</th></tr></thead><tbody>" + measures + "</tbody></table></div>" +
+    "</section>" +
+
+    '<section class="sect" aria-labelledby="h-versions">' +
+      '<div class="sech cols"><h2 id="h-versions">Versions we have read</h2><p>Each row is a separate reading of a separate dated version.</p></div>' +
+      '<div class="cols secbody"><div></div><table class="tbl"><thead><tr><th>Version dated</th><th class="r">Protection</th><th class="r nw team">Clarity</th><th>What changed</th></tr></thead><tbody>' + versions + "</tbody></table></div>" +
+    "</section>" +
+
+    '<section class="sect" aria-labelledby="h-about">' +
+      '<div class="sech cols"><h2 id="h-about">About this reading</h2><p>The version we read, and where to find it.</p></div>' +
+      '<div class="cols secbody"><div></div><div>' +
+        '<dl class="kv tn"><dt>Version dated</dt><dd>' + fmt(d.version) + "</dd><dt>First seen by us</dt><dd>" + fmt(d.seen) + "</dd><dt>Read on</dt><dd>" + fmt(d.read) + "</dd></dl>" +
+        '<p class="links"><a href="' + d.archive + '" target="_blank" rel="noopener">The document as we read it</a><a href="' + d.live + '" target="_blank" rel="noopener">The live page on ' + d.liveLabel + "</a></p>" +
+        '<p class="corr">' + corrections + "</p>" +
+      "</div></div>" +
+    "</section>" +
+  "</div>";
+
+  armSpy(view);
+  shownDoc = d.key;
+  document.title = d.name + " · " + BRAND;
+}
+
+/* the index marks the point you are reading */
+function setCurrent(pid){
+  $$("#view-doc .index a").forEach(function(a){
+    if (pid && a.dataset.pid === pid) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current");
+  });
+}
+function armSpy(view){
+  if (spy) spy.disconnect();
+  if (!("IntersectionObserver" in window)) return;
+  spy = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if (!en.isIntersecting) return;
+      setCurrent(en.target.dataset.pid || "");
+    });
+  }, {rootMargin:"-90px 0px -62% 0px"});
+  $$(".finding[data-pid], .band, .sect", view).forEach(function(el){ spy.observe(el); });
+}
+
+function jumpTo(pid){
+  var li = $("#pt-" + pid);
+  if (!li) return;
+  li.scrollIntoView({behavior:reduce ? "auto" : "smooth", block:"start"});
+  $("h4", li).focus({preventScroll:true});
+  setCurrent(pid);
+  li.classList.add("flash");
+  setTimeout(function(){ li.classList.remove("flash"); }, 1100);
+}
+
+/* ---------- How we score ---------- */
+function renderMethod(){
+  $("#m-points").innerHTML = POINTS.map(function(p){ return '<li><span class="no">' + p.n + "</span><span>" + p.name + "</span></li>"; }).join("");
+  var K = [
+    ["C", "Commits for you", "The document makes a promise on this point that works for you."],
+    ["CC", "Commits for you with conditions", "The promise holds, with limits the finding sets out."],
+    ["N", "No commitment", "The document speaks to this point but promises nothing."],
+    ["R", "Reserved by the company", "The document keeps a right on this point for the company."],
+    ["X", "We didn't find this in the document.", "We read the whole dated version and found nothing on this point."]
+  ];
+  $("#m-labels").innerHTML = K.map(function(k, i){ return "<li" + (i === 3 ? ' class="sep"' : "") + ">" + glyph(k[0]) + "<span><b>" + k[1] + "</b>" + k[2] + "</span></li>"; }).join("");
+  $("#m-example").innerHTML = findingHTML(byKey["sampledrive-terms"], POINT.disputes, false);
+}
+
+/* ---------- Routing: #leaderboard, #doc/{key}, #doc/{key}/{point}, #method ---------- */
+function show(name){
+  ["leaderboard","doc","method"].forEach(function(n){ $("#view-" + n).hidden = n !== name; });
+  $$("[data-route]").forEach(function(a){
+    if (a.dataset.route === name) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
+}
+var first = true;
+function route(){
+  hidePeek();
+  var h = decodeURIComponent(location.hash.replace(/^#/, ""));
+  if (h.indexOf("doc/") === 0) {
+    var parts = h.slice(4).split("/"), key = byKey[parts[0]] ? parts[0] : "sampledrive-terms";
+    var fresh = shownDoc !== key || $("#view-doc").hidden;
+    if (shownDoc !== key) renderDoc(key);
+    show("doc");
+    document.title = byKey[key].name + " · " + BRAND;
+    if (parts[1] && POINT[parts[1]]) requestAnimationFrame(function(){ jumpTo(parts[1]); });
+    else if (fresh) { window.scrollTo(0, 0); setCurrent(""); if (!first) $("#doc-title").focus({preventScroll:true}); }
+  } else if (h === "method") {
+    show("method"); document.title = "How we score · " + BRAND;
+    window.scrollTo(0, 0);
+  } else {
+    var wasHidden = $("#view-leaderboard").hidden;
+    show("leaderboard"); document.title = BRAND;
+    if (wasHidden) window.scrollTo(0, 0);
+  }
+  first = false;
+}
+/* a second click on the point you are already on still scrolls to it */
+document.addEventListener("click", function(e){
+  var a = e.target.closest && e.target.closest('a[href^="#doc/"]');
+  if (a && a.getAttribute("href") === location.hash) { var pid = a.getAttribute("href").split("/")[2]; if (pid) { e.preventDefault(); jumpTo(pid); } }
+});
+
+$("#board").style.setProperty("--med", MED / 100);
+renderHeads();
+renderBoard();
+renderChanges();
+renderMethod();
+window.addEventListener("hashchange", route);
+route();
+})();
+</script>
+</body>
+</html>

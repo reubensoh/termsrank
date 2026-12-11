@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Public_Sans, Source_Serif_4 } from "next/font/google";
-import { BANNER, DESCRIPTION, MADE_BY, SITE, TAGLINE } from "@/lib/copy";
+import { BANNER, DESCRIPTION, MADE_BY, SITE, TAB_TITLE } from "@/lib/copy";
 import { getViewer } from "@/lib/supabase/server";
 import { signOut } from "./sign-in/actions";
 import "./globals.css";
@@ -10,7 +10,7 @@ const sans = Public_Sans({ subsets: ["latin"], variable: "--sans" });
 const serif = Source_Serif_4({ subsets: ["latin"], variable: "--serif" });
 
 export const metadata: Metadata = {
-  title: { default: `${SITE}: ${TAGLINE}`, template: `%s · ${SITE}` },
+  title: { default: TAB_TITLE, template: `%s · ${SITE}` },
   description: DESCRIPTION,
   robots: { index: false },
 };
