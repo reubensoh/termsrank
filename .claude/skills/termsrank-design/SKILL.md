@@ -20,6 +20,10 @@ What differs in this build:
   cross, no colour.
 - **The score's name.** The earlier site called it "User Protection". This build doesn't use that name yet; the
   page words in `lib/copy.ts` and the pages decide.
+- **The logo** is Grace's (11 Dec 2026). A flat pink rounded square (`#EFC6DA`) holds three black bars, with
+  "TermsRank" beside it in Source Serif 700 (`app/_ui/logo-mark.tsx`, `app/icon.svg`, `app/apple-icon.jpg`). It
+  replaces the highlighted wordmark. The mark's pink is the brand colour, not the highlighter: the highlighter still
+  means only the exact quoted words. Never redraw or recolour the mark.
 - **The banner** is `BANNER` and the footer is `MADE_BY`, both in `lib/copy.ts`.
 - **`reference.html`** is the first concept. Its companies are fictional samples, with invented quotes and scores.
   Use it for the look, never for words, data or method.

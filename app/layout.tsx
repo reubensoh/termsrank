@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Public_Sans, Source_Serif_4 } from "next/font/google";
 import { BANNER, DESCRIPTION, MADE_BY, SITE, TAB_TITLE } from "@/lib/copy";
 import { getViewer } from "@/lib/supabase/server";
+import { LogoMark } from "./_ui/logo-mark";
 import { signOut } from "./sign-in/actions";
 import "./globals.css";
 
@@ -24,7 +25,8 @@ export default async function Layout({ children }: LayoutProps<"/">) {
         <header className="mast">
           <div className="wrap">
             <Link href="/" className="brand">
-              Terms<mark>Rank</mark>
+              <LogoMark />
+              <span>TermsRank</span>
             </Link>
             <nav>
               <Link href="/method">How we score</Link>
