@@ -101,6 +101,12 @@ describe("with readings off", () => {
     expect(state.writes).toEqual([]);
   });
 
+  it("a signed-in non-admin with a new link also writes nothing", async () => {
+    state.viewer = { id: "u2", email: "", isAdmin: false };
+    expect(await landing(search(form({ q: "https://example.com/terms" })))).toBe("/?problem=off");
+    expect(state.writes).toEqual([]);
+  });
+
   it("a link already read still opens its page", async () => {
     state.existing = { slug: "example-com-terms-ab12" };
     expect(await landing(search(form({ q: "https://example.com/terms" })))).toBe("/d/example-com-terms-ab12");
