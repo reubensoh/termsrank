@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DOC_QUESTION } from "@/lib/copy";
 import { notFound } from "next/navigation";
 import { Live } from "@/app/_ui/live";
 import { OpenAll } from "@/app/_ui/open-all";
@@ -110,6 +111,7 @@ export default async function Page({ params }: PageProps<"/d/[slug]">) {
         </div>
       </section>
 
+      <h2 className="ask">{DOC_QUESTION}</h2>
       <div className="strip">
         {points.map((p) => (
           <div key={p.n}>

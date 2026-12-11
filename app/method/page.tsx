@@ -1,4 +1,5 @@
 import { EXPECTED, labelWords, MIN_TO_RANK, POINTS, VALUE, type Label } from "@/lib/questions";
+import { ORIGIN_LINE } from "@/lib/copy";
 import { MODEL, PROMPT_VERSION } from "@/lib/versions";
 
 export const metadata = { title: "How we score" };
@@ -62,9 +63,9 @@ export default function Page() {
         <h2>What a reading is</h2>
         <div>
           <p>Our readings are made with Anthropic&apos;s Claude.</p>
-          <p>We also hold startup credits from Anthropic.</p>
           <p>No person has checked these readings yet.</p>
           <p>A reading is not legal advice.</p>
+          <p>{ORIGIN_LINE}</p>
           <p>
             Think we got one wrong? Write to <a href="mailto:support@termsrank.com">support@termsrank.com</a>.
           </p>
