@@ -3,6 +3,7 @@ import { search } from "./actions";
 import { CheckButton } from "./_ui/check-button";
 import { kindWords, loadLeague, medianOf } from "@/lib/league";
 import { READINGS_OFF } from "@/lib/readings-switch";
+import { HOME_HEADLINE } from "@/lib/copy";
 
 export const maxDuration = 300;
 
@@ -35,9 +36,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   return (
     <>
       <section className="hero">
-        <h1>
-          What did you <mark>agree to</mark>?
-        </h1>
+        <h1>{HOME_HEADLINE}</h1>
         <p>Nobody reads the terms. Paste a link and our AI will.</p>
         <form className="search" action={search}>
           <input name="q" defaultValue={typeof q === "string" ? q : ""} placeholder="Company name, or paste a link" aria-label="Search or paste a link" autoComplete="off" />
