@@ -28,3 +28,7 @@ export const ACCOUNT_CHECK = {
   current: "Current password",
   wrong: "Your current password did not match.",
 } as const;
+
+// Screen reader lines for the league table. Signed by the PO, 11 Dec 2026 (brief 3).
+export const TABLE_CAPTION = "Ranked by score, highest first.";
+export const barLabel = (score: number) => `Score ${score.toFixed(1)} out of 100.`;
