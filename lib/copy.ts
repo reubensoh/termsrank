@@ -9,3 +9,17 @@ export const DOC_QUESTION = "What did you agree to?"; // moved here from the hom
 export const ORIGIN_LINE = "Built at Supabase Builder Day, Singapore, 10 December 2026.";
 export const MADE_BY = "Made by Regal Pines."; // the whole footer. Signed by the PO, 11 Dec 2026.
 export const TAB_TITLE = "TermsRank: Fair terms, ranked."; // the browser tab. Signed by the PO, 11 Dec 2026.
+
+// Accounts by invitation. Signed by the PO, 11 Dec 2026, after a word count.
+export const SIGNUP_CLOSED = "New accounts are by invitation.";
+export const ACCOUNT = {
+  title: "Your account",
+  heading: "Change your password",
+  newPassword: "New password",
+  again: "Type it again",
+  save: "Save password",
+  done: "Your password is changed.",
+  short: "Use at least 8 characters.",
+  match: "The two passwords do not match.",
+  failed: "We could not change it. Try again.",
+} as const;

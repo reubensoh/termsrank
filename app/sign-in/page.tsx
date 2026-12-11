@@ -1,8 +1,9 @@
+import { SIGNUP_CLOSED } from "@/lib/copy";
 import { signIn, signUp } from "./actions";
 
 const PROBLEMS: Record<string, string> = {
   wrong: "That email and password did not match.",
-  signup: "We could not make that account. Try a longer password.",
+  signup: SIGNUP_CLOSED,
   confirm: "Check your email to confirm, then sign in.",
   needed: "Sign in to read a new link. It is free.",
 };

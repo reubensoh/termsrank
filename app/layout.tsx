@@ -31,9 +31,9 @@ export default async function Layout({ children }: LayoutProps<"/">) {
               {viewer?.isAdmin && <Link href="/admin">Admin</Link>}
               {viewer ? (
                 <>
-                  <span className="who-am-i" title={viewer.email}>
+                  <Link href="/account" className="who-am-i" title={viewer.email}>
                     {viewer.email.split("@")[0]}
-                  </span>
+                  </Link>
                   <form action={signOut}>
                     <button className="link">Sign out</button>
                   </form>
