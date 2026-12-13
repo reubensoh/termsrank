@@ -8,8 +8,8 @@ vi.mock("@/app/sign-in/actions", () => ({ signOut: vi.fn() }));
 const { metadata } = await import("@/app/layout");
 
 describe("layout metadata", () => {
-  it("uses the signed tab title on the home page", () => {
-    expect(metadata.title).toMatchObject({ default: "TermsRank: Fair terms, ranked." });
+  it("uses the tab title on the home page", () => {
+    expect(metadata.title).toMatchObject({ default: "TermsRank: Terms, ranked for you" });
   });
 
   it("keeps the site name on other pages", () => {

@@ -4,11 +4,9 @@ export const DESCRIPTION =
 export const BANNER = "Readings are made by AI. No person has checked them yet.";
 
 // Signed by the PO on the page, 11 Dec 2026.
-export const HOME_HEADLINE = "Fair terms, ranked.";
-export const DOC_QUESTION = "What did you agree to?"; // moved here from the home page
 export const ORIGIN_LINE = "Built at Supabase Builder Day, Singapore, 10 December 2026.";
 export const MADE_BY = "Made by Regal Pines."; // the whole footer. Signed by the PO, 11 Dec 2026.
-export const TAB_TITLE = "TermsRank: Fair terms, ranked."; // the browser tab. Signed by the PO, 11 Dec 2026.
+export const TAB_TITLE = "TermsRank: Terms, ranked for you"; // Signed by the PO, 13 Dec 2026.
 
 // Accounts by invitation. Signed by the PO, 11 Dec 2026, after a word count.
 export const SIGNUP_CLOSED = "New accounts are by invitation.";
@@ -32,3 +30,26 @@ export const ACCOUNT_CHECK = {
 // Screen reader lines for the league table. Signed by the PO, 11 Dec 2026 (brief 3).
 export const TABLE_CAPTION = "Ranked by score, highest first.";
 export const barLabel = (score: number) => `Score ${score.toFixed(1)} out of 100.`;
+
+// Brief 4, the leagues and the home page. Drafted by the CMO, signed by the PO, 13 Dec 2026.
+export const HOME_HEADLINE = "What did you agree to?";
+export const HOME_SUBHEAD = "Search a company. Its terms, read and scored out of 100.";
+export const HOW_WE_SCORE = "How we score"; // the link name, signed 11 Dec 2026
+export const leagueSummary = (median: number, count: number) => `Median ${median.toFixed(1)} across ${count} documents.`;
+export const UNDER_TABLE = "A higher score means the document promises you more.";
+export const DOC_POINTS_HEADING = "The eight points, in the document's own words";
+export const NOT_READ_OFF = "Not read yet. New readings are switched off right now.";
+export const SHOW_MORE = "Show 20 more";
+export const TABLE_CAPTION_LOW = "Ranked by score, lowest first.";
+export const jointPlace = (ordinalPlace: string) => `joint ${ordinalPlace}`; // screen readers only, after "=10"
+export const AUDIENCE_WORDS = { consumer: "For consumers", business: "For businesses" } as const;
+export const KIND_PLURAL = { terms: "Terms of service", privacy: "Privacy policies" } as const;
+const LEAGUE_NAME = {
+  "consumer-terms": "consumer terms of service",
+  "business-terms": "business terms of service",
+  "consumer-privacy": "consumer privacy policies",
+  "business-privacy": "business privacy policies",
+} as const;
+type LeagueName = keyof typeof LEAGUE_NAME;
+export const leagueHeading = (key: LeagueName) => `${LEAGUE_NAME[key][0].toUpperCase()}${LEAGUE_NAME[key].slice(1)}, ranked`;
+export const rankLine = (ordinalPlace: string, count: number, key: LeagueName) => `${ordinalPlace} of ${count} in ${LEAGUE_NAME[key]}.`;

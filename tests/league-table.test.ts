@@ -4,38 +4,59 @@ import { describe, expect, it, vi } from "vitest";
 import { barLabel, TABLE_CAPTION } from "@/lib/copy";
 
 // Made up documents: no real company, no fetched text.
-const row = (id: string, company: string, value: number, rank: number) => ({
-  id,
-  slug: id,
+type Doc = {
+  id: string;
+  slug: string;
+  company: string;
+  title: string;
+  doc_type: "terms" | "privacy";
+  service_kind: string;
+  industry: string;
+  score: { value: number; ranked: boolean };
+};
+const mk = (company: string, value: number, doc_type: Doc["doc_type"] = "terms", service_kind = "consumer"): Doc => ({
+  id: company,
+  slug: company.toLowerCase().replace(/ /g, "-"),
   company,
-  title: "Terms",
-  doc_type: "terms" as const,
+  title: doc_type === "terms" ? "Terms" : "Privacy",
+  doc_type,
+  service_kind,
   industry: "Samples",
   score: { value, ranked: true },
-  rank,
 });
-const table = [row("a", "Sample One", 78.1, 1), row("b", "Sample Two", 62.5, 2), row("c", "Sample Three", 41.7, 3)];
+// 25 consumer terms (Sample 02 and Sample 03 share second place), 2 business terms, 1 consumer privacy policy.
+const consumerTerms = Array.from({ length: 25 }, (_, i) => mk(`Sample ${String(i + 1).padStart(2, "0")}`, i === 2 ? 89 : 90 - i));
+const docs = [
+  ...consumerTerms,
+  mk("Firm One", 70, "terms", "business"),
+  mk("Firm Two", 60, "terms", "business"),
+  { ...mk("Firm Three", 50, "terms", "business"), industry: " " },
+  mk("Private One", 55, "privacy"),
+];
+const table = consumerTerms.slice(0, 3);
 
 vi.mock("@/app/actions", () => ({ search: vi.fn() }));
-vi.mock("@/lib/league", async (real) => ({
-  ...(await real<typeof import("@/lib/league")>()),
-  loadLeague: async () => ({ docs: table, table, median: 62.5 }),
-}));
+vi.mock("@/lib/readings-switch", async (real) => ({ ...(await real<typeof import("@/lib/readings-switch")>()), readingsOn: () => false }));
+vi.mock("@/lib/league", async (real) => {
+  const league = await real<typeof import("@/lib/league")>();
+  return { ...league, loadLeague: async () => ({ docs, table: league.placeAll(docs), median: 0, leagues: league.splitLeagues(docs) }) };
+});
 const { default: Home } = await import("@/app/page");
-const html = renderToStaticMarkup(await Home({ searchParams: Promise.resolve({}) } as never));
+const page = async (params: Record<string, string> = {}) => renderToStaticMarkup(await Home({ searchParams: Promise.resolve(params) } as never));
+const html = await page();
 
 describe("the league table", () => {
   it("tells screen readers how it is ranked", () => {
     expect(html).toContain(`<caption class="sr">${TABLE_CAPTION}</caption>`);
-    expect(html).toMatch(/<th class="sc"[^>]*aria-sort="descending"[^>]*>Score<\/th>/);
+    expect(html).toMatch(/<th class="sc"[^>]*aria-sort="descending"[^>]*><a class="sort" href="\/\?order=asc">Score <span aria-hidden="true">▼<\/span><\/a><\/th>/);
   });
 
   it("labels each bar with its own score", () => {
-    for (const d of table) expect(html).toContain(`role="img" aria-label="${barLabel(d.score.value)}"`);
+    for (const d of table) expect(html).toContain(`aria-label="${barLabel(d.score.value)}"`);
   });
 
   it("sets the median for the column hairline", () => {
-    expect(html).toContain("--med:0.625");
+    expect(html).toContain("--med:0.78");
   });
 
   it("centres the hairline on the tick, and hides both where bars are hidden", () => {
@@ -45,6 +66,98 @@ describe("the league table", () => {
     expect(line).toContain("calc(var(--pad) + var(--bx) + var(--gap) + (100% - 2 * var(--pad) - var(--bx) - var(--gap)) * var(--med))");
     const phone = css.match(/@media \(max-width: 640px\)\s*{[^@]*table\.board[^@]*}/)?.[0] ?? "";
     expect(phone).toMatch(/\.board \.bar, \.board td\.sc::after\s*{\s*display:\s*none/);
+  });
+});
+
+describe("the leagues on the home page", () => {
+  it("opens on consumer terms of service, with its own median", async () => {
+    expect(html).toContain("Consumer terms of service, ranked");
+    expect(html).toContain("Median 78.0 across 25 documents.");
+    expect(html).toMatch(/<a aria-current="true" href="\/">For consumers<\/a>/);
+    expect(html).toContain('href="/?for=business">For businesses</a>');
+    expect(html).toContain('href="/?kind=privacy">Privacy policies</a>');
+  });
+
+  it("marks a shared place with = on every row, and says joint for screen readers", () => {
+    const board = html.slice(html.indexOf("<table"), html.indexOf("</table>"));
+    expect(board.match(/<span class="eq">=<\/span>2/g)).toHaveLength(2);
+    expect(board.match(/<span class="sr">joint 2nd<\/span>/g)).toHaveLength(2);
+  });
+
+  it("shows 20 rows, then a link for 20 more that keeps the place on screen", async () => {
+    expect(html.match(/<tr>/g)!.length - 1).toBe(20);
+    expect(html).toContain('<a href="/?show=40">Show 20 more</a>');
+    const all = await page({ show: "40" });
+    expect(all.match(/<tr>/g)!.length - 1).toBe(25);
+    expect(all).not.toContain("Show 20 more");
+  });
+
+  it("flips to lowest first without changing the places", async () => {
+    const low = await page({ order: "asc" });
+    expect(low).toContain('<caption class="sr">Ranked by score, lowest first.</caption>');
+    expect(low).toContain('aria-sort="ascending"');
+    expect(low).toMatch(/<a class="sort" href="\/">Score <span aria-hidden="true">▲<\/span><\/a>/);
+    expect(low).toMatch(/<tbody><tr><td class="rank num">25<\/td>/);
+  });
+
+  it("gives a small league no median, no tick and no hairline", async () => {
+    const firms = await page({ for: "business" });
+    expect(firms).toContain("Business terms of service, ranked");
+    expect(firms).not.toContain("Median");
+    expect(firms).toContain('class="board nomed"');
+    expect(firms).not.toContain("<u ");
+  });
+
+  it("searches every league and names each result's audience", async () => {
+    const found = await page({ q: "firm" });
+    expect(found).toContain("Firm One");
+    expect(found).toContain("Terms of service · For businesses · Samples");
+    expect(found).not.toContain("Show 20 more");
+  });
+
+  it("does not invite a paste while readings are off", async () => {
+    const none = await page({ q: "nobody" });
+    expect(none).toContain("Not read yet. New readings are switched off right now.");
+    expect(none).not.toContain("Paste the link");
+  });
+
+  it("keeps the rows shown when the order flips, and the order when showing more", async () => {
+    const forty = await page({ show: "40" });
+    expect(forty).toContain('<a class="sort" href="/?order=asc&amp;show=40">');
+    const low = await page({ order: "asc" });
+    expect(low).toContain('<a href="/?order=asc&amp;show=40">Show 20 more</a>');
+  });
+
+  it("opens an industry inside the league, with its own places, and keeps it on sort", async () => {
+    const samples = await page({ i: "Samples" });
+    expect(samples).toContain("Samples league");
+    expect(samples).toContain('<a class="sort" href="/?i=Samples&amp;order=asc">');
+    expect(samples).toContain('<a href="/?i=Samples&amp;show=40">Show 20 more</a>');
+  });
+
+  it("opens the Other industry, for documents with no industry", async () => {
+    const other = await page({ for: "business", i: "Other" });
+    expect(other).toContain("Firm Three");
+    expect(other).not.toContain("Not read yet");
+  });
+
+  it("says so when a league has nothing to show", async () => {
+    const empty = await page({ for: "business", kind: "privacy" });
+    expect(empty).toContain("Business privacy policies, ranked");
+    expect(empty).toContain("Not read yet. New readings are switched off right now.");
+  });
+
+  it("gives each search result its own league's place", async () => {
+    const found = await page({ q: "firm" });
+    expect(found).toMatch(/<td class="rank num">2<\/td><td class="who"><a href="\/d\/firm-two">Firm Two/);
+  });
+
+  it("marks a shared place in the industry minis too", () => {
+    expect(html).toMatch(/<i class="num"><span aria-hidden="true"><span class="eq">=<\/span>2<\/span><span class="sr">joint 2nd<\/span><\/i>/);
+  });
+
+  it("puts the How we score link under the search box", () => {
+    expect(html).toContain('<div class="hint"><a href="/method">How we score</a></div>');
   });
 });
 
