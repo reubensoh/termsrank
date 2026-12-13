@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
+import { applyRecourse, LIMITS, standing, TAGS } from "./recourse";
 import { MODEL } from "./versions";
 
 import { INDUSTRIES } from "./industries";
@@ -19,6 +20,15 @@ const Reading = z.object({
     .array(z.object({ name: z.string(), quote: z.string() }))
     .max(8)
     .describe("Other documents this one says also apply, each with the exact line that says so."),
+  recourse: z.object({
+    reach_beyond_service: z.boolean(),
+    reach_binds_others: z.boolean(),
+    reach_other: z.enum(["this_service", "no_waiver", "silent"]),
+    injury_death: z.enum(["excluded", "kept", "silent"]),
+    limits: z.array(z.enum(LIMITS)),
+    quotes: z.array(z.object({ text: z.string(), section: z.string(), tag: z.enum(TAGS) })),
+  }),
+  public_body: z.boolean(),
   points: z.array(
     z.object({
       n: z.number().int().min(1).max(8),
@@ -64,11 +74,16 @@ PER QUESTION
 4 Deletion. C: anyone can ask for deletion, and it says how and how fast. CC: deletion right only for some regions, or with broad exceptions. N: says you may contact them about your data, no clear commitment. R: says some data cannot be deleted, or deletion is at their discretion.
 5 Changes. C: advance notice of material changes with a stated period, or changes need your agreement. CC: notice of material changes but no period, or notice only by posting plus email for big changes. N: will post an updated date; continued use means acceptance. R: can change at any time without notice.
 6 Your content. C: you keep ownership; licence limited to running the service and ends when you delete. CC: limited licence but it survives in some cases, or covers promotion. N: a standard broad operating licence without clear limits. R: perpetual, irrevocable, sublicensable licence, or rights to use content for any purpose.
-7 Disputes. C: ordinary courts, your local consumer rights kept, no class waiver. CC: arbitration with a real opt-out, or small-claims carve-out. N: names a governing law and courts with a normal liability cap. R: forced arbitration, class action waiver, jury waiver, or liability capped at a token sum. For R on this question the person gives up a right.
+7 Disputes and recourse. It covers how disputes are resolved and what a person can recover: courts, arbitration, class action waivers, limits on liability, time limits for claims. In the rules below, the item is this question and the stance is its label: for means C, a caveated for means CC, neutral means N and against means R. Where these rules name a label, they decide it, over the general meanings above. Where these rules make the item present, its label is never X. C, as in "you can bring a claim in the courts where you live, or in small claims court". N, as in "disputes will be resolved in the courts of California". R, as in "you waive the right to go to court or join a class action, with no way to opt out". For R on this question the person gives up a right.
+Rules for disputes: against is a waiver of the right to go to court or to join a class action, with no way to opt out. A jury-trial waiver on its own keeps the court (a judge hears the case), so it is not against, and it never raises or lowers the stance by itself. An opt-out or carve-out that keeps the person's local courts or small claims court is a caveated for. Naming the courts, arbitration with no waiver, or an opt-out that leads only to the company's chosen courts is neutral. A route to complain to a regulator, a data protection authority, an ombudsman or an independent complaints body is not, on its own, an answer on the courts. Where such a route is the only text on disputes, the item is present and neutral. It never raises or lowers the stance by itself. The finding says what the route is for (for example, complaints about how data is handled).
+Rules for recourse, part of disputes. Always answer two questions from the text, with quotes, or say the text is silent. Any text on reach or recovery makes this item present. Reach: does a waiver of the right to go to court or to join a class action say it covers disputes beyond the services these terms govern (other products, places or dealings with the company or its group), or say it binds people other than the person who agrees (such as family members, people who use the account, heirs or an estate)? Count only what the waiver's own words say; a general clause that the terms bind successors or assigns is not a waiver that reaches others. Recovery: does the text cap what the person can recover, exclude kinds of loss, limit recovery to money paid, set a time limit for bringing a claim, make the person pay the company's costs or claims (an indemnity), or exclude liability for personal injury or death? Only text that names death or personal injury (or bodily injury) among what it excludes is an exclusion of liability for injury or death; a general exclusion of all damages or all liability is an excluded kind of loss. A sentence saying the company does not exclude or limit liability for death or personal injury is not an exclusion. Words such as "to the extent permitted by law" neither create an exclusion nor remove one. The stance is against when the text has a waiver with no way to opt out; a waiver that reaches beyond the services these terms govern, or binds people other than the person who agrees, even with an opt-out (the finding names the opt-out); or an exclusion of liability for personal injury or death. A cap, an excluded kind of loss, a limit to money paid, a time limit or an indemnity never raises or lowers the stance by itself; the finding names each one found. Keeping liability for death or personal injury never raises the stance by itself. The finding says what the text says, never whether a court would enforce it.
 8 Closing. C: closure only for stated reasons, with notice and a way to get your data out. CC: notice in most cases, or data export for a limited time. N: can close for breach; little said on what happens next. R: can close at any time, for any or no reason, without notice.
+
+RECOURSE: the answers to the two recourse questions in the rules for disputes. reach_beyond_service: true only when a waiver says it covers disputes beyond the services these terms govern. reach_binds_others: true only when the waiver's own words bind people other than the person who agrees. reach_other, for when neither is true: this_service (a waiver that covers only the services these terms govern), no_waiver (no such waiver) or silent. injury_death: excluded, kept or silent, as the rules for recourse say. limits: each of cap, excluded_loss, money_paid_only, time_limit and indemnity that the text has. False, silent or empty lists when the text does not say. quotes: one list of the verbatim quotes that say so, copied character for character, at most 60 words each, never stitched together, with the nearest heading as section, each with the tag of the answer it supports: beyond_service, binds_others, reach_other, injury_death, or the limit's own name. Every answer that is not false, silent or empty needs at least one quote with its own tag. A quote that supports two answers is given once for each, with each tag. An empty list when every answer is false, silent or empty.
 
 INDUSTRY
 Choose the closest fit from the fixed list. If the business offers betting, casino or lottery services, answer Gambling, whatever else it does and whatever this document covers.
+public_body: true only if the document is a government's or a public body's own.
 
 CLARITY
 Separately, give a clarity mark from 0 to 100 for how plainly the document is written for an ordinary reader. This is about the writing only, never about whether the terms are good or bad. Around 90: plain words, short sentences, clear headings, summaries or examples, defined terms used sparingly. Around 70: readable with effort, mostly clear structure. Around 50: typical legal drafting, long sentences, heavy cross-references. Around 30: dense, capitalised blocks, undefined terms, hard to find anything.
@@ -100,17 +115,22 @@ export async function readDocument(text: string, url: string) {
   const out = response.parsed_output;
   const hay = flat(text);
 
-  // Keep only quotes that really appear in the fetched text.
-  const points = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => {
+  // A quote stands only if it really appears in the fetched text, at most 60 words.
+  const found = (q: { text: string }) => q.text.split(/\s+/).length <= 60 && flat(q.text).length > 12 && hay.includes(flat(q.text));
+
+  const checked = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => {
     const p = out.points.find((x) => x.n === n);
     if (!p) return { n, label: "X" as const, finding: "It says nothing on this point.", quotes: [] };
-    const quotes = p.quotes
-      .filter((q) => q.text.split(/\s+/).length <= 60 && flat(q.text).length > 12 && hay.includes(flat(q.text)))
-      .slice(0, 2);
+    const quotes = p.quotes.filter(found).slice(0, 2);
     if (p.label !== "X" && quotes.length === 0)
       return { n, label: "X" as const, finding: "We could not confirm a quote for this point.", quotes: [] };
     return { n, label: p.label, finding: p.finding, quotes: p.label === "X" ? [] : quotes };
   });
+
+  // Point 7's recourse rule, applied in code as well as in the prompt.
+  const recourse = standing(out.recourse, found);
+  const seven = applyRecourse(checked[6], recourse);
+  const points = checked.map((p) => (p.n === 7 ? seven.point : p));
   const seen = new Set<string>();
   const other_docs = out.other_docs.filter((d) => {
     const key = d.name.trim().toLowerCase();
@@ -118,5 +138,5 @@ export async function readDocument(text: string, url: string) {
     seen.add(key);
     return true;
   });
-  return { ...out, points, other_docs, usage: response.usage };
+  return { ...out, points, other_docs, recourse, raised: seven.raised, usage: response.usage };
 }

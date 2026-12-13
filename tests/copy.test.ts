@@ -38,6 +38,10 @@ describe("copy", () => {
     expect(copy.rankLine("19th", 20, "consumer-terms")).toBe("19th of 20 in consumer terms of service.");
   });
 
+  it("holds the recourse marker, PENDING the PO's signature", () => {
+    expect(copy.RECOURSE_MARKER).toBe("Label set by the recourse rule");
+  });
+
   it("holds the guard's lines, PENDING the PO's signature", () => {
     expect(copy.HELD_LINE).toBe("We do not show this type of document yet.");
     expect(copy.adminHidden("Gambling")).toBe("Hidden from the public: Gambling.");

@@ -10,6 +10,8 @@ export const MADE_BY = "Made by Regal Pines."; // the whole footer. Signed by th
 export const GAMBLING_SCOPE = "These points do not check licences or safer gambling tools.";
 // PENDING the PO's signature: the CMO's pick, 13 Dec. A document the public guard hides (brief 5).
 export const HELD_LINE = "We do not show this type of document yet.";
+// PENDING the PO's signature: admins only, beside a point 7 the recourse rule set (counsel's words, a6b68adbe).
+export const RECOURSE_MARKER = "Label set by the recourse rule";
 // PENDING the PO's signature: admins only, on a hidden document's page.
 export const adminHidden = (industry: string) => `Hidden from the public: ${industry}.`;
 export const TAB_TITLE = "TermsRank: Terms, ranked for you"; // Signed by the PO, 13 Dec 2026.

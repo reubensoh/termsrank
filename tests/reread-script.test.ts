@@ -1,0 +1,14 @@
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("../lib/run-reading", () => ({ runReading: vi.fn() }));
+const { leftOut } = await import("../scripts/reread");
+
+describe("the one re-read", () => {
+  it("leaves Telegram out, as counsel ruled", () => {
+    for (const url of ["https://telegram.org/tos", "https://www.telegram.org/privacy", "https://t.me/terms", "https://telegram.me/x"]) expect(leftOut(url)).toBe(true);
+  });
+
+  it("reads everyone else", () => {
+    for (const url of ["https://signal.org/legal", "https://nottelegram.org/tos", "https://shop.test/terms"]) expect(leftOut(url)).toBe(false);
+  });
+});
