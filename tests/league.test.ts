@@ -124,6 +124,12 @@ describe("visible rows", () => {
     expect(more).toBe(false);
   });
 
+  it("lists a shared place by name in either order", () => {
+    const tied = splitLeagues([doc("Bravo", 50), doc("Alpha", 50), doc("Top", 90)])["consumer-terms"];
+    expect(visibleRows(tied, { order: "asc", show: 20 }).rows.map((d) => d.company)).toEqual(["Alpha", "Bravo", "Top"]);
+    expect(visibleRows(tied, { order: "desc", show: 20 }).rows.map((d) => d.company)).toEqual(["Top", "Alpha", "Bravo"]);
+  });
+
   it("flips the order for lowest first but keeps the places", () => {
     const { rows } = visibleRows(league, { order: "asc", show: 20 });
     expect(rows[0].rank).toBe(45);

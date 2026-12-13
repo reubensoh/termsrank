@@ -84,6 +84,18 @@ table.board { --bx: 84px; --gap: 18px; --pad: 12px; width: 100%; table-layout: f
 .board td.sc { position: relative; white-space: nowrap; }
 /* The median: one faint hairline down the score column, behind the bars, through ranked rows only. */
 .board td.sc::after { content: ""; position: absolute; z-index: 0; top: 0; bottom: -1px; width: 1px; margin-left: -0.5px; left: calc(var(--pad) + var(--bx) + var(--gap) + (100% - 2 * var(--pad) - var(--bx) - var(--gap)) * var(--med)); background: var(--ink); opacity: 0.45; pointer-events: none; }
+.board.nomed td.sc::after { display: none; }
+.board th .sort { color: inherit; text-decoration: none; }
+.board th .sort:hover { text-decoration: underline; }
+.board th .sort span { font-size: 0.8em; margin-left: 4px; }
+.board td.rank .eq { margin-right: 3px; font-size: 0.6em; font-weight: 400; vertical-align: 0.24em; color: var(--ink-2); }
+.more { margin: 18px 0 0; font-weight: 600; }
+/* The league switches: text links, the current one underlined in ink. No pills. */
+.switches { display: flex; flex-wrap: wrap; gap: 8px 40px; margin-bottom: 18px; font-size: 15px; font-weight: 500; }
+.switches p { display: flex; gap: 22px; margin: 0; }
+.switches a { color: var(--ink-2); text-decoration: none; padding: 6px 0; border-bottom: 2px solid transparent; }
+.switches a:hover { color: var(--ink); }
+.switches a[aria-current="true"] { color: var(--ink); border-bottom-color: var(--ink); }
 .scorecell { display: flex; align-items: center; gap: var(--gap); }
 .scorecell b { flex: none; width: var(--bx); font-family: var(--serif), serif; font-weight: 600; font-size: 38px; line-height: 1; letter-spacing: -0.02em; }
 .bar { position: relative; flex: 1; height: 6px; background: var(--track); }
@@ -225,6 +237,8 @@ table.board { --bx: 84px; --gap: 18px; --pad: 12px; width: 100%; table-layout: f
 
 @media (max-width: 640px) {
   .wrap { padding: 0 16px; }
+  .sec > h2 { flex-wrap: wrap; }
+  .sec > h2 span { flex-basis: 100%; }
   .banner { font-size: 13px; padding: 7px 8px; }
 }
 @media (max-width: 380px) {

@@ -7,21 +7,40 @@ const longest = (s: string) => Math.max(0, ...s.split(/(?<=[.?!])\s+/).map((x) =
 
 describe("copy", () => {
   it("keeps the signed words exactly", () => {
-    expect(copy.HOME_HEADLINE).toBe("Fair terms, ranked.");
-    expect(copy.DOC_QUESTION).toBe("What did you agree to?");
+    expect(copy.HOME_HEADLINE).toBe("What did you agree to?");
     expect(copy.ORIGIN_LINE).toBe("Built at Supabase Builder Day, Singapore, 10 December 2026.");
     expect(copy.MADE_BY).toBe("Made by Regal Pines.");
-    expect(copy.TAB_TITLE).toBe("TermsRank: Fair terms, ranked.");
   });
 
-  it.each(["HOME_HEADLINE", "DOC_QUESTION", "ORIGIN_LINE", "MADE_BY", "TAB_TITLE"])("holds the signed line %s", (name) => {
+  it.each(["HOME_HEADLINE", "ORIGIN_LINE", "MADE_BY", "TAB_TITLE"])("holds the signed line %s", (name) => {
     expect(lines.map(([k]) => k)).toContain(name);
   });
 
-  it.each(lines.filter(([k]) => ["HOME_HEADLINE", "DOC_QUESTION", "ORIGIN_LINE", "MADE_BY", "TAB_TITLE", "BANNER"].includes(k)))(
+  it.each(lines.filter(([k]) => !["DESCRIPTION"].includes(k)))(
     "%s keeps sentences to 10 words",
     (_k, v) => expect(longest(v)).toBeLessThanOrEqual(10),
   );
+
+  it("keeps the brief 4 lines exactly, signed 13 Dec 2026", () => {
+    expect(copy.HOME_SUBHEAD).toBe("Search a company. Its terms, read and scored out of 100.");
+    expect(copy.HOW_WE_SCORE).toBe("How we score");
+    expect(copy.leagueSummary(54.2, 25)).toBe("Median 54.2 across 25 documents.");
+    expect(copy.UNDER_TABLE).toBe("A higher score means the document promises you more.");
+    expect(copy.DOC_POINTS_HEADING).toBe("The eight points, in the document's own words");
+    expect(copy.NOT_READ_OFF).toBe("Not read yet. New readings are switched off right now.");
+    expect(copy.SHOW_MORE).toBe("Show 20 more");
+    expect(copy.TABLE_CAPTION_LOW).toBe("Ranked by score, lowest first.");
+    expect(copy.jointPlace("10th")).toBe("joint 10th");
+    expect(copy.AUDIENCE_WORDS).toEqual({ consumer: "For consumers", business: "For businesses" });
+    expect(copy.KIND_PLURAL).toEqual({ terms: "Terms of service", privacy: "Privacy policies" });
+    expect(copy.leagueHeading("consumer-terms")).toBe("Consumer terms of service, ranked");
+    expect(copy.leagueHeading("business-privacy")).toBe("Business privacy policies, ranked");
+    expect(copy.rankLine("19th", 20, "consumer-terms")).toBe("19th of 20 in consumer terms of service.");
+  });
+
+  it("holds the tab title, PENDING the PO's signature", () => {
+    expect(copy.TAB_TITLE).toBe("TermsRank: What did you agree to?");
+  });
 
   it.each(lines)("%s has no dashes", (_k, v) => {
     expect(v).not.toMatch(/[‒-―]|\s-\s/);

@@ -77,7 +77,8 @@ export function readView(params: Record<string, string | string[] | undefined>):
 
 // The rows a view shows: flipped for lowest first (places unchanged), then cut to "show".
 export function visibleRows<T extends Scored>(league: League<T>, view: Pick<View, "order" | "show">) {
-  const ordered = view.order === "asc" ? [...league.rows].reverse() : league.rows;
+  // Lowest first still lists a shared place by name.
+  const ordered = view.order === "asc" ? [...league.rows].sort((a, b) => a.score.value - b.score.value || byName(a, b)) : league.rows;
   const rows = ordered.slice(0, view.show);
   return { rows, more: ordered.length > rows.length };
 }

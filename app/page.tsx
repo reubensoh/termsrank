@@ -2,9 +2,39 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { search } from "./actions";
 import { CheckButton } from "./_ui/check-button";
-import { kindWords, loadLeague, medianOf } from "@/lib/league";
-import { READINGS_OFF } from "@/lib/readings-switch";
-import { barLabel, HOME_HEADLINE, TABLE_CAPTION } from "@/lib/copy";
+import {
+  AUDIENCES,
+  KINDS,
+  kindWords,
+  loadLeague,
+  medianOf,
+  MIN_FOR_MEDIAN,
+  ordinal,
+  PAGE,
+  placeAll,
+  readView,
+  visibleRows,
+  type LeagueKey,
+  type Placed,
+  type View,
+} from "@/lib/league";
+import { READINGS_OFF, readingsOn } from "@/lib/readings-switch";
+import {
+  AUDIENCE_WORDS,
+  barLabel,
+  HOME_HEADLINE,
+  HOME_SUBHEAD,
+  HOW_WE_SCORE,
+  jointPlace,
+  KIND_PLURAL,
+  leagueHeading,
+  leagueSummary,
+  NOT_READ_OFF,
+  SHOW_MORE,
+  TABLE_CAPTION,
+  TABLE_CAPTION_LOW,
+  UNDER_TABLE,
+} from "@/lib/copy";
 
 export const maxDuration = 300;
 
@@ -15,22 +45,50 @@ const PROBLEMS: Record<string, string> = {
   off: READINGS_OFF,
 };
 
-export default async function Home({ searchParams }: PageProps<"/">) {
-  const { q, problem, i } = await searchParams;
-  const { docs, table, median: allMedian } = await loadLeague();
-  const industry = typeof i === "string" ? i : "";
-  const term = typeof q === "string" ? q.toLowerCase() : "";
-  const inIndustry = industry ? table.filter((d) => d.industry === industry) : table;
-  const rows = term ? table.filter((d) => `${d.company} ${d.title} ${d.industry}`.toLowerCase().includes(term)) : inIndustry;
-  // An industry table carries its own median and its own places.
-  const median = industry ? medianOf(rows.map((d) => d.score.value)) : allMedian;
-  const place = (d: (typeof table)[number]) => (industry ? 1 + rows.filter((o) => o.score.value > d.score.value).length : d.rank);
+type Row = Placed<Awaited<ReturnType<typeof loadLeague>>["docs"][number]> & { median: number | null };
 
-  // Mini leagues: top three per industry, biggest industries first.
-  const groups = new Map<string, typeof table>();
-  for (const d of table) {
-    const key = (d.industry || "Other").trim();
-    groups.set(key, [...(groups.get(key) ?? []), d]);
+export default async function Home({ searchParams }: PageProps<"/">) {
+  const params = await searchParams;
+  const { q, problem, i } = params;
+  const view = readView(params);
+  const { docs, leagues } = await loadLeague();
+  const key: LeagueKey = `${view.audience}-${view.kind}`;
+  const league = leagues[key];
+  const industry = typeof i === "string" ? i : "";
+  const term = typeof q === "string" ? q.trim().toLowerCase() : "";
+
+  // Addresses keep the league; anything left at its default stays out of the link.
+  const href = (over: Partial<View> & { i?: string }) => {
+    const v = { ...view, show: PAGE, order: "desc" as const, ...over };
+    const out = new URLSearchParams();
+    if (v.audience !== "consumer") out.set("for", v.audience);
+    if (v.kind !== "terms") out.set("kind", v.kind);
+    if (over.i) out.set("i", over.i);
+    if (v.order === "asc") out.set("order", "asc");
+    if (v.show > PAGE) out.set("show", String(v.show));
+    const s = out.toString();
+    return s ? `/?${s}` : "/";
+  };
+
+  // An industry table carries its own places and median, inside the chosen league.
+  const inIndustry = industry ? placeAll(league.rows.filter((d) => d.industry === industry)) : league.rows;
+  const industryMedian = inIndustry.length >= MIN_FOR_MEDIAN ? medianOf(inIndustry.map((d) => d.score.value)) : null;
+  const median = industry ? industryMedian : league.median;
+  const { rows, more } = visibleRows({ key, rows: inIndustry, median }, view);
+
+  // Search looks across every league. Each result keeps its own league's place and median.
+  const found: Row[] = term
+    ? Object.values(leagues)
+        .flatMap((l) => l.rows.map((d) => ({ ...d, median: l.median })))
+        .filter((d) => `${d.company} ${d.title} ${d.industry}`.toLowerCase().includes(term))
+        .sort((a, b) => b.score.value - a.score.value)
+    : [];
+
+  // Mini leagues: top three per industry in the chosen league, biggest industries first.
+  const groups = new Map<string, typeof league.rows>();
+  for (const d of league.rows) {
+    const name = (d.industry || "Other").trim();
+    groups.set(name, [...(groups.get(name) ?? []), d]);
   }
   const minis = [...groups.entries()].filter(([, list]) => list.length >= 3).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
 
@@ -38,13 +96,15 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     <>
       <section className="hero">
         <h1>{HOME_HEADLINE}</h1>
-        <p>Nobody reads the terms. Paste a link and our AI will.</p>
+        <p>{HOME_SUBHEAD}</p>
         <form className="search" action={search}>
           <input name="q" defaultValue={typeof q === "string" ? q : ""} placeholder="Company name, or paste a link" aria-label="Search or paste a link" autoComplete="off" />
           <CheckButton />
         </form>
-        <div className="hint">Eight questions, answered in the document&apos;s own words. Scored out of 100.</div>
-        {typeof problem === "string" && PROBLEMS[problem] && <p className="problem">{PROBLEMS[problem]}</p>}
+        <div className="hint">
+          <Link href="/method">{HOW_WE_SCORE}</Link>
+        </div>
+        {typeof problem === "string" && Object.hasOwn(PROBLEMS, problem) && <p className="problem">{PROBLEMS[problem]}</p>}
       </section>
 
       {!term && !industry && docs.length > 0 && (
@@ -62,55 +122,61 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         </section>
       )}
 
-      <section className="sec">
-        <h2>
-          {term ? `Results for “${q}”` : industry ? `${industry} league` : "The league table"}
-          <span>
-            {industry && <Link href="/">All industries</Link>}
-            {industry && " · "}
-            {term ? rows.length : inIndustry.length} documents ranked · median {median.toFixed(1)}
-          </span>
-        </h2>
-        {rows.length === 0 ? (
-          <p>{term ? "Not read yet. Paste the link to its terms page." : "No readings yet. Paste a link to start."}</p>
-        ) : (
-          <table className="board" style={{ "--med": median / 100 } as CSSProperties}>
-            <caption className="sr">{TABLE_CAPTION}</caption>
-            <thead>
-              <tr>
-                <th className="rank" scope="col">#</th>
-                <th className="who" scope="col">Document</th>
-                <th className="sc" scope="col" aria-sort="descending">Score</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((d) => (
-                <tr key={d.id}>
-                  <td className="rank num">{place(d)}</td>
-                  <td className="who">
-                    <Link href={`/d/${d.slug}`}>{d.company}</Link>
-                    <span>
-                      {kindWords(d.doc_type)} · {d.industry}
-                    </span>
-                  </td>
-                  <td className="sc">
-                    <div className="scorecell">
-                      <b className="num">{d.score.value.toFixed(1)}</b>
-                      <div className="bar" role="img" aria-label={barLabel(d.score.value)}>
-                        <i style={{ width: `${d.score.value}%` }} />
-                        <u style={{ left: `${median}%` }} />
-                      </div>
-                    </div>
-                  </td>
-                </tr>
+      {term ? (
+        <section className="sec">
+          <h2>{`Results for “${q}”`}</h2>
+          {found.length === 0 ? (
+            <p>{readingsOn() ? "Not read yet. Paste the link to its terms page." : NOT_READ_OFF}</p>
+          ) : (
+            <Board rows={found} median={null} order="desc" withLeague />
+          )}
+        </section>
+      ) : (
+        <section className="sec">
+          <div className="switches">
+            <p>
+              {AUDIENCES.map((a) => (
+                <Link key={a} href={href({ audience: a })} aria-current={a === view.audience ? "true" : undefined}>
+                  {AUDIENCE_WORDS[a]}
+                </Link>
               ))}
-            </tbody>
-          </table>
-        )}
-        <p className="small">
-          Higher is better for you. The tick marks the median, {median.toFixed(1)}. <Link href="/method">How we score</Link>
-        </p>
-      </section>
+            </p>
+            <p>
+              {KINDS.map((k) => (
+                <Link key={k} href={href({ kind: k })} aria-current={k === view.kind ? "true" : undefined}>
+                  {KIND_PLURAL[k]}
+                </Link>
+              ))}
+            </p>
+          </div>
+          <h2>
+            {industry ? `${industry} league` : leagueHeading(key)}
+            <span>
+              {industry && <Link href={href({})}>All industries</Link>}
+              {industry && median != null && " · "}
+              {median != null && leagueSummary(median, inIndustry.length)}
+            </span>
+          </h2>
+          {rows.length > 0 && (
+            <Board
+              rows={rows.map((d) => ({ ...d, median }))}
+              median={median}
+              order={view.order}
+              sortHref={href({ order: view.order === "asc" ? "desc" : "asc", show: view.show, i: industry || undefined })}
+            />
+          )}
+          {more && (
+            <p className="more">
+              <Link href={href({ order: view.order, show: view.show + PAGE, i: industry || undefined })} scroll={false}>
+                {SHOW_MORE}
+              </Link>
+            </p>
+          )}
+          <p className="small">
+            {UNDER_TABLE} <Link href="/method">{HOW_WE_SCORE}</Link>
+          </p>
+        </section>
+      )}
 
       {!term && !industry && minis.length > 0 && (
         <section className="sec">
@@ -122,15 +188,16 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             {minis.map(([name, list]) => (
               <div className="mini" key={name}>
                 <h3>
-                  <Link href={`/?i=${encodeURIComponent(name)}`}>{name}</Link>
+                  <Link href={href({ i: name })}>{name}</Link>
                   <span>
-                    {list.length} ranked · median {medianOf(list.map((d) => d.score.value)).toFixed(1)}
+                    {list.length} ranked
+                    {list.length >= MIN_FOR_MEDIAN && ` · median ${medianOf(list.map((d) => d.score.value)).toFixed(1)}`}
                   </span>
                 </h3>
                 <ol>
-                  {list.slice(0, 3).map((d, i) => (
+                  {list.slice(0, 3).map((d, n) => (
                     <li key={d.id}>
-                      <i className="num">{i + 1}</i>
+                      <i className="num">{n + 1}</i>
                       <Link href={`/d/${d.slug}`}>
                         {d.company}
                         <small>{kindWords(d.doc_type)}</small>
@@ -145,5 +212,66 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         </section>
       )}
     </>
+  );
+}
+
+// One table. The median hairline runs down the column only when the whole table shares one median.
+function Board({ rows, median, order, sortHref, withLeague }: { rows: Row[]; median: number | null; order: "desc" | "asc"; sortHref?: string; withLeague?: boolean }) {
+  const style = median != null ? ({ "--med": median / 100 } as CSSProperties) : undefined;
+  const arrow = order === "asc" ? "▲" : "▼";
+  return (
+    <table className={median != null ? "board" : "board nomed"} style={style}>
+      <caption className="sr">{order === "asc" ? TABLE_CAPTION_LOW : TABLE_CAPTION}</caption>
+      <thead>
+        <tr>
+          <th className="rank" scope="col">#</th>
+          <th className="who" scope="col">Document</th>
+          <th className="sc" scope="col" aria-sort={order === "asc" ? "ascending" : "descending"}>
+            {sortHref ? (
+              <Link href={sortHref} scroll={false} className="sort">
+                Score <span aria-hidden="true">{arrow}</span>
+              </Link>
+            ) : (
+              "Score"
+            )}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((d) => (
+          <tr key={d.id}>
+            <td className="rank num">
+              {d.shared ? (
+                <>
+                  <span aria-hidden="true">
+                    <span className="eq">=</span>
+                    {d.rank}
+                  </span>
+                  <span className="sr">{jointPlace(ordinal(d.rank))}</span>
+                </>
+              ) : (
+                d.rank
+              )}
+            </td>
+            <td className="who">
+              <Link href={`/d/${d.slug}`}>{d.company}</Link>
+              <span>
+                {kindWords(d.doc_type)}
+                {withLeague && ` · ${AUDIENCE_WORDS[d.service_kind === "business" ? "business" : "consumer"]}`} · {d.industry}
+              </span>
+            </td>
+            <td className="sc">
+              <div className="scorecell">
+                <b className="num">{d.score.value.toFixed(1)}</b>
+                <div className="bar" role="img" aria-label={barLabel(d.score.value)}>
+                  <i style={{ width: `${d.score.value}%` }} />
+                  {d.median != null && <u style={{ left: `${d.median}%` }} />}
+                </div>
+              </div>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
