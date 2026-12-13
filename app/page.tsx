@@ -55,7 +55,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               <Link key={d.id} href={`/d/${d.slug}`}>
                 <b>{d.company}</b>
                 <i>{kindWords(d.doc_type)}</i>
-                <strong className="num">{d.score.ranked ? d.score.value.toFixed(1) : "n/a"}</strong>
+                <strong className="num">{d.score.value.toFixed(1)}</strong>
               </Link>
             ))}
           </div>

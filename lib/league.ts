@@ -1,6 +1,87 @@
 import { score, type DocType, type Label } from "./questions";
 import { visitorClient } from "./supabase/server";
 
+// Leagues (brief 4, approved by the PO on 13 Dec 2026): who the service is for, crossed with the kind of document.
+// Each league has its own places and its own median. Places always mean the score place.
+export type Audience = "consumer" | "business";
+export type LeagueKey = `${Audience}-${DocType}`;
+export const AUDIENCES: Audience[] = ["consumer", "business"];
+export const KINDS: DocType[] = ["terms", "privacy"];
+export const DEFAULT_AUDIENCE: Audience = "consumer";
+export const DEFAULT_KIND: DocType = "terms";
+export const PAGE = 20; // rows shown at first, and added by each "show more"
+export const MIN_FOR_MEDIAN = 5; // a median of fewer documents says nothing
+
+export type Scored = {
+  id: string;
+  company: string;
+  title: string | null;
+  doc_type: DocType;
+  service_kind: string | null;
+  score: { value: number; ranked: boolean };
+};
+
+// A document with no audience recorded reads as a consumer document, as its page already says.
+export const audienceOf = (d: { service_kind: string | null }): Audience => (d.service_kind === "business" ? "business" : "consumer");
+export const leagueOf = (d: Pick<Scored, "service_kind" | "doc_type">): LeagueKey => `${audienceOf(d)}-${d.doc_type}`;
+
+export type Placed<T> = T & { rank: number; shared: boolean };
+
+// Highest score first. Equal scores share a place and are listed by name.
+export function placeAll<T extends Scored>(docs: T[]): Placed<T>[] {
+  const ranked = docs
+    .filter((d) => d.score.ranked)
+    .sort((a, b) => b.score.value - a.score.value || byName(a, b));
+  return ranked.map((d) => {
+    const higher = ranked.filter((o) => o.score.value > d.score.value).length;
+    const same = ranked.filter((o) => o.score.value === d.score.value).length;
+    return { ...d, rank: higher + 1, shared: same > 1 };
+  });
+}
+
+const byName = (a: Scored, b: Scored) =>
+  a.company.localeCompare(b.company, "en-GB") || (a.title ?? "").localeCompare(b.title ?? "", "en-GB") || a.id.localeCompare(b.id);
+
+export function medianOf(list: number[]) {
+  const values = [...list].sort((a, b) => a - b);
+  const mid = Math.floor(values.length / 2);
+  return values.length ? (values.length % 2 ? values[mid] : (values[mid - 1] + values[mid]) / 2) : 0;
+}
+
+export type League<T extends Scored> = { key: LeagueKey; rows: Placed<T>[]; median: number | null };
+
+// Every document lands in exactly one league.
+export function splitLeagues<T extends Scored>(docs: T[]): Record<LeagueKey, League<T>> {
+  const out = {} as Record<LeagueKey, League<T>>;
+  for (const a of AUDIENCES)
+    for (const k of KINDS) {
+      const key: LeagueKey = `${a}-${k}`;
+      const rows = placeAll(docs.filter((d) => leagueOf(d) === key));
+      out[key] = { key, rows, median: rows.length >= MIN_FOR_MEDIAN ? medianOf(rows.map((d) => d.score.value)) : null };
+    }
+  return out;
+}
+
+export type View = { audience: Audience; kind: DocType; order: "desc" | "asc"; show: number };
+
+// Reads the switches, the sort and "show more" from the address. Anything unknown falls back to the default.
+export function readView(params: Record<string, string | string[] | undefined>): View {
+  const one = (k: string) => (typeof params[k] === "string" ? (params[k] as string) : "");
+  const audience = (AUDIENCES as string[]).includes(one("for")) ? (one("for") as Audience) : DEFAULT_AUDIENCE;
+  const kind = (KINDS as string[]).includes(one("kind")) ? (one("kind") as DocType) : DEFAULT_KIND;
+  const order = one("order") === "asc" ? "asc" : "desc";
+  const asked = /^\d{1,5}$/.test(one("show")) ? Number(one("show")) : PAGE;
+  const show = Math.max(PAGE, Math.ceil(asked / PAGE) * PAGE);
+  return { audience, kind, order, show };
+}
+
+// The rows a view shows: flipped for lowest first (places unchanged), then cut to "show".
+export function visibleRows<T extends Scored>(league: League<T>, view: Pick<View, "order" | "show">) {
+  const ordered = view.order === "asc" ? [...league.rows].reverse() : league.rows;
+  const rows = ordered.slice(0, view.show);
+  return { rows, more: ordered.length > rows.length };
+}
+
 export async function loadLeague() {
   const supabase = await visitorClient();
   const { data } = await supabase
@@ -13,21 +94,14 @@ export async function loadLeague() {
     doc_type: d.doc_type as DocType,
     score: score(d.doc_type as DocType, d.points as { n: number; label: Label }[]),
   }));
-  const ranked = docs.filter((d) => d.score.ranked).sort((a, b) => b.score.value - a.score.value);
-  // Equal scores share a place.
-  const table = ranked.map((d) => ({ ...d, rank: 1 + ranked.filter((o) => o.score.value > d.score.value).length }));
-  return { docs, table, median: medianOf(table.map((d) => d.score.value)) };
-}
-
-export function medianOf(list: number[]) {
-  const values = [...list].sort((a, b) => a - b);
-  const mid = Math.floor(values.length / 2);
-  return values.length ? (values.length % 2 ? values[mid] : (values[mid - 1] + values[mid]) / 2) : 0;
+  const table = placeAll(docs);
+  return { docs, table, median: medianOf(table.map((d) => d.score.value)), leagues: splitLeagues(docs) };
 }
 
 export const kindWords = (t: DocType) => (t === "privacy" ? "Privacy policy" : "Terms of service");
 
 export function ordinal(n: number) {
-  const s = ["th", "st", "nd", "rd"], v = n % 100;
+  const s = ["th", "st", "nd", "rd"],
+    v = n % 100;
   return n + (s[(v - 20) % 10] || s[v] || s[0]);
 }

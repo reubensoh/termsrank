@@ -86,20 +86,21 @@ export default async function Page({ params }: PageProps<"/d/[slug]">) {
 
       <section className="band">
         <div className="big num">
-          {s.ranked ? s.value.toFixed(1) : "n/a"}
+          {s.value.toFixed(1)}
           <small> / 100</small>
-          {s.ranked && (
-            <div className="bar">
-              <i style={{ width: `${s.value}%` }} />
-              <u style={{ left: `${median}%` }} />
-            </div>
-          )}
-          {s.ranked && <span className="med">Median {median.toFixed(1)}</span>}
+          <div className="bar">
+            <i style={{ width: `${s.value}%` }} />
+            <u style={{ left: `${median}%` }} />
+          </div>
+          <span className="med">Median {median.toFixed(1)}</span>
         </div>
         <div>
-          <p>
-            <b>{place ? `${ordinal(place)} of ${table.length} ranked documents.` : "Not enough points to rank."}</b>
-          </p>
+          {/* Every complete reading is ranked (see tests/ranking.test.ts), so a missing place means missing points. */}
+          {place && (
+            <p>
+              <b>{`${ordinal(place)} of ${table.length} ranked documents.`}</b>
+            </p>
+          )}
           <p>
             {s.found} of 8 points found. Scored on {s.applying} points.
           </p>
