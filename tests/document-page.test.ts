@@ -15,8 +15,9 @@ const mk = (id: string, value: number, doc_type: Doc["doc_type"], service_kind: 
 });
 const docs = [
   ...[90, 80, 70, 60, 50].map((v, i) => mk(`ct${i}`, v, "terms", "consumer")),
-  mk("bp0", 80, "privacy", "business"),
-  mk("bp1", 40, "privacy", "business"),
+  // Scored so the median of all seven (80) differs from consumer terms' own (70).
+  mk("bp0", 99, "privacy", "business"),
+  mk("bp1", 95, "privacy", "business"),
 ];
 
 const reading = (id: string, doc_type: string, service_kind: string) => ({
@@ -63,6 +64,7 @@ describe("the document page", () => {
     const html = await render(reading("ct1", "terms", "consumer"));
     expect(html).toContain("2nd of 5 in consumer terms of service.");
     expect(html).toContain("Median 70.0");
+    expect(html).toContain("left:70%");
     expect(html).toContain('href="/">← League table</a>');
   });
 
