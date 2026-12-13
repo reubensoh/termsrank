@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { readMany, readPasted, removeDoc } from "../actions";
+import { readMany, readPasted, removeDoc, setIndustry } from "../actions";
+import { ADMIN_INDUSTRIES, isHidden } from "@/lib/industries";
 import { getViewer, visitorClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Admin" };
@@ -11,7 +12,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
   if (!viewer?.isAdmin) redirect("/");
   const { queued, problem, url } = await searchParams;
   const supabase = await visitorClient();
-  const { data: docs } = await supabase.from("documents").select("id, slug, company, url, status, error").order("created_at", { ascending: false });
+  const { data: docs } = await supabase.from("documents").select("id, slug, company, url, status, error, industry").order("created_at", { ascending: false });
 
   return (
     <div className="wide">
@@ -49,6 +50,21 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                   <span>{d.url}</span>
                 </td>
                 <td>{d.status}{d.error ? `: ${d.error}` : ""}</td>
+                <td>
+                  <form action={setIndustry}>
+                    <input type="hidden" name="id" value={d.id} />
+                    <select name="industry" defaultValue={d.industry ?? ""} aria-label={`Industry for ${d.company}`}>
+                      {!d.industry && <option value="">Not set</option>}
+                      {ADMIN_INDUSTRIES.map((i) => (
+                        <option key={i} value={i}>
+                          {i}
+                          {isHidden(i) ? " (hidden)" : ""}
+                        </option>
+                      ))}
+                    </select>{" "}
+                    <button className="link">Set</button>
+                  </form>
+                </td>
                 <td>
                   <form action={removeDoc}>
                     <input type="hidden" name="id" value={d.id} />

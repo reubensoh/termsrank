@@ -6,6 +6,10 @@ export const BANNER = "Readings are made by AI. No person has checked them yet."
 // Signed by the PO on the page, 11 Dec 2026.
 export const ORIGIN_LINE = "Built at Supabase Builder Day, Singapore, 10 December 2026.";
 export const MADE_BY = "Made by Regal Pines."; // the whole footer. Signed by the PO, 11 Dec 2026.
+// PENDING the PO's signature: the CMO's pick, 13 Dec. A document the public guard hides (brief 5).
+export const HELD_LINE = "We do not show this type of document yet.";
+// PENDING the PO's signature: admins only, on a hidden document's page.
+export const adminHidden = (industry: string) => `Hidden from the public: ${industry}.`;
 export const TAB_TITLE = "TermsRank: Terms, ranked for you"; // Signed by the PO, 13 Dec 2026.
 
 // Accounts by invitation. Signed by the PO, 11 Dec 2026, after a word count.

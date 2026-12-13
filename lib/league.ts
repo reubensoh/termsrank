@@ -1,4 +1,5 @@
 import { score, type DocType, type Label } from "./questions";
+import { showable } from "./industries";
 import { visitorClient } from "./supabase/server";
 
 // Leagues (brief 4, approved by the PO on 13 Dec 2026): who the service is for, crossed with the kind of document.
@@ -93,7 +94,8 @@ export async function loadLeague() {
     .select("id, slug, company, title, doc_type, industry, service_kind, read_at, points(n, label)")
     .eq("status", "done")
     .order("read_at", { ascending: false });
-  const docs = (data ?? []).map((d) => ({
+  // The public guard runs first, so a hidden document never takes a place or moves a median.
+  const docs = showable(data ?? []).map((d) => ({
     ...d,
     doc_type: d.doc_type as DocType,
     score: score(d.doc_type as DocType, d.points as { n: number; label: Label }[]),

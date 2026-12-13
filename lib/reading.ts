@@ -3,21 +3,9 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { MODEL } from "./versions";
 
-// A fixed list, so the industry tables group cleanly.
-export const INDUSTRIES = [
-  "Developer tools",
-  "AI tools",
-  "Social media",
-  "Messaging",
-  "Design tools",
-  "Cloud storage",
-  "Productivity",
-  "Security and privacy",
-  "Shopping",
-  "Finance",
-  "Entertainment",
-  "Other",
-] as const;
+import { INDUSTRIES } from "./industries";
+
+export { INDUSTRIES };
 
 const Reading = z.object({
   company: z.string().describe("The company or product name, short, as people say it."),
