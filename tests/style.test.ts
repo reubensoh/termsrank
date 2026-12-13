@@ -30,11 +30,9 @@ describe("the stylesheet", () => {
 
   it("never sets type under 12.5px", () => {
     const sizes = [...css.matchAll(/font(?:-size)?:[^;{}]*?([\d.]+)px/g)].map((m) => Number(m[1]));
-    // Relative sizes only inside the table, where they scale off its large figures (the "=" and the sort arrow).
-    for (const rule of css.matchAll(/([^{}]+){([^}]*font(?:-size)?:[^;{}]*\d(?:r?em)\b[^}]*)}/g)) {
-      expect(rule[1].trim()).toMatch(/^\.board /);
-      expect(rule[2]).not.toMatch(/rem\b/);
-    }
+    // One relative size only: the "=" of a shared place, at 0.6em of a rank figure of 20px or more.
+    const relative = [...css.matchAll(/([^{}]+){([^}]*font(?:-size)?:[^;{}]*\d(?:r?em)\b[^}]*)}/g)].map((m) => m[1].trim());
+    expect(relative).toEqual([".board td.rank .eq"]);
     expect(sizes.length).toBeGreaterThan(0);
     for (const size of sizes) expect(size).toBeGreaterThanOrEqual(12.5);
   });

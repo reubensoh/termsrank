@@ -4,6 +4,7 @@ import { search } from "./actions";
 import { CheckButton } from "./_ui/check-button";
 import {
   AUDIENCES,
+  byName,
   KINDS,
   kindWords,
   loadLeague,
@@ -71,7 +72,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   };
 
   // An industry table carries its own places and median, inside the chosen league.
-  const inIndustry = industry ? placeAll(league.rows.filter((d) => d.industry === industry)) : league.rows;
+  // Industries are grouped by their trimmed name, with no name read as "Other"; the filter matches the same way.
+  const industryOf = (d: { industry: string | null }) => (d.industry ?? "").trim() || "Other";
+  const inIndustry = industry ? placeAll(league.rows.filter((d) => industryOf(d) === industry)) : league.rows;
   const industryMedian = inIndustry.length >= MIN_FOR_MEDIAN ? medianOf(inIndustry.map((d) => d.score.value)) : null;
   const median = industry ? industryMedian : league.median;
   const { rows, more } = visibleRows({ key, rows: inIndustry, median }, view);
@@ -81,15 +84,12 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     ? Object.values(leagues)
         .flatMap((l) => l.rows.map((d) => ({ ...d, median: l.median })))
         .filter((d) => `${d.company} ${d.title} ${d.industry}`.toLowerCase().includes(term))
-        .sort((a, b) => b.score.value - a.score.value)
+        .sort((a, b) => b.score.value - a.score.value || byName(a, b))
     : [];
 
   // Mini leagues: top three per industry in the chosen league, biggest industries first.
   const groups = new Map<string, typeof league.rows>();
-  for (const d of league.rows) {
-    const name = (d.industry || "Other").trim();
-    groups.set(name, [...(groups.get(name) ?? []), d]);
-  }
+  for (const d of league.rows) groups.set(industryOf(d), [...(groups.get(industryOf(d)) ?? []), d]);
   const minis = [...groups.entries()].filter(([, list]) => list.length >= 3).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
 
   return (
@@ -157,6 +157,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               {median != null && leagueSummary(median, inIndustry.length)}
             </span>
           </h2>
+          {rows.length === 0 && <p>{readingsOn() ? "No readings yet. Paste a link to start." : NOT_READ_OFF}</p>}
           {rows.length > 0 && (
             <Board
               rows={rows.map((d) => ({ ...d, median }))}
@@ -195,9 +196,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                   </span>
                 </h3>
                 <ol>
-                  {list.slice(0, 3).map((d, n) => (
+                  {placeAll(list).slice(0, 3).map((d) => (
                     <li key={d.id}>
-                      <i className="num">{n + 1}</i>
+                      <i className="num">
+                        <Place rank={d.rank} shared={d.shared} />
+                      </i>
                       <Link href={`/d/${d.slug}`}>
                         {d.company}
                         <small>{kindWords(d.doc_type)}</small>
@@ -241,17 +244,7 @@ function Board({ rows, median, order, sortHref, withLeague }: { rows: Row[]; med
         {rows.map((d) => (
           <tr key={d.id}>
             <td className="rank num">
-              {d.shared ? (
-                <>
-                  <span aria-hidden="true">
-                    <span className="eq">=</span>
-                    {d.rank}
-                  </span>
-                  <span className="sr">{jointPlace(ordinal(d.rank))}</span>
-                </>
-              ) : (
-                d.rank
-              )}
+              <Place rank={d.rank} shared={d.shared} />
             </td>
             <td className="who">
               <Link href={`/d/${d.slug}`}>{d.company}</Link>
@@ -273,5 +266,19 @@ function Board({ rows, median, order, sortHref, withLeague }: { rows: Row[]; med
         ))}
       </tbody>
     </table>
+  );
+}
+
+// A place. A shared one shows "=" before the number, and screen readers hear "joint 10th".
+function Place({ rank, shared }: { rank: number; shared: boolean }) {
+  if (!shared) return <>{rank}</>;
+  return (
+    <>
+      <span aria-hidden="true">
+        <span className="eq">=</span>
+        {rank}
+      </span>
+      <span className="sr">{jointPlace(ordinal(rank))}</span>
+    </>
   );
 }
