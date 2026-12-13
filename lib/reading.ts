@@ -67,6 +67,9 @@ PER QUESTION
 7 Disputes. C: ordinary courts, your local consumer rights kept, no class waiver. CC: arbitration with a real opt-out, or small-claims carve-out. N: names a governing law and courts with a normal liability cap. R: forced arbitration, class action waiver, jury waiver, or liability capped at a token sum. For R on this question the person gives up a right.
 8 Closing. C: closure only for stated reasons, with notice and a way to get your data out. CC: notice in most cases, or data export for a limited time. N: can close for breach; little said on what happens next. R: can close at any time, for any or no reason, without notice.
 
+INDUSTRY
+Choose the closest fit from the fixed list. If the business offers betting, casino or lottery services, answer Gambling, whatever else it does and whatever this document covers.
+
 CLARITY
 Separately, give a clarity mark from 0 to 100 for how plainly the document is written for an ordinary reader. This is about the writing only, never about whether the terms are good or bad. Around 90: plain words, short sentences, clear headings, summaries or examples, defined terms used sparingly. Around 70: readable with effort, mostly clear structure. Around 50: typical legal drafting, long sentences, heavy cross-references. Around 30: dense, capitalised blocks, undefined terms, hard to find anything.
 

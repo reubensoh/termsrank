@@ -12,7 +12,7 @@ describe("copy", () => {
     expect(copy.MADE_BY).toBe("Made by Regal Pines.");
   });
 
-  it.each(["HOME_HEADLINE", "ORIGIN_LINE", "MADE_BY", "TAB_TITLE"])("holds the signed line %s", (name) => {
+  it.each(["HOME_HEADLINE", "ORIGIN_LINE", "MADE_BY", "TAB_TITLE", "GAMBLING_SCOPE"])("holds the signed line %s", (name) => {
     expect(lines.map(([k]) => k)).toContain(name);
   });
 

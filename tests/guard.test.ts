@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { HELD_LINE } from "@/lib/copy";
-import { ADMIN_INDUSTRIES, HIDDEN_INDUSTRIES, INDUSTRIES, isHidden, showable } from "@/lib/industries";
+import { ADMIN_INDUSTRIES, HIDDEN_INDUSTRIES, INDUSTRIES, isHidden, PERSON_ONLY, showable } from "@/lib/industries";
 
 // Made up companies and readings only. No real document, no fetched text.
 class Redirect extends Error {
@@ -84,60 +84,67 @@ beforeEach(() => {
 });
 
 describe("the hidden industries", () => {
-  it("are Gambling, Government and Held, whatever the case or spacing", () => {
-    expect(HIDDEN_INDUSTRIES).toEqual(["Gambling", "Government", "Held"]);
-    for (const i of ["Gambling", " gambling ", "GOVERNMENT", "Held", "Gambling\n", "\tHeld"]) expect(isHidden(i)).toBe(true);
-    for (const i of ["Finance", "Other", null, undefined, ""]) expect(isHidden(i)).toBe(false);
+  it("are Held alone, whatever the case or spacing", () => {
+    expect(HIDDEN_INDUSTRIES).toEqual(["Held"]);
+    for (const i of ["Held", " held ", "HELD", "Held\n", "\tHeld"]) expect(isHidden(i)).toBe(true);
+    for (const i of ["Gambling", "Government", "Finance", "Other", null, undefined, ""]) expect(isHidden(i)).toBe(false);
   });
 
-  it("are never offered to the reader, and an admin may set any of them", () => {
-    for (const i of HIDDEN_INDUSTRIES) {
+  it("let the reader choose Gambling, never Government or Held, and let an admin set any", () => {
+    expect(INDUSTRIES).toContain("Gambling");
+    expect(PERSON_ONLY).toEqual(["Government", "Held"]);
+    for (const i of PERSON_ONLY) {
       expect(INDUSTRIES).not.toContain(i);
       expect(ADMIN_INDUSTRIES).toContain(i);
     }
+    expect(ADMIN_INDUSTRIES).toContain("Gambling");
   });
 
-  it("match the database rule word for word", () => {
-    const sql = readFileSync("supabase/migrations/20261213120000_public_guard.sql", "utf8");
+  it("match the newest database rule word for word, which replaces either earlier rule", () => {
+    const sql = readFileSync("supabase/migrations/20261214120000_guard_held_only.sql", "utf8");
     const listed = sql.match(/not in \(([^)]*)\)/)![1].split(",").map((s) => s.trim().replace(/'/g, ""));
     expect(listed).toEqual(HIDDEN_INDUSTRIES.map((i) => i.toLowerCase()));
     // Spaces of any kind are dropped before the names are compared, as isHidden does.
     expect(sql).toContain("regexp_replace(lower(industry), '\\s', '', 'g')");
     expect(sql).toMatch(/exists \(select 1 from public\.admins a where a\.user_id = auth\.uid\(\)\)/);
+    expect(sql).toContain('drop policy if exists "anyone can see documents" on public.documents;');
+    expect(sql).toContain('drop policy if exists "anyone can see documents outside the guard" on public.documents;');
+    expect(sql.trim().startsWith("--")).toBe(true);
+    expect(sql).toMatch(/begin;[\s\S]*commit;/);
   });
 
   it("leave the list before anything is counted", () => {
-    expect(showable([doc("A", "C", "Finance"), doc("B", "C", "Gambling"), doc("C", "C", null)]).map((d) => d.company)).toEqual(["A", "C"]);
+    expect(showable([doc("A", "C", "Finance"), doc("B", "C", "Held"), doc("C", "C", null), doc("D", "C", "Gambling")]).map((d) => d.company)).toEqual(["A", "C", "D"]);
   });
 });
 
 describe("the tables", () => {
-  it("never place a hidden document, and work out the median without it", async () => {
-    state.list = [doc("Casino", "C", "Gambling"), doc("Council", "C", "Government"), doc("Pending", "C", "Held"), ...["One", "Two", "Three", "Four", "Five"].map((c, i) => doc(c, ["C", "CC", "N", "N", "R"][i], "Finance"))];
+  it("place Gambling and Government like any other, and never a Held document", async () => {
+    state.list = [doc("Casino", "C", "Gambling"), doc("Council", "CC", "Government"), doc("Pending", "C", "Held"), ...["One", "Two", "Three"].map((c, i) => doc(c, ["N", "N", "R"][i], "Finance"))];
     const { docs, leagues } = await loadLeague();
-    expect(docs.map((d) => d.company)).toEqual(["One", "Two", "Three", "Four", "Five"]);
+    expect(docs.map((d) => d.company)).toEqual(["Casino", "Council", "One", "Two", "Three"]);
     const terms = leagues["consumer-terms"];
-    expect(terms.rows[0]).toMatchObject({ company: "One", rank: 1 });
+    expect(terms.rows[0]).toMatchObject({ company: "Casino", rank: 1 });
     expect(terms.rows).toHaveLength(5);
     expect(terms.median).toBe(50);
   });
 });
 
 describe("a hidden document's page", () => {
-  const render = async () => renderToStaticMarkup(await Page({ params: Promise.resolve({ slug: "casino" }) } as never));
+  const render = async () => renderToStaticMarkup(await Page({ params: Promise.resolve({ slug: "pending" }) } as never));
 
   it("shows the public one line and nothing of the document, when the database hides the row", async () => {
-    state.behind = { industry: "Gambling" };
+    state.behind = { industry: "Held" };
     const html = await render();
     expect(html).toContain(HELD_LINE);
-    expect(html).not.toContain("Casino");
+    expect(html).not.toContain("Pending");
   });
 
   it("shows the public the same line, even before the database rule is in place", async () => {
-    state.visible = doc("Casino", "C", "Gambling");
+    state.visible = doc("Pending", "C", "Held");
     const html = await render();
     expect(html).toContain(HELD_LINE);
-    expect(html).not.toContain("Casino");
+    expect(html).not.toContain("Pending");
     expect(html).not.toContain("It says this.");
   });
 
@@ -147,10 +154,10 @@ describe("a hidden document's page", () => {
 
   it("opens for an admin, marked as hidden, with no place", async () => {
     state.viewer = { id: "admin", isAdmin: true };
-    state.visible = doc("Casino", "C", "Gambling");
+    state.visible = doc("Pending", "C", "Held");
     const html = await render();
-    expect(html).toContain("Hidden from the public: Gambling.");
-    expect(html).toContain("Casino");
+    expect(html).toContain("Hidden from the public: Held.");
+    expect(html).toContain("Pending");
     expect(html).not.toMatch(/\d+(st|nd|rd|th) of \d+ in/);
   });
 });
@@ -175,7 +182,7 @@ describe("the admin industry tag", () => {
     expect(state.updates).toEqual([]);
   });
 
-  it("lets a person set Government or Gambling", async () => {
+  it("lets a person set Government, Held or Gambling", async () => {
     state.viewer = { id: "admin", isAdmin: true };
     await expect(setIndustry(form("Government"))).rejects.toMatchObject({ to: "/admin" });
     await expect(setIndustry(form("Gambling"))).rejects.toMatchObject({ to: "/admin" });

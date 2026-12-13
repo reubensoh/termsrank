@@ -11,16 +11,21 @@ export const INDUSTRIES = [
   "Shopping",
   "Finance",
   "Entertainment",
+  "Gambling",
   "Other",
 ] as const;
 
+// Set by a person only, never by the reader. Government: the reader never decides a document is a government's.
+// Held: the reader thinks a public body wrote it, and a person has not sorted it yet.
+export const PERSON_ONLY = ["Government", "Held"] as const;
+
 // The public guard. A document in one of these never shows to the public, and never counts toward a place or a
-// median. Gambling and Government wait for the lawyer's read. Held waits for a person to choose its industry.
-// Only a person sets Government. The same three names are in the database rule (supabase/migrations).
-export const HIDDEN_INDUSTRIES = ["Gambling", "Government", "Held"] as const;
+// median. Gambling and Government are public (the PO, 14 Dec). Held waits for a person to choose its industry.
+// The same name is in the database rule (supabase/migrations).
+export const HIDDEN_INDUSTRIES = ["Held"] as const;
 
 // What an admin may set by hand.
-export const ADMIN_INDUSTRIES = [...INDUSTRIES, ...HIDDEN_INDUSTRIES] as const;
+export const ADMIN_INDUSTRIES = [...INDUSTRIES, ...PERSON_ONLY] as const;
 
 const hidden = new Set<string>(HIDDEN_INDUSTRIES.map((i) => i.toLowerCase()));
 // Spaces of any kind are ignored, the same way the database rule ignores them.

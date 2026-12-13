@@ -45,14 +45,14 @@ beforeEach(() => {
 });
 
 describe("reading a document again", () => {
-  it.each(["Government", "Gambling", "Held"])("keeps %s, which only a person moves", async (industry) => {
+  it.each(["Government", "Held"])("keeps %s, which only a person moves", async (industry) => {
     state.before = industry;
     await runReading("doc-1", "https://example.com/terms", "pasted text");
     expect(saved().industry).toBe(industry);
   });
 
-  it("takes the reader's answer for a document that is not hidden", async () => {
-    state.before = "Finance";
+  it.each(["Finance", "Gambling"])("takes the reader's answer over %s, which the reader sets", async (before) => {
+    state.before = before;
     await runReading("doc-1", "https://example.com/terms", "pasted text");
     expect(saved().industry).toBe("Other");
   });

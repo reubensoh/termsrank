@@ -6,6 +6,8 @@ export const BANNER = "Readings are made by AI. No person has checked them yet."
 // Signed by the PO on the page, 11 Dec 2026.
 export const ORIGIN_LINE = "Built at Supabase Builder Day, Singapore, 10 December 2026.";
 export const MADE_BY = "Made by Regal Pines."; // the whole footer. Signed by the PO, 11 Dec 2026.
+// Under the Gambling list only, before its table. Signed by the PO, 7 Dec 2026 (counsel's scope line).
+export const GAMBLING_SCOPE = "These points do not check licences or safer gambling tools.";
 // PENDING the PO's signature: the CMO's pick, 13 Dec. A document the public guard hides (brief 5).
 export const HELD_LINE = "We do not show this type of document yet.";
 // PENDING the PO's signature: admins only, on a hidden document's page.
