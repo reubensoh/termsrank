@@ -92,6 +92,14 @@ describe("a reading, end to end", () => {
     expect(out.points[6].finding).toBe("");
   });
 
+  it("does nothing on a recourse quote over 60 words, even when it is in the text", async () => {
+    const long = Array.from({ length: 61 }, (_, i) => `word${i}`).join(" ");
+    sent.answer = answer({ label: "N", quotes: [] }, { reach_binds_others: true, quotes: [{ ...binds, text: long }] });
+    const out = await readDocument(`${text} ${long}`, "https://shop.test/terms");
+    expect(out.points[6].label).toBe("X");
+    expect(out.raised).toBe(false);
+  });
+
   it("does nothing on a recourse quote that is not in the text, or on a cap alone", async () => {
     sent.answer = answer({ label: "N", quotes: [{ text: "Our total liability is limited to fifty dollars.", section: "" }] }, {
       reach_binds_others: true,

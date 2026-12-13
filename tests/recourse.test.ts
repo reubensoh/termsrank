@@ -69,8 +69,16 @@ describe("point 7 and the recourse rule", () => {
     }
   });
 
-  it("leaves an R from the reader as it is", () => {
+  it("puts the setting quote first and alone under a reader's R too, without marking it", () => {
+    const p = point("R", "It says you waive class actions.", [{ text: "a", section: "" }, { text: "b", section: "" }]);
+    expect(applyRecourse(p, standing({ ...silent, reach_beyond_service: true, quotes: [beyond] }, found))).toEqual({
+      point: { n: 7, label: "R", finding: "It says you waive class actions.", quotes: [{ text: beyond.text, section: "Disputes" }] },
+      raised: false,
+    });
+  });
+
+  it("leaves any label alone when no setting answer stands", () => {
     const p = point("R");
-    expect(applyRecourse(p, standing({ ...silent, reach_beyond_service: true, quotes: [beyond] }, found))).toEqual({ point: p, raised: false });
+    expect(applyRecourse(p, standing(silent, found))).toEqual({ point: p, raised: false });
   });
 });

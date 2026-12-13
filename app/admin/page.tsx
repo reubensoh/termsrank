@@ -13,7 +13,12 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
   if (!viewer?.isAdmin) redirect("/");
   const { queued, problem, url } = await searchParams;
   const supabase = await visitorClient();
-  const { data: docs } = await supabase.from("documents").select("id, slug, company, url, status, error, industry, points(n, raised_by_rule)").order("created_at", { ascending: false });
+  const { data: docs, error } = await supabase
+    .from("documents")
+    .select("id, slug, company, url, status, error, industry, points(n, raised_by_rule)")
+    .order("created_at", { ascending: false });
+  // Never an empty list that looks real: a failed query (a migration not yet run, say) stops the page.
+  if (error) throw new Error(`Admin list failed: ${error.message}`);
 
   // Point 7 labels the recourse rule set, for a person to check against the quote.
   const raised = (docs ?? []).filter((d) => (d.points as { n: number; raised_by_rule: boolean }[] | null)?.some((p) => p.n === 7 && p.raised_by_rule));

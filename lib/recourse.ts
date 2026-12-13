@@ -52,12 +52,13 @@ type Point = { n: number; label: "C" | "CC" | "N" | "R" | "X"; finding: string; 
 
 // Sets point 7 to R when a stance-setting answer stands. Counsel's conditions (a6b68adbe, Q2):
 // an X from the reader, or one the code set for want of a quote, becomes R too; no X finding ever shows under R;
-// the setting quote shows first and alone, so the two-quote cap can never drop it.
+// the setting quote shows first and alone, so the two-quote cap can never drop it. That holds when the reader said R
+// too; "raised" is true only when the rule changed the label.
 export function applyRecourse(point: Point, r: Recourse): { point: Point; raised: boolean } {
   const q = settingQuote(r);
-  if (!q || point.label === "R") return { point, raised: false };
+  if (!q) return { point, raised: false };
   return {
     point: { n: point.n, label: "R", finding: point.label === "X" ? "" : point.finding, quotes: [{ text: q.text, section: q.section }] },
-    raised: true,
+    raised: point.label !== "R",
   };
 }

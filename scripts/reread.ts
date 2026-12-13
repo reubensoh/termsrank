@@ -10,7 +10,7 @@ import { runReading } from "../lib/run-reading";
 import { score, type DocType, type Label } from "../lib/questions";
 import { PROMPT_VERSION } from "../lib/versions";
 
-export const leftOut = (url: string) => /(^|\.)(telegram\.(org|me)|t\.me)$/i.test(new URL(url).hostname);
+export const leftOut = (url: string) => /(^|\.)(telegram\.(org|me)|t\.me)$/i.test(new URL(url).hostname.replace(/\.$/, ""));
 
 type Row = { id: string; url: string; company: string; doc_type: DocType; prompt_version: string | null; points: { n: number; label: Label }[] };
 
