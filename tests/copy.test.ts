@@ -39,7 +39,7 @@ describe("copy", () => {
   });
 
   it("holds the tab title, PENDING the PO's signature", () => {
-    expect(copy.TAB_TITLE).toBe("TermsRank: What did you agree to?");
+    expect(copy.TAB_TITLE).toBe("TermsRank: Terms, ranked for you");
   });
 
   it.each(lines)("%s has no dashes", (_k, v) => {
