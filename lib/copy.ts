@@ -6,8 +6,7 @@ export const BANNER = "Readings are made by AI. No person has checked them yet."
 // Signed by the PO on the page, 11 Dec 2026.
 export const ORIGIN_LINE = "Built at Supabase Builder Day, Singapore, 10 December 2026.";
 export const MADE_BY = "Made by Regal Pines."; // the whole footer. Signed by the PO, 11 Dec 2026.
-// PENDING the PO's signature: the PO asked for a ranking line, not the headline (13 Dec).
-export const TAB_TITLE = "TermsRank: Terms, ranked for you";
+export const TAB_TITLE = "TermsRank: Terms, ranked for you"; // Signed by the PO, 13 Dec 2026.
 
 // Accounts by invitation. Signed by the PO, 11 Dec 2026, after a word count.
 export const SIGNUP_CLOSED = "New accounts are by invitation.";

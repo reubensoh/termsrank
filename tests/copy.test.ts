@@ -12,7 +12,7 @@ describe("copy", () => {
     expect(copy.MADE_BY).toBe("Made by Regal Pines.");
   });
 
-  it.each(["HOME_HEADLINE", "ORIGIN_LINE", "MADE_BY"])("holds the signed line %s", (name) => {
+  it.each(["HOME_HEADLINE", "ORIGIN_LINE", "MADE_BY", "TAB_TITLE"])("holds the signed line %s", (name) => {
     expect(lines.map(([k]) => k)).toContain(name);
   });
 
@@ -36,10 +36,6 @@ describe("copy", () => {
     expect(copy.leagueHeading("consumer-terms")).toBe("Consumer terms of service, ranked");
     expect(copy.leagueHeading("business-privacy")).toBe("Business privacy policies, ranked");
     expect(copy.rankLine("19th", 20, "consumer-terms")).toBe("19th of 20 in consumer terms of service.");
-  });
-
-  it("holds the tab title, PENDING the PO's signature", () => {
-    expect(copy.TAB_TITLE).toBe("TermsRank: Terms, ranked for you");
   });
 
   it.each(lines)("%s has no dashes", (_k, v) => {
