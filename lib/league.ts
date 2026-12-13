@@ -32,14 +32,17 @@ export function placeAll<T extends Scored>(docs: T[]): Placed<T>[] {
   const ranked = docs
     .filter((d) => d.score.ranked)
     .sort((a, b) => b.score.value - a.score.value || byName(a, b));
-  return ranked.map((d) => {
-    const higher = ranked.filter((o) => o.score.value > d.score.value).length;
-    const same = ranked.filter((o) => o.score.value === d.score.value).length;
-    return { ...d, rank: higher + 1, shared: same > 1 };
+  // One pass over the sorted list: a place is the position of the first row with that score.
+  const count = new Map<number, number>();
+  for (const d of ranked) count.set(d.score.value, (count.get(d.score.value) ?? 0) + 1);
+  let rank = 0;
+  return ranked.map((d, i) => {
+    if (i === 0 || ranked[i - 1].score.value !== d.score.value) rank = i + 1;
+    return { ...d, rank, shared: (count.get(d.score.value) ?? 0) > 1 };
   });
 }
 
-const byName = (a: Scored, b: Scored) =>
+export const byName = (a: Scored, b: Scored) =>
   a.company.localeCompare(b.company, "en-GB") || (a.title ?? "").localeCompare(b.title ?? "", "en-GB") || a.id.localeCompare(b.id);
 
 export function medianOf(list: number[]) {

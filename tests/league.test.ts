@@ -31,6 +31,15 @@ describe("places", () => {
     ]);
   });
 
+  it("places a large league quickly", () => {
+    const many = Array.from({ length: 20000 }, (_, i) => doc(`Many ${i}`, Math.round((i % 1000) / 10) / 1));
+    const started = performance.now();
+    const placed = placeAll(many);
+    expect(performance.now() - started).toBeLessThan(1000);
+    expect(placed[0].rank).toBe(1);
+    expect(placed.at(-1)!.rank).toBe(20000 - placed.filter((d) => d.score.value === placed.at(-1)!.score.value).length + 1);
+  });
+
   it("leaves out a document without enough points", () => {
     const broken = { ...doc("Broken", 90), score: { value: 90, ranked: false } };
     expect(placeAll([broken, doc("Fine", 50)]).map((d) => d.company)).toEqual(["Fine"]);
