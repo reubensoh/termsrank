@@ -23,6 +23,7 @@ import { READINGS_OFF, readingsOn } from "@/lib/readings-switch";
 import {
   AUDIENCE_WORDS,
   barLabel,
+  GAMBLING_SCOPE,
   HOME_HEADLINE,
   HOME_SUBHEAD,
   HOW_WE_SCORE,
@@ -157,6 +158,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               {median != null && leagueSummary(median, inIndustry.length)}
             </span>
           </h2>
+          {industry === "Gambling" && <p className="small">{GAMBLING_SCOPE}</p>}
           {rows.length === 0 && <p>{readingsOn() ? "No readings yet. Paste a link to start." : NOT_READ_OFF}</p>}
           {rows.length > 0 && (
             <Board

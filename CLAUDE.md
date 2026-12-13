@@ -54,7 +54,9 @@ This repository is public. Write nothing here that you would not show a stranger
   PO's numbers, and change the method page (`app/method/page.tsx`) in the same pull request.
 - **New readings stay off** (`READINGS_ENABLED`) until the PO says otherwise. Readings cost money. Never run one
   unless your brief says so.
-- **Betting, casino, lottery and government documents** stay out of public tables until a legal read clears them.
+- **Gambling and Government documents are public** (the PO, 14 Dec). The reader tags betting, casino and lottery
+  businesses as Gambling. Only a person sets Government. A document waiting for a person to sort it (Held) stays
+  hidden from the public and out of every count.
 
 ## Fetching
 - Before reading, `lib/fetch-doc.ts` checks robots.txt and the page's `tdm-reservation` signal. **When a site refuses

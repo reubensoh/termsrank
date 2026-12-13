@@ -3,7 +3,7 @@ import { readDocument } from "./reading";
 import { serverClient } from "./supabase/server";
 import { MODEL, PROMPT_VERSION } from "./versions";
 import { READINGS_OFF, readingsOn } from "./readings-switch";
-import { isHidden } from "./industries";
+import { PERSON_ONLY } from "./industries";
 
 // Fetch, read, check quotes, save. Runs on the server after the response is sent.
 export async function runReading(documentId: string, url: string, pasted?: string) {
@@ -22,9 +22,10 @@ export async function runReading(documentId: string, url: string, pasted?: strin
     const { error } = await db.from("points").insert(reading.points.map((p) => ({ document_id: documentId, ...p })));
     if (error) throw error;
 
-    // A reading never moves a document out of a hidden industry. Only a person does that, in /admin.
+    // A reading never moves a document out of an industry only a person sets (Government, Held). A person does that,
+    // in /admin.
     const { data: before } = await db.from("documents").select("industry").eq("id", documentId).maybeSingle();
-    const industry = isHidden(before?.industry) ? before!.industry : reading.industry;
+    const industry = (PERSON_ONLY as readonly string[]).includes(before?.industry ?? "") ? before!.industry : reading.industry;
 
     const company = reading.company.trim();
     let title = reading.title.trim() || page.title;
