@@ -1,9 +1,10 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { search } from "./actions";
 import { CheckButton } from "./_ui/check-button";
 import { kindWords, loadLeague, medianOf } from "@/lib/league";
 import { READINGS_OFF } from "@/lib/readings-switch";
-import { HOME_HEADLINE } from "@/lib/copy";
+import { barLabel, HOME_HEADLINE, TABLE_CAPTION } from "@/lib/copy";
 
 export const maxDuration = 300;
 
@@ -73,12 +74,13 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         {rows.length === 0 ? (
           <p>{term ? "Not read yet. Paste the link to its terms page." : "No readings yet. Paste a link to start."}</p>
         ) : (
-          <table className="board">
+          <table className="board" style={{ "--med": median / 100 } as CSSProperties}>
+            <caption className="sr">{TABLE_CAPTION}</caption>
             <thead>
               <tr>
-                <th>#</th>
-                <th>Document</th>
-                <th className="sc">Score</th>
+                <th className="rank" scope="col">#</th>
+                <th className="who" scope="col">Document</th>
+                <th className="sc" scope="col" aria-sort="descending">Score</th>
               </tr>
             </thead>
             <tbody>
@@ -94,9 +96,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                   <td className="sc">
                     <div className="scorecell">
                       <b className="num">{d.score.value.toFixed(1)}</b>
-                      <div className="bar">
+                      <div className="bar" role="img" aria-label={barLabel(d.score.value)}>
                         <i style={{ width: `${d.score.value}%` }} />
-                        <u style={{ left: `${median}%` }} title="Median" />
+                        <u style={{ left: `${median}%` }} />
                       </div>
                     </div>
                   </td>
