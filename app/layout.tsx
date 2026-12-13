@@ -4,6 +4,7 @@ import { Public_Sans, Source_Serif_4 } from "next/font/google";
 import { BANNER, DESCRIPTION, MADE_BY, SITE, TAB_TITLE } from "@/lib/copy";
 import { getViewer } from "@/lib/supabase/server";
 import { LogoMark } from "./_ui/logo-mark";
+import { NavLink } from "./_ui/nav-link";
 import { signOut } from "./sign-in/actions";
 import "./globals.css";
 
@@ -25,23 +26,23 @@ export default async function Layout({ children }: LayoutProps<"/">) {
         <header className="mast">
           <div className="wrap">
             <Link href="/" className="brand">
-              <LogoMark />
+              <LogoMark size={30} />
               <span>TermsRank</span>
             </Link>
             <nav>
-              <Link href="/method">How we score</Link>
-              {viewer?.isAdmin && <Link href="/admin">Admin</Link>}
+              <NavLink href="/method">How we score</NavLink>
+              {viewer?.isAdmin && <NavLink href="/admin">Admin</NavLink>}
               {viewer ? (
                 <>
-                  <Link href="/account" className="who-am-i" title={viewer.email}>
+                  <NavLink href="/account" className="who-am-i" title={viewer.email}>
                     {viewer.email.split("@")[0]}
-                  </Link>
+                  </NavLink>
                   <form action={signOut}>
                     <button className="link">Sign out</button>
                   </form>
                 </>
               ) : (
-                <Link href="/sign-in">Sign in</Link>
+                <NavLink href="/sign-in">Sign in</NavLink>
               )}
             </nav>
           </div>
@@ -49,7 +50,7 @@ export default async function Layout({ children }: LayoutProps<"/">) {
         <main className="wrap">{children}</main>
         <footer>
           <div className="wrap">
-            <span>{MADE_BY}</span>
+            <span className="made">{MADE_BY}</span>
           </div>
         </footer>
       </body>
