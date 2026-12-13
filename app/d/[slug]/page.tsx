@@ -1,12 +1,13 @@
 import Link from "next/link";
-import { DOC_POINTS_HEADING, rankLine } from "@/lib/copy";
+import { adminHidden, DOC_POINTS_HEADING, HELD_LINE, rankLine } from "@/lib/copy";
+import { isHidden } from "@/lib/industries";
 import { notFound } from "next/navigation";
 import { Live } from "@/app/_ui/live";
 import { OpenAll } from "@/app/_ui/open-all";
 import { LineMark } from "@/app/_ui/linemark";
 import { kindWords, leagueOf, loadLeague, ordinal } from "@/lib/league";
 import { applies, labelWords, NOT_COVERED, POINTS, score, type DocType, type Label } from "@/lib/questions";
-import { getViewer, visitorClient } from "@/lib/supabase/server";
+import { getViewer, serverClient, visitorClient } from "@/lib/supabase/server";
 
 type Quote = { text: string; section: string };
 
@@ -21,19 +22,27 @@ function fragment(url: string, quote: string) {
 export async function generateMetadata({ params }: PageProps<"/d/[slug]">) {
   const { slug } = await params;
   const supabase = await visitorClient();
-  const { data } = await supabase.from("documents").select("company, title").eq("slug", slug).maybeSingle();
-  return { title: data ? `${data.company} ${data.title}`.trim() : "Reading" };
+  const { data } = await supabase.from("documents").select("company, title, industry").eq("slug", slug).maybeSingle();
+  return { title: data && !isHidden(data.industry) ? `${data.company} ${data.title}`.trim() : "Reading" };
 }
 
 export default async function Page({ params }: PageProps<"/d/[slug]">) {
   const { slug } = await params;
   const supabase = await visitorClient();
   const { data: doc } = await supabase.from("documents").select("*, points(n, label, finding, quotes)").eq("slug", slug).maybeSingle();
-  if (!doc) notFound();
+  if (!doc) {
+    // The database rule hides these rows from the public. Say so plainly, and show nothing of the document.
+    const { data: held } = await serverClient().from("documents").select("industry").eq("slug", slug).maybeSingle();
+    if (held && isHidden(held.industry)) return <Held />;
+    notFound();
+  }
+  const hidden = isHidden(doc.industry);
+  const viewer = hidden ? await getViewer() : null;
+  if (hidden && !viewer?.isAdmin) return <Held />;
 
   if (doc.status !== "done") {
     const failed = doc.status === "failed";
-    const viewer = failed ? await getViewer() : null;
+    const admin = failed ? await getViewer() : null;
     return (
       <div className="waiting">
         {!failed && <Live id={doc.id} />}
@@ -42,12 +51,12 @@ export default async function Page({ params }: PageProps<"/d/[slug]">) {
         <p>{failed ? doc.error : "This takes about half a minute. The page updates itself."}</p>
         <p className="small">{doc.url}</p>
         {failed && <p>Some sites block robots, or need a browser to load.</p>}
-        {failed && viewer?.isAdmin && (
+        {failed && admin?.isAdmin && (
           <p>
             <Link href={`/admin?url=${encodeURIComponent(doc.url)}#paste`}>Paste the text by hand instead</Link>
           </p>
         )}
-        {failed && !viewer?.isAdmin && <p>Try the page that holds the full text.</p>}
+        {failed && !admin?.isAdmin && <p>Try the page that holds the full text.</p>}
         {failed && <Link href="/">Back to the table</Link>}
       </div>
     );
@@ -71,6 +80,7 @@ export default async function Page({ params }: PageProps<"/d/[slug]">) {
       <p className="back">
         <Link href={back}>← League table</Link>
       </p>
+      {hidden && <p className="problem">{adminHidden(doc.industry)}</p>}
       <header className="doc-head">
         <div className="co">
           {doc.industry} · {doc.service_kind === "business" ? "For businesses" : "For consumers"}
@@ -212,5 +222,15 @@ export default async function Page({ params }: PageProps<"/d/[slug]">) {
         </p>
       </section>
     </>
+  );
+}
+
+// What the public sees for a document the guard hides.
+function Held() {
+  return (
+    <div className="waiting">
+      <p>{HELD_LINE}</p>
+      <Link href="/">← League table</Link>
+    </div>
   );
 }

@@ -3,6 +3,7 @@
 import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { checkedUrl, countWords } from "@/lib/fetch-doc";
+import { ADMIN_INDUSTRIES } from "@/lib/industries";
 import { DAILY_LIMIT } from "@/lib/questions";
 import { runReading } from "@/lib/run-reading";
 import { readingsOn } from "@/lib/readings-switch";
@@ -113,5 +114,16 @@ export async function removeDoc(form: FormData) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
   await serverClient().from("documents").delete().eq("id", String(form.get("id")));
+  redirect("/admin");
+}
+
+// Admin: set a document's industry by hand. Only a person sets Government, or moves a document out of Held.
+export async function setIndustry(form: FormData) {
+  const viewer = await getViewer();
+  if (!viewer?.isAdmin) redirect("/");
+  const industry = String(form.get("industry") ?? "");
+  if (!(ADMIN_INDUSTRIES as readonly string[]).includes(industry)) redirect("/admin?problem=industry");
+  const { error } = await serverClient().from("documents").update({ industry }).eq("id", String(form.get("id")));
+  if (error) redirect("/admin?problem=save");
   redirect("/admin");
 }
