@@ -1,4 +1,5 @@
--- Point 7's recourse rule (brief 5, counsel a6b68adbe). Run before the code that uses it.
+-- Point 7's recourse rule (brief 5, counsel a6b68adbe). Run before the code that uses it. All or nothing.
+begin;
 
 -- The answers that stood on a checked quote are kept with each reading, and a point the rule set to R is marked, so
 -- a person can check it.
@@ -50,3 +51,5 @@ $$;
 -- Only the server, with the secret key, may save a reading.
 revoke execute on function public.save_reading(uuid, jsonb, jsonb) from public, anon, authenticated;
 grant execute on function public.save_reading(uuid, jsonb, jsonb) to service_role;
+
+commit;
