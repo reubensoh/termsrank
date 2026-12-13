@@ -33,15 +33,31 @@ export async function checkedUrl(raw: string) {
   return url;
 }
 
+const MAX_REDIRECTS = 5;
+
+// A small file from the site (robots.txt, tdmrep.json). Redirects are followed by hand, each address checked first.
+async function siteFile(url: URL, path: string) {
+  let at = new URL(path, url.origin);
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    const res = await fetch(at, { headers: { "user-agent": AGENT }, redirect: "manual", signal: AbortSignal.timeout(8000) });
+    const next = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
+    if (!next) return res;
+    at = await checkedUrl(URL.canParse(next, at) ? new URL(next, at).toString() : "");
+  }
+  throw new Refused("Too many redirects.");
+}
+
 // Reads robots.txt. Our own name first, then the rules for everyone.
-async function robotsAllows(url: URL) {
+// As the robots standard says: no file (a 4xx answer) means allowed; a server error or no answer means not allowed.
+export async function robotsAllows(url: URL) {
   let text = "";
   try {
-    const res = await fetch(`${url.origin}/robots.txt`, { headers: { "user-agent": AGENT }, signal: AbortSignal.timeout(8000) });
+    const res = await siteFile(url, "/robots.txt");
+    if (res.status >= 500) return false;
     if (!res.ok) return true;
     text = await res.text();
   } catch {
-    return true;
+    return false;
   }
   const groups: { agents: string[]; rules: { allow: boolean; path: string }[] }[] = [];
   let current: (typeof groups)[number] | null = null;
@@ -75,6 +91,27 @@ async function robotsAllows(url: URL) {
   return best ? best.allow : true;
 }
 
+// The site's text and data mining file (TDMRep, /.well-known/tdmrep.json). A matching rule that reserves its text
+// refuses. No file, or one we cannot read, declares nothing; the header and the meta tag are still checked.
+export async function tdmReserved(url: URL) {
+  try {
+    const res = await siteFile(url, "/.well-known/tdmrep.json");
+    if (!res.ok) return false;
+    const rules: unknown = await res.json();
+    if (!Array.isArray(rules)) return false;
+    const path = url.pathname;
+    return rules.some((r) => {
+      if (!r || typeof r !== "object") return false;
+      const { location, "tdm-reservation": reserved } = r as { location?: unknown; "tdm-reservation"?: unknown };
+      if (Number(reserved) !== 1 || typeof location !== "string") return false;
+      const pattern = new RegExp("^" + location.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*") + "$");
+      return pattern.test(path);
+    });
+  } catch {
+    return false;
+  }
+}
+
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", ndash: "–", mdash: "—", hellip: "…", copy: "©" };
 
 export function htmlToText(html: string) {
@@ -97,16 +134,25 @@ export function htmlToText(html: string) {
 
 export const countWords = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
-// One polite fetch. No scripts are run.
+// One polite fetch. No scripts are run. Every address on the way, redirects included, passes the same checks:
+// https, not a private address, robots.txt and the site's text and data mining file. A refusal stops the attempt.
 export async function fetchDocument(raw: string) {
-  const url = await checkedUrl(raw);
-  if (!(await robotsAllows(url))) throw new Refused("This site asks robots not to read that page.");
-  let res: Response;
-  try {
-    res = await fetch(url, { headers: { "user-agent": AGENT, accept: "text/html,text/plain" }, redirect: "follow", signal: AbortSignal.timeout(20000) });
-  } catch {
-    throw new Refused("The page did not answer in time.");
+  let url = await checkedUrl(raw);
+  let res: Response | null = null;
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    if (!(await robotsAllows(url))) throw new Refused("This site asks robots not to read that page.");
+    if (await tdmReserved(url)) throw new Refused("This site reserves its text from machine reading.");
+    try {
+      res = await fetch(url, { headers: { "user-agent": AGENT, accept: "text/html,text/plain" }, redirect: "manual", signal: AbortSignal.timeout(20000) });
+    } catch {
+      throw new Refused("The page did not answer in time.");
+    }
+    const next = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
+    if (!next) break;
+    if (hop === MAX_REDIRECTS) throw new Refused("We could not open that page.");
+    url = await checkedUrl(URL.canParse(next, url) ? new URL(next, url).toString() : "");
   }
+  if (!res) throw new Refused("We could not open that page.");
   if ([401, 403, 429, 451].includes(res.status)) throw new Refused("The site refused our reader.");
   if (!res.ok) throw new Refused("We could not open that page.");
   if (res.headers.get("tdm-reservation") === "1") throw new Refused("This site reserves its text from machine reading.");
@@ -118,5 +164,5 @@ export async function fetchDocument(raw: string) {
   const text = type.includes("plain") ? html : htmlToText(html);
   const words = countWords(text);
   if (words < 200) throw new Refused("We found too little text on that page.");
-  return { url: res.url || url.toString(), title, text, words };
+  return { url: url.toString(), title, text, words };
 }
