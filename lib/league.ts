@@ -98,8 +98,7 @@ export async function loadLeague() {
     doc_type: d.doc_type as DocType,
     score: score(d.doc_type as DocType, d.points as { n: number; label: Label }[]),
   }));
-  const table = placeAll(docs);
-  return { docs, table, median: medianOf(table.map((d) => d.score.value)), leagues: splitLeagues(docs) };
+  return { docs, leagues: splitLeagues(docs) };
 }
 
 export const kindWords = (t: DocType) => (t === "privacy" ? "Privacy policy" : "Terms of service");

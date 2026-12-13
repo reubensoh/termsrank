@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { DOC_POINTS_HEADING } from "@/lib/copy";
+import { DOC_POINTS_HEADING, rankLine } from "@/lib/copy";
 import { notFound } from "next/navigation";
 import { Live } from "@/app/_ui/live";
 import { OpenAll } from "@/app/_ui/open-all";
 import { LineMark } from "@/app/_ui/linemark";
-import { kindWords, loadLeague, ordinal } from "@/lib/league";
+import { kindWords, leagueOf, loadLeague, ordinal } from "@/lib/league";
 import { applies, labelWords, NOT_COVERED, POINTS, score, type DocType, type Label } from "@/lib/questions";
 import { getViewer, visitorClient } from "@/lib/supabase/server";
 
@@ -57,14 +57,19 @@ export default async function Page({ params }: PageProps<"/d/[slug]">) {
   const points = (doc.points as { n: number; label: Label; finding: string; quotes: Quote[] }[]).sort((a, b) => a.n - b.n);
   const s = score(type, points);
   const others = (doc.other_docs ?? []) as { name: string; quote: string }[];
-  const { table, median } = await loadLeague();
+  // The document's own league gives its place and its median.
+  const { leagues } = await loadLeague();
+  const key = leagueOf({ service_kind: doc.service_kind ?? null, doc_type: type });
+  const league = leagues[key];
+  const median = league.median;
   const readOn = new Date(doc.read_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-  const place = table.find((d) => d.id === doc.id)?.rank;
+  const place = league.rows.find((d) => d.id === doc.id)?.rank;
+  const back = key === "consumer-terms" ? "/" : `/?${new URLSearchParams({ ...(key.startsWith("business") ? { for: "business" } : {}), ...(key.endsWith("privacy") ? { kind: "privacy" } : {}) })}`;
 
   return (
     <>
       <p className="back">
-        <Link href="/">← League table</Link>
+        <Link href={back}>← League table</Link>
       </p>
       <header className="doc-head">
         <div className="co">
@@ -90,15 +95,15 @@ export default async function Page({ params }: PageProps<"/d/[slug]">) {
           <small> / 100</small>
           <div className="bar">
             <i style={{ width: `${s.value}%` }} />
-            <u style={{ left: `${median}%` }} />
+            {median != null && <u style={{ left: `${median}%` }} />}
           </div>
-          <span className="med">Median {median.toFixed(1)}</span>
+          {median != null && <span className="med">Median {median.toFixed(1)}</span>}
         </div>
         <div>
           {/* Every complete reading is ranked (see tests/ranking.test.ts), so a missing place means missing points. */}
           {place && (
             <p>
-              <b>{`${ordinal(place)} of ${table.length} ranked documents.`}</b>
+              <b>{rankLine(ordinal(place), league.rows.length, key)}</b>
             </p>
           )}
           <p>
