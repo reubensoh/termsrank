@@ -23,7 +23,8 @@ export const HIDDEN_INDUSTRIES = ["Gambling", "Government", "Held"] as const;
 export const ADMIN_INDUSTRIES = [...INDUSTRIES, ...HIDDEN_INDUSTRIES] as const;
 
 const hidden = new Set<string>(HIDDEN_INDUSTRIES.map((i) => i.toLowerCase()));
-export const isHidden = (industry: string | null | undefined) => hidden.has((industry ?? "").trim().toLowerCase());
+// Spaces of any kind are ignored, the same way the database rule ignores them.
+export const isHidden = (industry: string | null | undefined) => hidden.has((industry ?? "").replace(/\s+/g, "").toLowerCase());
 
 // Leaves out hidden documents. Run before any place or median is worked out.
 export const showable = <T extends { industry: string | null }>(docs: T[]) => docs.filter((d) => !isHidden(d.industry));

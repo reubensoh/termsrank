@@ -86,7 +86,7 @@ beforeEach(() => {
 describe("the hidden industries", () => {
   it("are Gambling, Government and Held, whatever the case or spacing", () => {
     expect(HIDDEN_INDUSTRIES).toEqual(["Gambling", "Government", "Held"]);
-    for (const i of ["Gambling", " gambling ", "GOVERNMENT", "Held"]) expect(isHidden(i)).toBe(true);
+    for (const i of ["Gambling", " gambling ", "GOVERNMENT", "Held", "Gambling\n", "\tHeld"]) expect(isHidden(i)).toBe(true);
     for (const i of ["Finance", "Other", null, undefined, ""]) expect(isHidden(i)).toBe(false);
   });
 
@@ -101,6 +101,8 @@ describe("the hidden industries", () => {
     const sql = readFileSync("supabase/migrations/20261213120000_public_guard.sql", "utf8");
     const listed = sql.match(/not in \(([^)]*)\)/)![1].split(",").map((s) => s.trim().replace(/'/g, ""));
     expect(listed).toEqual(HIDDEN_INDUSTRIES.map((i) => i.toLowerCase()));
+    // Spaces of any kind are dropped before the names are compared, as isHidden does.
+    expect(sql).toContain("regexp_replace(lower(industry), '\\s', '', 'g')");
     expect(sql).toMatch(/exists \(select 1 from public\.admins a where a\.user_id = auth\.uid\(\)\)/);
   });
 
