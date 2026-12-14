@@ -1,13 +1,13 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// No model is called: the client is faked and records what it would have sent.
-const sent = vi.hoisted(() => ({ request: null as null | { system: string; output_config: { format: unknown } } }));
+// No model is called: the client is faked, records what it would have sent, and returns a made up answer.
+const sent = vi.hoisted(() => ({ request: null as null | { system: string; output_config: { format: unknown } }, answer: null as unknown }));
 vi.mock("@anthropic-ai/sdk", () => ({
   default: class {
     messages = {
       parse: async (request: typeof sent.request) => {
         sent.request = request;
-        return { stop_reason: "refusal", parsed_output: null };
+        return sent.answer ? { stop_reason: "end_turn", parsed_output: sent.answer, usage: { input_tokens: 1, output_tokens: 1 } } : { stop_reason: "refusal", parsed_output: null };
       },
     };
   },
@@ -16,8 +16,12 @@ vi.mock("@anthropic-ai/sdk", () => ({
 const { readDocument } = await import("@/lib/reading");
 const { PROMPT_VERSION } = await import("@/lib/versions");
 
+beforeEach(() => {
+  sent.answer = null;
+});
+
 describe("the reader's instructions", async () => {
-  await readDocument("Made up terms.", "https://example.com/terms").catch(() => null);
+  await readDocument("Made up terms.", "https://shop.test/terms").catch(() => null);
   const request = sent.request!;
   const schema = JSON.stringify(request.output_config.format);
 
@@ -33,7 +37,79 @@ describe("the reader's instructions", async () => {
     expect(schema).not.toContain('"Held"');
   });
 
+  it("carry counsel's point 7 sentences word for word (a6b68adbe), and drop the old line", () => {
+    for (const sentence of [
+      "In the rules below, the item is this question and the stance is its label: for means C, a caveated for means CC, neutral means N and against means R. Where these rules name a label, they decide it, over the general meanings above.",
+      "Where these rules make the item present, its label is never X.",
+      "Rules for disputes: against is a waiver of the right to go to court or to join a class action, with no way to opt out.",
+      "A jury-trial waiver on its own keeps the court (a judge hears the case), so it is not against, and it never raises or lowers the stance by itself.",
+      "A cap, an excluded kind of loss, a limit to money paid, a time limit or an indemnity never raises or lowers the stance by itself; the finding names each one found.",
+      "The finding says what the text says, never whether a court would enforce it.",
+      "quotes: one list of the verbatim quotes that say so, copied character for character, at most 60 words each, never stitched together, with the nearest heading as section,",
+      "public_body: true only if the document is a government's or a public body's own.",
+    ])
+      expect(request.system).toContain(sentence);
+    expect(request.system).not.toContain("jury waiver, or liability capped at a token sum");
+  });
+
+  it("ask for the recourse answers and the public body answer", () => {
+    for (const field of ["reach_beyond_service", "reach_binds_others", "reach_other", "injury_death", "limits", "public_body", "money_paid_only"]) expect(schema).toContain(field);
+  });
+
   it("carry a new prompt version, so older readings show their own", () => {
-    expect(PROMPT_VERSION).toBe("event-2");
+    expect(PROMPT_VERSION).toBe("event-3");
+  });
+});
+
+describe("a reading, end to end", () => {
+  const text = "Terms. Disputes. You and anyone who uses your account give up the right to join a class action against us. Our total liability is limited to fifty dollars.";
+  const answer = (seven: { label: string; quotes: { text: string; section: string }[] }, recourse: Record<string, unknown>) => ({
+    company: "Shop",
+    title: "Terms",
+    doc_type: "terms",
+    service_kind: "consumer",
+    industry: "Shopping",
+    public_body: false,
+    own_date: null,
+    clarity: 50,
+    other_docs: [],
+    recourse: { reach_beyond_service: false, reach_binds_others: false, reach_other: "silent", injury_death: "silent", limits: [], quotes: [], ...recourse },
+    points: Array.from({ length: 8 }, (_, i) => (i === 6 ? { n: 7, finding: "It says something.", ...seven } : { n: i + 1, label: "X", finding: "It says nothing on this point.", quotes: [] })),
+  });
+  const binds = { text: "You and anyone who uses your account give up the right to join a class action against us.", section: "Disputes", tag: "binds_others" };
+
+  it("sets point 7 to R on a checked recourse quote, even where the reader said X", async () => {
+    sent.answer = answer({ label: "X", quotes: [] }, { reach_binds_others: true, quotes: [binds] });
+    const out = await readDocument(text, "https://shop.test/terms");
+    expect(out.points[6]).toEqual({ n: 7, label: "R", finding: "", quotes: [{ text: binds.text, section: "Disputes" }] });
+    expect(out.raised).toBe(true);
+  });
+
+  it("sets R where the code made X for want of a quote", async () => {
+    sent.answer = answer({ label: "N", quotes: [{ text: "A sentence that is not in the text at all.", section: "" }] }, { reach_binds_others: true, quotes: [binds] });
+    const out = await readDocument(text, "https://shop.test/terms");
+    expect(out.points[6].label).toBe("R");
+    expect(out.points[6].finding).toBe("");
+  });
+
+  it("does nothing on a recourse quote over 60 words, even when it is in the text", async () => {
+    const long = Array.from({ length: 61 }, (_, i) => `word${i}`).join(" ");
+    sent.answer = answer({ label: "N", quotes: [] }, { reach_binds_others: true, quotes: [{ ...binds, text: long }] });
+    const out = await readDocument(`${text} ${long}`, "https://shop.test/terms");
+    expect(out.points[6].label).toBe("X");
+    expect(out.raised).toBe(false);
+  });
+
+  it("does nothing on a recourse quote that is not in the text, or on a cap alone", async () => {
+    sent.answer = answer({ label: "N", quotes: [{ text: "Our total liability is limited to fifty dollars.", section: "" }] }, {
+      reach_binds_others: true,
+      limits: ["cap"],
+      quotes: [{ ...binds, text: "Your heirs are bound by this waiver forever." }, { text: "Our total liability is limited to fifty dollars.", section: "", tag: "cap" }],
+    });
+    const out = await readDocument(text, "https://shop.test/terms");
+    expect(out.points[6].label).toBe("N");
+    expect(out.raised).toBe(false);
+    expect(out.recourse.limits).toEqual(["cap"]);
+    expect(out.recourse.bindsOthers).toBe(false);
   });
 });

@@ -1,66 +1,162 @@
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PERSON_ONLY } from "@/lib/industries";
 
 // Made up readings only. Nothing is fetched and no model is called.
-const state = vi.hoisted(() => ({ before: null as null | string, answer: "Other", updates: [] as Record<string, unknown>[] }));
+const state = vi.hoisted(() => ({
+  before: null as null | string,
+  answer: "Other",
+  publicBody: false,
+  raised: false,
+  fail: false,
+  saveFails: false,
+  calls: [] as { table: string; op: string; value?: unknown }[],
+}));
 
 vi.mock("@/lib/readings-switch", () => ({ readingsOn: () => true, READINGS_OFF: "off" }));
 vi.mock("@/lib/fetch-doc", () => ({ fetchDocument: async () => ({}), countWords: () => 1000, Refused: class extends Error {} }));
 vi.mock("@/lib/reading", () => ({
-  readDocument: async () => ({
-    company: "Sample",
-    title: "Terms",
-    doc_type: "terms",
-    service_kind: "consumer",
-    industry: state.answer,
-    own_date: null,
-    clarity: 50,
-    other_docs: [],
-    points: [],
-    usage: { input_tokens: 0, output_tokens: 0 },
-  }),
+  readDocument: async () => {
+    if (state.fail) throw new Error("the model did not answer");
+    return {
+      company: "Sample",
+      title: "Terms",
+      doc_type: "terms",
+      service_kind: "consumer",
+      industry: state.answer,
+      public_body: state.publicBody,
+      own_date: null,
+      clarity: 50,
+      other_docs: [],
+      recourse: { beyondService: false, bindsOthers: state.raised, reachOther: "silent", injuryDeath: "silent", limits: [], quotes: [] },
+      raised: state.raised,
+      points: [6, 7].map((n) => ({ n, label: "R", finding: "", quotes: [] })),
+      usage: { input_tokens: 0, output_tokens: 0 },
+    };
+  },
 }));
 vi.mock("@/lib/supabase/server", () => ({
   serverClient: () => ({
+    rpc: async (fn: string, args: unknown) => {
+      state.calls.push({ table: fn, op: "rpc", value: args });
+      return { error: state.saveFails ? { message: "statement timeout" } : null };
+    },
     from: (table: string) => ({
       select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: table === "documents" ? { industry: state.before } : null }) }) }),
-      update: (v: Record<string, unknown>) => ({
+      update: (value: Record<string, unknown>) => ({
         eq: async () => {
-          if (table === "documents") state.updates.push(v);
+          state.calls.push({ table, op: "update", value });
           return { error: null };
         },
       }),
       upsert: async () => ({ error: null }),
-      delete: () => ({ eq: async () => ({ error: null }) }),
-      insert: async () => ({ error: null }),
+      delete: () => ({
+        eq: async () => {
+          state.calls.push({ table, op: "delete" });
+          return { error: null };
+        },
+      }),
+      insert: async (value: unknown) => {
+        state.calls.push({ table, op: "insert", value });
+        return { error: null };
+      },
     }),
   }),
 }));
 
 const { runReading } = await import("@/lib/run-reading");
-const saved = () => state.updates.find((u) => u.status === "done")!;
+type Save = { p_doc: Record<string, unknown>; p_points: { n: number; raised_by_rule: boolean }[] };
+const saves = () => state.calls.filter((c) => c.op === "rpc" && c.table === "save_reading").map((c) => c.value as Save);
+const saved = () => saves()[0].p_doc;
+const updates = () => state.calls.filter((c) => c.table === "documents" && c.op === "update").map((c) => c.value as Record<string, unknown>);
+const read = () => runReading("doc-1", "https://shop.test/terms", "pasted text");
 
 beforeEach(() => {
-  state.updates = [];
-  state.answer = "Other";
+  Object.assign(state, { before: null, answer: "Other", publicBody: false, raised: false, fail: false, saveFails: false, calls: [] });
+});
+
+describe("saving a reading", () => {
+  it("writes the document and its points in one call, and nothing else touches the points", async () => {
+    await read();
+    expect(saves()).toHaveLength(1);
+    expect(state.calls.filter((c) => c.table === "points")).toEqual([]);
+    expect(saved()).toMatchObject({ company: "Sample", industry: "Other", prompt_version: expect.any(String) });
+  });
 });
 
 describe("reading a document again", () => {
-  it.each(["Government", "Held"])("keeps %s, which only a person moves", async (industry) => {
+  it.each(["Government", "Held"])("keeps %s, which only a person moves, whatever the reader says", async (industry) => {
     state.before = industry;
-    await runReading("doc-1", "https://example.com/terms", "pasted text");
+    state.answer = "Gambling";
+    await read();
+    expect(saved().industry).toBe(industry);
+  });
+
+  it.each(["Government", "Held"])("keeps %s when the reader also says public body", async (industry) => {
+    state.before = industry;
+    state.publicBody = true;
+    await read();
     expect(saved().industry).toBe(industry);
   });
 
   it.each(["Finance", "Gambling"])("takes the reader's answer over %s, which the reader sets", async (before) => {
     state.before = before;
-    await runReading("doc-1", "https://example.com/terms", "pasted text");
+    await read();
     expect(saved().industry).toBe("Other");
   });
 
-  it("takes the reader's answer for a new document", async () => {
-    state.before = null;
-    state.answer = "Shopping";
-    await runReading("doc-1", "https://example.com/terms", "pasted text");
-    expect(saved().industry).toBe("Shopping");
+  it("checks the same person-only industries in the database, under the row lock", () => {
+    const sql = readFileSync("supabase/migrations/20261214130000_recourse.sql", "utf8");
+    const list = sql.match(/in \(([^)]*)\) then d\.industry/)![1];
+    expect(list.split(",").map((s) => s.trim().replace(/'/g, ""))).toEqual(PERSON_ONLY.map((i) => i.toLowerCase()));
+  });
+});
+
+describe("a public body's own document", () => {
+  it("is Held, and the reader's industry is never stored", async () => {
+    state.publicBody = true;
+    state.answer = "Gambling";
+    await read();
+    expect(saved().industry).toBe("Held");
+    for (const u of updates()) expect(u.industry).toBeUndefined();
+  });
+});
+
+describe("the recourse marker", () => {
+  it("is set on point 7 alone, when the rule set its label", async () => {
+    state.raised = true;
+    await read();
+    expect(saves()[0].p_points.map((r) => [r.n, r.raised_by_rule])).toEqual([
+      [6, false],
+      [7, true],
+    ]);
+    expect(saved().recourse).toMatchObject({ bindsOthers: true });
+  });
+});
+
+describe("a re-read of a finished document", () => {
+  it("keeps it on show while it is read", async () => {
+    await runReading("doc-1", "https://shop.test/terms", "stored text", { again: true });
+    expect(updates().some((u) => u.status === "reading")).toBe(false);
+  });
+
+  it("leaves the old reading as it was when the model fails, and says so to the caller", async () => {
+    state.fail = true;
+    await expect(runReading("doc-1", "https://shop.test/terms", "stored text", { again: true })).rejects.toThrow("did not answer");
+    expect(saves()).toEqual([]);
+    expect(updates()).toEqual([]);
+  });
+
+  it("leaves the old reading as it was when the save fails", async () => {
+    state.saveFails = true;
+    await expect(runReading("doc-1", "https://shop.test/terms", "stored text", { again: true })).rejects.toBeTruthy();
+    expect(updates()).toEqual([]);
+    expect(state.calls.filter((c) => c.table === "points")).toEqual([]);
+  });
+
+  it("still marks a first reading as failed", async () => {
+    state.fail = true;
+    await read();
+    expect(updates().some((u) => u.status === "failed")).toBe(true);
   });
 });

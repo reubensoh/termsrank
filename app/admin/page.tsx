@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { readMany, readPasted, removeDoc, setIndustry } from "../actions";
 import { ADMIN_INDUSTRIES, isHidden } from "@/lib/industries";
+import { RECOURSE_MARKER } from "@/lib/copy";
 import { getViewer, visitorClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Admin" };
@@ -12,7 +13,15 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
   if (!viewer?.isAdmin) redirect("/");
   const { queued, problem, url } = await searchParams;
   const supabase = await visitorClient();
-  const { data: docs } = await supabase.from("documents").select("id, slug, company, url, status, error, industry").order("created_at", { ascending: false });
+  const { data: docs, error } = await supabase
+    .from("documents")
+    .select("id, slug, company, url, status, error, industry, points(n, raised_by_rule)")
+    .order("created_at", { ascending: false });
+  // Never an empty list that looks real: a failed query (a migration not yet run, say) stops the page.
+  if (error) throw new Error(`Admin list failed: ${error.message}`);
+
+  // Point 7 labels the recourse rule set, for a person to check against the quote.
+  const raised = (docs ?? []).filter((d) => (d.points as { n: number; raised_by_rule: boolean }[] | null)?.some((p) => p.n === 7 && p.raised_by_rule));
 
   return (
     <div className="wide">
@@ -22,6 +31,9 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
       </header>
       {queued && <p className="problem">{queued} queued. They appear below as they finish.</p>}
       {problem && <p className="problem">Problem: {String(problem)}</p>}
+      <p>
+        {RECOURSE_MARKER}: {raised.length}
+      </p>
       <section className="sec">
         <h2>Many links</h2>
         <form action={readMany}>
@@ -48,6 +60,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                 <td className="who">
                   <Link href={`/d/${d.slug}`}>{d.company}</Link>
                   <span>{d.url}</span>
+                  {raised.includes(d) && <span className="problem">{RECOURSE_MARKER}</span>}
                 </td>
                 <td>{d.status}{d.error ? `: ${d.error}` : ""}</td>
                 <td>
