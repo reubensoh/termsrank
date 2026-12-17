@@ -105,6 +105,7 @@ describe("a document with more to say", () => {
   it("says when it takes effect, and shows no place until then", async () => {
     const html = await open({ ...reading("new", "terms", "consumer"), effective_on: "2999-01-01" });
     expect(html).toContain("This version takes effect on 1 January 2999. It is not ranked yet.");
+    expect(html).toContain('<span class="from">From 1 January 2999</span>');
     expect(html).not.toMatch(/\d+(st|nd|rd|th) of \d+ in/);
     expect(await open({ ...reading("ct1", "terms", "consumer"), effective_on: "2020-01-01" })).not.toContain("takes effect on");
   });
@@ -120,10 +121,13 @@ describe("the paste box on a failed link", () => {
     expect(html).toContain("Paste at least 200 words.");
   });
 
-  it("is not there for anyone else, or when the site refused us, or with readings off", async () => {
+  it("is there when the site refused our reader too: a person copies the page", async () => {
+    expect(await open({ ...failed, site_refused: true }, tester)).toContain("<textarea");
+  });
+
+  it("is not there for anyone else, after three tries, or with readings off", async () => {
     expect(await open(failed)).not.toContain("<textarea");
     expect(await open(failed, { id: "other", isAdmin: false })).not.toContain("<textarea");
-    expect(await open({ ...failed, site_refused: true }, tester)).not.toContain("<textarea");
     expect(await open({ ...failed, paste_count: 3 }, tester)).not.toContain("<textarea");
     current.on = false;
     expect(await open(failed, tester)).not.toContain("<textarea");

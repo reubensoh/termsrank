@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { isoDate } from "@/lib/dates";
 import { checkedUrl, countWords, Refused } from "@/lib/fetch-doc";
 import { ADMIN_INDUSTRIES } from "@/lib/industries";
-import { DAILY_LIMIT, PASTE_TRIES } from "@/lib/questions";
+import { FREE_READINGS, PASTE_TRIES } from "@/lib/questions";
+import { leftOut } from "@/lib/left-out";
 import { runReading } from "@/lib/run-reading";
 import { readingsOn } from "@/lib/readings-switch";
 import { getViewer, serverClient } from "@/lib/supabase/server";
@@ -45,9 +46,9 @@ export async function search(form: FormData) {
     p_url: url.toString(),
     p_company: url.hostname.replace(/^www\./, ""),
     p_viewer: viewer.id,
-    p_limit: viewer.isAdmin ? null : DAILY_LIMIT,
+    p_limit: viewer.isAdmin ? null : FREE_READINGS,
   });
-  if (error) redirect("/?problem=save");
+  if (error) redirect(error.message.includes("too many links") ? "/?problem=busy" : "/?problem=save");
   if (!id) redirect("/?problem=limit");
   after(() => runReading(id, url.toString()));
   redirect(`/d/${slug}`);
@@ -90,6 +91,7 @@ export async function readPasted(form: FormData) {
   } catch {
     redirect("/admin?problem=address");
   }
+  if (leftOut(url.toString())) redirect("/admin?problem=left-out");
   if (countWords(text) < 200) redirect("/admin?problem=short");
   const db = serverClient();
   // A failed or earlier reading at this address is read again from the pasted text.
@@ -112,8 +114,9 @@ export async function readPasted(form: FormData) {
 const MIN_WORDS = 200;
 const MAX_PASTE = 400_000; // characters: what the reader reads at most
 
-// A tester: paste the text of a link they added, when the page itself could not be read. Never for a site that
-// refused our reader. Only they and admins see the reading until an admin publishes it.
+// A tester: paste the text of a link they added, when the page itself could not be read. This covers sites that
+// refuse our reader (the PO, 17 Dec, on the lawyer's guidance): a person opens the page and copies it. Our reader
+// still obeys the refusal. Only the tester and admins see the reading until an admin publishes it.
 export async function pasteOwn(form: FormData) {
   const viewer = await getViewer();
   if (!viewer) redirect("/sign-in?problem=needed");
@@ -121,24 +124,24 @@ export async function pasteOwn(form: FormData) {
   const db = serverClient();
   const { data: doc } = await db
     .from("documents")
-    .select("id, slug, url, status, created_by, site_refused, paste_count")
+    .select("id, slug, url, created_by")
     .eq("id", String(form.get("id") ?? ""))
     .maybeSingle();
-  if (!doc || doc.created_by !== viewer.id) redirect("/");
-  if (doc.status !== "failed" || doc.site_refused || doc.paste_count >= PASTE_TRIES) redirect(`/d/${doc.slug}?problem=closed`);
+  // An admin pastes in /admin instead.
+  if (!doc || viewer.isAdmin || doc.created_by !== viewer.id) redirect("/");
+  if (leftOut(doc.url)) redirect(`/d/${doc.slug}?problem=closed`);
   const text = String(form.get("text") ?? "").trim();
   if (countWords(text) < MIN_WORDS) redirect(`/d/${doc.slug}?problem=short`);
   if (text.length > MAX_PASTE) redirect(`/d/${doc.slug}?problem=long`);
-  // Claimed in one step, so two clicks start one reading. Hidden before the reading starts, never after.
-  const { data: claimed } = await db
-    .from("documents")
-    .update({ status: "reading", error: null, awaiting_check: true, paste_count: doc.paste_count + 1 })
-    .eq("id", doc.id)
-    .eq("status", "failed")
-    .eq("paste_count", doc.paste_count)
-    .select("id")
-    .maybeSingle();
-  if (claimed) after(() => runReading(doc.id, doc.url, text, { awaiting: true }));
+  // The database checks and claims in one step, so two clicks start one reading. Hidden before the reading starts.
+  const { data: claim, error } = await db.rpc("start_paste", {
+    p_document_id: doc.id,
+    p_viewer: viewer.id,
+    p_limit: FREE_READINGS,
+    p_tries: PASTE_TRIES,
+  });
+  if (error || claim !== "ok") redirect(`/d/${doc.slug}?problem=${claim === "limit" ? "limit" : "closed"}`);
+  after(() => runReading(doc.id, doc.url, text, { awaiting: true }));
   redirect(`/d/${doc.slug}`);
 }
 
@@ -167,6 +170,7 @@ export async function readAgain(form: FormData) {
   const { data: doc } = await db.from("documents").select("id, url, status").eq("id", String(form.get("id"))).maybeSingle();
   // Never while another reading of it is running.
   if (!doc || !["done", "failed"].includes(doc.status)) redirect("/admin?problem=busy");
+  if (leftOut(doc.url)) redirect("/admin?problem=left-out");
   const again = doc.status === "done";
   after(async () => {
     try {

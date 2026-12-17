@@ -4,15 +4,18 @@ import { SITE } from "./copy";
 // PENDING the PO's signature. Until every fact below is filled, both pages answer "not found" and nothing links to
 // them, so a blank can never show.
 export const LEGAL_FACTS = {
-  signed: "", // the date the PO signs, as "17 December 2026"
-  company: "", // the registered name, UEN and address, in one line
-  hostLogs: "", // how long Vercel keeps request logs, as "30 days"
-  keepEmails: "", // as "two years"
-  keepAccounts: "", // after the test ends, as "six months"
-  keepCopies: "", // after a reading stops showing, as "one year"
+  signed: "", // the last one left to fill. The date the PO signs, as "17 December 2026"
+  company: "Regal Pines Pte. Ltd., UEN 202603364D, Paya Lebar Square, 60 Paya Lebar Road, #06-028, Singapore 409051.",
+  hostLogs: "one day", // Vercel Pro without Observability Plus, read in its docs on 17 Dec 2026
+  keepEmails: "two years", // this and the next two: suggested, PENDING the PO
+  keepAccounts: "six months", // after the test ends
+  keepCopies: "one year", // after a reading stops showing
 };
 export type LegalFacts = typeof LEGAL_FACTS;
 export const legalReady = (f: LegalFacts = LEGAL_FACTS) => Object.values(f).every((v) => v.trim() !== "");
+
+// On a developer's own machine the pages open before signing, so the PO can read them in place.
+export const legalShown = () => legalReady() || process.env.NODE_ENV === "development";
 
 export type Section = { heading: string; lines: string[] };
 
@@ -29,7 +32,7 @@ export const privacyNotice = (f: LegalFacts): Section[] => [
     lines: [
       `You do not need an account to read ${SITE}.`,
       "Our host keeps standard request logs, such as IP addresses.",
-      `The host keeps them for up to ${f.hostLogs}.`,
+      `We can see them for up to ${f.hostLogs}.`,
     ],
   },
   {

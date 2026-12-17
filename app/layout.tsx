@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Public_Sans, Source_Serif_4 } from "next/font/google";
-import { BANNER, DESCRIPTION, LEGAL_LINKS, MADE_BY, SITE, TAB_TITLE } from "@/lib/copy";
-import { legalReady } from "@/lib/legal";
+import { BANNER, DESCRIPTION, LEGAL_LINKS, MADE_BY, MAKER, SITE, TAB_TITLE } from "@/lib/copy";
+import { legalShown } from "@/lib/legal";
 import { getViewer } from "@/lib/supabase/server";
 import { LogoMark } from "./_ui/logo-mark";
 import { NavLink } from "./_ui/nav-link";
@@ -51,8 +51,12 @@ export default async function Layout({ children }: LayoutProps<"/">) {
         <main className="wrap">{children}</main>
         <footer>
           <div className="wrap">
-            <span className="made">{MADE_BY}</span>
-            {legalReady() && (
+            <span className="made">
+              {MADE_BY.split(MAKER.name)[0]}
+              <a href={MAKER.url}>{MAKER.name}</a>
+              {MADE_BY.split(MAKER.name)[1]}
+            </span>
+            {legalShown() && (
               <nav aria-label="Legal">
                 <Link href="/privacy">{LEGAL_LINKS.privacy}</Link>
                 <Link href="/terms">{LEGAL_LINKS.terms}</Link>

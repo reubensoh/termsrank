@@ -6,9 +6,15 @@ vi.mock("next/font/google", () => ({ Public_Sans: () => ({ variable: "" }), Sour
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 vi.mock("@/lib/supabase/server", () => ({ getViewer: async () => null }));
 vi.mock("@/app/sign-in/actions", () => ({ signOut: vi.fn() }));
-vi.mock("@/lib/legal", () => ({ legalReady: () => state.ready }));
+vi.mock("@/lib/legal", () => ({ legalShown: () => state.ready }));
 const { default: Layout } = await import("@/app/layout");
 const html = async () => renderToStaticMarkup(await Layout({ children: null } as never));
+
+describe("the footer's maker line", () => {
+  it("links our company's name to its own site", async () => {
+    expect(await html()).toContain('Made by <a href="https://www.regal-pines.com/">Regal Pines</a>.');
+  });
+});
 
 describe("the footer's legal links", () => {
   beforeEach(() => {

@@ -29,6 +29,8 @@ import {
   BY_PARENT,
   BY_PARENT_NOTE,
   COMING_SOON,
+  FEWER_INDUSTRIES,
+  FREE_USED,
   GAMBLING_SCOPE,
   HOME_HEADLINE,
   HOME_SUBHEAD,
@@ -37,23 +39,27 @@ import {
   KIND_PLURAL,
   leagueHeading,
   leagueSummary,
+  MORE_INDUSTRIES,
   NOT_READ_OFF,
   RECENTLY_READ,
   SHOW_MORE,
   startsOn,
   TABLE_CAPTION,
   TABLE_CAPTION_LOW,
+  TOO_MANY_LINKS,
   UNDER_TABLE,
 } from "@/lib/copy";
 
 export const maxDuration = 300;
 
 const RECENT = 12; // cards in "Recently read"
+const INDUSTRIES = 6; // two rows of three
 
 const PROBLEMS: Record<string, string> = {
   address: "We could not use that address. Paste a full https link.",
-  limit: "You have used your three readings for today.",
+  limit: FREE_USED,
   save: "We could not save that. Try again.",
+  busy: TOO_MANY_LINKS,
   off: READINGS_OFF,
 };
 
@@ -70,7 +76,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const term = typeof q === "string" ? q.trim().toLowerCase() : "";
 
   // Addresses keep the league; anything left at its default stays out of the link.
-  const href = (over: Partial<View> & { i?: string }) => {
+  const href = (over: Partial<View> & { i?: string; all?: boolean }) => {
     const v = { ...view, show: PAGE, order: "desc" as const, ...over };
     const out = new URLSearchParams();
     if (v.audience !== "consumer") out.set("for", v.audience);
@@ -78,6 +84,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     if (over.i) out.set("i", over.i);
     if (v.order === "asc") out.set("order", "asc");
     if (v.show > PAGE) out.set("show", String(v.show));
+    if (over.all) out.set("industries", "all");
     const s = out.toString();
     return s ? `/?${s}` : "/";
   };
@@ -107,6 +114,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   for (const d of league.rows) groups.set(industryOf(d), [...(groups.get(industryOf(d)) ?? []), d]);
   const minis = [...groups.entries()].filter(([, list]) => list.length >= 3).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
 
+  const allIndustries = params.industries === "all";
+
   const parents = parentTable(docs);
 
   return (
@@ -132,22 +141,6 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               <Link key={d.id} href={`/d/${d.slug}`}>
                 <b>{d.company}</b>
                 <i>{kindWords(d.doc_type)}</i>
-                <strong className="num">{d.score.value.toFixed(1)}</strong>
-              </Link>
-            ))}
-          </Carousel>
-        </section>
-      )}
-
-      {soon.length > 0 && (
-        <section className="sec">
-          <h2>{COMING_SOON}</h2>
-          <Carousel label={COMING_SOON}>
-            {soon.map((d) => (
-              <Link key={d.id} href={`/d/${d.slug}`}>
-                <b>{d.company}</b>
-                <i>{kindWords(d.doc_type)}</i>
-                <i>{startsOn(longDate(d.effective_on!))}</i>
                 <strong className="num">{d.score.value.toFixed(1)}</strong>
               </Link>
             ))}
@@ -219,6 +212,22 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         </section>
       )}
 
+      {soon.length > 0 && (
+        <section className="sec">
+          <h2>{COMING_SOON}</h2>
+          <Carousel label={COMING_SOON}>
+            {soon.map((d) => (
+              <Link key={d.id} href={`/d/${d.slug}`}>
+                <b>{d.company}</b>
+                <i>{kindWords(d.doc_type)}</i>
+                <span className="from">{startsOn(longDate(d.effective_on!))}</span>
+                <strong className="num">{d.score.value.toFixed(1)}</strong>
+              </Link>
+            ))}
+          </Carousel>
+        </section>
+      )}
+
       {!term && !industry && minis.length > 0 && (
         <section className="sec">
           <h2>
@@ -226,7 +235,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             <span>Top three in each</span>
           </h2>
           <div className="minis">
-            {minis.map(([name, list]) => (
+            {(allIndustries ? minis : minis.slice(0, INDUSTRIES)).map(([name, list]) => (
               <div className="mini" key={name}>
                 <h3>
                   <Link href={href({ i: name })}>{name}</Link>
@@ -252,6 +261,13 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               </div>
             ))}
           </div>
+          {minis.length > INDUSTRIES && (
+            <p className="more">
+              <Link href={href({ order: view.order, show: view.show, all: !allIndustries })} scroll={false}>
+                {allIndustries ? FEWER_INDUSTRIES : MORE_INDUSTRIES}
+              </Link>
+            </p>
+          )}
         </section>
       )}
 

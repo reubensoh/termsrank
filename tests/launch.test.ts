@@ -74,7 +74,9 @@ describe("Coming soon", () => {
     const html = await home();
     expect(html).toContain("Coming soon");
     expect(html).toContain("From 1 January 2999");
-    expect(html.slice(html.indexOf("<table"))).not.toContain("Sooner");
+    expect(html.slice(html.indexOf("<table"), html.indexOf("</table>"))).not.toContain("Sooner");
+    expect(html).toContain('<span class="from">From 1 January 2999</span>');
+    expect(html.indexOf("Coming soon")).toBeGreaterThan(html.indexOf("</table>"));
   });
 
   it("is not there when nothing is upcoming", async () => {
@@ -129,6 +131,27 @@ describe("the home page rows and filters", () => {
   it("asks the database for published readings only", async () => {
     await loadLeague();
     expect(state.filters).toContainEqual(["awaiting_check", false]);
+  });
+});
+
+describe("the industry tables", () => {
+  const fill = (n: number) => Array.from({ length: n * 3 }, (_, i) => row(`Firm ${i}`, "N", { industry: `Trade ${i % n}` }));
+  const count = (html: string) => html.match(/class="mini"/g)?.length ?? 0;
+
+  it("come after Coming soon, six at most, with a way to see the rest and go back", async () => {
+    state.list = [...fill(8), row("Later", "C", { effective_on: "2999-01-01" })];
+    const html = await home();
+    expect(count(html)).toBe(6);
+    expect(html).toMatch(/href="\/\?industries=all"[^>]*>Show more industries/);
+    expect(html.indexOf("By industry")).toBeGreaterThan(html.indexOf("Coming soon"));
+    const all = await home({ industries: "all" });
+    expect(count(all)).toBe(8);
+    expect(all).toContain("Show fewer industries");
+  });
+
+  it("show no button at six or fewer", async () => {
+    state.list = fill(6);
+    expect(await home()).not.toContain("more industries");
   });
 });
 
@@ -225,9 +248,23 @@ describe("the launch migration", () => {
   });
 });
 
+describe("the free readings migration", () => {
+  const sql = readFileSync("supabase/migrations/20261217170000_free_readings.sql", "utf8");
+  it("counts every reading a person has had, not the links that failed, and caps links by the day", () => {
+    expect(sql.match(/created_by = p_viewer and status <> 'failed'\) >= p_limit/g)).toHaveLength(2);
+    expect(sql).toContain("interval '24 hours') >= 10");
+    expect(sql.match(/pg_advisory_xact_lock/g)).toHaveLength(2);
+  });
+  it("lets pasted text in only for the person's own failed link, hidden from the start", () => {
+    expect(sql).toContain("where id = p_document_id and created_by = p_viewer and status = 'failed' and paste_count < p_tries;");
+    expect(sql).toContain("awaiting_check = true");
+    expect(sql).toContain("revoke execute on function public.start_paste(uuid, uuid, int, int) from public, anon, authenticated;");
+  });
+});
+
 describe("the new words", () => {
   it("keep to ten words a sentence, with no dashes and no barred words", () => {
-    const lines = [copy.COMING_SOON, copy.startsOn("1 January 2027"), copy.notYetInForce("1 January 2027"), copy.parentLine("Sample"), copy.BY_PARENT, copy.BY_PARENT_NOTE, ...Object.values(copy.PASTE_OWN), copy.AWAITING_OWN, copy.AWAITING_OTHERS];
+    const lines = [copy.COMING_SOON, copy.startsOn("1 January 2027"), copy.notYetInForce("1 January 2027"), copy.parentLine("Sample"), copy.BY_PARENT, copy.BY_PARENT_NOTE, ...Object.values(copy.PASTE_OWN), copy.AWAITING_OWN, copy.AWAITING_OTHERS, copy.MORE_INDUSTRIES, copy.FEWER_INDUSTRIES, copy.FREE_USED, copy.TOO_MANY_LINKS];
     for (const s of lines.flatMap((l) => l.split(/(?<=\.)\s/))) {
       expect(s.split(/\s+/).length, s).toBeLessThanOrEqual(10);
       expect(s).not.toMatch(/[–—]| - |\b(worst|bad|dangerous|avoid|unsafe|safe|trust|badge|seal|certified|approved|verified)\b/i);

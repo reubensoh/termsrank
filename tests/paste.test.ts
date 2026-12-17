@@ -11,6 +11,8 @@ const state = vi.hoisted(() => ({
   viewer: null as null | { id: string; isAdmin: boolean },
   doc: null as null | Record<string, unknown>,
   claim: true,
+  answer: "ok",
+  rpcs: [] as [string, Record<string, unknown>][],
   updates: [] as { value: Record<string, unknown>; where: unknown[][] }[],
   jobs: [] as (() => unknown)[],
   runs: [] as unknown[][],
@@ -28,6 +30,10 @@ vi.mock("@/lib/run-reading", () => ({
 vi.mock("@/lib/supabase/server", () => ({
   getViewer: async () => state.viewer,
   serverClient: () => ({
+    rpc: async (fn: string, args: Record<string, unknown>) => {
+      state.rpcs.push([fn, args]);
+      return { data: state.answer, error: null };
+    },
     from: () => ({
       select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: state.doc }) }) }),
       update: (value: Record<string, unknown>) => {
@@ -57,27 +63,30 @@ const form = (fields: Record<string, string>) => {
 const landing = async (p: Promise<unknown>) => p.then(() => "none", (e) => { if (e instanceof Redirect) return e.to; throw e; });
 const failed = { id: "doc-1", slug: "shop", url: "https://shop.test/terms", status: "failed", created_by: "tester", site_refused: false, paste_count: 0 };
 
-beforeEach(() => Object.assign(state, { on: true, viewer: { id: "tester", isAdmin: false }, doc: { ...failed }, claim: true, updates: [], jobs: [], runs: [], fail: null }));
+beforeEach(() => Object.assign(state, { on: true, viewer: { id: "tester", isAdmin: false }, doc: { ...failed }, claim: true, answer: "ok", rpcs: [], updates: [], jobs: [], runs: [], fail: null }));
 
 describe("a tester pasting the text of their own failed link", () => {
   it("hides the reading before it starts, then reads the pasted text", async () => {
     expect(await landing(pasteOwn(form({ text: words(250) })))).toBe("/d/shop");
-    expect(state.updates[0].value).toMatchObject({ status: "reading", awaiting_check: true, paste_count: 1 });
-    expect(state.updates[0].where).toEqual(expect.arrayContaining([["status", "failed"], ["paste_count", 0]]));
+    expect(state.rpcs).toEqual([["start_paste", { p_document_id: "doc-1", p_viewer: "tester", p_limit: 3, p_tries: 3 }]]);
     expect(state.runs).toEqual([]);
     await state.jobs[0]();
     expect(state.runs).toEqual([["doc-1", "https://shop.test/terms", words(250), { awaiting: true }]]);
   });
 
+  it("works for a site that refused our reader", async () => {
+    state.doc = { ...failed, site_refused: true };
+    await landing(pasteOwn(form({ text: words(250) })));
+    expect(state.jobs).toHaveLength(1);
+  });
+
   it.each([
-    ["the site refused our reader", { site_refused: true }, "/d/shop?problem=closed"],
-    ["the document is already read", { status: "done" }, "/d/shop?problem=closed"],
-    ["three tries are used", { paste_count: 3 }, "/d/shop?problem=closed"],
     ["someone else added the link", { created_by: "other" }, "/"],
+    ["the document is left out until the lawyer answers", { url: "https://telegram.org/tos" }, "/d/shop?problem=closed"],
   ])("is refused when %s", async (_why, change, to) => {
     state.doc = { ...failed, ...change };
     expect(await landing(pasteOwn(form({ text: words(250) })))).toBe(to);
-    expect(state.updates).toEqual([]);
+    expect(state.rpcs).toEqual([]);
     expect(state.jobs).toEqual([]);
   });
 
@@ -88,12 +97,14 @@ describe("a tester pasting the text of their own failed link", () => {
     expect(await landing(pasteOwn(form({ text: words(250) })))).toBe("/?problem=off");
     state.viewer = null;
     expect(await landing(pasteOwn(form({ text: words(250) })))).toBe("/sign-in?problem=needed");
-    expect(state.updates).toEqual([]);
+    expect(state.rpcs).toEqual([]);
   });
 
-  it("starts one reading from two clicks", async () => {
-    state.claim = false;
-    await landing(pasteOwn(form({ text: words(250) })));
+  it("reads nothing when the database says no: already claimed, out of tries, or free readings used", async () => {
+    for (const answer of ["closed", "limit"]) {
+      state.answer = answer;
+      expect(await landing(pasteOwn(form({ text: words(250) })))).toBe(`/d/shop?problem=${answer}`);
+    }
     expect(state.jobs).toEqual([]);
   });
 });
@@ -121,6 +132,13 @@ describe("the admin controls", () => {
     await state.jobs[0]();
     expect(state.runs[0]).toEqual(["doc-1", "https://shop.test/terms", undefined, { again: true }]);
     expect(state.updates.map((u) => u.value)).toEqual([{ error: "Read again failed. Try again later." }]);
+  });
+
+  it("never read Telegram again, from its page or from pasted text", async () => {
+    state.viewer = { id: "admin", isAdmin: true };
+    state.doc = { ...failed, status: "done", url: "https://telegram.org/tos" };
+    expect(await landing(readAgain(form({})))).toBe("/admin?problem=left-out");
+    expect(state.jobs).toEqual([]);
   });
 
   it("never start a second reading while one is running", async () => {

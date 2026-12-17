@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { adminHidden, AWAITING_OTHERS, AWAITING_OWN, DOC_POINTS_HEADING, HELD_LINE, notYetInForce, parentLine, PASTE_OWN, rankLine } from "@/lib/copy";
+import { FREE_USED, startsOn, adminHidden, AWAITING_OTHERS, AWAITING_OWN, DOC_POINTS_HEADING, HELD_LINE, notYetInForce, parentLine, PASTE_OWN, rankLine } from "@/lib/copy";
 import { isUpcoming, longDate } from "@/lib/dates";
 import { pasteOwn } from "@/app/actions";
 import { readingsOn } from "@/lib/readings-switch";
@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: PageProps<"/d/[slug]">) {
 
 export const maxDuration = 300; // a pasted text is read from here
 
-const PASTE_PROBLEMS: Record<string, string> = { short: PASTE_OWN.short, long: PASTE_OWN.long, closed: PASTE_OWN.closed };
+const PASTE_PROBLEMS: Record<string, string> = { short: PASTE_OWN.short, long: PASTE_OWN.long, closed: PASTE_OWN.closed, limit: FREE_USED };
 
 export default async function Page({ params, searchParams }: PageProps<"/d/[slug]">) {
   const { slug } = await params;
@@ -52,7 +52,7 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
   if (doc.status !== "done") {
     const failed = doc.status === "failed";
     const admin = failed ? await getViewer() : null;
-    const own = failed && !!admin && !admin.isAdmin && admin.id === doc.created_by && !doc.site_refused && doc.paste_count < PASTE_TRIES && readingsOn();
+    const own = failed && !!admin && !admin.isAdmin && admin.id === doc.created_by && doc.paste_count < PASTE_TRIES && readingsOn();
     return (
       <div className="waiting">
         {!failed && <Live id={doc.id} />}
@@ -113,6 +113,7 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
       <header className="doc-head">
         <div className="co">
           {doc.industry} · {doc.service_kind === "business" ? "For businesses" : "For consumers"}
+          {isUpcoming(doc) && <span className="from">{startsOn(longDate(doc.effective_on))}</span>}
         </div>
         <h1>{doc.company}</h1>
         <p className="kind">{doc.title || kindWords(type)}</p>

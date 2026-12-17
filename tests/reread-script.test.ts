@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../lib/run-reading", () => ({ runReading: vi.fn() }));
-const { leftOut } = await import("../scripts/reread");
+const { leftOut } = await import("../lib/left-out");
 
 // Hostnames only: nothing is fetched. Telegram's own hosts must appear, since counsel's ruling names Telegram.
 describe("the one re-read", () => {

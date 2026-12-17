@@ -5,6 +5,7 @@ export const BANNER = "Readings are made by AI. No person has checked them yet."
 
 // Signed by the PO on the page, 11 Dec 2026.
 export const ORIGIN_LINE = "Built at Supabase Builder Day, Singapore, 10 December 2026.";
+export const MAKER = { name: "Regal Pines", url: "https://www.regal-pines.com/" };
 export const MADE_BY = "Made by Regal Pines."; // the whole footer. Signed by the PO, 11 Dec 2026.
 // Under the Gambling list only, before its table. Signed by the PO, 7 Dec 2026 (counsel's scope line).
 export const GAMBLING_SCOPE = "These points do not check licences or safer gambling tools.";
@@ -68,6 +69,10 @@ export const COMING_SOON = "Coming soon";
 export const startsOn = (date: string) => `From ${date}`;
 export const notYetInForce = (date: string) => `This version takes effect on ${date}. It is not ranked yet.`;
 export const parentLine = (parent: string) => `Parent company: ${parent}.`;
+export const MORE_INDUSTRIES = "Show more industries";
+export const FEWER_INDUSTRIES = "Show fewer industries";
+export const FREE_USED = "You have used your three free readings.";
+export const TOO_MANY_LINKS = "Too many links today. Try again tomorrow.";
 export const BY_PARENT = "By parent company";
 export const BY_PARENT_NOTE = "Average score of each one's terms of service";
 export const PASTE_OWN = {
