@@ -100,3 +100,11 @@ export const shareText = (name: string, score: string) => `${name}: ${score} out
 export const readOnCard = (date: string) => `Read on ${date}`;
 // The date line on a document's page. The PO's words, 17 Dec 2026.
 export const dateLine = (own: string | null, read: string) => `${own ? `Document dated: ${own}` : "Document gives no date"} · Read on: ${read}`;
+
+// A newer version of the same document, 17 Dec 2026. Every line below is PENDING the PO's signature.
+export const newVersion = (date: string) => `A new version takes effect on ${date}.`;
+export const REPLACED = "A newer version has replaced this one.";
+export const SEE_NEW = "See the new version";
+export const SEE_NOW = "See the version in force now";
+export const SEE_OLD = "See the version it replaced";
+export const replacedOn = (date: string | null) => (date ? `Replaced on ${date}` : "Replaced");

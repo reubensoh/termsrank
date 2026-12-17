@@ -22,6 +22,7 @@ class Redirect extends Error {
 
 const state = vi.hoisted(() => ({
   existing: null as null | { id?: string; slug: string },
+  newer: null as null | { slug: string },
   viewer: null as null | { id: string; email: string; isAdmin: boolean },
   writes: [] as { table: string; op: string }[],
   calls: [] as { fn: string; args: Record<string, unknown> }[],
@@ -34,6 +35,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
+vi.mock("@/lib/replacement-of", () => ({ replacementOf: async () => state.newer }));
 vi.mock("@/lib/run-reading", () => ({ runReading: vi.fn() }));
 vi.mock("@/lib/fetch-doc", () => ({
   checkedUrl: async (raw: string) => new URL(raw),
@@ -119,6 +121,14 @@ describe("with readings off", () => {
     state.existing = { slug: "example-com-terms-ab12" };
     expect(await landing(search(form({ q: "https://example.com/terms" })))).toBe("/d/example-com-terms-ab12");
     expect(state.writes).toEqual([]);
+  });
+
+  it("a link to a page whose newer version is in force opens the newer one", async () => {
+    state.existing = { id: "old", slug: "shop-terms" };
+    state.newer = { slug: "shop-terms2026" };
+    expect(await landing(search(form({ q: "https://example.com/terms" })))).toBe("/d/shop-terms2026");
+    state.newer = null;
+    expect(await landing(search(form({ q: "https://example.com/terms" })))).toBe("/d/shop-terms");
   });
 
   it("a name still searches the table", async () => {

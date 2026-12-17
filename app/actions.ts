@@ -7,6 +7,8 @@ import { checkedUrl, countWords, Refused } from "@/lib/fetch-doc";
 import { ADMIN_INDUSTRIES } from "@/lib/industries";
 import { FREE_READINGS, PASTE_TRIES } from "@/lib/questions";
 import { leftOut } from "@/lib/left-out";
+import { replacementOf } from "@/lib/replacement-of";
+import { circles } from "@/lib/replaces";
 import { runReading } from "@/lib/run-reading";
 import { readingsOn } from "@/lib/readings-switch";
 import { getViewer, serverClient } from "@/lib/supabase/server";
@@ -32,8 +34,9 @@ export async function search(form: FormData) {
     redirect("/?problem=address");
   }
   const db = serverClient();
-  const { data: existing } = await db.from("documents").select("slug").eq("url", url.toString()).maybeSingle();
-  if (existing) redirect(`/d/${existing.slug}`);
+  const { data: existing } = await db.from("documents").select("id, slug").eq("url", url.toString()).maybeSingle();
+  // A link to the plain page opens the version in force.
+  if (existing) redirect(`/d/${((await replacementOf(db, existing.id)) ?? existing).slug}`);
   // Nothing is written while readings are off, and nobody is sent to sign in.
   if (!readingsOn()) redirect("/?problem=off");
 
@@ -96,6 +99,7 @@ export async function readPasted(form: FormData) {
   const db = serverClient();
   // A failed or earlier reading at this address is read again from the pasted text.
   const { data: old } = await db.from("documents").select("id, slug").eq("url", url.toString()).maybeSingle();
+  if (old && (await replacementOf(db, old.id))) redirect("/admin?problem=replaced");
   let row = old;
   if (!row) {
     const made = await db
@@ -171,6 +175,8 @@ export async function readAgain(form: FormData) {
   // Never while another reading of it is running.
   if (!doc || !["done", "failed"].includes(doc.status)) redirect("/admin?problem=busy");
   if (leftOut(doc.url)) redirect("/admin?problem=left-out");
+  // Its page now holds the newer version's text. Reading it here would write over the old version.
+  if (await replacementOf(db, doc.id)) redirect("/admin?problem=replaced");
   const again = doc.status === "done";
   after(async () => {
     try {
@@ -182,20 +188,32 @@ export async function readAgain(form: FormData) {
   redirect("/admin?queued=1");
 }
 
-// Admin: the parent company, or the date a document takes effect. Each has its own form, and only the one sent is
+// Admin: the parent company, the date a document takes effect, or the older version it replaces. Each has its own form, and only the one sent is
 // changed, so an old page never writes over a newer value. Either may be left empty.
 export async function setFacts(form: FormData) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
-  const change: { parent?: string | null; effective_on?: string | null } = {};
+  const change: { parent?: string | null; effective_on?: string | null; replaces?: string | null } = {};
   if (form.has("effective_on")) {
     const date = String(form.get("effective_on")).trim();
     if (date && !isoDate(date)) redirect("/admin?problem=date");
     change.effective_on = date || null;
   }
   if (form.has("parent")) change.parent = String(form.get("parent")).trim().slice(0, 80) || null;
+  const db = serverClient();
+  if (form.has("replaces")) {
+    const id = String(form.get("id"));
+    const to = String(form.get("replaces"));
+    if (to) {
+      // Two versions of one kind of document, and never in a circle.
+      const { data: all } = await db.from("documents").select("id, doc_type, replaces");
+      const [doc, old] = [id, to].map((x) => all?.find((d) => d.id === x));
+      if (!all || !doc || !old || doc.doc_type !== old.doc_type || circles(id, to, all)) redirect("/admin?problem=replaces");
+    }
+    change.replaces = to || null;
+  }
   if (!Object.keys(change).length) redirect("/admin");
-  const { error } = await serverClient().from("documents").update(change).eq("id", String(form.get("id")));
+  const { error } = await db.from("documents").update(change).eq("id", String(form.get("id")));
   redirect(error ? "/admin?problem=save" : "/admin");
 }
 

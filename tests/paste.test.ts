@@ -11,6 +11,8 @@ const state = vi.hoisted(() => ({
   viewer: null as null | { id: string; isAdmin: boolean },
   doc: null as null | Record<string, unknown>,
   claim: true,
+  newer: null as null | { slug: string },
+  all: [] as { id: string; doc_type: string; replaces: string | null }[],
   answer: "ok",
   rpcs: [] as [string, Record<string, unknown>][],
   updates: [] as { value: Record<string, unknown>; where: unknown[][] }[],
@@ -21,6 +23,7 @@ const state = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({ redirect: (to: string) => { throw new Redirect(to); } }));
 vi.mock("next/server", () => ({ after: (f: () => unknown) => state.jobs.push(f) }));
 vi.mock("@/lib/readings-switch", () => ({ readingsOn: () => state.on, READINGS_OFF: "off" }));
+vi.mock("@/lib/replacement-of", () => ({ replacementOf: async () => state.newer }));
 vi.mock("@/lib/run-reading", () => ({
   runReading: async (...a: unknown[]) => {
     state.runs.push(a);
@@ -35,7 +38,7 @@ vi.mock("@/lib/supabase/server", () => ({
       return { data: state.answer, error: null };
     },
     from: () => ({
-      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: state.doc }) }) }),
+      select: () => ({ then: (ok: (v: unknown) => void) => ok({ data: state.all }), eq: () => ({ maybeSingle: async () => ({ data: state.doc }) }) }),
       update: (value: Record<string, unknown>) => {
         const entry = { value, where: [] as unknown[][] };
         state.updates.push(entry);
@@ -63,7 +66,7 @@ const form = (fields: Record<string, string>) => {
 const landing = async (p: Promise<unknown>) => p.then(() => "none", (e) => { if (e instanceof Redirect) return e.to; throw e; });
 const failed = { id: "doc-1", slug: "shop", url: "https://shop.test/terms", status: "failed", created_by: "tester", site_refused: false, paste_count: 0 };
 
-beforeEach(() => Object.assign(state, { on: true, viewer: { id: "tester", isAdmin: false }, doc: { ...failed }, claim: true, answer: "ok", rpcs: [], updates: [], jobs: [], runs: [], fail: null }));
+beforeEach(() => Object.assign(state, { on: true, viewer: { id: "tester", isAdmin: false }, doc: { ...failed }, claim: true, newer: null, all: [], answer: "ok", rpcs: [], updates: [], jobs: [], runs: [], fail: null }));
 
 describe("a tester pasting the text of their own failed link", () => {
   it("hides the reading before it starts, then reads the pasted text", async () => {
@@ -139,6 +142,28 @@ describe("the admin controls", () => {
     state.doc = { ...failed, status: "done", url: "https://telegram.org/tos" };
     expect(await landing(readAgain(form({})))).toBe("/admin?problem=left-out");
     expect(state.jobs).toEqual([]);
+  });
+
+  it("never read an old version again once a newer one is in force: its page now holds the new text", async () => {
+    state.viewer = { id: "admin", isAdmin: true };
+    state.doc = { ...failed, status: "done" };
+    state.newer = { slug: "shop-2027" };
+    expect(await landing(readAgain(form({})))).toBe("/admin?problem=replaced");
+    expect(state.jobs).toEqual([]);
+  });
+
+  it("point a document at the version it replaces, of the same kind and never in a circle", async () => {
+    state.viewer = { id: "admin", isAdmin: true };
+    state.all = [
+      { id: "doc-1", doc_type: "terms", replaces: null },
+      { id: "old", doc_type: "terms", replaces: null },
+      { id: "privacy", doc_type: "privacy", replaces: null },
+      { id: "next", doc_type: "terms", replaces: "doc-1" },
+    ];
+    for (const replaces of ["privacy", "next", "doc-1", "gone"]) expect(await landing(setFacts(form({ replaces }))), replaces).toBe("/admin?problem=replaces");
+    expect(state.updates).toEqual([]);
+    for (const replaces of ["old", ""]) expect(await landing(setFacts(form({ replaces })))).toBe("/admin");
+    expect(state.updates.map((u) => u.value)).toEqual([{ replaces: "old" }, { replaces: null }]);
   });
 
   it("never start a second reading while one is running", async () => {

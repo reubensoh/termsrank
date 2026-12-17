@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Made up documents only.
-const state = vi.hoisted(() => ({ doc: null as null | Record<string, unknown>, cards: [] as [string, unknown][], asked: 0 }));
+const state = vi.hoisted(() => ({ doc: null as null | Record<string, unknown>, cards: [] as [string, unknown][], asked: 0, newer: null as null | { slug: string; effective_on: string | null } }));
 vi.mock("@/lib/card", () => ({
   docCard: (d: unknown) => (state.cards.push(["doc", d]), new Response("doc")),
   siteCard: (h: string) => (state.cards.push(["site", h]), new Response("site")),
 }));
+vi.mock("@/lib/replacement-of", () => ({ replacementOf: async () => state.newer }));
 vi.mock("@/lib/supabase/server", () => ({
   publicClient: () => {
     state.asked++;
@@ -49,6 +50,14 @@ describe("what a shared link shows", () => {
 
   it("says when a later version starts", async () => {
     expect((await card({ ...doc, effective_on: "2999-01-01" }))[1]).toMatchObject({ from: "From 1 January 2999" });
+  });
+
+  it("says when a newer version has replaced it", async () => {
+    state.newer = { slug: "new", effective_on: "2027-01-01" };
+    expect((await card(doc))[1]).toMatchObject({ from: "Replaced on 1 January 2027" });
+    state.newer = { slug: "new", effective_on: null };
+    expect((await card(doc))[1]).toMatchObject({ from: "Replaced" });
+    state.newer = null;
   });
 
   it.each([

@@ -45,6 +45,7 @@ const current = {
   behind: null as Record<string, unknown> | null,
   viewer: null as { id: string; isAdmin: boolean } | null,
   on: true,
+  all: null as null | Record<string, unknown>[],
 };
 vi.mock("@/app/actions", () => ({ pasteOwn: vi.fn() }));
 vi.mock("@/lib/readings-switch", () => ({ readingsOn: () => current.on }));
@@ -59,7 +60,7 @@ vi.mock("@/app/_ui/live", () => ({ Live: () => null }));
 vi.mock("@/app/_ui/open-all", () => ({ OpenAll: () => null }));
 vi.mock("@/lib/league", async (real) => {
   const league = await real<typeof import("@/lib/league")>();
-  return { ...league, loadLeague: async () => ({ docs, upcoming: [], leagues: league.splitLeagues(docs) }) };
+  return { ...league, loadLeague: async () => ({ all: (current.all ?? docs) as never[], docs, upcoming: [], leagues: league.splitLeagues(docs) }) };
 });
 const { default: Page } = await import("@/app/d/[slug]/page");
 const render = async (doc: ReturnType<typeof reading>) => {
@@ -153,5 +154,38 @@ describe("the lines under a document's title", () => {
     expect(html).toContain("Think we got something wrong?");
     expect(html).not.toContain("Our AI can be wrong");
     expect(await open({ ...reading("ct1", "terms", "consumer"), own_date: null })).toContain("Document gives no date · Read on:");
+  });
+});
+
+describe("two versions of one document", () => {
+  const old = { ...reading("ct1", "terms", "consumer"), url: "https://shop.test/terms", replaces: null, effective_on: null };
+  const next = { ...reading("new", "terms", "consumer"), url: "https://shop.test/terms2027", replaces: "ct1", effective_on: "2027-01-01" };
+  const at = async (day: string, doc: Record<string, unknown>) => {
+    vi.useFakeTimers({ now: new Date(`${day}T00:00:00Z`), toFake: ["Date"] });
+    current.all = [old, next];
+    const html = await open(doc);
+    current.all = null;
+    vi.useRealTimers();
+    return html;
+  };
+
+  it("point at each other before the date, each with its own source", async () => {
+    const before = await at("2026-12-31", old);
+    expect(before).toContain("A new version takes effect on 1 January 2027.");
+    expect(before).toContain('<a href="/d/new">See the new version</a>');
+    expect(before).not.toContain("Replaced");
+    const coming = await at("2026-12-31", next);
+    expect(coming).toContain('<a href="/d/ct1">See the version in force now</a>');
+    expect(coming).toContain('class="src" href="https://shop.test/terms2027"');
+  });
+
+  it("swap on the date: the old says it is replaced, and the new points at the plain page", async () => {
+    const was = await at("2027-01-01", old);
+    expect(was).toContain('<span class="from">Replaced on 1 January 2027</span>');
+    expect(was).toContain("A newer version has replaced this one.");
+    const now = await at("2027-01-01", next);
+    expect(now).toContain('class="src" href="https://shop.test/terms"');
+    expect(now).toContain('<a href="/d/ct1">See the version it replaced</a>');
+    expect(now).not.toContain("not ranked yet");
   });
 });
