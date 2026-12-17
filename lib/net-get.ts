@@ -6,7 +6,7 @@ import { createBrotliDecompress, createGunzip, createInflate } from "node:zlib";
 import { isPrivate } from "./address";
 
 export const BOT = "TermsRankBot";
-export const AGENT = `${BOT}/1.0 (reads public terms pages once; Supabase Builder Day project)`;
+export const AGENT = `${BOT}/1.0 (reads public terms pages; Supabase Builder Day project)`;
 
 export class PrivateAddress extends Error {}
 

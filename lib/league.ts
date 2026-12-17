@@ -1,4 +1,5 @@
 import { score, type DocType, type Label } from "./questions";
+import { isUpcoming } from "./dates";
 import { showable } from "./industries";
 import { visitorClient } from "./supabase/server";
 
@@ -91,16 +92,20 @@ export async function loadLeague() {
   const supabase = await visitorClient();
   const { data } = await supabase
     .from("documents")
-    .select("id, slug, company, title, doc_type, industry, service_kind, read_at, points(n, label)")
+    .select("id, slug, company, title, doc_type, industry, service_kind, read_at, effective_on, parent, points(n, label)")
     .eq("status", "done")
+    .eq("awaiting_check", false)
     .order("read_at", { ascending: false });
   // The public guard runs first, so a hidden document never takes a place or moves a median.
-  const docs = showable(data ?? []).map((d) => ({
+  const all = showable(data ?? []).map((d) => ({
     ...d,
     doc_type: d.doc_type as DocType,
     score: score(d.doc_type as DocType, d.points as { n: number; label: Label }[]),
   }));
-  return { docs, leagues: splitLeagues(docs) };
+  // A document not yet in force has its own section, and takes no place in a table until its date.
+  const docs = all.filter((d) => !isUpcoming(d));
+  const upcoming = all.filter((d) => isUpcoming(d)).sort((a, b) => a.effective_on!.localeCompare(b.effective_on!) || byName(a, b));
+  return { docs, upcoming, leagues: splitLeagues(docs) };
 }
 
 export const kindWords = (t: DocType) => (t === "privacy" ? "Privacy policy" : "Terms of service");

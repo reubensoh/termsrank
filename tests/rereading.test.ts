@@ -9,12 +9,17 @@ const state = vi.hoisted(() => ({
   publicBody: false,
   raised: false,
   fail: false,
+  refuse: false,
   saveFails: false,
   calls: [] as { table: string; op: string; value?: unknown }[],
 }));
 
+const { SiteRefused } = vi.hoisted(() => ({ SiteRefused: class SiteRefused extends Error {} }));
 vi.mock("@/lib/readings-switch", () => ({ readingsOn: () => true, READINGS_OFF: "off" }));
-vi.mock("@/lib/fetch-doc", () => ({ fetchDocument: async () => ({}), countWords: () => 1000, Refused: class extends Error {} }));
+vi.mock("@/lib/fetch-doc", () => ({ fetchDocument: async () => {
+    if (state.refuse) throw new SiteRefused("The site refused our reader.");
+    return {};
+  }, countWords: () => 1000, Refused: class extends Error {}, SiteRefused }));
 vi.mock("@/lib/reading", () => ({
   readDocument: async () => {
     if (state.fail) throw new Error("the model did not answer");
@@ -26,6 +31,7 @@ vi.mock("@/lib/reading", () => ({
       industry: state.answer,
       public_body: state.publicBody,
       own_date: null,
+      effective_on: "2027-01-01",
       clarity: 50,
       other_docs: [],
       recourse: { beyondService: false, bindsOthers: state.raised, reachOther: "silent", injuryDeath: "silent", limits: [], quotes: [] },
@@ -49,7 +55,10 @@ vi.mock("@/lib/supabase/server", () => ({
           return { error: null };
         },
       }),
-      upsert: async () => ({ error: null }),
+      upsert: async () => {
+        state.calls.push({ table, op: "upsert" });
+        return { error: null };
+      },
       delete: () => ({
         eq: async () => {
           state.calls.push({ table, op: "delete" });
@@ -72,7 +81,7 @@ const updates = () => state.calls.filter((c) => c.table === "documents" && c.op 
 const read = () => runReading("doc-1", "https://shop.test/terms", "pasted text");
 
 beforeEach(() => {
-  Object.assign(state, { before: null, answer: "Other", publicBody: false, raised: false, fail: false, saveFails: false, calls: [] });
+  Object.assign(state, { before: null, answer: "Other", publicBody: false, raised: false, fail: false, refuse: false, saveFails: false, calls: [] });
 });
 
 describe("saving a reading", () => {
@@ -80,7 +89,9 @@ describe("saving a reading", () => {
     await read();
     expect(saves()).toHaveLength(1);
     expect(state.calls.filter((c) => c.table === "points")).toEqual([]);
-    expect(saved()).toMatchObject({ company: "Sample", industry: "Other", prompt_version: expect.any(String) });
+    expect((saves()[0] as unknown as { p_body: string }).p_body).toBe("pasted text");
+    expect(state.calls.filter((c) => c.table === "document_texts")).toEqual([]);
+    expect(saved()).toMatchObject({ company: "Sample", effective_on: "2027-01-01", industry: "Other", prompt_version: expect.any(String) });
   });
 });
 
@@ -106,7 +117,7 @@ describe("reading a document again", () => {
   });
 
   it("checks the same person-only industries in the database, under the row lock", () => {
-    const sql = readFileSync("supabase/migrations/20261214130000_recourse.sql", "utf8");
+    const sql = readFileSync("supabase/migrations/20261217160000_launch.sql", "utf8");
     const list = sql.match(/in \(([^)]*)\) then d\.industry/)![1];
     expect(list.split(",").map((s) => s.trim().replace(/'/g, ""))).toEqual(PERSON_ONLY.map((i) => i.toLowerCase()));
   });
@@ -158,5 +169,28 @@ describe("a re-read of a finished document", () => {
     state.fail = true;
     await read();
     expect(updates().some((u) => u.status === "failed")).toBe(true);
+  });
+});
+
+describe("a site that refused our reader", () => {
+  it("is recorded, and no later failure of another kind clears it", async () => {
+    state.refuse = true;
+    await runReading("doc-1", "https://shop.test/terms");
+    expect(updates().find((u) => u.status === "failed")).toMatchObject({ site_refused: true });
+    Object.assign(state, { refuse: false, fail: true, calls: [] });
+    await read();
+    const later = updates().find((u) => u.status === "failed")!;
+    expect(later).toBeTruthy();
+    expect(later).not.toHaveProperty("site_refused");
+  });
+});
+
+describe("a tester's pasted text", () => {
+  it("is saved as waiting for an admin, and nothing else is", async () => {
+    await runReading("doc-1", "https://shop.test/terms", "pasted text", { awaiting: true });
+    expect(saved().awaiting_check).toBe(true);
+    state.calls = [];
+    await read();
+    expect(saved().awaiting_check).toBe(false);
   });
 });

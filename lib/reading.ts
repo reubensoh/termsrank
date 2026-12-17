@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { applyRecourse, LIMITS, standing, TAGS } from "./recourse";
+import { isoDate } from "./dates";
 import { MODEL } from "./versions";
 
 import { INDUSTRIES } from "./industries";
@@ -15,6 +16,10 @@ const Reading = z.object({
   service_kind: z.enum(["consumer", "business"]),
   industry: z.enum(INDUSTRIES).describe("The closest fit from the fixed list."),
   own_date: z.string().nullable().describe("The effective or last updated date the document states, as written. Null if none."),
+  effective_on: z
+    .string()
+    .nullable()
+    .describe("The date this version takes effect, as YYYY-MM-DD. Null if it gives only a last updated date, no date, or a date whose day and month are unclear."),
   clarity: z.number().int().min(0).max(100).describe("How plainly the document is written, 0 to 100."),
   other_docs: z
     .array(z.object({ name: z.string(), quote: z.string() }))
@@ -138,5 +143,5 @@ export async function readDocument(text: string, url: string) {
     seen.add(key);
     return true;
   });
-  return { ...out, points, other_docs, recourse, raised: seven.raised, usage: response.usage };
+  return { ...out, effective_on: isoDate(out.effective_on), points, other_docs, recourse, raised: seven.raised, usage: response.usage };
 }

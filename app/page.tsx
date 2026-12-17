@@ -1,6 +1,7 @@
-import type { CSSProperties } from "react";
+import { Fragment, type CSSProperties } from "react";
 import Link from "next/link";
 import { search } from "./actions";
+import { Carousel } from "./_ui/carousel";
 import { CheckButton } from "./_ui/check-button";
 import {
   AUDIENCES,
@@ -19,10 +20,16 @@ import {
   type Placed,
   type View,
 } from "@/lib/league";
+import { longDate } from "@/lib/dates";
+import { parentTable } from "@/lib/parents";
 import { READINGS_OFF, readingsOn } from "@/lib/readings-switch";
 import {
   AUDIENCE_WORDS,
   barLabel,
+  BY_PARENT,
+  BY_PARENT_NOTE,
+  COMING_SOON,
+  FREE_USED,
   GAMBLING_SCOPE,
   HOME_HEADLINE,
   HOME_SUBHEAD,
@@ -31,19 +38,28 @@ import {
   KIND_PLURAL,
   leagueHeading,
   leagueSummary,
+  NEXT_INDUSTRIES,
   NOT_READ_OFF,
+  PREVIOUS_INDUSTRIES,
+  RECENTLY_READ,
   SHOW_MORE,
+  startsOn,
   TABLE_CAPTION,
   TABLE_CAPTION_LOW,
+  TOO_MANY_LINKS,
   UNDER_TABLE,
 } from "@/lib/copy";
 
 export const maxDuration = 300;
 
+const RECENT = 12; // cards in "Recently read"
+const INDUSTRIES = 6; // two rows of three, a page at a time
+
 const PROBLEMS: Record<string, string> = {
   address: "We could not use that address. Paste a full https link.",
-  limit: "You have used your three readings for today.",
+  limit: FREE_USED,
   save: "We could not save that. Try again.",
+  busy: TOO_MANY_LINKS,
   off: READINGS_OFF,
 };
 
@@ -53,14 +69,14 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const params = await searchParams;
   const { q, problem, i } = params;
   const view = readView(params);
-  const { docs, leagues } = await loadLeague();
+  const { docs, upcoming, leagues } = await loadLeague();
   const key: LeagueKey = `${view.audience}-${view.kind}`;
   const league = leagues[key];
   const industry = typeof i === "string" ? i : "";
   const term = typeof q === "string" ? q.trim().toLowerCase() : "";
 
   // Addresses keep the league; anything left at its default stays out of the link.
-  const href = (over: Partial<View> & { i?: string }) => {
+  const href = (over: Partial<View> & { i?: string; page?: number }) => {
     const v = { ...view, show: PAGE, order: "desc" as const, ...over };
     const out = new URLSearchParams();
     if (v.audience !== "consumer") out.set("for", v.audience);
@@ -68,6 +84,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     if (over.i) out.set("i", over.i);
     if (v.order === "asc") out.set("order", "asc");
     if (v.show > PAGE) out.set("show", String(v.show));
+    if (over.page && over.page > 1) out.set("industries", String(over.page));
     const s = out.toString();
     return s ? `/?${s}` : "/";
   };
@@ -81,17 +98,27 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const { rows, more } = visibleRows({ key, rows: inIndustry, median }, view);
 
   // Search looks across every league. Each result keeps its own league's place and median.
+  const matches = (d: { company: string; title: string | null; industry: string | null }) => `${d.company} ${d.title} ${d.industry}`.toLowerCase().includes(term);
   const found: Row[] = term
     ? Object.values(leagues)
         .flatMap((l) => l.rows.map((d) => ({ ...d, median: l.median })))
-        .filter((d) => `${d.company} ${d.title} ${d.industry}`.toLowerCase().includes(term))
+        .filter(matches)
         .sort((a, b) => b.score.value - a.score.value || byName(a, b))
     : [];
+
+  // A search finds documents not yet in force too, in their own row.
+  const soon = term ? upcoming.filter(matches) : industry ? [] : upcoming;
 
   // Mini leagues: top three per industry in the chosen league, biggest industries first.
   const groups = new Map<string, typeof league.rows>();
   for (const d of league.rows) groups.set(industryOf(d), [...(groups.get(industryOf(d)) ?? []), d]);
   const minis = [...groups.entries()].filter(([, list]) => list.length >= 3).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+
+  const pages = Math.max(1, Math.ceil(minis.length / INDUSTRIES));
+  const page = Math.min(pages, Math.max(1, Math.trunc(Number(params.industries)) || 1));
+  const turn = (to: number) => href({ order: view.order, show: view.show, page: to });
+
+  const parents = parentTable(docs);
 
   return (
     <>
@@ -110,20 +137,20 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
       {!term && !industry && docs.length > 0 && (
         <section className="sec">
-          <h2>Recently read</h2>
-          <div className="recent">
-            {docs.slice(0, 4).map((d) => (
+          <h2>{RECENTLY_READ}</h2>
+          <Carousel label={RECENTLY_READ}>
+            {docs.slice(0, RECENT).map((d) => (
               <Link key={d.id} href={`/d/${d.slug}`}>
                 <b>{d.company}</b>
                 <i>{kindWords(d.doc_type)}</i>
                 <strong className="num">{d.score.value.toFixed(1)}</strong>
               </Link>
             ))}
-          </div>
+          </Carousel>
         </section>
       )}
 
-      {term ? (
+      {term && found.length === 0 && soon.length > 0 ? null : term ? (
         <section className="sec">
           <h2>{`Results for “${q}”`}</h2>
           {found.length === 0 ? (
@@ -136,24 +163,30 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         <section className="sec">
           <div className="switches">
             <p>
-              {AUDIENCES.map((a) => (
-                <Link key={a} href={href({ audience: a })} aria-current={a === view.audience ? "true" : undefined}>
-                  {AUDIENCE_WORDS[a]}
-                </Link>
+              {AUDIENCES.map((a, n) => (
+                <Fragment key={a}>
+                  {n > 0 && <Slash />}
+                  <Link href={href({ audience: a })} scroll={false} prefetch aria-current={a === view.audience ? "true" : undefined}>
+                    {AUDIENCE_WORDS[a]}
+                  </Link>
+                </Fragment>
               ))}
             </p>
             <p>
-              {KINDS.map((k) => (
-                <Link key={k} href={href({ kind: k })} aria-current={k === view.kind ? "true" : undefined}>
-                  {KIND_PLURAL[k]}
-                </Link>
+              {KINDS.map((k, n) => (
+                <Fragment key={k}>
+                  {n > 0 && <Slash />}
+                  <Link href={href({ kind: k })} scroll={false} prefetch aria-current={k === view.kind ? "true" : undefined}>
+                    {KIND_PLURAL[k]}
+                  </Link>
+                </Fragment>
               ))}
             </p>
           </div>
           <h2>
             {industry ? `${industry} league` : leagueHeading(key)}
             <span>
-              {industry && <Link href={href({})}>All industries</Link>}
+              {industry && <Link href={href({})} scroll={false}>All industries</Link>}
               {industry && median != null && " · "}
               {median != null && leagueSummary(median, inIndustry.length)}
             </span>
@@ -181,14 +214,38 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         </section>
       )}
 
+      {soon.length > 0 && (
+        <section className="sec">
+          <h2>{COMING_SOON}</h2>
+          <Carousel label={COMING_SOON}>
+            {soon.map((d) => (
+              <Link key={d.id} href={`/d/${d.slug}`}>
+                <b>{d.company}</b>
+                <i>{kindWords(d.doc_type)}</i>
+                <span className="from">{startsOn(longDate(d.effective_on!))}</span>
+                <strong className="num">{d.score.value.toFixed(1)}</strong>
+              </Link>
+            ))}
+          </Carousel>
+        </section>
+      )}
+
       {!term && !industry && minis.length > 0 && (
         <section className="sec">
           <h2>
             By industry
-            <span>Top three in each</span>
+            <span>
+              Top three in each
+              {pages > 1 && (
+                <span className="turn">
+                  <Turn to={page > 1 ? turn(page - 1) : null} label={PREVIOUS_INDUSTRIES} arrow="←" />
+                  <Turn to={page < pages ? turn(page + 1) : null} label={NEXT_INDUSTRIES} arrow="→" />
+                </span>
+              )}
+            </span>
           </h2>
           <div className="minis">
-            {minis.map(([name, list]) => (
+            {minis.slice((page - 1) * INDUSTRIES, page * INDUSTRIES).map(([name, list]) => (
               <div className="mini" key={name}>
                 <h3>
                   <Link href={href({ i: name })}>{name}</Link>
@@ -216,9 +273,51 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           </div>
         </section>
       )}
+
+      {!term && !industry && parents.length > 0 && (
+        <section className="sec">
+          <h2>
+            {BY_PARENT}
+            <span>{BY_PARENT_NOTE}</span>
+          </h2>
+          <div className="mini parents">
+            <ol>
+              {parents.map((p) => (
+                <li key={p.id}>
+                  <i className="num">
+                    <Place rank={p.rank} shared={p.shared} />
+                  </i>
+                  <span>
+                    {p.company}
+                    <small>{p.services.join(", ")}</small>
+                  </span>
+                  <b className="num">{p.score.value.toFixed(1)}</b>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+      )}
     </>
   );
 }
+
+// An arrow to the next or previous six industries. At either end it stays in its place, greyed and not a link.
+const Turn = ({ to, label, arrow }: { to: string | null; label: string; arrow: string }) =>
+  to ? (
+    <Link href={to} scroll={false} prefetch aria-label={label}>
+      {arrow}
+    </Link>
+  ) : (
+    <span aria-hidden="true">{arrow}</span>
+  );
+
+// Between two filters, so they read as one choice or the other.
+const Slash = () => (
+  <span className="slash" aria-hidden="true">
+    /
+  </span>
+);
 
 // One table. The median hairline runs down the column only when the whole table shares one median.
 function Board({ rows, median, order, sortHref, withLeague }: { rows: Row[]; median: number | null; order: "desc" | "asc"; sortHref?: string; withLeague?: boolean }) {

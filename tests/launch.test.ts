@@ -1,0 +1,286 @@
+import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as copy from "@/lib/copy";
+import { isoDate, isUpcoming, longDate } from "@/lib/dates";
+import { LEGAL_FACTS, legalReady, privacyNotice, termsOfUse } from "@/lib/legal";
+import { parentTable } from "@/lib/parents";
+
+// Made up companies and readings only.
+const state = vi.hoisted(() => ({ list: [] as Record<string, unknown>[], filters: [] as unknown[][], links: [] as Record<string, unknown>[] }));
+vi.mock("next/link", () => ({
+  default: (props: Record<string, unknown>) => {
+    state.links.push(props);
+    const { href, children, className } = props as { href: string; children: never; className?: string };
+    return createElement("a", { href, className, "aria-current": props["aria-current"] as "true" | undefined }, children);
+  },
+}));
+vi.mock("@/app/actions", () => ({ search: vi.fn() }));
+vi.mock("@/lib/supabase/server", () => {
+  const q: Record<string, unknown> = {
+    select: () => q,
+    eq: (...a: unknown[]) => {
+      state.filters.push(a);
+      return q;
+    },
+    order: async () => ({ data: state.list }),
+  };
+  return { visitorClient: async () => ({ from: () => q }), getViewer: async () => null };
+});
+const { loadLeague } = await import("@/lib/league");
+const { default: Home } = await import("@/app/page");
+const home = async (params: Record<string, string> = {}) => renderToStaticMarkup(await Home({ searchParams: Promise.resolve(params) } as never));
+
+const row = (company: string, label: string, more: Record<string, unknown> = {}) => ({
+  id: company,
+  slug: company.toLowerCase().replace(/ /g, "-"),
+  company,
+  title: "Terms",
+  doc_type: "terms",
+  service_kind: "consumer",
+  industry: "Samples",
+  read_at: "2026-12-10T00:00:00Z",
+  effective_on: null,
+  parent: null,
+  points: Array.from({ length: 8 }, (_, i) => ({ n: i + 1, label })),
+  ...more,
+});
+
+beforeEach(() => Object.assign(state, { list: [], filters: [], links: [] }));
+
+describe("the date a document takes effect", () => {
+  it("is kept only when it is a real date", () => {
+    expect(isoDate("2027-01-01")).toBe("2027-01-01");
+    for (const s of [null, undefined, "", "January 1, 2027", "2027-13-01", "2027-02-30", "2027-1-1"]) expect(isoDate(s)).toBeNull();
+    expect(longDate("2027-01-01")).toBe("1 January 2027");
+  });
+
+  it("makes a document upcoming until that day, and not on it", () => {
+    const d = { effective_on: "2027-01-01" };
+    expect(isUpcoming(d, "2026-12-31")).toBe(true);
+    expect(isUpcoming(d, "2027-01-01")).toBe(false);
+    expect(isUpcoming({ effective_on: null }, "2026-12-31")).toBe(false);
+  });
+});
+
+describe("Coming soon", () => {
+  it("holds documents not yet in force, soonest first, and keeps them out of every table", async () => {
+    state.list = [row("Later", "C", { effective_on: "2999-02-01" }), row("Sooner", "C", { effective_on: "2999-01-01" }), row("Now", "N", { effective_on: "2020-01-01" })];
+    const { docs, upcoming, leagues } = await loadLeague();
+    expect(upcoming.map((d) => d.company)).toEqual(["Sooner", "Later"]);
+    expect(docs.map((d) => d.company)).toEqual(["Now"]);
+    expect(leagues["consumer-terms"].rows.map((d) => [d.company, d.rank])).toEqual([["Now", 1]]);
+    const html = await home();
+    expect(html).toContain("Coming soon");
+    expect(html).toContain("From 1 January 2999");
+    expect(html.slice(html.indexOf("<table"), html.indexOf("</table>"))).not.toContain("Sooner");
+    expect(html).toContain('<span class="from">From 1 January 2999</span>');
+    expect(html.indexOf("Coming soon")).toBeGreaterThan(html.indexOf("</table>"));
+  });
+
+  it("is not there when nothing is upcoming", async () => {
+    state.list = [row("Now", "N")];
+    expect(await home()).not.toContain("Coming soon");
+  });
+
+  it("never holds a Held document", async () => {
+    state.list = [row("Council", "C", { effective_on: "2999-01-01", industry: "Held" })];
+    expect((await loadLeague()).upcoming).toEqual([]);
+  });
+});
+
+describe("a search", () => {
+  it("finds a document not yet in force, in its own row, and never says it is unread", async () => {
+    state.list = [row("Future Shop", "C", { effective_on: "2999-01-01" }), row("Other Firm", "N")];
+    const html = await home({ q: "future" });
+    expect(html).toContain("Coming soon");
+    expect(html).toContain("Future Shop");
+    expect(html).not.toContain("Not read yet");
+    const none = await home({ q: "other" });
+    expect(none).not.toContain("Coming soon");
+    expect(none).toContain("Other Firm");
+    expect(await home({ q: "nothing" })).toContain("Not read yet");
+  });
+});
+
+describe("the home page rows and filters", () => {
+  it("shows up to twelve recent readings in one sideways row", async () => {
+    state.list = Array.from({ length: 15 }, (_, i) => row(`Sample ${i}`, "N"));
+    const html = await home();
+    const recent = html.slice(html.indexOf('class="carousel"'), html.indexOf('class="switches"'));
+    expect(recent.match(/<strong/g)).toHaveLength(12);
+    expect(html).toContain('role="region" aria-label="Recently read"');
+  });
+
+  it("puts a slash between the two choices, hidden from screen readers", async () => {
+    state.list = [row("Now", "N")];
+    const html = await home();
+    expect(html).toMatch(/For consumers<\/a><span class="slash" aria-hidden="true">\/<\/span><a href="\/\?for=business">For businesses/);
+    expect(html).toMatch(/Terms of service<\/a><span class="slash" aria-hidden="true">\/<\/span><a href="\/\?kind=privacy">Privacy policies/);
+  });
+
+  it("keeps the reader's place on the page when a filter changes", async () => {
+    state.list = [row("Now", "N")];
+    await home();
+    const filters = state.links.filter((l) => ["For consumers", "For businesses", "Terms of service", "Privacy policies"].includes(l.children as string));
+    expect(filters).toHaveLength(4);
+    for (const l of filters) expect(l).toMatchObject({ scroll: false, prefetch: true });
+  });
+
+  it("asks the database for published readings only", async () => {
+    await loadLeague();
+    expect(state.filters).toContainEqual(["awaiting_check", false]);
+  });
+});
+
+describe("the industry tables", () => {
+  const fill = (n: number) => Array.from({ length: n * 3 }, (_, i) => row(`Firm ${i}`, "N", { industry: `Trade ${i % n}` }));
+  const count = (html: string) => html.match(/class="mini"/g)?.length ?? 0;
+
+  const names = (html: string) => [...html.matchAll(/<h3><a[^>]*>([^<]+)/g)].map((m) => m[1]);
+
+  it("come after Coming soon, six at a time, and the arrows turn to a fresh six in the same place", async () => {
+    state.list = [...fill(8), row("Later", "C", { effective_on: "2999-01-01" })];
+    const first = await home();
+    expect(count(first)).toBe(6);
+    expect(first.indexOf("By industry")).toBeGreaterThan(first.indexOf("Coming soon"));
+    const next = state.links.find((l) => l["aria-label"] === copy.NEXT_INDUSTRIES);
+    expect(next).toMatchObject({ href: "/?industries=2", scroll: false });
+    expect(state.links.some((l) => l["aria-label"] === copy.PREVIOUS_INDUSTRIES)).toBe(false);
+    state.links = [];
+    const second = await home({ industries: "2" });
+    expect(count(second)).toBe(2);
+    expect(names(first).some((n) => names(second).includes(n))).toBe(false);
+    expect(state.links.find((l) => l["aria-label"] === copy.PREVIOUS_INDUSTRIES)).toMatchObject({ href: "/", scroll: false });
+    expect(state.links.some((l) => l["aria-label"] === copy.NEXT_INDUSTRIES)).toBe(false);
+  });
+
+  it("stay on a real page whatever the address says", async () => {
+    state.list = fill(8);
+    for (const [industries, n] of [["99", 2], ["0", 6], ["-3", 6], ["x", 6], ["1.9", 6]] as const) expect(count(await home({ industries }))).toBe(n);
+  });
+
+  it("show no arrows at six or fewer", async () => {
+    state.list = fill(6);
+    await home();
+    expect(state.links.some((l) => l["aria-label"] === copy.NEXT_INDUSTRIES)).toBe(false);
+  });
+});
+
+describe("parent companies", () => {
+  const d = (company: string, value: number, parent: string | null = null, more = {}) =>
+    ({ id: company + value, company, title: "Terms", doc_type: "terms" as const, service_kind: "consumer", parent, score: { value, ranked: true }, ...more });
+  const three = [d("A1", 80, "Alpha"), d("A2", 60, "Alpha"), d("B1", 50, "Beta"), d("B2", 40, "beta "), d("Gamma", 90), d("G2", 70, "Gamma")];
+
+  it("rank by the average of their services' terms", () => {
+    expect(parentTable(three).map((p) => [p.rank, p.company, p.score.value, p.services])).toEqual([
+      [1, "Gamma", 80, ["G2", "Gamma"]],
+      [2, "Alpha", 70, ["A1", "A2"]],
+      [3, "Beta", 45, ["B1", "B2"]],
+    ]);
+  });
+
+  it("count a service once, however many documents it has", () => {
+    const rows = parentTable([...three, d("A1", 0, "Alpha")]);
+    expect(rows.find((p) => p.company === "Alpha")!.score.value).toBe(50);
+  });
+
+  it("leave out privacy policies and parents with one service, and show nothing under three parents", () => {
+    expect(parentTable([...three, d("Solo", 99), d("A3", 0, "Alpha", { doc_type: "privacy" })]).map((p) => p.company)).toEqual(["Gamma", "Alpha", "Beta"]);
+    expect(parentTable(three.slice(0, 4))).toEqual([]);
+  });
+
+  it("show on the home page only when there are enough", async () => {
+    state.list = [row("A1", "C", { parent: "Alpha" }), row("A2", "N", { parent: "Alpha" })];
+    expect(await home()).not.toContain(copy.BY_PARENT);
+    state.list.push(row("B1", "C", { parent: "Beta" }), row("B2", "N", { parent: "Beta" }), row("C1", "C", { parent: "Delta" }), row("C2", "N", { parent: "Delta" }));
+    expect(await home()).toContain(copy.BY_PARENT);
+    // A service not yet in force does not count towards its parent.
+    state.list = state.list.map((d) => (d.company === "C2" ? { ...d, effective_on: "2999-01-01" } : d));
+    expect(await home()).not.toContain(copy.BY_PARENT);
+  });
+});
+
+describe("our own privacy notice and terms", () => {
+  const filled = { signed: "1 January 2030", company: "Sample Pte. Ltd., UEN 000, 1 Sample Road.", hostLogs: "30 days", keepEmails: "two years", keepAccounts: "six months", keepCopies: "one year" };
+
+  it("stay closed and unlinked while any fact is blank", () => {
+    expect(legalReady({ ...filled, company: " " })).toBe(false);
+    expect(legalReady(filled)).toBe(true);
+  });
+
+  it("never carry a blank or a drafting note once filled", () => {
+    for (const s of [...privacyNotice(filled), ...termsOfUse(filled)]) {
+      expect(s.lines.every((l) => l.trim().length > 0)).toBe(true);
+      expect(s.lines.join(" ")).not.toMatch(/[[\]]|BLANK|CONFIRM|HELD|undefined/);
+    }
+  });
+
+  it("are served only when ready", async () => {
+    const { default: Privacy } = await import("@/app/privacy/page");
+    const { default: Terms } = await import("@/app/terms/page");
+    if (legalReady(LEGAL_FACTS)) {
+      expect(renderToStaticMarkup(Privacy())).toContain("Privacy notice");
+      expect(renderToStaticMarkup(Terms())).toContain("Terms of use");
+    } else {
+      expect(() => Privacy()).toThrow();
+      expect(() => Terms()).toThrow();
+    }
+  });
+});
+
+describe("the launch migration", () => {
+  const sql = readFileSync("supabase/migrations/20261217160000_launch.sql", "utf8");
+  it("hides a reading that waits for an admin from everyone but its owner and admins", () => {
+    // The whole rule, so nothing can be added beside it unseen.
+    const rule = sql.match(/create policy "anyone can see documents outside the guard"[\s\S]*?;/)![0].replace(/\s+/g, " ");
+    expect(rule).toBe(
+      `create policy "anyone can see documents outside the guard" on public.documents for select using ( exists (select 1 from public.admins a where a.user_id = auth.uid()) or ( coalesce(regexp_replace(lower(industry), '\\s', '', 'g'), '') not in ('held') and (not awaiting_check or created_by = auth.uid()) ) );`,
+    );
+    expect(sql).toContain("awaiting_check = d.awaiting_check or coalesce((p_doc->>'awaiting_check')::boolean, false)");
+  });
+  it("keeps earlier versions private, and saves one only when the text changed", () => {
+    expect(sql).toContain("alter table public.document_versions enable row level security;");
+    expect(sql).toContain("revoke all on public.document_versions from anon, authenticated;");
+    expect(sql).not.toMatch(/create policy[^;]*document_versions/);
+    expect(sql).toContain("t.body is distinct from p_body");
+    expect(sql.indexOf("insert into public.document_versions")).toBeLessThan(sql.indexOf("insert into public.document_texts"));
+  });
+  it("keeps a date we hold when the same text is read again, and leaves the live code's function in place", () => {
+    expect(sql).toContain("effective_on = case when same_text and d.effective_on is not null then d.effective_on else (p_doc->>'effective_on')::date end");
+    expect(sql.indexOf("same_text := exists")).toBeLessThan(sql.indexOf("insert into public.document_texts"));
+    expect(sql).not.toMatch(/drop function|site_refused = false,/);
+  });
+  it("counts and adds a link under one lock", () => {
+    expect(sql.indexOf("pg_advisory_xact_lock")).toBeLessThan(sql.indexOf(">= p_limit"));
+    expect(sql).toContain("revoke execute on function public.add_document(text, text, text, uuid, int) from public, anon, authenticated;");
+  });
+  it("lets only the server save a reading", () => {
+    expect(sql).toContain("revoke execute on function public.save_reading(uuid, jsonb, jsonb, text) from public, anon, authenticated;");
+  });
+});
+
+describe("the free readings migration", () => {
+  const sql = readFileSync("supabase/migrations/20261217170000_free_readings.sql", "utf8");
+  it("counts every reading a person has had, not the links that failed, and caps links by the day", () => {
+    expect(sql.match(/created_by = p_viewer and status <> 'failed'\) >= p_limit/g)).toHaveLength(2);
+    expect(sql).toContain("interval '24 hours') >= 10");
+    expect(sql.match(/pg_advisory_xact_lock/g)).toHaveLength(2);
+  });
+  it("lets pasted text in only for the person's own failed link, hidden from the start", () => {
+    expect(sql).toContain("where id = p_document_id and created_by = p_viewer and status = 'failed' and paste_count < p_tries;");
+    expect(sql).toContain("awaiting_check = true");
+    expect(sql).toContain("revoke execute on function public.start_paste(uuid, uuid, int, int) from public, anon, authenticated;");
+  });
+});
+
+describe("the new words", () => {
+  it("keep to ten words a sentence, with no dashes and no barred words", () => {
+    const lines = [copy.COMING_SOON, copy.startsOn("1 January 2027"), copy.notYetInForce("1 January 2027"), copy.parentLine("Sample"), copy.BY_PARENT, copy.BY_PARENT_NOTE, ...Object.values(copy.PASTE_OWN), copy.AWAITING_OWN, copy.AWAITING_OTHERS, copy.NEXT_INDUSTRIES, copy.PREVIOUS_INDUSTRIES, copy.FREE_USED, copy.TOO_MANY_LINKS];
+    for (const s of lines.flatMap((l) => l.split(/(?<=\.)\s/))) {
+      expect(s.split(/\s+/).length, s).toBeLessThanOrEqual(10);
+      expect(s).not.toMatch(/[–—]| - |\b(worst|bad|dangerous|avoid|unsafe|safe|trust|badge|seal|certified|approved|verified)\b/i);
+    }
+  });
+});

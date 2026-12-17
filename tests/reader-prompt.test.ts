@@ -57,7 +57,7 @@ describe("the reader's instructions", async () => {
   });
 
   it("carry a new prompt version, so older readings show their own", () => {
-    expect(PROMPT_VERSION).toBe("event-3");
+    expect(PROMPT_VERSION).toBe("event-4");
   });
 });
 
@@ -71,6 +71,7 @@ describe("a reading, end to end", () => {
     industry: "Shopping",
     public_body: false,
     own_date: null,
+    effective_on: "2027-01-01",
     clarity: 50,
     other_docs: [],
     recourse: { reach_beyond_service: false, reach_binds_others: false, reach_other: "silent", injury_death: "silent", limits: [], quotes: [], ...recourse },

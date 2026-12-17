@@ -37,7 +37,7 @@ beforeEach(() => {
   signals.length = 0;
 });
 
-const { fetchDocument, globMatch, Refused, robotsAllows, tdmReserved } = await import("@/lib/fetch-doc");
+const { fetchDocument, globMatch, Refused, robotsAllows, SiteRefused, tdmReserved } = await import("@/lib/fetch-doc");
 
 const page = `<html><title>Terms</title><body><p>${"These made up terms say very little. ".repeat(40)}</p></body></html>`;
 const html = (body = page): Answer => ({ status: 200, headers: { "content-type": "text/html" }, body });
@@ -104,6 +104,7 @@ describe("the text and data mining file", () => {
     routes["https://shop.example/.well-known/tdmrep.json"] = { status: 200, body: JSON.stringify([{ location: "/*", "tdm-reservation": 1 }]) };
     routes["https://shop.example/terms"] = html();
     await refused(fetchDocument("https://shop.example/terms"), /reserves its text/);
+    await expect(fetchDocument("https://shop.example/terms")).rejects.toBeInstanceOf(SiteRefused);
     expect(asked).not.toContain("https://shop.example/terms");
   });
 });
@@ -145,6 +146,7 @@ describe("redirects", () => {
     routes["https://legal.example/robots.txt"] = { status: 200, body: "User-agent: *\nDisallow: /" };
     routes["https://legal.example/terms"] = html();
     await refused(fetchDocument("https://shop.example/terms"), /asks robots not to read/);
+    await expect(fetchDocument("https://shop.example/terms")).rejects.toBeInstanceOf(SiteRefused);
     expect(asked).not.toContain("https://legal.example/terms");
   });
 

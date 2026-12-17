@@ -1,0 +1,161 @@
+import { SITE } from "./copy";
+
+// Our own privacy notice and terms of use. Counsel's drafts of 7 Dec 2026, with the facts brought up to date.
+// Read and signed by the PO on 17 Dec 2026; Damien reads them next. If a fact is ever emptied, both pages answer
+// "not found" and nothing links to them, so a blank can never show.
+export const LEGAL_FACTS = {
+  signed: "17 December 2026", // the latest change. Move it with every change to the words
+  company: "Regal Pines Pte. Ltd., UEN 202603364D, Paya Lebar Square, 60 Paya Lebar Road, #06-028, Singapore 409051.",
+  hostLogs: "one day", // Vercel Pro without Observability Plus, read in its docs on 17 Dec 2026
+  keepEmails: "two years", // this and the next two are kept by hand: nothing deletes on a timer
+  keepAccounts: "six months", // after the test ends
+  keepCopies: "one year", // after a reading stops showing
+};
+export type LegalFacts = typeof LEGAL_FACTS;
+export const legalReady = (f: LegalFacts = LEGAL_FACTS) => Object.values(f).every((v) => v.trim() !== "");
+
+export type Section = { heading: string; lines: string[] };
+
+export const PRIVACY_TITLE = "Privacy notice";
+export const TERMS_TITLE = "Terms of use";
+
+export const privacyNotice = (f: LegalFacts): Section[] => [
+  {
+    heading: "Who we are",
+    lines: [`${SITE} is run by Regal Pines, a Singapore company.`, f.company, "Our data protection officer reads privacy@regal-pines.com."],
+  },
+  {
+    heading: "When you browse",
+    lines: [
+      `You do not need an account to read ${SITE}.`,
+      "Our host keeps standard request logs, such as IP addresses.",
+      `We can see them for up to ${f.hostLogs}.`,
+    ],
+  },
+  {
+    heading: "When you write to us",
+    lines: [
+      "You can write to support@termsrank.com about a reading.",
+      "We keep your email to answer you and fix readings.",
+      `We keep emails for ${f.keepEmails}.`,
+      "Our email runs on Google Workspace.",
+    ],
+  },
+  {
+    heading: "If we invite you to test",
+    lines: [
+      "Our team makes your account with your email.",
+      "We set your first password. Please change it.",
+      "Your password is stored only in a scrambled form.",
+      "Signing in sets cookies that keep you signed in.",
+      "We record which documents you add, with the date.",
+      "If you paste a document's text, we keep it.",
+      `We delete your account ${f.keepAccounts} after the test ends.`,
+    ],
+  },
+  {
+    heading: "The documents we read",
+    lines: [
+      "We read companies' public terms and privacy policies.",
+      "We keep a copy of the text of each one.",
+      "It shows what the page said when we read it.",
+      "When a page changes, we keep the earlier copy too.",
+      `We delete copies ${f.keepCopies} after a reading stops showing.`,
+      "An AI model, Claude, made by Anthropic, reads each document.",
+    ],
+  },
+  {
+    heading: "Who handles data for us",
+    lines: [
+      "Vercel hosts the site.",
+      "Supabase stores our records and accounts.",
+      "Anthropic reads the documents we rank.",
+      "Google runs our email.",
+      "Vercel and Anthropic are in the United States.",
+      "Our database is in Singapore.",
+      "Google may keep our email in many countries.",
+    ],
+  },
+  {
+    heading: "Your rights",
+    lines: [
+      "You can ask what personal data we hold about you.",
+      "You can ask us to correct it.",
+      "Testers can ask us to close their account.",
+      "Write to privacy@regal-pines.com.",
+      "We reply within 30 days.",
+      "You can also complain to Singapore's PDPC.",
+    ],
+  },
+  { heading: "Changes", lines: ["We date each change to this notice."] },
+];
+
+export const termsOfUse = (f: LegalFacts): Section[] => [
+  {
+    heading: "About these terms",
+    lines: ["These terms cover your use of termsrank.com.", `${SITE} is run by Regal Pines, a Singapore company.`, "By using the site, you accept these terms."],
+  },
+  {
+    heading: `What ${SITE} does`,
+    lines: [
+      `${SITE} reads companies' public terms and privacy policies.`,
+      "Anthropic's Claude reads each one under our published method.",
+      "Each reading quotes the words it rests on.",
+      "Each reading shows the date we made it.",
+    ],
+  },
+  {
+    heading: "What a reading is",
+    lines: [
+      "A reading is our opinion on the quoted text.",
+      "Scores follow our method, shown on the method page.",
+      "A reading is not legal advice.",
+      "The AI and our team can make mistakes.",
+      "A company can change its document after we read it.",
+      "Read the document itself before you rely on it.",
+    ],
+  },
+  {
+    heading: "If we got something wrong",
+    lines: [
+      "Companies and readers can write to support@termsrank.com.",
+      "Tell us which reading and what it gets wrong.",
+      "We check the document and correct the reading if needed.",
+    ],
+  },
+  {
+    heading: "Using the site",
+    lines: [
+      "You may read, link to and share our pages.",
+      `Please name ${SITE} when you quote a reading.`,
+      "Do not copy the site in bulk.",
+      "Do not overload or attack the site.",
+      "Do not try to get past sign in.",
+    ],
+  },
+  {
+    heading: "Quotes from documents",
+    lines: ["Quotes belong to the companies that wrote them.", "We quote short passages to review and comment on them."],
+  },
+  {
+    heading: "Testers",
+    lines: [
+      "Keep your password to yourself.",
+      "Paste only a document's own public text.",
+      "We may close your account when the test ends.",
+    ],
+  },
+  {
+    heading: "Our liability",
+    lines: [
+      "The site is free and provided as it is.",
+      "We are not liable for decisions based on a reading.",
+      "This does not limit liability for death or personal injury.",
+      "Nor does it limit liability for fraud.",
+      "Nor does it take away rights the law gives you.",
+    ],
+  },
+  { heading: "Changes to these terms", lines: ["We post each change here 30 days before it applies.", "The date at the top shows the latest change."] },
+  { heading: "Law and disputes", lines: ["Singapore law governs these terms.", "Singapore courts can hear any dispute.", "You may also bring a claim where you live."] },
+  { heading: "Contact", lines: ["Questions about these terms: support@termsrank.com.", f.company] },
+];

@@ -6,11 +6,10 @@
 //   READINGS_ENABLED=true npx tsx --env-file=.env.local scripts/reread.ts
 // Add --dry to list what it would read and stop.
 import { createClient } from "@supabase/supabase-js";
+import { leftOut } from "../lib/left-out";
 import { runReading } from "../lib/run-reading";
 import { score, type DocType, type Label } from "../lib/questions";
 import { PROMPT_VERSION } from "../lib/versions";
-
-export const leftOut = (url: string) => /(^|\.)(telegram\.(org|me)|t\.me)$/i.test(new URL(url).hostname.replace(/\.$/, ""));
 
 type Row = { id: string; url: string; company: string; doc_type: DocType; prompt_version: string | null; points: { n: number; label: Label }[] };
 

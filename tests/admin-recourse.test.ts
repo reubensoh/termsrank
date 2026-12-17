@@ -4,7 +4,7 @@ import { RECOURSE_MARKER } from "@/lib/copy";
 
 // Made up documents only.
 vi.mock("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); } }));
-vi.mock("@/app/actions", () => ({ readMany: vi.fn(), readPasted: vi.fn(), removeDoc: vi.fn(), setIndustry: vi.fn() }));
+vi.mock("@/app/actions", () => ({ readMany: vi.fn(), readPasted: vi.fn(), removeDoc: vi.fn(), setIndustry: vi.fn(), setFacts: vi.fn(), publishDoc: vi.fn(), readAgain: vi.fn() }));
 const result = vi.hoisted(() => ({ error: null as null | { message: string } }));
 const docs = [
   { id: "a", slug: "a", company: "Shop A", url: "https://a.test/terms", status: "done", error: null, industry: "Shopping", points: [{ n: 7, raised_by_rule: true }] },

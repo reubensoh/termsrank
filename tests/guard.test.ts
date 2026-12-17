@@ -34,7 +34,7 @@ vi.mock("@/app/_ui/open-all", () => ({ OpenAll: () => null }));
 vi.mock("@/lib/supabase/server", () => {
   const chain = (rows: () => unknown) => ({
     select: () => ({
-      eq: () => ({ maybeSingle: async () => ({ data: rows() }), order: async () => ({ data: state.list }) }),
+      eq: () => ({ maybeSingle: async () => ({ data: rows() }), eq: () => ({ order: async () => ({ data: state.list }) }) }),
     }),
     update: (v: Record<string, unknown>) => ({
       eq: async () => {
@@ -100,14 +100,13 @@ describe("the hidden industries", () => {
     expect(ADMIN_INDUSTRIES).toContain("Gambling");
   });
 
-  it("match the newest database rule word for word, which replaces either earlier rule", () => {
-    const sql = readFileSync("supabase/migrations/20261214120000_guard_held_only.sql", "utf8");
+  it("match the newest database rule word for word, which replaces the earlier rule", () => {
+    const sql = readFileSync("supabase/migrations/20261217160000_launch.sql", "utf8");
     const listed = sql.match(/not in \(([^)]*)\)/)![1].split(",").map((s) => s.trim().replace(/'/g, ""));
     expect(listed).toEqual(HIDDEN_INDUSTRIES.map((i) => i.toLowerCase()));
     // Spaces of any kind are dropped before the names are compared, as isHidden does.
     expect(sql).toContain("regexp_replace(lower(industry), '\\s', '', 'g')");
     expect(sql).toMatch(/exists \(select 1 from public\.admins a where a\.user_id = auth\.uid\(\)\)/);
-    expect(sql).toContain('drop policy if exists "anyone can see documents" on public.documents;');
     expect(sql).toContain('drop policy if exists "anyone can see documents outside the guard" on public.documents;');
     expect(sql.trim().startsWith("--")).toBe(true);
     expect(sql).toMatch(/begin;[\s\S]*commit;/);
@@ -131,7 +130,7 @@ describe("the tables", () => {
 });
 
 describe("a hidden document's page", () => {
-  const render = async () => renderToStaticMarkup(await Page({ params: Promise.resolve({ slug: "pending" }) } as never));
+  const render = async () => renderToStaticMarkup(await Page({ params: Promise.resolve({ slug: "pending" }), searchParams: Promise.resolve({}) } as never));
 
   it("shows the public one line and nothing of the document, when the database hides the row", async () => {
     state.behind = { industry: "Held" };

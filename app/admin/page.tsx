@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { readMany, readPasted, removeDoc, setIndustry } from "../actions";
+import { publishDoc, readAgain, readMany, readPasted, removeDoc, setFacts, setIndustry } from "../actions";
 import { ADMIN_INDUSTRIES, isHidden } from "@/lib/industries";
 import { RECOURSE_MARKER } from "@/lib/copy";
 import { getViewer, visitorClient } from "@/lib/supabase/server";
@@ -15,13 +15,15 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
   const supabase = await visitorClient();
   const { data: docs, error } = await supabase
     .from("documents")
-    .select("id, slug, company, url, status, error, industry, points(n, raised_by_rule)")
+    .select("id, slug, company, url, status, error, industry, parent, effective_on, awaiting_check, read_at, points(n, raised_by_rule)")
     .order("created_at", { ascending: false });
   // Never an empty list that looks real: a failed query (a migration not yet run, say) stops the page.
   if (error) throw new Error(`Admin list failed: ${error.message}`);
 
   // Point 7 labels the recourse rule set, for a person to check against the quote.
   const raised = (docs ?? []).filter((d) => (d.points as { n: number; raised_by_rule: boolean }[] | null)?.some((p) => p.n === 7 && p.raised_by_rule));
+
+  const waiting = (docs ?? []).filter((d) => d.awaiting_check && d.status === "done");
 
   return (
     <div className="wide">
@@ -34,6 +36,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
       <p>
         {RECOURSE_MARKER}: {raised.length}
       </p>
+      <p>Pasted by testers, not published: {waiting.length}</p>
       <section className="sec">
         <h2>Many links</h2>
         <form action={readMany}>
@@ -61,6 +64,13 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                   <Link href={`/d/${d.slug}`}>{d.company}</Link>
                   <span>{d.url}</span>
                   {raised.includes(d) && <span className="problem">{RECOURSE_MARKER}</span>}
+                  {waiting.includes(d) && (
+                    <form action={publishDoc}>
+                      <input type="hidden" name="id" value={d.id} />
+                      <input type="hidden" name="read_at" value={d.read_at} />
+                      <span className="problem">Pasted text. Compare it with the page first.</span> <button className="link">Publish</button>
+                    </form>
+                  )}
                 </td>
                 <td>{d.status}{d.error ? `: ${d.error}` : ""}</td>
                 <td>
@@ -77,8 +87,22 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                     </select>{" "}
                     <button className="link">Set</button>
                   </form>
+                  <form action={setFacts}>
+                    <input type="hidden" name="id" value={d.id} />
+                    <input name="parent" defaultValue={d.parent ?? ""} placeholder="Parent company" maxLength={80} aria-label={`Parent company of ${d.company}`} />
+                    <button className="link">Save</button>
+                  </form>
+                  <form action={setFacts}>
+                    <input type="hidden" name="id" value={d.id} />
+                    <input name="effective_on" type="date" defaultValue={d.effective_on ?? ""} aria-label={`Date ${d.company} takes effect`} />
+                    <button className="link">Save</button>
+                  </form>
                 </td>
                 <td>
+                  <form action={readAgain}>
+                    <input type="hidden" name="id" value={d.id} />
+                    <button className="link">Read again</button>
+                  </form>
                   <form action={removeDoc}>
                     <input type="hidden" name="id" value={d.id} />
                     <button className="link">Remove</button>

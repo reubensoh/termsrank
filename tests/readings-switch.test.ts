@@ -24,6 +24,8 @@ const state = vi.hoisted(() => ({
   existing: null as null | { id?: string; slug: string },
   viewer: null as null | { id: string; email: string; isAdmin: boolean },
   writes: [] as { table: string; op: string }[],
+  calls: [] as { fn: string; args: Record<string, unknown> }[],
+  made: "doc-1" as string | null,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -57,7 +59,13 @@ vi.mock("@/lib/supabase/server", () => {
       },
     );
   return {
-    serverClient: () => ({ from: (table: string) => chain(table) }),
+    serverClient: () => ({
+      from: (table: string) => chain(table),
+      rpc: async (fn: string, args: Record<string, unknown>) => {
+        state.calls.push({ fn, args });
+        return { data: state.made, error: null };
+      },
+    }),
     getViewer: async () => state.viewer,
   };
 });
@@ -148,5 +156,28 @@ describe("with readings on", () => {
   it("a signed-out visitor with a new link is asked to sign in, as before", async () => {
     expect(await landing(search(form({ q: "https://example.com/terms" })))).toBe("/sign-in?problem=needed");
     expect(state.writes).toEqual([]);
+  });
+
+  it("a new link is counted and added in one database step, with no limit for an admin", async () => {
+    state.calls = [];
+    state.made = "doc-1";
+    state.viewer = { id: "u2", email: "", isAdmin: false };
+    expect(await landing(search(form({ q: "https://example.com/terms" })))).toMatch(/^\/d\/example\.com-terms-/);
+    state.viewer = { id: "u1", email: "", isAdmin: true };
+    await landing(search(form({ q: "https://example.com/terms" })));
+    expect(state.calls.map((c) => [c.fn, c.args.p_viewer, c.args.p_limit])).toEqual([
+      ["add_document", "u2", 3],
+      ["add_document", "u1", null],
+    ]);
+    expect(state.writes).toEqual([]);
+  });
+
+  it("nothing is read once the limit is reached", async () => {
+    const { after } = await import("next/server");
+    vi.mocked(after).mockClear();
+    state.made = null;
+    state.viewer = { id: "u2", email: "", isAdmin: false };
+    expect(await landing(search(form({ q: "https://example.com/terms" })))).toBe("/?problem=limit");
+    expect(after).not.toHaveBeenCalled();
   });
 });
