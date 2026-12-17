@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   title: { default: TAB_TITLE, template: `%s · ${SITE}` },
   description: DESCRIPTION,
   robots: { index: false },
-  openGraph: { siteName: SITE, type: "website", locale: "en_GB", images: [{ url: "/card", ...CARD, alt: `${HOME_HEADLINE} ${SITE}` }] },
+  openGraph: { siteName: SITE, type: "website", locale: "en_GB", images: [{ url: "/card", ...CARD, alt: `${SITE}: ${HOME_HEADLINE}` }] },
   twitter: { card: "summary_large_image" },
 };
 

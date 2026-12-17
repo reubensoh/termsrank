@@ -41,8 +41,9 @@ export const TABLE_CAPTION = "Ranked by score, highest first.";
 export const barLabel = (score: number) => `Score ${score.toFixed(1)} out of 100.`;
 
 // Brief 4, the leagues and the home page. Drafted by the CMO, signed by the PO, 13 Dec 2026.
-export const HOME_HEADLINE = "What did you agree to?";
-export const HOME_SUBHEAD = "Search a company. Its terms, read and scored out of 100.";
+export const HOME_HEADLINE = "Terms and policies, ranked"; // the PO's words, 18 Dec 2026
+// PENDING the PO's signature: one of three put to them, 18 Dec.
+export const HOME_SUBHEAD = "The higher the score, the more they favour you.";
 export const HOW_WE_SCORE = "How we score"; // the link name, signed 11 Dec 2026
 export const leagueSummary = (median: number, count: number) => `Median ${median.toFixed(1)} across ${count} documents.`;
 export const UNDER_TABLE = "A higher score means the document promises you more.";
@@ -60,10 +61,10 @@ const LEAGUE_NAME = {
   "business-privacy": "business privacy policies",
 } as const;
 type LeagueName = keyof typeof LEAGUE_NAME;
-export const leagueHeading = (key: LeagueName) => `${LEAGUE_NAME[key][0].toUpperCase()}${LEAGUE_NAME[key].slice(1)}, ranked`;
+export const leagueHeading = (key: LeagueName) => `${LEAGUE_NAME[key][0].toUpperCase()}${LEAGUE_NAME[key].slice(1)}`; // no ", ranked": the PO, 18 Dec 2026
 export const rankLine = (ordinalPlace: string, count: number, key: LeagueName) => `${ordinalPlace} of ${count} in ${LEAGUE_NAME[key]}.`;
 
-// The launch list, 17 Dec 2026. Every line below is PENDING the PO's signature.
+// The launch list. Signed by the PO, 17 Dec 2026.
 export const RECENTLY_READ = "Recently read"; // existing words
 export const COMING_SOON = "Coming soon";
 export const startsOn = (date: string) => `From ${date}`;
@@ -75,7 +76,6 @@ export const PREVIOUS_INDUSTRIES = "Previous industries";
 // Signed by the PO, 17 Dec 2026.
 export const FREE_USED = "You have used your three free readings.";
 export const TOO_MANY_LINKS = "Too many links today. Try again tomorrow.";
-// Pending again from here.
 export const BY_PARENT = "By parent company";
 export const BY_PARENT_NOTE = "Average score of each one's terms of service";
 export const PASTE_OWN = {
@@ -98,10 +98,21 @@ export const SHARE = { label: "Share", copy: "Copy link", copied: "Copied", link
 export const shareDescription = (score: string) => `Scored ${score} out of 100. See the exact words behind it.`;
 export const shareText = (name: string, score: string) => `${name}: ${score} out of 100.`;
 export const readOnCard = (date: string) => `Read on ${date}`;
-// The date line on a document's page. The PO's words, 17 Dec 2026.
-export const dateLine = (own: string | null, read: string) => `${own ? `Document dated: ${own}` : "Document gives no date"} · Read on: ${read}`;
+// The two date lines on a document's page. The PO's words, 17 Dec 2026; one under the other, 18 Dec.
+export const datedLine = (own: string | null) => (own ? `Document dated: ${own}` : "Document gives no date");
+export const readOnLine = (read: string) => `Read on: ${read}`;
+// The PO's words, 18 Dec 2026. The points that count: one we looked for and did not find counts too.
+export const scoredOn = (points: number) => `Scored on ${points}/8 points`;
+export const CLARITY_SCORE = "Clarity score";
+// PENDING the PO's signature. What the AI is told each mark means (CLARITY in lib/reading.ts), in short.
+export const CLARITY_BANDS = [
+  "Around 90: plain words, short sentences, clear headings.",
+  "Around 70: mostly clear, but it takes some effort.",
+  "Around 50: long sentences, and many references to other parts.",
+  "Around 30: dense blocks, and terms it does not explain.",
+];
 
-// A newer version of the same document, 17 Dec 2026. Every line below is PENDING the PO's signature.
+// A newer version of the same document, signed by the PO, 18 Dec 2026.
 export const newVersion = (date: string) => `A new version takes effect on ${date}.`;
 export const REPLACED = "A newer version has replaced this one.";
 export const SEE_NEW = "See the new version";
