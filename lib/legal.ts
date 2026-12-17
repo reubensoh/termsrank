@@ -1,21 +1,18 @@
 import { SITE } from "./copy";
 
 // Our own privacy notice and terms of use. Counsel's drafts of 7 Dec 2026, with the facts brought up to date.
-// PENDING the PO's signature. Until every fact below is filled, both pages answer "not found" and nothing links to
-// them, so a blank can never show.
+// Read and signed by the PO on 17 Dec 2026; Damien reads them next. If a fact is ever emptied, both pages answer
+// "not found" and nothing links to them, so a blank can never show.
 export const LEGAL_FACTS = {
-  signed: "", // the last one left to fill. The date the PO signs, as "17 December 2026"
+  signed: "17 December 2026", // the latest change. Move it with every change to the words
   company: "Regal Pines Pte. Ltd., UEN 202603364D, Paya Lebar Square, 60 Paya Lebar Road, #06-028, Singapore 409051.",
   hostLogs: "one day", // Vercel Pro without Observability Plus, read in its docs on 17 Dec 2026
-  keepEmails: "two years", // this and the next two: suggested, PENDING the PO
+  keepEmails: "two years", // this and the next two are kept by hand: nothing deletes on a timer
   keepAccounts: "six months", // after the test ends
   keepCopies: "one year", // after a reading stops showing
 };
 export type LegalFacts = typeof LEGAL_FACTS;
 export const legalReady = (f: LegalFacts = LEGAL_FACTS) => Object.values(f).every((v) => v.trim() !== "");
-
-// On a developer's own machine the pages open before signing, so the PO can read them in place.
-export const legalShown = () => legalReady() || process.env.NODE_ENV === "development";
 
 export type Section = { heading: string; lines: string[] };
 

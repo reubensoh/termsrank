@@ -29,7 +29,6 @@ import {
   BY_PARENT,
   BY_PARENT_NOTE,
   COMING_SOON,
-  FEWER_INDUSTRIES,
   FREE_USED,
   GAMBLING_SCOPE,
   HOME_HEADLINE,
@@ -39,8 +38,9 @@ import {
   KIND_PLURAL,
   leagueHeading,
   leagueSummary,
-  MORE_INDUSTRIES,
+  NEXT_INDUSTRIES,
   NOT_READ_OFF,
+  PREVIOUS_INDUSTRIES,
   RECENTLY_READ,
   SHOW_MORE,
   startsOn,
@@ -53,7 +53,7 @@ import {
 export const maxDuration = 300;
 
 const RECENT = 12; // cards in "Recently read"
-const INDUSTRIES = 6; // two rows of three
+const INDUSTRIES = 6; // two rows of three, a page at a time
 
 const PROBLEMS: Record<string, string> = {
   address: "We could not use that address. Paste a full https link.",
@@ -76,7 +76,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const term = typeof q === "string" ? q.trim().toLowerCase() : "";
 
   // Addresses keep the league; anything left at its default stays out of the link.
-  const href = (over: Partial<View> & { i?: string; all?: boolean }) => {
+  const href = (over: Partial<View> & { i?: string; page?: number }) => {
     const v = { ...view, show: PAGE, order: "desc" as const, ...over };
     const out = new URLSearchParams();
     if (v.audience !== "consumer") out.set("for", v.audience);
@@ -84,7 +84,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     if (over.i) out.set("i", over.i);
     if (v.order === "asc") out.set("order", "asc");
     if (v.show > PAGE) out.set("show", String(v.show));
-    if (over.all) out.set("industries", "all");
+    if (over.page && over.page > 1) out.set("industries", String(over.page));
     const s = out.toString();
     return s ? `/?${s}` : "/";
   };
@@ -114,7 +114,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   for (const d of league.rows) groups.set(industryOf(d), [...(groups.get(industryOf(d)) ?? []), d]);
   const minis = [...groups.entries()].filter(([, list]) => list.length >= 3).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
 
-  const allIndustries = params.industries === "all";
+  const pages = Math.max(1, Math.ceil(minis.length / INDUSTRIES));
+  const page = Math.min(pages, Math.max(1, Math.trunc(Number(params.industries)) || 1));
+  const turn = (to: number) => href({ order: view.order, show: view.show, page: to });
 
   const parents = parentTable(docs);
 
@@ -232,10 +234,18 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         <section className="sec">
           <h2>
             By industry
-            <span>Top three in each</span>
+            <span>
+              Top three in each
+              {pages > 1 && (
+                <span className="turn">
+                  <Turn to={page > 1 ? turn(page - 1) : null} label={PREVIOUS_INDUSTRIES} arrow="←" />
+                  <Turn to={page < pages ? turn(page + 1) : null} label={NEXT_INDUSTRIES} arrow="→" />
+                </span>
+              )}
+            </span>
           </h2>
           <div className="minis">
-            {(allIndustries ? minis : minis.slice(0, INDUSTRIES)).map(([name, list]) => (
+            {minis.slice((page - 1) * INDUSTRIES, page * INDUSTRIES).map(([name, list]) => (
               <div className="mini" key={name}>
                 <h3>
                   <Link href={href({ i: name })}>{name}</Link>
@@ -261,13 +271,6 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               </div>
             ))}
           </div>
-          {minis.length > INDUSTRIES && (
-            <p className="more">
-              <Link href={href({ order: view.order, show: view.show, all: !allIndustries })} scroll={false}>
-                {allIndustries ? FEWER_INDUSTRIES : MORE_INDUSTRIES}
-              </Link>
-            </p>
-          )}
         </section>
       )}
 
@@ -298,6 +301,16 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     </>
   );
 }
+
+// An arrow to the next or previous six industries. At either end it stays in its place, greyed and not a link.
+const Turn = ({ to, label, arrow }: { to: string | null; label: string; arrow: string }) =>
+  to ? (
+    <Link href={to} scroll={false} prefetch aria-label={label}>
+      {arrow}
+    </Link>
+  ) : (
+    <span aria-hidden="true">{arrow}</span>
+  );
 
 // Between two filters, so they read as one choice or the other.
 const Slash = () => (

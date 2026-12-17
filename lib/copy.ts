@@ -69,10 +69,13 @@ export const COMING_SOON = "Coming soon";
 export const startsOn = (date: string) => `From ${date}`;
 export const notYetInForce = (date: string) => `This version takes effect on ${date}. It is not ranked yet.`;
 export const parentLine = (parent: string) => `Parent company: ${parent}.`;
-export const MORE_INDUSTRIES = "Show more industries";
-export const FEWER_INDUSTRIES = "Show fewer industries";
+// The arrows show no words. Screen readers hear these.
+export const NEXT_INDUSTRIES = "Next industries";
+export const PREVIOUS_INDUSTRIES = "Previous industries";
+// Signed by the PO, 17 Dec 2026.
 export const FREE_USED = "You have used your three free readings.";
 export const TOO_MANY_LINKS = "Too many links today. Try again tomorrow.";
+// Pending again from here.
 export const BY_PARENT = "By parent company";
 export const BY_PARENT_NOTE = "Average score of each one's terms of service";
 export const PASTE_OWN = {

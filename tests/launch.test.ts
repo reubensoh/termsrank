@@ -138,20 +138,33 @@ describe("the industry tables", () => {
   const fill = (n: number) => Array.from({ length: n * 3 }, (_, i) => row(`Firm ${i}`, "N", { industry: `Trade ${i % n}` }));
   const count = (html: string) => html.match(/class="mini"/g)?.length ?? 0;
 
-  it("come after Coming soon, six at most, with a way to see the rest and go back", async () => {
+  const names = (html: string) => [...html.matchAll(/<h3><a[^>]*>([^<]+)/g)].map((m) => m[1]);
+
+  it("come after Coming soon, six at a time, and the arrows turn to a fresh six in the same place", async () => {
     state.list = [...fill(8), row("Later", "C", { effective_on: "2999-01-01" })];
-    const html = await home();
-    expect(count(html)).toBe(6);
-    expect(html).toMatch(/href="\/\?industries=all"[^>]*>Show more industries/);
-    expect(html.indexOf("By industry")).toBeGreaterThan(html.indexOf("Coming soon"));
-    const all = await home({ industries: "all" });
-    expect(count(all)).toBe(8);
-    expect(all).toContain("Show fewer industries");
+    const first = await home();
+    expect(count(first)).toBe(6);
+    expect(first.indexOf("By industry")).toBeGreaterThan(first.indexOf("Coming soon"));
+    const next = state.links.find((l) => l["aria-label"] === copy.NEXT_INDUSTRIES);
+    expect(next).toMatchObject({ href: "/?industries=2", scroll: false });
+    expect(state.links.some((l) => l["aria-label"] === copy.PREVIOUS_INDUSTRIES)).toBe(false);
+    state.links = [];
+    const second = await home({ industries: "2" });
+    expect(count(second)).toBe(2);
+    expect(names(first).some((n) => names(second).includes(n))).toBe(false);
+    expect(state.links.find((l) => l["aria-label"] === copy.PREVIOUS_INDUSTRIES)).toMatchObject({ href: "/", scroll: false });
+    expect(state.links.some((l) => l["aria-label"] === copy.NEXT_INDUSTRIES)).toBe(false);
   });
 
-  it("show no button at six or fewer", async () => {
+  it("stay on a real page whatever the address says", async () => {
+    state.list = fill(8);
+    for (const [industries, n] of [["99", 2], ["0", 6], ["-3", 6], ["x", 6], ["1.9", 6]] as const) expect(count(await home({ industries }))).toBe(n);
+  });
+
+  it("show no arrows at six or fewer", async () => {
     state.list = fill(6);
-    expect(await home()).not.toContain("more industries");
+    await home();
+    expect(state.links.some((l) => l["aria-label"] === copy.NEXT_INDUSTRIES)).toBe(false);
   });
 });
 
@@ -264,7 +277,7 @@ describe("the free readings migration", () => {
 
 describe("the new words", () => {
   it("keep to ten words a sentence, with no dashes and no barred words", () => {
-    const lines = [copy.COMING_SOON, copy.startsOn("1 January 2027"), copy.notYetInForce("1 January 2027"), copy.parentLine("Sample"), copy.BY_PARENT, copy.BY_PARENT_NOTE, ...Object.values(copy.PASTE_OWN), copy.AWAITING_OWN, copy.AWAITING_OTHERS, copy.MORE_INDUSTRIES, copy.FEWER_INDUSTRIES, copy.FREE_USED, copy.TOO_MANY_LINKS];
+    const lines = [copy.COMING_SOON, copy.startsOn("1 January 2027"), copy.notYetInForce("1 January 2027"), copy.parentLine("Sample"), copy.BY_PARENT, copy.BY_PARENT_NOTE, ...Object.values(copy.PASTE_OWN), copy.AWAITING_OWN, copy.AWAITING_OTHERS, copy.NEXT_INDUSTRIES, copy.PREVIOUS_INDUSTRIES, copy.FREE_USED, copy.TOO_MANY_LINKS];
     for (const s of lines.flatMap((l) => l.split(/(?<=\.)\s/))) {
       expect(s.split(/\s+/).length, s).toBeLessThanOrEqual(10);
       expect(s).not.toMatch(/[–—]| - |\b(worst|bad|dangerous|avoid|unsafe|safe|trust|badge|seal|certified|approved|verified)\b/i);

@@ -207,6 +207,9 @@ table.board { --bx: 84px; --gap: 18px; --pad: 12px; width: 100%; table-layout: f
   .sec > h2 { font-size: 26px; }
 }
 
+.turn { margin-left: 16px; white-space: nowrap; }
+.turn > * { display: inline-block; padding: 4px 9px; font-size: 18px; line-height: 1; text-decoration: none; color: var(--ink); }
+.turn > span { color: var(--ink-3); opacity: 0.45; }
 .minis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 32px; }
 .mini { padding: 18px 0 8px; border-bottom: 1px solid var(--rule); }
 .mini h3 { font-size: 17px; display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
