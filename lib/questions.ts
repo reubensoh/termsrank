@@ -38,6 +38,7 @@ export const EXPECTED: Record<DocType, number[]> = {
 
 export const MIN_TO_RANK = 4;
 export const DAILY_LIMIT = 3;
+export const PASTE_TRIES = 3; // for each failed link
 
 export function applies(type: DocType, n: number, label: Label) {
   return EXPECTED[type].includes(n) || label !== "X";

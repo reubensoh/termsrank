@@ -35,7 +35,10 @@ vi.mock("@/lib/supabase/server", () => ({
         state.updates.push(entry);
         const q = {
           eq: (...a: unknown[]) => (entry.where.push(a), q),
-          select: () => ({ maybeSingle: async () => ({ data: state.claim ? { id: "doc-1" } : null }) }),
+          select: () => ({
+            maybeSingle: async () => ({ data: state.claim ? { id: "doc-1" } : null }),
+            then: (ok: (v: unknown) => void) => ok({ data: state.claim ? [{ id: "doc-1" }] : [], error: null }),
+          }),
           then: (ok: (v: unknown) => void) => ok({ error: null }),
         };
         return q;
@@ -63,7 +66,7 @@ describe("a tester pasting the text of their own failed link", () => {
     expect(state.updates[0].where).toEqual(expect.arrayContaining([["status", "failed"], ["paste_count", 0]]));
     expect(state.runs).toEqual([]);
     await state.jobs[0]();
-    expect(state.runs).toEqual([["doc-1", "https://shop.test/terms", words(250)]]);
+    expect(state.runs).toEqual([["doc-1", "https://shop.test/terms", words(250), { awaiting: true }]]);
   });
 
   it.each([
@@ -104,8 +107,10 @@ describe("the admin controls", () => {
 
   it("publish a finished reading only", async () => {
     state.viewer = { id: "admin", isAdmin: true };
-    await landing(publishDoc(form({})));
-    expect(state.updates[0]).toEqual({ value: { awaiting_check: false }, where: [["id", "doc-1"], ["status", "done"]] });
+    expect(await landing(publishDoc(form({ read_at: "T1" })))).toBe("/admin");
+    expect(state.updates[0]).toEqual({ value: { awaiting_check: false }, where: [["id", "doc-1"], ["status", "done"], ["read_at", "T1"]] });
+    state.claim = false;
+    expect(await landing(publishDoc(form({ read_at: "T1" })))).toBe("/admin?problem=changed");
   });
 
   it("read a finished page again without taking it down, and note a failure beside it", async () => {
@@ -118,14 +123,24 @@ describe("the admin controls", () => {
     expect(state.updates.map((u) => u.value)).toEqual([{ error: "Read again failed. Try again later." }]);
   });
 
-  it("save a parent and a real date, and clear either when left empty", async () => {
+  it("never start a second reading while one is running", async () => {
     state.viewer = { id: "admin", isAdmin: true };
-    expect(await landing(setFacts(form({ parent: " Alpha ", effective_on: "2027-01-01" })))).toBe("/admin");
-    expect(await landing(setFacts(form({ parent: "", effective_on: "" })))).toBe("/admin");
+    for (const status of ["reading", "queued"]) {
+      state.doc = { ...failed, status };
+      expect(await landing(readAgain(form({})))).toBe("/admin?problem=busy");
+    }
+    expect(state.jobs).toEqual([]);
+  });
+
+  it("save a parent or a real date, change only the one sent, and clear it when left empty", async () => {
+    state.viewer = { id: "admin", isAdmin: true };
+    for (const f of [{ parent: " Alpha " }, { effective_on: "2027-01-01" }, { parent: "" }, { effective_on: "" }]) expect(await landing(setFacts(form(f as never)))).toBe("/admin");
     expect(await landing(setFacts(form({ effective_on: "2027-02-30" })))).toBe("/admin?problem=date");
     expect(state.updates.map((u) => u.value)).toEqual([
-      { parent: "Alpha", effective_on: "2027-01-01" },
-      { parent: null, effective_on: null },
+      { parent: "Alpha" },
+      { effective_on: "2027-01-01" },
+      { parent: null },
+      { effective_on: null },
     ]);
   });
 });

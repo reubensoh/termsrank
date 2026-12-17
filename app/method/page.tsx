@@ -70,7 +70,7 @@ export default function Page() {
             Think we got one wrong? Write to <a href="mailto:support@termsrank.com">support@termsrank.com</a>.
           </p>
           <p className="small">
-            Model {MODEL}. Prompt {PROMPT_VERSION}. We fetch a page once and obey robots.txt.
+            Model {MODEL}. Prompt {PROMPT_VERSION}. We obey robots.txt.
           </p>
         </div>
       </div>

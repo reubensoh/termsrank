@@ -111,7 +111,7 @@ describe("a document with more to say", () => {
 });
 
 describe("the paste box on a failed link", () => {
-  const failed = { ...reading("ct1", "terms", "consumer"), status: "failed", error: "We found too little text on that page.", created_by: "tester", site_refused: false };
+  const failed = { ...reading("ct1", "terms", "consumer"), status: "failed", error: "We found too little text on that page.", created_by: "tester", site_refused: false, paste_count: 0 };
   const tester = { id: "tester", isAdmin: false };
 
   it("is there for the tester who added the link, with any problem said", async () => {
@@ -124,6 +124,7 @@ describe("the paste box on a failed link", () => {
     expect(await open(failed)).not.toContain("<textarea");
     expect(await open(failed, { id: "other", isAdmin: false })).not.toContain("<textarea");
     expect(await open({ ...failed, site_refused: true }, tester)).not.toContain("<textarea");
+    expect(await open({ ...failed, paste_count: 3 }, tester)).not.toContain("<textarea");
     current.on = false;
     expect(await open(failed, tester)).not.toContain("<textarea");
     current.on = true;

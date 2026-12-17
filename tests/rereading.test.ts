@@ -9,12 +9,17 @@ const state = vi.hoisted(() => ({
   publicBody: false,
   raised: false,
   fail: false,
+  refuse: false,
   saveFails: false,
   calls: [] as { table: string; op: string; value?: unknown }[],
 }));
 
+const { SiteRefused } = vi.hoisted(() => ({ SiteRefused: class SiteRefused extends Error {} }));
 vi.mock("@/lib/readings-switch", () => ({ readingsOn: () => true, READINGS_OFF: "off" }));
-vi.mock("@/lib/fetch-doc", () => ({ fetchDocument: async () => ({}), countWords: () => 1000, Refused: class extends Error {}, SiteRefused: class extends Error {} }));
+vi.mock("@/lib/fetch-doc", () => ({ fetchDocument: async () => {
+    if (state.refuse) throw new SiteRefused("The site refused our reader.");
+    return {};
+  }, countWords: () => 1000, Refused: class extends Error {}, SiteRefused }));
 vi.mock("@/lib/reading", () => ({
   readDocument: async () => {
     if (state.fail) throw new Error("the model did not answer");
@@ -76,7 +81,7 @@ const updates = () => state.calls.filter((c) => c.table === "documents" && c.op 
 const read = () => runReading("doc-1", "https://shop.test/terms", "pasted text");
 
 beforeEach(() => {
-  Object.assign(state, { before: null, answer: "Other", publicBody: false, raised: false, fail: false, saveFails: false, calls: [] });
+  Object.assign(state, { before: null, answer: "Other", publicBody: false, raised: false, fail: false, refuse: false, saveFails: false, calls: [] });
 });
 
 describe("saving a reading", () => {
@@ -164,5 +169,28 @@ describe("a re-read of a finished document", () => {
     state.fail = true;
     await read();
     expect(updates().some((u) => u.status === "failed")).toBe(true);
+  });
+});
+
+describe("a site that refused our reader", () => {
+  it("is recorded, and no later failure of another kind clears it", async () => {
+    state.refuse = true;
+    await runReading("doc-1", "https://shop.test/terms");
+    expect(updates().find((u) => u.status === "failed")).toMatchObject({ site_refused: true });
+    Object.assign(state, { refuse: false, fail: true, calls: [] });
+    await read();
+    const later = updates().find((u) => u.status === "failed")!;
+    expect(later).toBeTruthy();
+    expect(later).not.toHaveProperty("site_refused");
+  });
+});
+
+describe("a tester's pasted text", () => {
+  it("is saved as waiting for an admin, and nothing else is", async () => {
+    await runReading("doc-1", "https://shop.test/terms", "pasted text", { awaiting: true });
+    expect(saved().awaiting_check).toBe(true);
+    state.calls = [];
+    await read();
+    expect(saved().awaiting_check).toBe(false);
   });
 });

@@ -15,7 +15,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
   const supabase = await visitorClient();
   const { data: docs, error } = await supabase
     .from("documents")
-    .select("id, slug, company, url, status, error, industry, parent, effective_on, awaiting_check, points(n, raised_by_rule)")
+    .select("id, slug, company, url, status, error, industry, parent, effective_on, awaiting_check, read_at, points(n, raised_by_rule)")
     .order("created_at", { ascending: false });
   // Never an empty list that looks real: a failed query (a migration not yet run, say) stops the page.
   if (error) throw new Error(`Admin list failed: ${error.message}`);
@@ -67,6 +67,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                   {waiting.includes(d) && (
                     <form action={publishDoc}>
                       <input type="hidden" name="id" value={d.id} />
+                      <input type="hidden" name="read_at" value={d.read_at} />
                       <span className="problem">Pasted text. Compare it with the page first.</span> <button className="link">Publish</button>
                     </form>
                   )}
@@ -89,6 +90,10 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                   <form action={setFacts}>
                     <input type="hidden" name="id" value={d.id} />
                     <input name="parent" defaultValue={d.parent ?? ""} placeholder="Parent company" maxLength={80} aria-label={`Parent company of ${d.company}`} />
+                    <button className="link">Save</button>
+                  </form>
+                  <form action={setFacts}>
+                    <input type="hidden" name="id" value={d.id} />
                     <input name="effective_on" type="date" defaultValue={d.effective_on ?? ""} aria-label={`Date ${d.company} takes effect`} />
                     <button className="link">Save</button>
                   </form>

@@ -9,7 +9,7 @@ import { Live } from "@/app/_ui/live";
 import { OpenAll } from "@/app/_ui/open-all";
 import { LineMark } from "@/app/_ui/linemark";
 import { kindWords, leagueOf, loadLeague, ordinal } from "@/lib/league";
-import { applies, labelWords, NOT_COVERED, POINTS, score, type DocType, type Label } from "@/lib/questions";
+import { applies, labelWords, NOT_COVERED, PASTE_TRIES, POINTS, score, type DocType, type Label } from "@/lib/questions";
 import { getViewer, serverClient, visitorClient } from "@/lib/supabase/server";
 
 type Quote = { text: string; section: string };
@@ -28,6 +28,8 @@ export async function generateMetadata({ params }: PageProps<"/d/[slug]">) {
   const { data } = await supabase.from("documents").select("company, title, industry").eq("slug", slug).maybeSingle();
   return { title: data && !isHidden(data.industry) ? `${data.company} ${data.title}`.trim() : "Reading" };
 }
+
+export const maxDuration = 300; // a pasted text is read from here
 
 const PASTE_PROBLEMS: Record<string, string> = { short: PASTE_OWN.short, long: PASTE_OWN.long, closed: PASTE_OWN.closed };
 
@@ -50,7 +52,7 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
   if (doc.status !== "done") {
     const failed = doc.status === "failed";
     const admin = failed ? await getViewer() : null;
-    const own = failed && !!admin && !admin.isAdmin && admin.id === doc.created_by && !doc.site_refused && readingsOn();
+    const own = failed && !!admin && !admin.isAdmin && admin.id === doc.created_by && !doc.site_refused && doc.paste_count < PASTE_TRIES && readingsOn();
     return (
       <div className="waiting">
         {!failed && <Live id={doc.id} />}
@@ -118,7 +120,11 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
           {doc.url}
         </a>
         {doc.parent && <p className="dates">{parentLine(doc.parent)}</p>}
-        {isUpcoming(doc) && <p className="problem">{notYetInForce(longDate(doc.effective_on))}</p>}
+        {isUpcoming(doc) && (
+          <p className="dates">
+            <b>{notYetInForce(longDate(doc.effective_on))}</b>
+          </p>
+        )}
         <p className="dates">
           {doc.own_date ? `The document is dated ${doc.own_date}.` : "The document gives no date."} We read it on {readOn}.
         </p>

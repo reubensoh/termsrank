@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { isoDate } from "@/lib/dates";
 import { checkedUrl, countWords, Refused } from "@/lib/fetch-doc";
 import { ADMIN_INDUSTRIES } from "@/lib/industries";
-import { DAILY_LIMIT } from "@/lib/questions";
+import { DAILY_LIMIT, PASTE_TRIES } from "@/lib/questions";
 import { runReading } from "@/lib/run-reading";
 import { readingsOn } from "@/lib/readings-switch";
 import { getViewer, serverClient } from "@/lib/supabase/server";
@@ -38,19 +38,18 @@ export async function search(form: FormData) {
 
   const viewer = await getViewer();
   if (!viewer) redirect("/sign-in?problem=needed");
-  if (!viewer.isAdmin) {
-    const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-    const { count } = await db.from("documents").select("id", { count: "exact", head: true }).eq("created_by", viewer.id).gte("created_at", since);
-    if ((count ?? 0) >= DAILY_LIMIT) redirect("/?problem=limit");
-  }
   const slug = slugFor(url);
-  const { data: row, error } = await db
-    .from("documents")
-    .insert({ slug, url: url.toString(), company: url.hostname.replace(/^www\./, ""), created_by: viewer.id })
-    .select("id")
-    .single();
-  if (error || !row) redirect("/?problem=save");
-  after(() => runReading(row.id, url.toString()));
+  // The database counts and adds in one step, so many requests at once cannot pass the limit.
+  const { data: id, error } = await db.rpc("add_document", {
+    p_slug: slug,
+    p_url: url.toString(),
+    p_company: url.hostname.replace(/^www\./, ""),
+    p_viewer: viewer.id,
+    p_limit: viewer.isAdmin ? null : DAILY_LIMIT,
+  });
+  if (error) redirect("/?problem=save");
+  if (!id) redirect("/?problem=limit");
+  after(() => runReading(id, url.toString()));
   redirect(`/d/${slug}`);
 }
 
@@ -112,7 +111,6 @@ export async function readPasted(form: FormData) {
 
 const MIN_WORDS = 200;
 const MAX_PASTE = 400_000; // characters: what the reader reads at most
-const PASTE_TRIES = 3;
 
 // A tester: paste the text of a link they added, when the page itself could not be read. Never for a site that
 // refused our reader. Only they and admins see the reading until an admin publishes it.
@@ -140,16 +138,23 @@ export async function pasteOwn(form: FormData) {
     .eq("paste_count", doc.paste_count)
     .select("id")
     .maybeSingle();
-  if (claimed) after(() => runReading(doc.id, doc.url, text));
+  if (claimed) after(() => runReading(doc.id, doc.url, text, { awaiting: true }));
   redirect(`/d/${doc.slug}`);
 }
 
-// Admin: publish a reading made from a tester's pasted text.
+// Admin: publish a reading made from a tester's pasted text. Only the reading the admin was looking at: a newer one
+// waits for its own look.
 export async function publishDoc(form: FormData) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
-  const { error } = await serverClient().from("documents").update({ awaiting_check: false }).eq("id", String(form.get("id"))).eq("status", "done");
-  redirect(error ? "/admin?problem=save" : "/admin");
+  const { data, error } = await serverClient()
+    .from("documents")
+    .update({ awaiting_check: false })
+    .eq("id", String(form.get("id")))
+    .eq("status", "done")
+    .eq("read_at", String(form.get("read_at")))
+    .select("id");
+  redirect(error ? "/admin?problem=save" : data?.length ? "/admin" : "/admin?problem=changed");
 }
 
 // Admin: open the page again and read what it says now. The old reading stays on show meanwhile, and is kept as an
@@ -160,7 +165,8 @@ export async function readAgain(form: FormData) {
   if (!readingsOn()) redirect("/admin?problem=off");
   const db = serverClient();
   const { data: doc } = await db.from("documents").select("id, url, status").eq("id", String(form.get("id"))).maybeSingle();
-  if (!doc) redirect("/admin");
+  // Never while another reading of it is running.
+  if (!doc || !["done", "failed"].includes(doc.status)) redirect("/admin?problem=busy");
   const again = doc.status === "done";
   after(async () => {
     try {
@@ -172,17 +178,20 @@ export async function readAgain(form: FormData) {
   redirect("/admin?queued=1");
 }
 
-// Admin: the parent company and the date a document takes effect. Either may be left empty.
+// Admin: the parent company, or the date a document takes effect. Each has its own form, and only the one sent is
+// changed, so an old page never writes over a newer value. Either may be left empty.
 export async function setFacts(form: FormData) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
-  const date = String(form.get("effective_on") ?? "").trim();
-  if (date && !isoDate(date)) redirect("/admin?problem=date");
-  const parent = String(form.get("parent") ?? "").trim().slice(0, 80);
-  const { error } = await serverClient()
-    .from("documents")
-    .update({ parent: parent || null, effective_on: date || null })
-    .eq("id", String(form.get("id")));
+  const change: { parent?: string | null; effective_on?: string | null } = {};
+  if (form.has("effective_on")) {
+    const date = String(form.get("effective_on")).trim();
+    if (date && !isoDate(date)) redirect("/admin?problem=date");
+    change.effective_on = date || null;
+  }
+  if (form.has("parent")) change.parent = String(form.get("parent")).trim().slice(0, 80) || null;
+  if (!Object.keys(change).length) redirect("/admin");
+  const { error } = await serverClient().from("documents").update(change).eq("id", String(form.get("id")));
   redirect(error ? "/admin?problem=save" : "/admin");
 }
 

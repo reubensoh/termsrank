@@ -8,7 +8,8 @@ import { PERSON_ONLY } from "./industries";
 // Fetch, read, check quotes, save. Runs on the server after the response is sent.
 // "again" re-reads a finished document, from text we hold or from its page: it stays on show while it is read, and a
 // failure leaves the old reading as it was (the failure is thrown to the caller instead).
-export async function runReading(documentId: string, url: string, pasted?: string, opts: { again?: boolean } = {}) {
+// "awaiting" marks a tester's pasted text, which waits for an admin. Once a site refuses us, that stays recorded.
+export async function runReading(documentId: string, url: string, pasted?: string, opts: { again?: boolean; awaiting?: boolean } = {}) {
   const db = serverClient();
   try {
     if (!readingsOn()) throw new Refused(READINGS_OFF);
@@ -43,6 +44,7 @@ export async function runReading(documentId: string, url: string, pasted?: strin
         recourse: reading.recourse,
         own_date: reading.own_date,
         effective_on: reading.effective_on,
+        awaiting_check: opts.awaiting === true,
         clarity: reading.clarity,
         other_docs: reading.other_docs,
         model: MODEL,
@@ -57,6 +59,6 @@ export async function runReading(documentId: string, url: string, pasted?: strin
     console.error("reading failed", url, e);
     if (opts.again) throw e;
     const message = e instanceof Refused ? e.message : "The reading did not finish. Try again later.";
-    await db.from("documents").update({ status: "failed", error: message, site_refused: e instanceof SiteRefused }).eq("id", documentId);
+    await db.from("documents").update({ status: "failed", error: message, ...(e instanceof SiteRefused ? { site_refused: true } : {}) }).eq("id", documentId);
   }
 }

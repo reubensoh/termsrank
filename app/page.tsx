@@ -91,12 +91,16 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const { rows, more } = visibleRows({ key, rows: inIndustry, median }, view);
 
   // Search looks across every league. Each result keeps its own league's place and median.
+  const matches = (d: { company: string; title: string | null; industry: string | null }) => `${d.company} ${d.title} ${d.industry}`.toLowerCase().includes(term);
   const found: Row[] = term
     ? Object.values(leagues)
         .flatMap((l) => l.rows.map((d) => ({ ...d, median: l.median })))
-        .filter((d) => `${d.company} ${d.title} ${d.industry}`.toLowerCase().includes(term))
+        .filter(matches)
         .sort((a, b) => b.score.value - a.score.value || byName(a, b))
     : [];
+
+  // A search finds documents not yet in force too, in their own row.
+  const soon = term ? upcoming.filter(matches) : industry ? [] : upcoming;
 
   // Mini leagues: top three per industry in the chosen league, biggest industries first.
   const groups = new Map<string, typeof league.rows>();
@@ -135,11 +139,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         </section>
       )}
 
-      {!term && !industry && upcoming.length > 0 && (
+      {soon.length > 0 && (
         <section className="sec">
           <h2>{COMING_SOON}</h2>
           <Carousel label={COMING_SOON}>
-            {upcoming.map((d) => (
+            {soon.map((d) => (
               <Link key={d.id} href={`/d/${d.slug}`}>
                 <b>{d.company}</b>
                 <i>{kindWords(d.doc_type)}</i>
@@ -151,7 +155,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         </section>
       )}
 
-      {term ? (
+      {term && found.length === 0 && soon.length > 0 ? null : term ? (
         <section className="sec">
           <h2>{`Results for “${q}”`}</h2>
           {found.length === 0 ? (

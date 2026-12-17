@@ -88,6 +88,20 @@ describe("Coming soon", () => {
   });
 });
 
+describe("a search", () => {
+  it("finds a document not yet in force, in its own row, and never says it is unread", async () => {
+    state.list = [row("Future Shop", "C", { effective_on: "2999-01-01" }), row("Other Firm", "N")];
+    const html = await home({ q: "future" });
+    expect(html).toContain("Coming soon");
+    expect(html).toContain("Future Shop");
+    expect(html).not.toContain("Not read yet");
+    const none = await home({ q: "other" });
+    expect(none).not.toContain("Coming soon");
+    expect(none).toContain("Other Firm");
+    expect(await home({ q: "nothing" })).toContain("Not read yet");
+  });
+});
+
 describe("the home page rows and filters", () => {
   it("shows up to twelve recent readings in one sideways row", async () => {
     state.list = Array.from({ length: 15 }, (_, i) => row(`Sample ${i}`, "N"));
@@ -146,6 +160,9 @@ describe("parent companies", () => {
     expect(await home()).not.toContain(copy.BY_PARENT);
     state.list.push(row("B1", "C", { parent: "Beta" }), row("B2", "N", { parent: "Beta" }), row("C1", "C", { parent: "Delta" }), row("C2", "N", { parent: "Delta" }));
     expect(await home()).toContain(copy.BY_PARENT);
+    // A service not yet in force does not count towards its parent.
+    state.list = state.list.map((d) => (d.company === "C2" ? { ...d, effective_on: "2999-01-01" } : d));
+    expect(await home()).not.toContain(copy.BY_PARENT);
   });
 });
 
@@ -180,7 +197,12 @@ describe("our own privacy notice and terms", () => {
 describe("the launch migration", () => {
   const sql = readFileSync("supabase/migrations/20261217160000_launch.sql", "utf8");
   it("hides a reading that waits for an admin from everyone but its owner and admins", () => {
-    expect(sql).toContain("(not awaiting_check or created_by = auth.uid())");
+    // The whole rule, so nothing can be added beside it unseen.
+    const rule = sql.match(/create policy "anyone can see documents outside the guard"[\s\S]*?;/)![0].replace(/\s+/g, " ");
+    expect(rule).toBe(
+      `create policy "anyone can see documents outside the guard" on public.documents for select using ( exists (select 1 from public.admins a where a.user_id = auth.uid()) or ( coalesce(regexp_replace(lower(industry), '\\s', '', 'g'), '') not in ('held') and (not awaiting_check or created_by = auth.uid()) ) );`,
+    );
+    expect(sql).toContain("awaiting_check = d.awaiting_check or coalesce((p_doc->>'awaiting_check')::boolean, false)");
   });
   it("keeps earlier versions private, and saves one only when the text changed", () => {
     expect(sql).toContain("alter table public.document_versions enable row level security;");
@@ -188,6 +210,15 @@ describe("the launch migration", () => {
     expect(sql).not.toMatch(/create policy[^;]*document_versions/);
     expect(sql).toContain("t.body is distinct from p_body");
     expect(sql.indexOf("insert into public.document_versions")).toBeLessThan(sql.indexOf("insert into public.document_texts"));
+  });
+  it("keeps a date we hold when the same text is read again, and leaves the live code's function in place", () => {
+    expect(sql).toContain("effective_on = case when same_text and d.effective_on is not null then d.effective_on else (p_doc->>'effective_on')::date end");
+    expect(sql.indexOf("same_text := exists")).toBeLessThan(sql.indexOf("insert into public.document_texts"));
+    expect(sql).not.toMatch(/drop function|site_refused = false,/);
+  });
+  it("counts and adds a link under one lock", () => {
+    expect(sql.indexOf("pg_advisory_xact_lock")).toBeLessThan(sql.indexOf(">= p_limit"));
+    expect(sql).toContain("revoke execute on function public.add_document(text, text, text, uuid, int) from public, anon, authenticated;");
   });
   it("lets only the server save a reading", () => {
     expect(sql).toContain("revoke execute on function public.save_reading(uuid, jsonb, jsonb, text) from public, anon, authenticated;");
