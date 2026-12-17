@@ -92,3 +92,9 @@ export const AWAITING_OWN = "Only you see this until we publish it.";
 export const AWAITING_OTHERS = "This reading is not published yet.";
 export const lastUpdated = (date: string) => `Last updated: ${date}.`;
 export const LEGAL_LINKS = { privacy: "Privacy", terms: "Terms" } as const;
+
+// Share links and cards, 17 Dec 2026. Every line below is PENDING the PO's signature.
+export const SHARE = { label: "Share", copy: "Copy link", copied: "Copied", linkedin: "LinkedIn", x: "X" } as const;
+export const shareDescription = (score: string) => `Scored ${score} out of 100. See the exact words behind it.`;
+export const shareText = (name: string, score: string) => `${name}: ${score} out of 100.`;
+export const readOnLine = (date: string) => `We read it on ${date}.`; // existing words

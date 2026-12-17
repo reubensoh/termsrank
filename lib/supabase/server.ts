@@ -22,6 +22,11 @@ export async function visitorClient() {
   });
 }
 
+// Acts as someone signed out, whoever is asking. Row level security applies.
+export function publicClient() {
+  return createClient(URL, PUB, { auth: { persistSession: false, autoRefreshToken: false } });
+}
+
 // Server only. Skips row level security. Never import into client code.
 export function serverClient() {
   return createClient(URL, process.env.SUPABASE_SECRET_KEY!, {

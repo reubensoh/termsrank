@@ -1,15 +1,17 @@
 import Link from "next/link";
-import { FREE_USED, startsOn, adminHidden, AWAITING_OTHERS, AWAITING_OWN, DOC_POINTS_HEADING, HELD_LINE, notYetInForce, parentLine, PASTE_OWN, rankLine } from "@/lib/copy";
+import { FREE_USED, SHARE, shareText, SITE, startsOn, adminHidden, AWAITING_OTHERS, AWAITING_OWN, DOC_POINTS_HEADING, HELD_LINE, notYetInForce, parentLine, PASTE_OWN, rankLine } from "@/lib/copy";
 import { isUpcoming, longDate } from "@/lib/dates";
 import { pasteOwn } from "@/app/actions";
 import { readingsOn } from "@/lib/readings-switch";
 import { isHidden } from "@/lib/industries";
 import { notFound } from "next/navigation";
 import { Live } from "@/app/_ui/live";
+import { CopyLink } from "@/app/_ui/copy-link";
 import { OpenAll } from "@/app/_ui/open-all";
 import { LineMark } from "@/app/_ui/linemark";
 import { kindWords, leagueOf, loadLeague, ordinal } from "@/lib/league";
 import { applies, labelWords, NOT_COVERED, PASTE_TRIES, POINTS, score, type DocType, type Label } from "@/lib/questions";
+import { CARD, CARD_COLUMNS, shareOf } from "@/lib/share";
 import { getViewer, serverClient, visitorClient } from "@/lib/supabase/server";
 
 type Quote = { text: string; section: string };
@@ -25,8 +27,17 @@ function fragment(url: string, quote: string) {
 export async function generateMetadata({ params }: PageProps<"/d/[slug]">) {
   const { slug } = await params;
   const supabase = await visitorClient();
-  const { data } = await supabase.from("documents").select("company, title, industry").eq("slug", slug).maybeSingle();
-  return { title: data && !isHidden(data.industry) ? `${data.company} ${data.title}`.trim() : "Reading" };
+  const { data } = await supabase.from("documents").select(CARD_COLUMNS).eq("slug", slug).maybeSingle();
+  const title = data && !isHidden(data.industry) ? `${data.company} ${data.title}`.trim() : "Reading";
+  const share = shareOf(data);
+  if (!share) return { title };
+  const image = { url: share.card, ...CARD, alt: shareText(share.name, share.value) };
+  return {
+    title,
+    description: share.description,
+    openGraph: { siteName: SITE, type: "article", locale: "en_GB", title: share.name, description: share.description, url: share.url, images: [image] },
+    twitter: { card: "summary_large_image", title: share.name, description: share.description, images: [image] },
+  };
 }
 
 export const maxDuration = 300; // a pasted text is read from here
@@ -93,6 +104,7 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
   const type = doc.doc_type as DocType;
   const points = (doc.points as { n: number; label: Label; finding: string; quotes: Quote[] }[]).sort((a, b) => a.n - b.n);
   const s = score(type, points);
+  const share = shareOf(doc);
   const others = (doc.other_docs ?? []) as { name: string; quote: string }[];
   // The document's own league gives its place and its median.
   const { leagues } = await loadLeague();
@@ -133,6 +145,18 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
           Our AI can be wrong. Think we got something wrong? Tell us at{" "}
           <a href="mailto:support@termsrank.com">support@termsrank.com</a>. Quote the section and we will check.
         </p>
+        {share && (
+          <p className="share">
+            <b>{SHARE.label}</b>
+            <CopyLink url={share.url} />
+            <a href={share.linkedin} target="_blank" rel="noopener">
+              {SHARE.linkedin}
+            </a>
+            <a href={share.x} target="_blank" rel="noopener">
+              {SHARE.x}
+            </a>
+          </p>
+        )}
       </header>
 
       <section className="band">

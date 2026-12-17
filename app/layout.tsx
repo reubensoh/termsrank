@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Public_Sans, Source_Serif_4 } from "next/font/google";
-import { BANNER, DESCRIPTION, LEGAL_LINKS, MADE_BY, MAKER, SITE, TAB_TITLE } from "@/lib/copy";
+import { BANNER, DESCRIPTION, HOME_HEADLINE, LEGAL_LINKS, MADE_BY, MAKER, SITE, TAB_TITLE } from "@/lib/copy";
 import { legalReady } from "@/lib/legal";
+import { CARD } from "@/lib/share";
+import { siteUrl } from "@/lib/site-url";
 import { getViewer } from "@/lib/supabase/server";
 import { LogoMark } from "./_ui/logo-mark";
 import { NavLink } from "./_ui/nav-link";
@@ -13,9 +15,12 @@ const sans = Public_Sans({ subsets: ["latin"], variable: "--sans" });
 const serif = Source_Serif_4({ subsets: ["latin"], variable: "--serif" });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
   title: { default: TAB_TITLE, template: `%s · ${SITE}` },
   description: DESCRIPTION,
   robots: { index: false },
+  openGraph: { siteName: SITE, type: "website", locale: "en_GB", images: [{ url: "/card", ...CARD, alt: `${HOME_HEADLINE} ${SITE}` }] },
+  twitter: { card: "summary_large_image" },
 };
 
 export default async function Layout({ children }: LayoutProps<"/">) {
