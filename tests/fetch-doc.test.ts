@@ -70,6 +70,21 @@ describe("robots.txt", () => {
     expect(await ok("/terms")).toBe(true);
   });
 
+  it("counts every group that names us, or else every group for all robots", async () => {
+    const ok = async (body: string, path = "/terms") => {
+      routes["https://shop.example/robots.txt"] = { status: 200, body };
+      return robotsAllows(new URL(`https://shop.example${path}`));
+    };
+    expect(await ok("User-agent: *\nAllow: /\n\nUser-agent: *\nDisallow: /terms")).toBe(false);
+    expect(await ok("User-agent: TermsRankBot/1.0\nDisallow: /a\n\nUser-agent: termsrankbot\nDisallow: /terms")).toBe(false);
+    expect(await ok("User-agent: TermsRankBot\nAllow: /\n\nUser-agent: *\nDisallow: /")).toBe(true);
+  });
+
+  it("reads one path the same however it is spelled", async () => {
+    routes["https://shop.example/robots.txt"] = { status: 200, body: "User-agent: *\nDisallow: /règles\nDisallow: /%7Eold\nDisallow: /pay$now" };
+    for (const path of ["/règles", "/r%c3%a8gles", "/~old", "/%7eold", "/pay$now", "/pay%24now"]) expect(await robotsAllows(new URL(`https://shop.example${path}`)), path).toBe(false);
+  });
+
   it("follows the file's own redirect, and refuses one into a private network", async () => {
     routes["https://shop.example/robots.txt"] = move("https://cdn.example/robots.txt");
     routes["https://cdn.example/robots.txt"] = { status: 200, body: "User-agent: *\nDisallow: /terms" };
@@ -92,6 +107,25 @@ describe("the text and data mining file", () => {
     expect(await tdmReserved(new URL("https://shop.example/legal/terms"))).toBe(true);
     expect(await tdmReserved(new URL("https://shop.example/blog/post"))).toBe(false);
     expect(await tdmReserved(new URL("https://shop.example/help"))).toBe(false);
+  });
+
+  it("matches from the start of a path, and the first rule that matches decides", async () => {
+    const reserved = async (rules: unknown[], path: string) => {
+      routes["https://shop.example/.well-known/tdmrep.json"] = { status: 200, body: JSON.stringify(rules) };
+      return tdmReserved(new URL(`https://shop.example${path}`));
+    };
+    const rule = (location: string, value: unknown = 1) => ({ location, "tdm-reservation": value });
+    expect(await reserved([rule("/")], "/legal/terms")).toBe(true); // the standard's own first example
+    expect(await reserved([rule("/legal/")], "/legal/terms")).toBe(true);
+    expect(await reserved([rule("*.html$")], "/legal/terms.html?a=1")).toBe(true);
+    expect(await reserved([rule("/legal/terms", 0), rule("/")], "/legal/terms")).toBe(false);
+    expect(await reserved([rule("/"), rule("/legal/terms", 0)], "/legal/terms")).toBe(true);
+    expect(await reserved([null, rule("/blog")], "/legal/terms")).toBe(false);
+  });
+
+  it("is obeyed in the answer's own header, even sent twice", async () => {
+    routes["https://shop.example/terms"] = { status: 200, headers: { "content-type": "text/html", "tdm-reservation": "1, 1" }, body: page };
+    await refused(fetchDocument("https://shop.example/terms"), /reserves its text/);
   });
 
   it("declares nothing when there is no file, or it is not a list", async () => {
@@ -121,6 +155,21 @@ describe("a site's patterns", () => {
     expect(globMatch("/legal/*", "/legal/terms")).toBe(true);
     expect(globMatch("/a.b", "/axb")).toBe(false);
     expect(globMatch("/(x)+", "/(x)+")).toBe(true);
+  });
+});
+
+describe("an address", () => {
+  it.each(["https://www.shop.example@other.example/terms", "https://me:pass@shop.example/terms", "https://shop.example:8443/terms", `https://shop.example/${"a".repeat(5000)}`])("is refused: %.60s", async (at) => {
+    await refused(fetchDocument(at), /cannot read that address/);
+    expect(asked).toEqual([]);
+  });
+
+  it("we leave out is never asked, even through a redirect", async () => {
+    await refused(fetchDocument("https://telegram.org/tos"), /cannot read that address/);
+    expect(asked).toEqual([]);
+    routes["https://shop.example/terms"] = move("https://telegram.org/tos");
+    await refused(fetchDocument("https://shop.example/terms"), /cannot read that address/);
+    expect(asked.filter((a) => a.includes("telegram"))).toEqual([]);
   });
 });
 

@@ -1,4 +1,6 @@
 import { countWords, fetchDocument, Refused, SiteRefused } from "./fetch-doc";
+import { cleanText } from "./html";
+import { leftOut } from "./left-out";
 import { readDocument } from "./reading";
 import { serverClient } from "./supabase/server";
 import { MODEL, PROMPT_VERSION } from "./versions";
@@ -13,6 +15,8 @@ export async function runReading(documentId: string, url: string, pasted?: strin
   const db = serverClient();
   try {
     if (!readingsOn()) throw new Refused(READINGS_OFF);
+    if (leftOut(url)) throw new Refused("We cannot read that address.");
+    if (pasted) pasted = cleanText(pasted);
     if (!opts.again) await db.from("documents").update({ status: "reading", error: null }).eq("id", documentId);
 
     const page = pasted ? { url, title: "", text: pasted, words: countWords(pasted) } : await fetchDocument(url);
