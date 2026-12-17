@@ -12,7 +12,7 @@ const html = async () => renderToStaticMarkup(await Layout({ children: null } as
 
 describe("the footer's maker line", () => {
   it("links our company's name to its own site", async () => {
-    expect(await html()).toContain('Made by <a href="https://www.regal-pines.com/">Regal Pines</a>.');
+    expect(await html()).toContain('Made by <a href="https://www.regal-pines.com/" target="_blank" rel="noopener">Regal Pines</a>.');
   });
 });
 

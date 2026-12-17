@@ -145,3 +145,13 @@ describe("a reading that waits for an admin", () => {
     current.behind = null;
   });
 });
+
+describe("the lines under a document's title", () => {
+  it("give both dates in one short line, and do not repeat the banner", async () => {
+    const html = await open({ ...reading("ct1", "terms", "consumer"), own_date: "Effective: May 30, 2025", read_at: "2026-12-14T09:00:00Z" });
+    expect(html).toContain("Document dated: 30 May 2025 · Read on: 14 December 2026");
+    expect(html).toContain("Think we got something wrong?");
+    expect(html).not.toContain("Our AI can be wrong");
+    expect(await open({ ...reading("ct1", "terms", "consumer"), own_date: null })).toContain("Document gives no date · Read on:");
+  });
+});

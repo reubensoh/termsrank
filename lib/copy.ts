@@ -92,3 +92,11 @@ export const AWAITING_OWN = "Only you see this until we publish it.";
 export const AWAITING_OTHERS = "This reading is not published yet.";
 export const lastUpdated = (date: string) => `Last updated: ${date}.`;
 export const LEGAL_LINKS = { privacy: "Privacy", terms: "Terms" } as const;
+
+// Share links and cards. Signed by the PO with "Merge now", 17 Dec 2026.
+export const SHARE = { label: "Share", copy: "Copy link", copied: "Copied", linkedin: "LinkedIn", x: "X" } as const;
+export const shareDescription = (score: string) => `Scored ${score} out of 100. See the exact words behind it.`;
+export const shareText = (name: string, score: string) => `${name}: ${score} out of 100.`;
+export const readOnCard = (date: string) => `Read on ${date}`;
+// The date line on a document's page. The PO's words, 17 Dec 2026.
+export const dateLine = (own: string | null, read: string) => `${own ? `Document dated: ${own}` : "Document gives no date"} · Read on: ${read}`;

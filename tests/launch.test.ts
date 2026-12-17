@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as copy from "@/lib/copy";
-import { isoDate, isUpcoming, longDate } from "@/lib/dates";
+import { isoDate, isUpcoming, longDate, tidyDate } from "@/lib/dates";
 import { LEGAL_FACTS, legalReady, privacyNotice, termsOfUse } from "@/lib/legal";
 import { parentTable } from "@/lib/parents";
 
@@ -48,6 +48,17 @@ const row = (company: string, label: string, more: Record<string, unknown> = {})
 });
 
 beforeEach(() => Object.assign(state, { list: [], filters: [], links: [] }));
+
+describe("a document's own date", () => {
+  it("is shown in one form, however the document writes it", () => {
+    for (const s of ["May 30, 2025", "Effective: May 30, 2025", "Effective as of May 30, 2025", "30 May, 2025", "30th May 2025", "May 30 , 2025", "Effective May 30, 2025."]) expect(tidyDate(s), s).toBe("30 May 2025");
+    expect(tidyDate("June 09, 2026")).toBe("9 June 2026");
+  });
+
+  it("stays as written when it is not exactly one clear date", () => {
+    for (const s of ["last updated 02.03.2026 and effective 02.04.2026", "May 2025", "February 30, 2025", "Updated May 1, 2025, effective June 1, 2025"]) expect(tidyDate(s)).toBe(s);
+  });
+});
 
 describe("the date a document takes effect", () => {
   it("is kept only when it is a real date", () => {

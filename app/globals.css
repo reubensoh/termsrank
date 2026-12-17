@@ -73,6 +73,8 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
 .carousel i { font-style: normal; font-size: 13px; color: var(--ink-3); display: block; }
 /* The date a later version starts. Square, one hairline: a label, never a pill. */
 .from { align-self: flex-start; display: inline-block; margin-top: 8px; padding: 1px 7px; border: 1px solid var(--ink); font-size: 12.5px; font-weight: 600; line-height: 1.5; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.share { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; margin: 14px 0 0; font-size: 15px; }
+.share .link { font-size: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .doc-head .from { margin: 0 0 0 12px; }
 .carousel strong { font-size: 28px; font-family: var(--serif), serif; display: block; margin-top: auto; padding-top: 6px; }
 

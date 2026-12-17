@@ -1,0 +1,93 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// Made up documents only.
+const state = vi.hoisted(() => ({ doc: null as null | Record<string, unknown>, cards: [] as [string, unknown][], asked: 0 }));
+vi.mock("@/lib/card", () => ({
+  docCard: (d: unknown) => (state.cards.push(["doc", d]), new Response("doc")),
+  siteCard: (h: string) => (state.cards.push(["site", h]), new Response("site")),
+}));
+vi.mock("@/lib/supabase/server", () => ({
+  publicClient: () => {
+    state.asked++;
+    return { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: state.doc }) }) }) }) };
+  },
+  visitorClient: () => {
+    throw new Error("a card must never act as the person asking");
+  },
+  serverClient: () => {
+    throw new Error("a card must never skip the database rules");
+  },
+}));
+const { shareOf } = await import("@/lib/share");
+const { siteUrl } = await import("@/lib/site-url");
+const { GET } = await import("@/app/d/[slug]/card/route");
+const copy = await import("@/lib/copy");
+
+const doc = {
+  slug: "shop-terms-ab12",
+  company: "Shop & Co",
+  title: "Terms of Service",
+  status: "done",
+  industry: "Shopping",
+  awaiting_check: false,
+  doc_type: "terms",
+  read_at: "2026-12-14T09:00:00Z",
+  effective_on: null as string | null,
+  points: Array.from({ length: 8 }, (_, i) => ({ n: i + 1, label: "N" })),
+};
+const card = async (d: Record<string, unknown> | null) => {
+  state.doc = d;
+  await GET(new Request("https://site.test/d/x/card"), { params: Promise.resolve({ slug: "x" }) } as never);
+  return state.cards.at(-1)!;
+};
+beforeEach(() => Object.assign(state, { doc: null, cards: [], asked: 0 }));
+
+describe("what a shared link shows", () => {
+  it("is the name, the score and the day we read it", async () => {
+    expect(await card(doc)).toEqual(["doc", { company: "Shop & Co", kind: "Terms of service", value: "50.0", readOn: "Read on 14 December 2026", from: null }]);
+  });
+
+  it("says when a later version starts", async () => {
+    expect((await card({ ...doc, effective_on: "2999-01-01" }))[1]).toMatchObject({ from: "From 1 January 2999" });
+  });
+
+  it.each([
+    ["is not there", null],
+    ["is Held", { ...doc, industry: "Held" }],
+    ["waits for an admin", { ...doc, awaiting_check: true }],
+    ["failed", { ...doc, status: "failed" }],
+    ["is still being read", { ...doc, status: "reading", read_at: null }],
+  ])("is the site's own card when the document %s", async (_why, d) => {
+    expect(await card(d)).toEqual(["site", copy.HOME_HEADLINE]);
+    expect(shareOf(d as never)).toBeNull();
+  });
+
+  it("gets a new picture when the score or the reading changes", () => {
+    const first = shareOf(doc)!.card;
+    expect(shareOf({ ...doc, points: doc.points.map((p) => ({ ...p, label: "C" })) })!.card).not.toBe(first);
+    expect(shareOf({ ...doc, read_at: "2027-01-02T00:00:00Z" })!.card).not.toBe(first);
+  });
+});
+
+describe("the share links", () => {
+  it("carry the page's whole address, safely encoded", () => {
+    const s = shareOf(doc)!;
+    expect(new URL(s.linkedin).searchParams.get("url")).toBe(s.url);
+    expect(Object.fromEntries(new URL(s.x).searchParams)).toEqual({ text: "Shop & Co Terms of Service: 50.0 out of 100.", url: s.url });
+  });
+
+  it("use the production domain when live, and the preview's own address elsewhere", () => {
+    const env = { VERCEL_PROJECT_PRODUCTION_URL: "live.test", VERCEL_URL: "preview.test" };
+    expect(siteUrl({ ...env, VERCEL_ENV: "production" })).toBe("https://live.test");
+    expect(siteUrl({ ...env, VERCEL_ENV: "preview" })).toBe("https://preview.test");
+    expect(siteUrl({})).toBe("http://localhost:3000");
+  });
+
+  it("use words of ten at most, with no dashes and none of the barred ones", () => {
+    const lines = [...Object.values(copy.SHARE), copy.shareDescription("50.0"), copy.shareText("Shop", "50.0")];
+    for (const s of lines.flatMap((l) => l.split(/(?<=\.)\s/))) {
+      expect(s.split(/\s+/).length, s).toBeLessThanOrEqual(10);
+      expect(s).not.toMatch(/[–—]|\b(worst|bad|dangerous|avoid|unsafe|safe|trust|badge|seal|certified|approved|verified)\b/i);
+    }
+  });
+});
