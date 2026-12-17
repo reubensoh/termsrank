@@ -15,13 +15,17 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
   const supabase = await visitorClient();
   const { data: docs, error } = await supabase
     .from("documents")
-    .select("id, slug, company, url, status, error, industry, parent, effective_on, awaiting_check, read_at, points(n, raised_by_rule)")
+    .select("id, slug, company, url, status, error, industry, parent, effective_on, awaiting_check, read_at, doc_type, replaces, points(n, raised_by_rule)")
     .order("created_at", { ascending: false });
   // Never an empty list that looks real: a failed query (a migration not yet run, say) stops the page.
   if (error) throw new Error(`Admin list failed: ${error.message}`);
 
   // Point 7 labels the recourse rule set, for a person to check against the quote.
   const raised = (docs ?? []).filter((d) => (d.points as { n: number; raised_by_rule: boolean }[] | null)?.some((p) => p.n === 7 && p.raised_by_rule));
+
+  // Other readings of the same company and kind: what a document could replace.
+  const sameKind = (d: { id: string; company: string; doc_type: string | null }) =>
+    (docs ?? []).filter((o) => o.id !== d.id && o.status === "done" && o.doc_type === d.doc_type && o.company.trim().toLowerCase() === d.company.trim().toLowerCase());
 
   const waiting = (docs ?? []).filter((d) => d.awaiting_check && d.status === "done");
 
@@ -97,6 +101,20 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                     <input name="effective_on" type="date" defaultValue={d.effective_on ?? ""} aria-label={`Date ${d.company} takes effect`} />
                     <button className="link">Save</button>
                   </form>
+                  {d.status === "done" && sameKind(d).length > 0 && (
+                    <form action={setFacts}>
+                      <input type="hidden" name="id" value={d.id} />
+                      <select name="replaces" defaultValue={d.replaces ?? ""} aria-label={`Older version that ${d.url} replaces`}>
+                        <option value="">Replaces nothing</option>
+                        {sameKind(d).map((o) => (
+                          <option key={o.id} value={o.id}>
+                            Replaces {o.url}
+                          </option>
+                        ))}
+                      </select>{" "}
+                      <button className="link">Save</button>
+                    </form>
+                  )}
                 </td>
                 <td>
                   <form action={readAgain}>

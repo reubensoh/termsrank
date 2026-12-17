@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { dateLine, FREE_USED, SHARE, shareText, SITE, startsOn, adminHidden, AWAITING_OTHERS, AWAITING_OWN, DOC_POINTS_HEADING, HELD_LINE, notYetInForce, parentLine, PASTE_OWN, rankLine } from "@/lib/copy";
+import { dateLine, FREE_USED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, SHARE, shareText, SITE, startsOn, adminHidden, AWAITING_OTHERS, AWAITING_OWN, DOC_POINTS_HEADING, HELD_LINE, notYetInForce, parentLine, PASTE_OWN, rankLine } from "@/lib/copy";
 import { isUpcoming, longDate, tidyDate } from "@/lib/dates";
 import { pasteOwn } from "@/app/actions";
 import { readingsOn } from "@/lib/readings-switch";
@@ -11,6 +11,7 @@ import { OpenAll } from "@/app/_ui/open-all";
 import { LineMark } from "@/app/_ui/linemark";
 import { kindWords, leagueOf, loadLeague, ordinal } from "@/lib/league";
 import { applies, labelWords, NOT_COVERED, PASTE_TRIES, POINTS, score, type DocType, type Label } from "@/lib/questions";
+import { sourceOf, versionsOf } from "@/lib/replaces";
 import { CARD, CARD_COLUMNS, shareOf } from "@/lib/share";
 import { getViewer, serverClient, visitorClient } from "@/lib/supabase/server";
 
@@ -107,7 +108,11 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
   const share = shareOf(doc);
   const others = (doc.other_docs ?? []) as { name: string; quote: string }[];
   // The document's own league gives its place and its median.
-  const { leagues } = await loadLeague();
+  const { all, leagues } = await loadLeague();
+  const { older, newer } = versionsOf(doc, all);
+  const upcoming = isUpcoming(doc);
+  const replaced = !!newer && !isUpcoming(newer);
+  const source = sourceOf(doc, all);
   const key = leagueOf({ service_kind: doc.service_kind ?? null, doc_type: type });
   const league = leagues[key];
   const median = league.median;
@@ -125,17 +130,28 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
       <header className="doc-head">
         <div className="co">
           {doc.industry} · {doc.service_kind === "business" ? "For businesses" : "For consumers"}
-          {isUpcoming(doc) && <span className="from">{startsOn(longDate(doc.effective_on))}</span>}
+          {upcoming && <span className="from">{startsOn(longDate(doc.effective_on))}</span>}
+          {replaced && <span className="from">{replacedOn(newer.effective_on && longDate(newer.effective_on))}</span>}
         </div>
         <h1>{doc.company}</h1>
         <p className="kind">{doc.title || kindWords(type)}</p>
-        <a className="src" href={doc.url} rel="noopener nofollow" target="_blank">
-          {doc.url}
+        <a className="src" href={source} rel="noopener nofollow" target="_blank">
+          {source}
         </a>
         {doc.parent && <p className="dates">{parentLine(doc.parent)}</p>}
-        {isUpcoming(doc) && (
+        {upcoming && (
           <p className="dates">
-            <b>{notYetInForce(longDate(doc.effective_on))}</b>
+            <b>{notYetInForce(longDate(doc.effective_on))}</b> {older && <Link href={`/d/${older.slug}`}>{SEE_NOW}</Link>}
+          </p>
+        )}
+        {newer && (
+          <p className="dates">
+            <b>{replaced ? REPLACED : newVersion(longDate(newer.effective_on!))}</b> <Link href={`/d/${newer.slug}`}>{SEE_NEW}</Link>
+          </p>
+        )}
+        {!upcoming && older && (
+          <p className="dates">
+            <Link href={`/d/${older.slug}`}>{SEE_OLD}</Link>
           </p>
         )}
         <p className="dates">
@@ -227,7 +243,7 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
                       <mark>{q.text}</mark>
                       <cite>
                         {q.section && `${q.section} · `}
-                        <a href={fragment(doc.url, q.text)} target="_blank" rel="noopener nofollow">
+                        <a href={fragment(source, q.text)} target="_blank" rel="noopener nofollow">
                           See it in the document
                         </a>
                       </cite>
@@ -252,7 +268,7 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
                 <b>{o.name}</b>
                 <mark>{o.quote}</mark>
                 <cite>
-                  <a href={fragment(doc.url, o.quote)} target="_blank" rel="noopener nofollow">
+                  <a href={fragment(source, o.quote)} target="_blank" rel="noopener nofollow">
                     See it in the document
                   </a>
                 </cite>

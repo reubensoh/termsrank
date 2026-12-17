@@ -18,7 +18,7 @@ type Doc = {
   effective_on: string | null;
   points: { n: number; label: string }[];
 };
-export const CARD_COLUMNS = "slug, company, title, status, industry, awaiting_check, doc_type, read_at, effective_on, points(n, label)";
+export const CARD_COLUMNS = "id, slug, company, title, status, industry, awaiting_check, doc_type, read_at, effective_on, points(n, label)";
 
 // What a shared link may show of a document. Nothing for one that is hidden, waiting for an admin, or not read:
 // those links get the site's own card.
