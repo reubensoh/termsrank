@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { FREE_USED, SHARE, shareText, SITE, startsOn, adminHidden, AWAITING_OTHERS, AWAITING_OWN, DOC_POINTS_HEADING, HELD_LINE, notYetInForce, parentLine, PASTE_OWN, rankLine } from "@/lib/copy";
-import { isUpcoming, longDate } from "@/lib/dates";
+import { dateLine, FREE_USED, SHARE, shareText, SITE, startsOn, adminHidden, AWAITING_OTHERS, AWAITING_OWN, DOC_POINTS_HEADING, HELD_LINE, notYetInForce, parentLine, PASTE_OWN, rankLine } from "@/lib/copy";
+import { isUpcoming, longDate, tidyDate } from "@/lib/dates";
 import { pasteOwn } from "@/app/actions";
 import { readingsOn } from "@/lib/readings-switch";
 import { isHidden } from "@/lib/industries";
@@ -139,10 +139,10 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
           </p>
         )}
         <p className="dates">
-          {doc.own_date ? `The document is dated ${doc.own_date}.` : "The document gives no date."} We read it on {readOn}.
+          {dateLine(doc.own_date ? tidyDate(doc.own_date) : null, readOn)}
         </p>
         <p className="dates">
-          Our AI can be wrong. Think we got something wrong? Tell us at{" "}
+          Think we got something wrong? Tell us at{" "}
           <a href="mailto:support@termsrank.com">support@termsrank.com</a>. Quote the section and we will check.
         </p>
         {share && (

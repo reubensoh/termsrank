@@ -58,7 +58,9 @@ export default async function Layout({ children }: LayoutProps<"/">) {
           <div className="wrap">
             <span className="made">
               {MADE_BY.split(MAKER.name)[0]}
-              <a href={MAKER.url}>{MAKER.name}</a>
+              <a href={MAKER.url} target="_blank" rel="noopener">
+                {MAKER.name}
+              </a>
               {MADE_BY.split(MAKER.name)[1]}
             </span>
             {legalReady() && (

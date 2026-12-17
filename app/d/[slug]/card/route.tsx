@@ -1,5 +1,5 @@
 import { docCard, siteCard } from "@/lib/card";
-import { HOME_HEADLINE, HOME_SUBHEAD, readOnLine, startsOn } from "@/lib/copy";
+import { HOME_HEADLINE, HOME_SUBHEAD, readOnCard, startsOn } from "@/lib/copy";
 import { longDate } from "@/lib/dates";
 import { kindWords } from "@/lib/league";
 import { CARD_COLUMNS, shareOf } from "@/lib/share";
@@ -16,7 +16,7 @@ export async function GET(_: Request, { params }: RouteContext<"/d/[slug]/card">
     company: doc.company,
     kind: kindWords(doc.doc_type),
     value: share.value,
-    readOn: readOnLine(longDate(doc.read_at.slice(0, 10))),
+    readOn: readOnCard(longDate(doc.read_at.slice(0, 10))),
     from: share.upcoming ? startsOn(longDate(doc.effective_on)) : null,
   });
 }

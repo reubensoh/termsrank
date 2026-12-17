@@ -44,7 +44,7 @@ beforeEach(() => Object.assign(state, { doc: null, cards: [], asked: 0 }));
 
 describe("what a shared link shows", () => {
   it("is the name, the score and the day we read it", async () => {
-    expect(await card(doc)).toEqual(["doc", { company: "Shop & Co", kind: "Terms of service", value: "50.0", readOn: "We read it on 14 December 2026.", from: null }]);
+    expect(await card(doc)).toEqual(["doc", { company: "Shop & Co", kind: "Terms of service", value: "50.0", readOn: "Read on 14 December 2026", from: null }]);
   });
 
   it("says when a later version starts", async () => {
