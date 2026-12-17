@@ -39,7 +39,7 @@ vi.mock("@/app/actions", () => ({ search: vi.fn() }));
 vi.mock("@/lib/readings-switch", async (real) => ({ ...(await real<typeof import("@/lib/readings-switch")>()), readingsOn: () => false }));
 vi.mock("@/lib/league", async (real) => {
   const league = await real<typeof import("@/lib/league")>();
-  return { ...league, loadLeague: async () => ({ docs, leagues: league.splitLeagues(docs) }) };
+  return { ...league, loadLeague: async () => ({ docs, upcoming: [], leagues: league.splitLeagues(docs) }) };
 });
 const { default: Home } = await import("@/app/page");
 const page = async (params: Record<string, string> = {}) => renderToStaticMarkup(await Home({ searchParams: Promise.resolve(params) } as never));

@@ -1,0 +1,32 @@
+import { placeAll, type Placed, type Scored } from "./league";
+
+// Parent companies, by the average score of their services' terms. A parent needs two services or more, and the
+// table needs three parents or more, or it says too little to show.
+export const MIN_SERVICES = 2;
+export const MIN_PARENTS = 3;
+
+type Doc = Scored & { parent?: string | null };
+export type ParentRow = Scored & { services: string[] };
+
+const mean = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;
+
+export function parentTable(docs: Doc[]): Placed<ParentRow>[] {
+  const families = new Map<string, { name: string; services: Map<string, { name: string; scores: number[] }> }>();
+  for (const d of docs) {
+    if (d.doc_type !== "terms" || !d.score.ranked) continue;
+    const name = (d.parent ?? "").trim() || d.company.trim();
+    const family = families.get(name.toLowerCase()) ?? { name, services: new Map() };
+    const service = family.services.get(d.company.trim().toLowerCase()) ?? { name: d.company.trim(), scores: [] };
+    service.scores.push(d.score.value);
+    family.services.set(d.company.trim().toLowerCase(), service);
+    families.set(name.toLowerCase(), family);
+  }
+  const rows = [...families.values()]
+    .filter((f) => f.services.size >= MIN_SERVICES)
+    .map((f): ParentRow => {
+      const services = [...f.services.values()];
+      const value = Math.round(mean(services.map((s) => mean(s.scores))) * 10) / 10;
+      return { id: f.name, company: f.name, title: null, doc_type: "terms", service_kind: null, score: { value, ranked: true }, services: services.map((s) => s.name).sort() };
+    });
+  return rows.length >= MIN_PARENTS ? placeAll(rows) : [];
+}

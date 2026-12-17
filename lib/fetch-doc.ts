@@ -13,6 +13,8 @@ const DNS_MS = 5_000;
 
 // A refusal carries a sentence that is safe to show a visitor.
 export class Refused extends Error {}
+// The site itself said no: robots.txt, a reservation, or a refusal. A tester may not paste such a page.
+export class SiteRefused extends Refused {}
 
 export async function checkedUrl(raw: string) {
   let url: URL;
@@ -174,8 +176,8 @@ export async function fetchDocument(raw: string) {
   let url = await checkedUrl(raw);
   let res: Got | null = null;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    if (!(await robotsAllows(url, a))) throw new Refused("This site asks robots not to read that page.");
-    if (await tdmReserved(url, a)) throw new Refused("This site reserves its text from machine reading.");
+    if (!(await robotsAllows(url, a))) throw new SiteRefused("This site asks robots not to read that page.");
+    if (await tdmReserved(url, a)) throw new SiteRefused("This site reserves its text from machine reading.");
     try {
       res = await get(url, { accept: "text/html,text/plain", signal: within(a, PAGE_MS) });
     } catch (e) {
@@ -189,9 +191,9 @@ export async function fetchDocument(raw: string) {
     url = await checkedUrl(URL.canParse(next, url) ? new URL(next, url).toString() : "");
   }
   if (!res) throw new Refused("We could not open that page.");
-  if ([401, 403, 429, 451].includes(res.status)) throw new Refused("The site refused our reader.");
+  if ([401, 403, 429, 451].includes(res.status)) throw new SiteRefused("The site refused our reader.");
   if (res.status < 200 || res.status >= 300) throw new Refused("We could not open that page.");
-  if (res.header("tdm-reservation") === "1") throw new Refused("This site reserves its text from machine reading.");
+  if (res.header("tdm-reservation") === "1") throw new SiteRefused("This site reserves its text from machine reading.");
   const type = res.header("content-type") ?? "";
   if (!/text\/(html|plain)/.test(type)) throw new Refused("That address is not a web page we can read.");
   let html: string;
@@ -200,7 +202,7 @@ export async function fetchDocument(raw: string) {
   } catch {
     throw new Refused("The page did not answer in time.");
   }
-  if (/<meta[^>]+name=["']tdm-reservation["'][^>]+content=["']1["']/i.test(html)) throw new Refused("This site reserves its text from machine reading.");
+  if (/<meta[^>]+name=["']tdm-reservation["'][^>]+content=["']1["']/i.test(html)) throw new SiteRefused("This site reserves its text from machine reading.");
   const title = htmlToText(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "");
   const text = type.includes("plain") ? html : htmlToText(html);
   const words = countWords(text);

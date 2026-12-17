@@ -14,7 +14,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/readings-switch", () => ({ readingsOn: () => true, READINGS_OFF: "off" }));
-vi.mock("@/lib/fetch-doc", () => ({ fetchDocument: async () => ({}), countWords: () => 1000, Refused: class extends Error {} }));
+vi.mock("@/lib/fetch-doc", () => ({ fetchDocument: async () => ({}), countWords: () => 1000, Refused: class extends Error {}, SiteRefused: class extends Error {} }));
 vi.mock("@/lib/reading", () => ({
   readDocument: async () => {
     if (state.fail) throw new Error("the model did not answer");
@@ -26,6 +26,7 @@ vi.mock("@/lib/reading", () => ({
       industry: state.answer,
       public_body: state.publicBody,
       own_date: null,
+      effective_on: "2027-01-01",
       clarity: 50,
       other_docs: [],
       recourse: { beyondService: false, bindsOthers: state.raised, reachOther: "silent", injuryDeath: "silent", limits: [], quotes: [] },
@@ -49,7 +50,10 @@ vi.mock("@/lib/supabase/server", () => ({
           return { error: null };
         },
       }),
-      upsert: async () => ({ error: null }),
+      upsert: async () => {
+        state.calls.push({ table, op: "upsert" });
+        return { error: null };
+      },
       delete: () => ({
         eq: async () => {
           state.calls.push({ table, op: "delete" });
@@ -80,7 +84,9 @@ describe("saving a reading", () => {
     await read();
     expect(saves()).toHaveLength(1);
     expect(state.calls.filter((c) => c.table === "points")).toEqual([]);
-    expect(saved()).toMatchObject({ company: "Sample", industry: "Other", prompt_version: expect.any(String) });
+    expect((saves()[0] as unknown as { p_body: string }).p_body).toBe("pasted text");
+    expect(state.calls.filter((c) => c.table === "document_texts")).toEqual([]);
+    expect(saved()).toMatchObject({ company: "Sample", effective_on: "2027-01-01", industry: "Other", prompt_version: expect.any(String) });
   });
 });
 
@@ -106,7 +112,7 @@ describe("reading a document again", () => {
   });
 
   it("checks the same person-only industries in the database, under the row lock", () => {
-    const sql = readFileSync("supabase/migrations/20261214130000_recourse.sql", "utf8");
+    const sql = readFileSync("supabase/migrations/20261217160000_launch.sql", "utf8");
     const list = sql.match(/in \(([^)]*)\) then d\.industry/)![1];
     expect(list.split(",").map((s) => s.trim().replace(/'/g, ""))).toEqual(PERSON_ONLY.map((i) => i.toLowerCase()));
   });

@@ -40,9 +40,17 @@ const reading = (id: string, doc_type: string, service_kind: string) => ({
   points: Array.from({ length: 8 }, (_, i) => ({ n: i + 1, label: "N", finding: "It says nothing on this point.", quotes: [] })),
 });
 
-const current = { doc: reading("ct1", "terms", "consumer") };
+const current = {
+  doc: reading("ct1", "terms", "consumer") as Record<string, unknown> | null,
+  behind: null as Record<string, unknown> | null,
+  viewer: null as { id: string; isAdmin: boolean } | null,
+  on: true,
+};
+vi.mock("@/app/actions", () => ({ pasteOwn: vi.fn() }));
+vi.mock("@/lib/readings-switch", () => ({ readingsOn: () => current.on }));
 vi.mock("@/lib/supabase/server", () => ({
-  getViewer: async () => null,
+  getViewer: async () => current.viewer,
+  serverClient: () => ({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: current.behind }) }) }) }) }),
   visitorClient: async () => ({
     from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: current.doc }) }) }) }),
   }),
@@ -51,12 +59,12 @@ vi.mock("@/app/_ui/live", () => ({ Live: () => null }));
 vi.mock("@/app/_ui/open-all", () => ({ OpenAll: () => null }));
 vi.mock("@/lib/league", async (real) => {
   const league = await real<typeof import("@/lib/league")>();
-  return { ...league, loadLeague: async () => ({ docs, leagues: league.splitLeagues(docs) }) };
+  return { ...league, loadLeague: async () => ({ docs, upcoming: [], leagues: league.splitLeagues(docs) }) };
 });
 const { default: Page } = await import("@/app/d/[slug]/page");
 const render = async (doc: ReturnType<typeof reading>) => {
   current.doc = doc;
-  return renderToStaticMarkup(await Page({ params: Promise.resolve({ slug: doc.slug }) } as never));
+  return renderToStaticMarkup(await Page({ params: Promise.resolve({ slug: doc.slug }), searchParams: Promise.resolve({}) } as never));
 };
 
 describe("the document page", () => {
@@ -80,5 +88,55 @@ describe("the document page", () => {
     const html = await render(reading("ct0", "terms", "consumer"));
     expect(html).toContain("The eight points, in the document&#x27;s own words");
     expect(html).not.toContain("What did you agree to?");
+  });
+});
+
+const open = async (doc: Record<string, unknown> | null, viewer: typeof current.viewer = null, problem?: string) => {
+  Object.assign(current, { doc, viewer });
+  return renderToStaticMarkup(await Page({ params: Promise.resolve({ slug: "x" }), searchParams: Promise.resolve(problem ? { problem } : {}) } as never));
+};
+
+describe("a document with more to say", () => {
+  it("names its parent company, when a person has set one", async () => {
+    expect(await open({ ...reading("ct1", "terms", "consumer"), parent: "Alpha" })).toContain("Parent company: Alpha.");
+    expect(await open(reading("ct1", "terms", "consumer"))).not.toContain("Parent company");
+  });
+
+  it("says when it takes effect, and shows no place until then", async () => {
+    const html = await open({ ...reading("new", "terms", "consumer"), effective_on: "2999-01-01" });
+    expect(html).toContain("This version takes effect on 1 January 2999. It is not ranked yet.");
+    expect(html).not.toMatch(/\d+(st|nd|rd|th) of \d+ in/);
+    expect(await open({ ...reading("ct1", "terms", "consumer"), effective_on: "2020-01-01" })).not.toContain("takes effect on");
+  });
+});
+
+describe("the paste box on a failed link", () => {
+  const failed = { ...reading("ct1", "terms", "consumer"), status: "failed", error: "We found too little text on that page.", created_by: "tester", site_refused: false };
+  const tester = { id: "tester", isAdmin: false };
+
+  it("is there for the tester who added the link, with any problem said", async () => {
+    const html = await open(failed, tester, "short");
+    expect(html).toContain("<textarea");
+    expect(html).toContain("Paste at least 200 words.");
+  });
+
+  it("is not there for anyone else, or when the site refused us, or with readings off", async () => {
+    expect(await open(failed)).not.toContain("<textarea");
+    expect(await open(failed, { id: "other", isAdmin: false })).not.toContain("<textarea");
+    expect(await open({ ...failed, site_refused: true }, tester)).not.toContain("<textarea");
+    current.on = false;
+    expect(await open(failed, tester)).not.toContain("<textarea");
+    current.on = true;
+  });
+});
+
+describe("a reading that waits for an admin", () => {
+  it("tells its owner, and shows everyone else one line", async () => {
+    expect(await open({ ...reading("ct1", "terms", "consumer"), awaiting_check: true }, { id: "tester", isAdmin: false })).toContain("Only you see this until we publish it.");
+    current.behind = { industry: "Other", awaiting_check: true };
+    const html = await open(null);
+    expect(html).toContain("This reading is not published yet.");
+    expect(html).not.toContain("Sample");
+    current.behind = null;
   });
 });

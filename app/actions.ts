@@ -2,7 +2,8 @@
 
 import { after } from "next/server";
 import { redirect } from "next/navigation";
-import { checkedUrl, countWords } from "@/lib/fetch-doc";
+import { isoDate } from "@/lib/dates";
+import { checkedUrl, countWords, Refused } from "@/lib/fetch-doc";
 import { ADMIN_INDUSTRIES } from "@/lib/industries";
 import { DAILY_LIMIT } from "@/lib/questions";
 import { runReading } from "@/lib/run-reading";
@@ -107,6 +108,82 @@ export async function readPasted(form: FormData) {
   const { id, slug } = row;
   after(() => runReading(id, url.toString(), text));
   redirect(`/d/${slug}`);
+}
+
+const MIN_WORDS = 200;
+const MAX_PASTE = 400_000; // characters: what the reader reads at most
+const PASTE_TRIES = 3;
+
+// A tester: paste the text of a link they added, when the page itself could not be read. Never for a site that
+// refused our reader. Only they and admins see the reading until an admin publishes it.
+export async function pasteOwn(form: FormData) {
+  const viewer = await getViewer();
+  if (!viewer) redirect("/sign-in?problem=needed");
+  if (!readingsOn()) redirect("/?problem=off");
+  const db = serverClient();
+  const { data: doc } = await db
+    .from("documents")
+    .select("id, slug, url, status, created_by, site_refused, paste_count")
+    .eq("id", String(form.get("id") ?? ""))
+    .maybeSingle();
+  if (!doc || doc.created_by !== viewer.id) redirect("/");
+  if (doc.status !== "failed" || doc.site_refused || doc.paste_count >= PASTE_TRIES) redirect(`/d/${doc.slug}?problem=closed`);
+  const text = String(form.get("text") ?? "").trim();
+  if (countWords(text) < MIN_WORDS) redirect(`/d/${doc.slug}?problem=short`);
+  if (text.length > MAX_PASTE) redirect(`/d/${doc.slug}?problem=long`);
+  // Claimed in one step, so two clicks start one reading. Hidden before the reading starts, never after.
+  const { data: claimed } = await db
+    .from("documents")
+    .update({ status: "reading", error: null, awaiting_check: true, paste_count: doc.paste_count + 1 })
+    .eq("id", doc.id)
+    .eq("status", "failed")
+    .eq("paste_count", doc.paste_count)
+    .select("id")
+    .maybeSingle();
+  if (claimed) after(() => runReading(doc.id, doc.url, text));
+  redirect(`/d/${doc.slug}`);
+}
+
+// Admin: publish a reading made from a tester's pasted text.
+export async function publishDoc(form: FormData) {
+  const viewer = await getViewer();
+  if (!viewer?.isAdmin) redirect("/");
+  const { error } = await serverClient().from("documents").update({ awaiting_check: false }).eq("id", String(form.get("id"))).eq("status", "done");
+  redirect(error ? "/admin?problem=save" : "/admin");
+}
+
+// Admin: open the page again and read what it says now. The old reading stays on show meanwhile, and is kept as an
+// earlier version if the text changed. A failure leaves it as it was, with the reason beside it in /admin.
+export async function readAgain(form: FormData) {
+  const viewer = await getViewer();
+  if (!viewer?.isAdmin) redirect("/");
+  if (!readingsOn()) redirect("/admin?problem=off");
+  const db = serverClient();
+  const { data: doc } = await db.from("documents").select("id, url, status").eq("id", String(form.get("id"))).maybeSingle();
+  if (!doc) redirect("/admin");
+  const again = doc.status === "done";
+  after(async () => {
+    try {
+      await runReading(doc.id, doc.url, undefined, { again });
+    } catch (e) {
+      await db.from("documents").update({ error: `Read again failed. ${e instanceof Refused ? e.message : "Try again later."}` }).eq("id", doc.id);
+    }
+  });
+  redirect("/admin?queued=1");
+}
+
+// Admin: the parent company and the date a document takes effect. Either may be left empty.
+export async function setFacts(form: FormData) {
+  const viewer = await getViewer();
+  if (!viewer?.isAdmin) redirect("/");
+  const date = String(form.get("effective_on") ?? "").trim();
+  if (date && !isoDate(date)) redirect("/admin?problem=date");
+  const parent = String(form.get("parent") ?? "").trim().slice(0, 80);
+  const { error } = await serverClient()
+    .from("documents")
+    .update({ parent: parent || null, effective_on: date || null })
+    .eq("id", String(form.get("id")));
+  redirect(error ? "/admin?problem=save" : "/admin");
 }
 
 // Admin: remove a reading.

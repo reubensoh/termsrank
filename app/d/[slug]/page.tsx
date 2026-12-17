@@ -1,5 +1,8 @@
 import Link from "next/link";
-import { adminHidden, DOC_POINTS_HEADING, HELD_LINE, rankLine } from "@/lib/copy";
+import { adminHidden, AWAITING_OTHERS, AWAITING_OWN, DOC_POINTS_HEADING, HELD_LINE, notYetInForce, parentLine, PASTE_OWN, rankLine } from "@/lib/copy";
+import { isUpcoming, longDate } from "@/lib/dates";
+import { pasteOwn } from "@/app/actions";
+import { readingsOn } from "@/lib/readings-switch";
 import { isHidden } from "@/lib/industries";
 import { notFound } from "next/navigation";
 import { Live } from "@/app/_ui/live";
@@ -26,23 +29,28 @@ export async function generateMetadata({ params }: PageProps<"/d/[slug]">) {
   return { title: data && !isHidden(data.industry) ? `${data.company} ${data.title}`.trim() : "Reading" };
 }
 
-export default async function Page({ params }: PageProps<"/d/[slug]">) {
+const PASTE_PROBLEMS: Record<string, string> = { short: PASTE_OWN.short, long: PASTE_OWN.long, closed: PASTE_OWN.closed };
+
+export default async function Page({ params, searchParams }: PageProps<"/d/[slug]">) {
   const { slug } = await params;
+  const { problem } = await searchParams;
   const supabase = await visitorClient();
   const { data: doc } = await supabase.from("documents").select("*, points(n, label, finding, quotes)").eq("slug", slug).maybeSingle();
   if (!doc) {
     // The database rule hides these rows from the public. Say so plainly, and show nothing of the document.
-    const { data: held } = await serverClient().from("documents").select("industry").eq("slug", slug).maybeSingle();
-    if (held && isHidden(held.industry)) return <Held />;
+    const { data: held } = await serverClient().from("documents").select("industry, awaiting_check").eq("slug", slug).maybeSingle();
+    if (held && isHidden(held.industry)) return <Notice line={HELD_LINE} />;
+    if (held?.awaiting_check) return <Notice line={AWAITING_OTHERS} />;
     notFound();
   }
   const hidden = isHidden(doc.industry);
   const viewer = hidden ? await getViewer() : null;
-  if (hidden && !viewer?.isAdmin) return <Held />;
+  if (hidden && !viewer?.isAdmin) return <Notice line={HELD_LINE} />;
 
   if (doc.status !== "done") {
     const failed = doc.status === "failed";
     const admin = failed ? await getViewer() : null;
+    const own = failed && !!admin && !admin.isAdmin && admin.id === doc.created_by && !doc.site_refused && readingsOn();
     return (
       <div className="waiting">
         {!failed && <Live id={doc.id} />}
@@ -57,6 +65,24 @@ export default async function Page({ params }: PageProps<"/d/[slug]">) {
           </p>
         )}
         {failed && !admin?.isAdmin && <p>Try the page that holds the full text.</p>}
+        {own && (
+          <form action={pasteOwn} className="paste">
+            <h2>{PASTE_OWN.heading}</h2>
+            <p>
+              {PASTE_OWN.how} {PASTE_OWN.who}
+            </p>
+            {typeof problem === "string" && Object.hasOwn(PASTE_PROBLEMS, problem) && (
+              <p className="problem" role="alert">
+                {PASTE_PROBLEMS[problem]}
+              </p>
+            )}
+            <input type="hidden" name="id" value={doc.id} />
+            <textarea name="text" rows={10} required aria-label={PASTE_OWN.label} />
+            <p>
+              <button className="btn">{PASTE_OWN.button}</button>
+            </p>
+          </form>
+        )}
         {failed && <Link href="/">Back to the table</Link>}
       </div>
     );
@@ -81,6 +107,7 @@ export default async function Page({ params }: PageProps<"/d/[slug]">) {
         <Link href={back}>← League table</Link>
       </p>
       {hidden && <p className="problem">{adminHidden(doc.industry)}</p>}
+      {doc.awaiting_check && <p className="problem">{AWAITING_OWN}</p>}
       <header className="doc-head">
         <div className="co">
           {doc.industry} · {doc.service_kind === "business" ? "For businesses" : "For consumers"}
@@ -90,6 +117,8 @@ export default async function Page({ params }: PageProps<"/d/[slug]">) {
         <a className="src" href={doc.url} rel="noopener nofollow" target="_blank">
           {doc.url}
         </a>
+        {doc.parent && <p className="dates">{parentLine(doc.parent)}</p>}
+        {isUpcoming(doc) && <p className="problem">{notYetInForce(longDate(doc.effective_on))}</p>}
         <p className="dates">
           {doc.own_date ? `The document is dated ${doc.own_date}.` : "The document gives no date."} We read it on {readOn}.
         </p>
@@ -225,11 +254,11 @@ export default async function Page({ params }: PageProps<"/d/[slug]">) {
   );
 }
 
-// What the public sees for a document the guard hides.
-function Held() {
+// What the public sees for a document we do not show.
+function Notice({ line }: { line: string }) {
   return (
     <div className="waiting">
-      <p>{HELD_LINE}</p>
+      <p>{line}</p>
       <Link href="/">← League table</Link>
     </div>
   );

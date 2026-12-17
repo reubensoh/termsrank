@@ -1,6 +1,7 @@
-import type { CSSProperties } from "react";
+import { Fragment, type CSSProperties } from "react";
 import Link from "next/link";
 import { search } from "./actions";
+import { Carousel } from "./_ui/carousel";
 import { CheckButton } from "./_ui/check-button";
 import {
   AUDIENCES,
@@ -19,10 +20,15 @@ import {
   type Placed,
   type View,
 } from "@/lib/league";
+import { longDate } from "@/lib/dates";
+import { parentTable } from "@/lib/parents";
 import { READINGS_OFF, readingsOn } from "@/lib/readings-switch";
 import {
   AUDIENCE_WORDS,
   barLabel,
+  BY_PARENT,
+  BY_PARENT_NOTE,
+  COMING_SOON,
   GAMBLING_SCOPE,
   HOME_HEADLINE,
   HOME_SUBHEAD,
@@ -32,13 +38,17 @@ import {
   leagueHeading,
   leagueSummary,
   NOT_READ_OFF,
+  RECENTLY_READ,
   SHOW_MORE,
+  startsOn,
   TABLE_CAPTION,
   TABLE_CAPTION_LOW,
   UNDER_TABLE,
 } from "@/lib/copy";
 
 export const maxDuration = 300;
+
+const RECENT = 12; // cards in "Recently read"
 
 const PROBLEMS: Record<string, string> = {
   address: "We could not use that address. Paste a full https link.",
@@ -53,7 +63,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const params = await searchParams;
   const { q, problem, i } = params;
   const view = readView(params);
-  const { docs, leagues } = await loadLeague();
+  const { docs, upcoming, leagues } = await loadLeague();
   const key: LeagueKey = `${view.audience}-${view.kind}`;
   const league = leagues[key];
   const industry = typeof i === "string" ? i : "";
@@ -93,6 +103,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   for (const d of league.rows) groups.set(industryOf(d), [...(groups.get(industryOf(d)) ?? []), d]);
   const minis = [...groups.entries()].filter(([, list]) => list.length >= 3).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
 
+  const parents = parentTable(docs);
+
   return (
     <>
       <section className="hero">
@@ -110,16 +122,32 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
       {!term && !industry && docs.length > 0 && (
         <section className="sec">
-          <h2>Recently read</h2>
-          <div className="recent">
-            {docs.slice(0, 4).map((d) => (
+          <h2>{RECENTLY_READ}</h2>
+          <Carousel label={RECENTLY_READ}>
+            {docs.slice(0, RECENT).map((d) => (
               <Link key={d.id} href={`/d/${d.slug}`}>
                 <b>{d.company}</b>
                 <i>{kindWords(d.doc_type)}</i>
                 <strong className="num">{d.score.value.toFixed(1)}</strong>
               </Link>
             ))}
-          </div>
+          </Carousel>
+        </section>
+      )}
+
+      {!term && !industry && upcoming.length > 0 && (
+        <section className="sec">
+          <h2>{COMING_SOON}</h2>
+          <Carousel label={COMING_SOON}>
+            {upcoming.map((d) => (
+              <Link key={d.id} href={`/d/${d.slug}`}>
+                <b>{d.company}</b>
+                <i>{kindWords(d.doc_type)}</i>
+                <i>{startsOn(longDate(d.effective_on!))}</i>
+                <strong className="num">{d.score.value.toFixed(1)}</strong>
+              </Link>
+            ))}
+          </Carousel>
         </section>
       )}
 
@@ -136,24 +164,30 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         <section className="sec">
           <div className="switches">
             <p>
-              {AUDIENCES.map((a) => (
-                <Link key={a} href={href({ audience: a })} aria-current={a === view.audience ? "true" : undefined}>
-                  {AUDIENCE_WORDS[a]}
-                </Link>
+              {AUDIENCES.map((a, n) => (
+                <Fragment key={a}>
+                  {n > 0 && <Slash />}
+                  <Link href={href({ audience: a })} scroll={false} prefetch aria-current={a === view.audience ? "true" : undefined}>
+                    {AUDIENCE_WORDS[a]}
+                  </Link>
+                </Fragment>
               ))}
             </p>
             <p>
-              {KINDS.map((k) => (
-                <Link key={k} href={href({ kind: k })} aria-current={k === view.kind ? "true" : undefined}>
-                  {KIND_PLURAL[k]}
-                </Link>
+              {KINDS.map((k, n) => (
+                <Fragment key={k}>
+                  {n > 0 && <Slash />}
+                  <Link href={href({ kind: k })} scroll={false} prefetch aria-current={k === view.kind ? "true" : undefined}>
+                    {KIND_PLURAL[k]}
+                  </Link>
+                </Fragment>
               ))}
             </p>
           </div>
           <h2>
             {industry ? `${industry} league` : leagueHeading(key)}
             <span>
-              {industry && <Link href={href({})}>All industries</Link>}
+              {industry && <Link href={href({})} scroll={false}>All industries</Link>}
               {industry && median != null && " · "}
               {median != null && leagueSummary(median, inIndustry.length)}
             </span>
@@ -216,9 +250,41 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           </div>
         </section>
       )}
+
+      {!term && !industry && parents.length > 0 && (
+        <section className="sec">
+          <h2>
+            {BY_PARENT}
+            <span>{BY_PARENT_NOTE}</span>
+          </h2>
+          <div className="mini parents">
+            <ol>
+              {parents.map((p) => (
+                <li key={p.id}>
+                  <i className="num">
+                    <Place rank={p.rank} shared={p.shared} />
+                  </i>
+                  <span>
+                    {p.company}
+                    <small>{p.services.join(", ")}</small>
+                  </span>
+                  <b className="num">{p.score.value.toFixed(1)}</b>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+      )}
     </>
   );
 }
+
+// Between two filters, so they read as one choice or the other.
+const Slash = () => (
+  <span className="slash" aria-hidden="true">
+    /
+  </span>
+);
 
 // One table. The median hairline runs down the column only when the whole table shares one median.
 function Board({ rows, median, order, sortHref, withLeague }: { rows: Row[]; median: number | null; order: "desc" | "asc"; sortHref?: string; withLeague?: boolean }) {

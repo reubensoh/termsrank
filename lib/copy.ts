@@ -61,3 +61,26 @@ const LEAGUE_NAME = {
 type LeagueName = keyof typeof LEAGUE_NAME;
 export const leagueHeading = (key: LeagueName) => `${LEAGUE_NAME[key][0].toUpperCase()}${LEAGUE_NAME[key].slice(1)}, ranked`;
 export const rankLine = (ordinalPlace: string, count: number, key: LeagueName) => `${ordinalPlace} of ${count} in ${LEAGUE_NAME[key]}.`;
+
+// The launch list, 17 Dec 2026. Every line below is PENDING the PO's signature.
+export const RECENTLY_READ = "Recently read"; // existing words
+export const COMING_SOON = "Coming soon";
+export const startsOn = (date: string) => `From ${date}`;
+export const notYetInForce = (date: string) => `This version takes effect on ${date}. It is not ranked yet.`;
+export const parentLine = (parent: string) => `Parent company: ${parent}.`;
+export const BY_PARENT = "By parent company";
+export const BY_PARENT_NOTE = "Average score of each one's terms of service";
+export const PASTE_OWN = {
+  heading: "Paste the text instead",
+  how: "Copy the page's full text and paste it here.",
+  who: "Only you see the reading until we publish it.",
+  label: "The document's full text",
+  button: "Read it",
+  short: "Paste at least 200 words.",
+  long: "That text is too long to read.",
+  closed: "You cannot paste text for this one.",
+} as const;
+export const AWAITING_OWN = "Only you see this until we publish it.";
+export const AWAITING_OTHERS = "This reading is not published yet.";
+export const lastUpdated = (date: string) => `Last updated: ${date}.`;
+export const LEGAL_LINKS = { privacy: "Privacy", terms: "Terms" } as const;
