@@ -4,11 +4,12 @@ import { SITE } from "./copy";
 // Read and signed by the PO on 17 Dec 2026; Damien reads them next. If a fact is ever emptied, both pages answer
 // "not found" and nothing links to them, so a blank can never show.
 export const LEGAL_FACTS = {
-  signed: "17 December 2026", // the latest change. Move it with every change to the words
+  // PENDING the PO's signature: the changes of 19 Dec 2026 for open sign-up (accounts, rights, the terms' Accounts).
+  signed: "19 December 2026", // the latest change. Move it with every change to the words
   company: "Regal Pines Pte. Ltd., UEN 202603364D, Paya Lebar Square, 60 Paya Lebar Road, #06-028, Singapore 409051.",
   hostLogs: "one day", // Vercel Pro without Observability Plus, read in its docs on 17 Dec 2026
   keepEmails: "two years", // this and the next two are kept by hand: nothing deletes on a timer
-  keepAccounts: "six months", // after the test ends
+  keepAccounts: "two years", // PENDING the PO: an account with no sign in for this long is deleted
   keepCopies: "one year", // after a reading stops showing
 };
 export type LegalFacts = typeof LEGAL_FACTS;
@@ -42,15 +43,15 @@ export const privacyNotice = (f: LegalFacts): Section[] => [
     ],
   },
   {
-    heading: "If we invite you to test",
+    heading: "If you make an account",
     lines: [
-      "Our team makes your account with your email.",
-      "We set your first password. Please change it.",
+      "You make an account with your email and a password.",
+      "We email you once to confirm your address.",
       "Your password is stored only in a scrambled form.",
       "Signing in sets cookies that keep you signed in.",
       "We record which documents you add, with the date.",
       "If you paste a document's text, we keep it.",
-      `We delete your account ${f.keepAccounts} after the test ends.`,
+      `We delete an account after ${f.keepAccounts} without a sign in.`,
     ],
   },
   {
@@ -81,7 +82,7 @@ export const privacyNotice = (f: LegalFacts): Section[] => [
     lines: [
       "You can ask what personal data we hold about you.",
       "You can ask us to correct it.",
-      "Testers can ask us to close their account.",
+      "You can ask us to close your account.",
       "Write to privacy@regal-pines.com.",
       "We reply within 30 days.",
       "You can also complain to Singapore's PDPC.",
@@ -138,11 +139,11 @@ export const termsOfUse = (f: LegalFacts): Section[] => [
     lines: ["Quotes belong to the companies that wrote them.", "We quote short passages to review and comment on them."],
   },
   {
-    heading: "Testers",
+    heading: "Accounts",
     lines: [
       "Keep your password to yourself.",
       "Paste only a document's own public text.",
-      "We may close your account when the test ends.",
+      "We may close an account that breaks these terms.",
     ],
   },
   {
