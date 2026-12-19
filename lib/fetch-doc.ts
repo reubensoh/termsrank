@@ -1,11 +1,14 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { isPrivate } from "./address";
+import { cleanText, htmlToText, metaReserved, titleOf } from "./html";
+import { leftOut } from "./left-out";
 import { BOT, get, PrivateAddress, type Got } from "./net-get";
 
 const MAX_BYTES = 3_000_000;
 const SITE_FILE_BYTES = 500_000;
 const MAX_REDIRECTS = 5;
+const MAX_ADDRESS = 4000; // characters
 const BUDGET_MS = 60_000; // the whole attempt, every hop and site file included
 const PAGE_MS = 20_000;
 const FILE_MS = 8_000;
@@ -25,6 +28,9 @@ export async function checkedUrl(raw: string) {
   }
   if (url.protocol !== "https:") throw new Refused("We only read https addresses.");
   url.hash = "";
+  // A name before an @ can dress one site up as another, and may be a real password. No terms page needs either, or a
+  // port of its own.
+  if (url.username || url.password || url.port || url.href.length > MAX_ADDRESS) throw new Refused("We cannot read that address.");
   const host = url.hostname;
   if (host === "localhost" || host.endsWith(".local") || host.endsWith(".internal")) throw new Refused("We cannot read that address.");
   const bare = host.replace(/^\[|\]$/g, "");
@@ -55,6 +61,23 @@ export function globMatch(pattern: string, text: string) {
   }
   while (pi < p.length && p[pi] === "*") pi++;
   return pi === p.length;
+}
+
+// One spelling for a path and for a site's pattern: "%7E" and "~" are the same, and so are "é" and "%C3%A9".
+const spelling = (s: string) =>
+  s
+    .replace(/[^\x21-\x7e]+/g, (x) => encodeURIComponent(cleanText(x)))
+    .replace(/%[0-9a-f]{2}/gi, (x) => {
+      const c = String.fromCharCode(parseInt(x.slice(1), 16));
+      return /[A-Za-z0-9._~-]/.test(c) ? c : x.toUpperCase();
+    });
+
+// How robots.txt and the text and data mining file both match: from the start of the path, * for anything, and $ at
+// the end for the end of the path.
+export function pathMatches(pattern: string, path: string) {
+  const ends = pattern.endsWith("$");
+  const p = spelling(ends ? pattern.slice(0, -1) : pattern).replace(/\$/g, "%24");
+  return globMatch(ends ? p : `${p}*`, spelling(path).replace(/\$/g, "%24").replace(/\*/g, "%2A"));
 }
 
 // One attempt shares a time budget and remembers each site's files, so a redirect back to a site asks nothing twice.
@@ -110,60 +133,42 @@ export async function robotsAllows(url: URL, a: Attempt = attempt()) {
         current = { agents: [], rules: [] };
         groups.push(current);
       }
-      current.agents.push(value.toLowerCase());
+      current.agents.push(value.split("/")[0].trim().toLowerCase());
       lastWasAgent = true;
     } else if ((key === "allow" || key === "disallow") && current) {
       if (value) current.rules.push({ allow: key === "allow", path: value });
       lastWasAgent = false;
     }
   }
-  const group = groups.find((g) => g.agents.includes(BOT.toLowerCase())) ?? groups.find((g) => g.agents.includes("*"));
-  if (!group) return true;
+  // A file may name the same robot twice. The standard says those rules count together.
+  const named = groups.filter((g) => g.agents.includes(BOT.toLowerCase()));
+  const rules = (named.length ? named : groups.filter((g) => g.agents.includes("*"))).flatMap((g) => g.rules);
   const path = url.pathname + url.search;
   let best: { allow: boolean; path: string } | null = null;
-  for (const rule of group.rules) {
-    const matches = rule.path.endsWith("$") ? globMatch(rule.path.slice(0, -1), path) : globMatch(rule.path + "*", path);
-    if (matches && (!best || rule.path.length > best.path.length || (rule.path.length === best.path.length && rule.allow))) best = rule;
+  for (const rule of rules) {
+    if (pathMatches(rule.path, path) && (!best || rule.path.length > best.path.length || (rule.path.length === best.path.length && rule.allow))) best = rule;
   }
   return best ? best.allow : true;
 }
 
-// The site's text and data mining file (TDMRep, /.well-known/tdmrep.json). A matching rule that reserves its text
-// refuses. No file, or one we cannot read, declares nothing; the header and the meta tag are still checked.
+// The site's text and data mining file (TDMRep, /.well-known/tdmrep.json). The first rule that matches decides, as its
+// standard says. No file, or one we cannot read, declares nothing; the header and the meta tag are still checked.
 export async function tdmReserved(url: URL, a: Attempt = attempt()) {
   try {
     const res = await siteFile(url, "/.well-known/tdmrep.json", a);
     if (res.status < 200 || res.status >= 300) return false;
     const rules: unknown = JSON.parse(res.text);
     if (!Array.isArray(rules)) return false;
-    return rules.some((r) => {
-      if (!r || typeof r !== "object") return false;
-      const { location, "tdm-reservation": reserved } = r as { location?: unknown; "tdm-reservation"?: unknown };
-      return Number(reserved) === 1 && typeof location === "string" && globMatch(location, url.pathname);
+    const first = rules.find((r) => {
+      const location = (r as { location?: unknown } | null)?.location;
+      if (typeof location !== "string" || !location) return false;
+      const pattern = /^[/*]/.test(location) ? location : `/${location}`;
+      return pathMatches(pattern, url.pathname) || pathMatches(pattern, url.pathname + url.search);
     });
+    return Number((first as { "tdm-reservation"?: unknown } | undefined)?.["tdm-reservation"]) === 1;
   } catch {
     return false;
   }
-}
-
-const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", ndash: "–", mdash: "—", hellip: "…", copy: "©" };
-
-export function htmlToText(html: string) {
-  return html
-    .replace(/<!--[\s\S]*?-->/g, " ")
-    .replace(/<(script|style|noscript|svg|nav|footer|header|form|iframe|template|button|select)\b[\s\S]*?<\/\1>/gi, " ")
-    .replace(/<h[1-6][^>]*>/gi, "\n\n## ")
-    .replace(/<\/(p|div|li|h[1-6]|tr|section|article|ul|ol|table|blockquote)>/gi, "\n")
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<li[^>]*>/gi, "\n- ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
-    .replace(/&([a-z]+);/gi, (m, name) => ENTITIES[name.toLowerCase()] ?? m)
-    .replace(/[ \t ]+/g, " ")
-    .replace(/ *\n */g, "\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
 }
 
 export const countWords = (text: string) => text.split(/\s+/).filter(Boolean).length;
@@ -176,6 +181,7 @@ export async function fetchDocument(raw: string) {
   let url = await checkedUrl(raw);
   let res: Got | null = null;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    if (leftOut(url.toString())) throw new Refused("We cannot read that address.");
     if (!(await robotsAllows(url, a))) throw new SiteRefused("This site asks robots not to read that page.");
     if (await tdmReserved(url, a)) throw new SiteRefused("This site reserves its text from machine reading.");
     try {
@@ -193,7 +199,7 @@ export async function fetchDocument(raw: string) {
   if (!res) throw new Refused("We could not open that page.");
   if ([401, 403, 429, 451].includes(res.status)) throw new SiteRefused("The site refused our reader.");
   if (res.status < 200 || res.status >= 300) throw new Refused("We could not open that page.");
-  if (res.header("tdm-reservation") === "1") throw new SiteRefused("This site reserves its text from machine reading.");
+  if (res.header("tdm-reservation")?.split(",").some((v) => v.trim() === "1")) throw new SiteRefused("This site reserves its text from machine reading.");
   const type = res.header("content-type") ?? "";
   if (!/text\/(html|plain)/.test(type)) throw new Refused("That address is not a web page we can read.");
   let html: string;
@@ -202,9 +208,9 @@ export async function fetchDocument(raw: string) {
   } catch {
     throw new Refused("The page did not answer in time.");
   }
-  if (/<meta[^>]+name=["']tdm-reservation["'][^>]+content=["']1["']/i.test(html)) throw new SiteRefused("This site reserves its text from machine reading.");
-  const title = htmlToText(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "");
-  const text = type.includes("plain") ? html : htmlToText(html);
+  if (metaReserved(html)) throw new SiteRefused("This site reserves its text from machine reading.");
+  const title = titleOf(html);
+  const text = type.includes("plain") ? cleanText(html) : htmlToText(html);
   const words = countWords(text);
   if (words < 200) throw new Refused("We found too little text on that page.");
   return { url: url.toString(), title, text, words };

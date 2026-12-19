@@ -168,6 +168,13 @@ describe("with readings on", () => {
     expect(state.writes).toEqual([]);
   });
 
+  it("a link we leave out adds nothing, from the search box or the admin list", async () => {
+    state.viewer = { id: "a", email: "a@b.c", isAdmin: true };
+    expect(await landing(search(form({ q: "https://telegram.org/tos?x=1" })))).toBe("/?problem=address");
+    expect(await landing(readMany(form({ links: "https://telegram.org/tos" })))).toBe("/admin?queued=0");
+    expect([state.calls, state.writes]).toEqual([[], []]);
+  });
+
   it("a new link is counted and added in one database step, with no limit for an admin", async () => {
     state.calls = [];
     state.made = "doc-1";

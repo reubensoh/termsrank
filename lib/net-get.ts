@@ -37,6 +37,37 @@ function decoded(res: IncomingMessage) {
   return res;
 }
 
+// Reads at most maxBytes, then stops both the download and the unpacking, so a small file that unpacks to a huge one
+// cannot fill the memory.
+export function readBody(res: IncomingMessage, maxBytes: number) {
+  return new Promise<string>((done, fail) => {
+    const body = decoded(res);
+    let parts: Buffer[] = [];
+    let size = 0;
+    const stop = () => {
+      body.removeAllListeners("data");
+      parts = [];
+      res.destroy();
+      if (body !== res) body.destroy();
+    };
+    const failed = (e: Error) => {
+      stop();
+      fail(e);
+    };
+    body.on("data", (chunk: Buffer) => {
+      parts.push(chunk);
+      size += chunk.length;
+      if (size < maxBytes) return;
+      done(Buffer.concat(parts).subarray(0, maxBytes).toString("utf8"));
+      stop();
+    });
+    body.on("end", () => done(Buffer.concat(parts).toString("utf8")));
+    body.on("error", failed);
+    if (body !== res) res.on("error", failed);
+    res.on("close", () => !res.complete && failed(new Error("The answer was cut short.")));
+  });
+}
+
 // One GET over https. Never follows a redirect: the caller checks each new address first.
 export function get(url: URL, opts: { accept: string; signal: AbortSignal }): Promise<Got> {
   return new Promise((resolve, reject) => {
@@ -52,24 +83,7 @@ export function get(url: URL, opts: { accept: string; signal: AbortSignal }): Pr
           status: res.statusCode ?? 0,
           header,
           discard: () => res.destroy(),
-          // Reads at most maxBytes, then stops the download.
-          text: (maxBytes) =>
-            new Promise((done, fail) => {
-              const body = decoded(res);
-              const parts: Buffer[] = [];
-              let size = 0;
-              body.on("data", (chunk: Buffer) => {
-                parts.push(chunk);
-                size += chunk.length;
-                if (size >= maxBytes) {
-                  res.destroy();
-                  done(Buffer.concat(parts).subarray(0, maxBytes).toString("utf8"));
-                }
-              });
-              body.on("end", () => done(Buffer.concat(parts).toString("utf8")));
-              body.on("error", fail);
-              res.on("error", fail);
-            }),
+          text: (maxBytes) => readBody(res, maxBytes),
         });
       },
     );

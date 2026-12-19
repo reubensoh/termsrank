@@ -165,6 +165,11 @@ describe("a re-read of a finished document", () => {
     expect(state.calls.filter((c) => c.table === "points")).toEqual([]);
   });
 
+  it("never reads a site we leave out, even from text we hold", async () => {
+    await expect(runReading("doc-1", "https://telegram.org/tos", "pasted text", { again: true })).rejects.toThrow("cannot read that address");
+    expect(saves()).toEqual([]);
+  });
+
   it("still marks a first reading as failed", async () => {
     state.fail = true;
     await read();

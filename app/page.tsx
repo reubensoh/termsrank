@@ -21,6 +21,7 @@ import {
   type View,
 } from "@/lib/league";
 import { longDate } from "@/lib/dates";
+import { ADMIN_INDUSTRIES } from "@/lib/industries";
 import { parentTable } from "@/lib/parents";
 import { READINGS_OFF, readingsOn } from "@/lib/readings-switch";
 import {
@@ -72,7 +73,6 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const { docs, upcoming, leagues } = await loadLeague();
   const key: LeagueKey = `${view.audience}-${view.kind}`;
   const league = leagues[key];
-  const industry = typeof i === "string" ? i : "";
   const term = typeof q === "string" ? q.trim().toLowerCase() : "";
 
   // Addresses keep the league; anything left at its default stays out of the link.
@@ -92,6 +92,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   // An industry table carries its own places and median, inside the chosen league.
   // Industries are grouped by their trimmed name, with no name read as "Other"; the filter matches the same way.
   const industryOf = (d: { industry: string | null }) => (d.industry ?? "").trim() || "Other";
+  // Only a name we know, so an address cannot put its own words in a heading.
+  const industry = typeof i === "string" && ((ADMIN_INDUSTRIES as readonly string[]).includes(i) || docs.some((d) => industryOf(d) === i)) ? i : "";
   const inIndustry = industry ? placeAll(league.rows.filter((d) => industryOf(d) === industry)) : league.rows;
   const industryMedian = inIndustry.length >= MIN_FOR_MEDIAN ? medianOf(inIndustry.map((d) => d.score.value)) : null;
   const median = industry ? industryMedian : league.median;

@@ -129,6 +129,8 @@ describe("the leagues on the home page", () => {
   });
 
   it("opens an industry inside the league, with its own places, and keeps it on sort", async () => {
+    // A made up name in the address never reaches a heading.
+    expect(await page({ i: "Some made up words" })).not.toContain("made up words");
     const samples = await page({ i: "Samples" });
     expect(samples).toContain("Samples league");
     expect(samples).toContain('<a class="sort" href="/?i=Samples&amp;order=asc">');
