@@ -42,7 +42,7 @@ export const barLabel = (score: number) => `Score ${score.toFixed(1)} out of 100
 
 // Brief 4, the leagues and the home page. Drafted by the CMO, signed by the PO, 13 Dec 2026.
 export const HOME_HEADLINE = "Terms and policies, ranked"; // the PO's words, 18 Dec 2026
-// PENDING the PO's signature: one of three put to them, 18 Dec.
+// Signed by the PO, 19 Dec 2026.
 export const HOME_SUBHEAD = "The higher the score, the more they favour you.";
 export const HOW_WE_SCORE = "How we score"; // the link name, signed 11 Dec 2026
 export const leagueSummary = (median: number, count: number) => `Median ${median.toFixed(1)} across ${count} documents.`;
@@ -104,13 +104,6 @@ export const readOnLine = (read: string) => `Read on: ${read}`;
 // The PO's words, 18 Dec 2026. The points that count: one we looked for and did not find counts too.
 export const scoredOn = (points: number) => `Scored on ${points}/8 points`;
 export const CLARITY_SCORE = "Clarity score";
-// PENDING the PO's signature. What the AI is told each mark means (CLARITY in lib/reading.ts), in short.
-export const CLARITY_BANDS = [
-  "Around 90: plain words, short sentences, clear headings.",
-  "Around 70: mostly clear, but it takes some effort.",
-  "Around 50: long sentences, and many references to other parts.",
-  "Around 30: dense blocks, and terms it does not explain.",
-];
 
 // A newer version of the same document, signed by the PO, 18 Dec 2026.
 export const newVersion = (date: string) => `A new version takes effect on ${date}.`;

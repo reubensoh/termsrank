@@ -37,13 +37,10 @@ describe("copy", () => {
     expect(copy.rankLine("19th", 20, "consumer-terms")).toBe("19th of 20 in consumer terms of service.");
   });
 
-  it("holds the page lines of 18 Dec 2026", () => {
+  it("holds the page lines of 18 and 19 Dec 2026", () => {
+    expect(copy.HOME_SUBHEAD).toBe("The higher the score, the more they favour you.");
     expect(copy.scoredOn(5)).toBe("Scored on 5/8 points");
     expect([copy.datedLine("7 January 2025"), copy.readOnLine("17 December 2026")]).toEqual(["Document dated: 7 January 2025", "Read on: 17 December 2026"]);
-    for (const line of copy.CLARITY_BANDS) {
-      expect(longest(line), line).toBeLessThanOrEqual(10);
-      expect(line).not.toMatch(/[‒-―]|\s-\s/);
-    }
   });
 
   it("holds the recourse marker, PENDING the PO's signature", () => {

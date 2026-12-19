@@ -1,5 +1,5 @@
 import { EXPECTED, labelWords, MIN_TO_RANK, POINTS, VALUE, type Label } from "@/lib/questions";
-import { CLARITY_BANDS, ORIGIN_LINE } from "@/lib/copy";
+import { ORIGIN_LINE } from "@/lib/copy";
 import { MODEL, PROMPT_VERSION } from "@/lib/versions";
 
 export const metadata = { title: "How we score" };
@@ -58,12 +58,6 @@ export default function Page() {
         <div>
           <p>Clarity marks how plainly a document is written.</p>
           <p>It looks at plain words, short sentences and clear headings.</p>
-          <p>The AI gives one mark out of 100:</p>
-          <ul>
-            {CLARITY_BANDS.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
           <p>Clarity is shown beside the score. It never changes the rank.</p>
         </div>
         <h2>What a reading is</h2>
