@@ -37,6 +37,11 @@ describe("copy", () => {
     expect(copy.rankLine("19th", 20, "consumer-terms")).toBe("19th of 20 in consumer terms of service.");
   });
 
+  it("names point 8 as the PO signed it, 19 Dec 2026", async () => {
+    const { POINTS } = await import("@/lib/questions");
+    expect(POINTS[7]).toEqual({ n: 8, short: "Leaving and closing", q: "Can you leave, and what does it cost?" });
+  });
+
   it("holds the page lines of 18 and 19 Dec 2026", () => {
     expect(copy.HOME_SUBHEAD).toBe("The higher the score, the more they favour you.");
     expect(copy.TAB_TITLE).toBe("TermsRank: Terms and policies, ranked");

@@ -9,7 +9,7 @@ export const POINTS = [
   { n: 5, short: "Changes", q: "Do they tell you before the terms change?" },
   { n: 6, short: "Your content", q: "What rights do they get over your content?" },
   { n: 7, short: "Disputes", q: "How are disputes settled, and what can you recover?" },
-  { n: 8, short: "Closing", q: "When can they close your account, and what then?" },
+  { n: 8, short: "Leaving and closing", q: "Can you leave, and what does it cost?" }, // Signed by the PO, 19 Dec 2026.
 ];
 
 const WORDS: Record<Label, string> = {

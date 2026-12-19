@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { publishDoc, readAgain, readMany, readPasted, removeDoc, setFacts, setIndustry } from "../actions";
+import { publishDoc, readAgain, readMany, readOlder, readPasted, removeDoc, setFacts, setIndustry } from "../actions";
 import { ADMIN_INDUSTRIES, isHidden } from "@/lib/industries";
 import { RECOURSE_MARKER } from "@/lib/copy";
 import { getViewer, visitorClient } from "@/lib/supabase/server";
+import { olderReadings, READ_OLDER_AT_ONCE } from "@/lib/older";
+import { PROMPT_VERSION } from "@/lib/versions";
 
 export const metadata = { title: "Admin" };
 export const maxDuration = 300;
@@ -15,7 +17,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
   const supabase = await visitorClient();
   const { data: docs, error } = await supabase
     .from("documents")
-    .select("id, slug, company, url, status, error, industry, parent, effective_on, awaiting_check, read_at, doc_type, replaces, points(n, raised_by_rule)")
+    .select("id, slug, company, url, status, error, industry, parent, effective_on, awaiting_check, read_at, doc_type, replaces, prompt_version, points(n, raised_by_rule)")
     .order("created_at", { ascending: false });
   // Never an empty list that looks real: a failed query (a migration not yet run, say) stops the page.
   if (error) throw new Error(`Admin list failed: ${error.message}`);
@@ -28,6 +30,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
     (docs ?? []).filter((o) => o.id !== d.id && o.status === "done" && o.doc_type === d.doc_type && o.company.trim().toLowerCase() === d.company.trim().toLowerCase());
 
   const waiting = (docs ?? []).filter((d) => d.awaiting_check && d.status === "done");
+  const older = olderReadings(docs ?? [], PROMPT_VERSION);
 
   return (
     <div className="wide">
@@ -41,6 +44,17 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
         {RECOURSE_MARKER}: {raised.length}
       </p>
       <p>Pasted by testers, not published: {waiting.length}</p>
+      {older.length > 0 && (
+        <section className="sec" id="older">
+          <h2>Read under an older prompt: {older.length}</h2>
+          <form action={readOlder}>
+            <p>
+              Reads {READ_OLDER_AT_ONCE} again from the text we hold, under {PROMPT_VERSION}. Wait for them to finish before the next click.
+            </p>
+            <p><button className="btn">Read {Math.min(READ_OLDER_AT_ONCE, older.length)} again</button></p>
+          </form>
+        </section>
+      )}
       <section className="sec">
         <h2>Many links</h2>
         <form action={readMany}>
