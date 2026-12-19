@@ -1,7 +1,7 @@
 import { EXPECTED, labelWords, MIN_TO_RANK, POINTS, VALUE, type Label } from "@/lib/questions";
 import { Fragment } from "react";
 import { CLARITY_CURVES, CLARITY_WEIGHTS, WORDS_PER_MINUTE } from "@/lib/clarity";
-import { HEADINGS_FOUND, CLARITY_METHOD_AVERAGE, CLARITY_METHOD_CURVE, CLARITY_METHOD_INTRO, CLARITY_NOT_RANKED, clarityMeasureLines, clarityWeightsLine, ORIGIN_LINE } from "@/lib/copy";
+import { EQUAL_SCORES, HEADINGS_FOUND, CLARITY_METHOD_AVERAGE, CLARITY_METHOD_CURVE, CLARITY_METHOD_INTRO, CLARITY_NOT_RANKED, clarityMeasureLines, clarityWeightsLine, ORIGIN_LINE } from "@/lib/copy";
 import { MODEL, PROMPT_VERSION } from "@/lib/versions";
 
 export const metadata = { title: "How we score" };
@@ -66,7 +66,7 @@ export default function Page() {
         <h2>The sum</h2>
         <div>
           <p>Score = marks earned ÷ points marked. Out of 100.</p>
-          <p>All questions weigh the same. Equal scores share a place.</p>
+          <p>All questions weigh the same. {EQUAL_SCORES}</p>
         </div>
         <h2 id="clarity">Clarity</h2>
         <div>

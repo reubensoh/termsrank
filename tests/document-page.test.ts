@@ -220,7 +220,7 @@ describe("clarity", () => {
     const sums = html.slice(html.indexOf('<section class="sec" id="clarity">'), html.indexOf("About this reading"));
     for (const row of [["Reading grade", "13.0", "50"], ["Sentence length", "20.0 words", "75"], ["Length", "25.2 min", "70"], ["Headings", "4.0 per 1,000 words", "67"], ["Defined terms", "3", "100"]])
       expect(sums).toContain(`<td>${row[0]}</td><td class="num">${row[1]}</td><td class="num">${row[2]}</td>`);
-    expect(sums).toContain("The reading grade counts twice. Defined terms count half. The others count once each. Not used in the ranking.");
+    expect(sums).toContain("The reading grade counts twice. Defined terms count half. The others count once each. It only orders documents with equal scores.");
   });
 
   it("is measured once from the text we hold when a reading has no measures yet", async () => {

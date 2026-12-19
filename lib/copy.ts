@@ -121,7 +121,12 @@ export const clarityWeightsLine = (gradeW: number, definedW: number) =>
 export const CLARITY_METHOD_AVERAGE = "Clarity is the weighted average, out of 100.";
 // Signed by the PO, 19 Dec 2026: how we find headings a page does not mark.
 export const HEADINGS_FOUND = ["Some pages mark few headings.", "Then we count short title lines before a paragraph."] as const;
-export const CLARITY_NOT_RANKED = "Not used in the ranking.";
+// OLD, signed 2 Dec 2026: "Not used in the ranking." PENDING the PO's signature (19 Dec): clarity now orders equal scores.
+export const CLARITY_NOT_RANKED = "It only orders documents with equal scores.";
+// The table's clarity column and its order. PENDING the PO's signature (19 Dec 2026).
+export const CLARITY_COLUMN = "Clarity";
+export const TABLE_CAPTION_CLEAR = "Listed by clarity, clearest first. Places are by score.";
+export const EQUAL_SCORES = "Equal scores share a place. The clearer document comes first.";
 export const CLARITY_HEADING = "How clearly it is written";
 export const CLARITY_TABLE = { measure: "Measure", value: "This version", score: "Score" } as const; // "Score": signed by the PO, 19 Dec 2026
 
