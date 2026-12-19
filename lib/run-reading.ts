@@ -1,4 +1,5 @@
 import { countWords, fetchDocument, Refused, SiteRefused } from "./fetch-doc";
+import { clarity, measure } from "./clarity";
 import { cleanText } from "./html";
 import { leftOut } from "./left-out";
 import { readDocument } from "./reading";
@@ -31,6 +32,10 @@ export async function runReading(documentId: string, url: string, pasted?: strin
     const personSet = (PERSON_ONLY as readonly string[]).includes(before?.industry ?? "");
     const industry = personSet ? before!.industry : reading.public_body ? "Held" : reading.industry;
 
+    // Clarity is measured from the text, never taken from the AI (the PO, 19 Dec).
+    const measures = measure(page.text);
+    const clear = clarity(measures);
+
     const company = reading.company.trim();
     let title = reading.title.trim() || page.title;
     if (company && title.toLowerCase().startsWith(company.toLowerCase())) title = title.slice(company.length).replace(/^[\s:|-]+/, "") || title;
@@ -49,7 +54,7 @@ export async function runReading(documentId: string, url: string, pasted?: strin
         own_date: reading.own_date,
         effective_on: reading.effective_on,
         awaiting_check: opts.awaiting === true,
-        clarity: reading.clarity,
+        clarity: Math.round(clear.score),
         other_docs: reading.other_docs,
         model: MODEL,
         prompt_version: PROMPT_VERSION,
@@ -59,6 +64,8 @@ export async function runReading(documentId: string, url: string, pasted?: strin
       p_body: page.text,
     });
     if (error) throw error;
+    // The sums behind the score, for its page. Shown only, never ranked, so a failure here is no failed reading.
+    await db.from("documents").update({ clarity_measures: measures }).eq("id", documentId);
   } catch (e) {
     console.error("reading failed", url, e);
     if (opts.again) throw e;

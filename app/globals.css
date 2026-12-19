@@ -270,3 +270,9 @@ table.board { --bx: 84px; --gap: 18px; --pad: 12px; width: 100%; table-layout: f
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 
+/* The sums behind a clarity score: three columns, figures to the right, the total under a rule. */
+.sums { width: 100%; max-width: 640px; border-collapse: collapse; margin: 16px 0 10px; font-size: 15px; }
+.sums th { text-align: left; font-size: 14px; font-weight: 600; padding: 0 12px 8px 0; border-bottom: 2px solid var(--ink); }
+.sums td { padding: 9px 12px 9px 0; border-bottom: 1px solid var(--rule); color: var(--ink-2); }
+.sums th:not(:first-child), .sums td:not(:first-child) { text-align: right; }
+.sums tfoot td { border-top: 1px solid var(--ink); border-bottom: 0; color: var(--ink); font-weight: 600; }

@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { CLARITY_SCORE, datedLine, readOnLine, scoredOn, FREE_USED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, SHARE, shareText, SITE, startsOn, adminHidden, AWAITING_OTHERS, AWAITING_OWN, DOC_POINTS_HEADING, HELD_LINE, notYetInForce, parentLine, PASTE_OWN, rankLine } from "@/lib/copy";
+import { after } from "next/server";
+import { CLARITY_WEIGHTS, clarity, isMeasures, measure, type ClarityMeasures, type ClarityPart } from "@/lib/clarity";
+import { CLARITY_HEADING, CLARITY_NOT_RANKED, CLARITY_TABLE, clarityWeightsLine, CLARITY_SCORE, datedLine, readOnLine, scoredOn, FREE_USED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, SHARE, shareText, SITE, startsOn, adminHidden, AWAITING_OTHERS, AWAITING_OWN, DOC_POINTS_HEADING, HELD_LINE, notYetInForce, parentLine, PASTE_OWN, rankLine } from "@/lib/copy";
 import { isUpcoming, longDate, tidyDate } from "@/lib/dates";
 import { pasteOwn } from "@/app/actions";
 import { readingsOn } from "@/lib/readings-switch";
@@ -106,6 +108,8 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
   const type = doc.doc_type as DocType;
   const points = (doc.points as { n: number; label: Label; finding: string; quotes: Quote[] }[]).sort((a, b) => a.n - b.n);
   const s = score(type, points);
+  const measures = await measuresOf(doc);
+  const clear = measures ? clarity(measures) : null;
   const share = shareOf(doc);
   const others = (doc.other_docs ?? []) as { name: string; quote: string }[];
   // The document's own league gives its place and its median.
@@ -196,9 +200,9 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
             </p>
           )}
           <p>{scoredOn(s.applying)}</p>
-          {doc.clarity != null && (
+          {clear && (
             <p className="clarity">
-              <Link href="/method#clarity">{CLARITY_SCORE}</Link>: <b className="num">{doc.clarity}</b>/100
+              <a href="#clarity">{CLARITY_SCORE}</a>: <b className="num">{clear.score.toFixed(1)}</b>/100
             </p>
           )}
         </div>
@@ -280,6 +284,39 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
         </section>
       )}
 
+      {measures && clear && (
+        <section className="sec" id="clarity">
+          <h2>{CLARITY_HEADING}</h2>
+          <table className="sums">
+            <thead>
+              <tr>
+                <th>{CLARITY_TABLE.measure}</th>
+                <th>{CLARITY_TABLE.value}</th>
+                <th>{CLARITY_TABLE.score}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {SUMS.map(([part, name, value]) => (
+                <tr key={part}>
+                  <td>{name}</td>
+                  <td className="num">{value(measures)}</td>
+                  <td className="num">{clear.parts[part]}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colSpan={2}>{CLARITY_SCORE}</td>
+                <td className="num">{clear.score.toFixed(1)}</td>
+              </tr>
+            </tfoot>
+          </table>
+          <p className="small">
+            {clarityWeightsLine(CLARITY_WEIGHTS.grade, CLARITY_WEIGHTS.definedTerms)} {CLARITY_NOT_RANKED} <Link href="/method#clarity">How we score</Link>
+          </p>
+        </section>
+      )}
+
       <section className="sec">
         <h2>About this reading</h2>
         <dl className="facts">
@@ -300,6 +337,29 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
       </section>
     </>
   );
+}
+
+// One row for each part of clarity: its name on the method page, and the measure in this document.
+const SUMS: [ClarityPart, string, (m: ClarityMeasures) => string][] = [
+  ["grade", "Reading grade", (m) => m.grade.toFixed(1)],
+  ["meanSentenceWords", "Sentence length", (m) => `${m.meanSentenceWords.toFixed(1)} words`],
+  ["minutesToRead", "Length", (m) => `${m.minutesToRead.toFixed(1)} min`],
+  ["headingsPer1000", "Headings", (m) => `${m.headingsPer1000.toFixed(1)} per 1,000 words`],
+  ["definedTerms", "Defined terms", (m) => m.definedTerms.toLocaleString("en-GB")],
+];
+
+// The measures behind a document's clarity. A reading made before they were kept is measured once from the text we
+// hold, and the result kept. No AI is used.
+async function measuresOf(doc: { id: string; clarity_measures?: unknown }) {
+  if (isMeasures(doc.clarity_measures)) return doc.clarity_measures;
+  const db = serverClient();
+  const { data } = await db.from("document_texts").select("body").eq("document_id", doc.id).maybeSingle();
+  if (!data?.body) return null;
+  const measures = measure(data.body);
+  after(async () => {
+    await db.from("documents").update({ clarity_measures: measures, clarity: Math.round(clarity(measures).score) }).eq("id", doc.id);
+  });
+  return measures;
 }
 
 // What the public sees for a document we do not show.
