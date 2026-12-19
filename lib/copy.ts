@@ -105,6 +105,24 @@ export const readOnLine = (read: string) => `Read on: ${read}`;
 export const scoredOn = (points: number) => `Scored on ${points}/8 points`;
 export const CLARITY_SCORE = "Clarity score";
 
+// Clarity, measured in code. The old site's words, signed by the PO on 2 Dec 2026, brought back on 19 Dec 2026.
+export const CLARITY_METHOD_INTRO = ["Clarity says how clearly a document is written.", "We work it out in code, from the text alone.", "The AI plays no part in it."] as const;
+export const clarityMeasureLines = (c: { gradeFull: number; gradeZero: number; sentFull: number; sentZero: number; minFull: number; minZero: number; wpm: number; headFull: number }) =>
+  [
+    ["Reading grade", `The Flesch Kincaid grade of the text. Grade ${c.gradeFull} or lower scores 100. Grade ${c.gradeZero} or higher scores 0.`],
+    ["Sentence length", `The average number of words in a sentence. ${c.sentFull} or fewer scores 100. ${c.sentZero} or more scores 0.`],
+    ["Length", `Minutes to read, at ${c.wpm} words a minute. ${c.minFull} minutes or less scores 100. ${c.minZero} or more scores 0.`],
+    ["Headings", `Headings for every 1,000 words. ${c.headFull} or more scores 100. None scores 0.`],
+    ["Defined terms", "Whether the text defines its terms. Any defined term scores 100. None scores 0."],
+  ] as const;
+export const CLARITY_METHOD_CURVE = "Between those points, the score moves in a straight line.";
+export const clarityWeightsLine = (gradeW: number, definedW: number) =>
+  `The reading grade counts ${gradeW === 2 ? "twice" : `${gradeW} times`}. Defined terms count ${definedW === 0.5 ? "half" : definedW}. The others count once each.`;
+export const CLARITY_METHOD_AVERAGE = "Clarity is the weighted average, out of 100.";
+export const CLARITY_NOT_RANKED = "Not used in the ranking.";
+export const CLARITY_HEADING = "How clearly it is written";
+export const CLARITY_TABLE = { measure: "Measure", value: "This version", score: "Score" } as const; // "Score": PENDING the PO's signature
+
 // A newer version of the same document, signed by the PO, 18 Dec 2026.
 export const newVersion = (date: string) => `A new version takes effect on ${date}.`;
 export const REPLACED = "A newer version has replaced this one.";

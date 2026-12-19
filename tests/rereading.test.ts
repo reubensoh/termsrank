@@ -190,6 +190,15 @@ describe("a site that refused our reader", () => {
   });
 });
 
+describe("clarity", () => {
+  it("is measured from the text and kept with its measures, never taken from the AI", async () => {
+    await read();
+    expect(saved().clarity).not.toBe(50);
+    const kept = updates().find((u) => "clarity_measures" in u);
+    expect(kept?.clarity_measures).toMatchObject({ words: 2, sentences: 1 });
+  });
+});
+
 describe("a tester's pasted text", () => {
   it("is saved as waiting for an admin, and nothing else is", async () => {
     await runReading("doc-1", "https://shop.test/terms", "pasted text", { awaiting: true });

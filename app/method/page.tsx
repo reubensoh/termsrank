@@ -1,8 +1,22 @@
 import { EXPECTED, labelWords, MIN_TO_RANK, POINTS, VALUE, type Label } from "@/lib/questions";
-import { ORIGIN_LINE } from "@/lib/copy";
+import { Fragment } from "react";
+import { CLARITY_CURVES, CLARITY_WEIGHTS, WORDS_PER_MINUTE } from "@/lib/clarity";
+import { CLARITY_METHOD_AVERAGE, CLARITY_METHOD_CURVE, CLARITY_METHOD_INTRO, CLARITY_NOT_RANKED, clarityMeasureLines, clarityWeightsLine, ORIGIN_LINE } from "@/lib/copy";
 import { MODEL, PROMPT_VERSION } from "@/lib/versions";
 
 export const metadata = { title: "How we score" };
+
+// The values that score 100 and 0, from the formula itself, so the page never drifts from the code.
+const CUTOFFS = {
+  gradeFull: CLARITY_CURVES.grade.best,
+  gradeZero: CLARITY_CURVES.grade.worst,
+  sentFull: CLARITY_CURVES.meanSentenceWords.best,
+  sentZero: CLARITY_CURVES.meanSentenceWords.worst,
+  minFull: CLARITY_CURVES.minutesToRead.best,
+  minZero: CLARITY_CURVES.minutesToRead.worst,
+  headFull: CLARITY_CURVES.headingsPer1000.best,
+  wpm: WORDS_PER_MINUTE,
+};
 
 const LABELS: Label[] = ["C", "CC", "N", "X", "R"];
 
@@ -56,9 +70,18 @@ export default function Page() {
         </div>
         <h2 id="clarity">Clarity</h2>
         <div>
-          <p>Clarity marks how plainly a document is written.</p>
-          <p>It looks at plain words, short sentences and clear headings.</p>
-          <p>Clarity is shown beside the score. It never changes the rank.</p>
+          <p>{CLARITY_METHOD_INTRO.join(" ")}</p>
+          <dl className="facts">
+            {clarityMeasureLines(CUTOFFS).map(([name, line]) => (
+              <Fragment key={name}>
+                <dt>{name}</dt>
+                <dd>{line}</dd>
+              </Fragment>
+            ))}
+          </dl>
+          <p>
+            {CLARITY_METHOD_CURVE} {clarityWeightsLine(CLARITY_WEIGHTS.grade, CLARITY_WEIGHTS.definedTerms)} {CLARITY_METHOD_AVERAGE} {CLARITY_NOT_RANKED}
+          </p>
         </div>
         <h2>What a reading is</h2>
         <div>

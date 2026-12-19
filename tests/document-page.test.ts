@@ -48,6 +48,7 @@ const current = {
   all: null as null | Record<string, unknown>[],
 };
 vi.mock("@/app/actions", () => ({ pasteOwn: vi.fn() }));
+vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("@/lib/readings-switch", () => ({ readingsOn: () => current.on }));
 vi.mock("@/lib/supabase/server", () => ({
   getViewer: async () => current.viewer,
@@ -195,9 +196,8 @@ describe("the score band and the share row", () => {
     const doc = reading("ct1", "terms", "consumer");
     // Terms are marked on 1 and 5 to 8. Here 2 to 5 are not found: only 5 of them counts.
     const points = doc.points.map((p) => (p.n >= 2 && p.n <= 5 ? { ...p, label: "X" } : p));
-    const html = await open({ ...doc, points, clarity: 72 });
+    const html = await open({ ...doc, points });
     expect(html).toContain("<p>Scored on 5/8 points</p>");
-    expect(html).toContain('<a href="/method#clarity">Clarity score</a>: <b class="num">72</b>/100');
   });
 
   it("names every share icon for a screen reader", async () => {
@@ -206,5 +206,34 @@ describe("the score band and the share row", () => {
     expect(row.match(/<svg/g)).toHaveLength(3);
     expect(row).toContain('<span class="sr">Copy link</span>');
     for (const name of ["LinkedIn", "X"]) expect(row).toContain(`aria-label="${name}"`);
+  });
+});
+
+describe("clarity", () => {
+  // Grade 13 scores 50, 20 words a sentence 75, 25.2 minutes 70, 4 headings in 1,000 words 67, defined terms 100.
+  const measures = { words: 6000, sentences: 300, meanSentenceWords: 20, grade: 13, headings: 24, headingsPer1000: 4, definedTerms: 3, minutesToRead: 25.2 };
+
+  it("shows the score and the sums behind it, from the measures kept", async () => {
+    const html = await open({ ...reading("ct1", "terms", "consumer"), clarity: 12, clarity_measures: measures });
+    // (50×2 + 75 + 70 + 67 + 100×0.5) ÷ 5.5 = 65.8. The AI's old number is never shown.
+    expect(html).toContain('<a href="#clarity">Clarity score</a>: <b class="num">65.8</b>/100');
+    const sums = html.slice(html.indexOf('<section class="sec" id="clarity">'), html.indexOf("About this reading"));
+    for (const row of [["Reading grade", "13.0", "50"], ["Sentence length", "20.0 words", "75"], ["Length", "25.2 min", "70"], ["Headings", "4.0 per 1,000 words", "67"], ["Defined terms", "3", "100"]])
+      expect(sums).toContain(`<td>${row[0]}</td><td class="num">${row[1]}</td><td class="num">${row[2]}</td>`);
+    expect(sums).toContain("The reading grade counts twice. Defined terms count half. The others count once each. Not used in the ranking.");
+  });
+
+  it("is measured once from the text we hold when a reading has no measures yet", async () => {
+    current.behind = { body: "## Terms\nYou may use the service. We may close an account.\n## Ending\nYou can leave at any time." };
+    const html = await open({ ...reading("ct1", "terms", "consumer"), clarity: 12, clarity_measures: null });
+    current.behind = null;
+    expect(html).toContain('id="clarity"');
+    expect(html).not.toContain('<b class="num">12</b>');
+  });
+
+  it("is left out when we hold no text", async () => {
+    const html = await open({ ...reading("ct1", "terms", "consumer"), clarity: 12, clarity_measures: null });
+    expect(html).not.toContain("Clarity score");
+    expect(html).not.toContain('id="clarity"');
   });
 });
