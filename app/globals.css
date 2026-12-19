@@ -276,3 +276,11 @@ table.board { --bx: 84px; --gap: 18px; --pad: 12px; width: 100%; table-layout: f
 .sums td { padding: 9px 12px 9px 0; border-bottom: 1px solid var(--rule); color: var(--ink-2); }
 .sums th:not(:first-child), .sums td:not(:first-child) { text-align: right; }
 .sums tfoot td { border-top: 1px solid var(--ink); border-bottom: 0; color: var(--ink); font-weight: 600; }
+
+/* Clarity in the table: a plain figure after the score, never a bar (the PO, 19 Dec 2026). */
+.board th.cl { width: 96px; text-align: right; }
+.board td.cl { text-align: right; font-size: 17px; color: var(--ink-2); white-space: nowrap; }
+@media (max-width: 640px) {
+  .board th.cl { width: 56px; }
+  .board td.cl { font-size: 14px; }
+}

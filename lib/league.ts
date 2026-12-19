@@ -1,3 +1,4 @@
+import { clarity, isMeasures } from "./clarity";
 import { replacedIds } from "./replaces";
 import { score, type DocType, type Label } from "./questions";
 import { isUpcoming } from "./dates";
@@ -22,6 +23,7 @@ export type Scored = {
   doc_type: DocType;
   service_kind: string | null;
   score: { value: number; ranked: boolean };
+  clarity?: number | null; // measured in code; none until measured (lib/clarity.ts)
 };
 
 // A document with no audience recorded reads as a consumer document, as its page already says.
@@ -30,11 +32,12 @@ export const leagueOf = (d: Pick<Scored, "service_kind" | "doc_type">): LeagueKe
 
 export type Placed<T> = T & { rank: number; shared: boolean };
 
-// Highest score first. Equal scores share a place and are listed by name.
+// Highest score first. Equal scores share a place; within it the clearer document comes first, then by name (the PO,
+// 19 Dec 2026). A document not yet measured for clarity comes last in its place.
 export function placeAll<T extends Scored>(docs: T[]): Placed<T>[] {
   const ranked = docs
     .filter((d) => d.score.ranked)
-    .sort((a, b) => b.score.value - a.score.value || byName(a, b));
+    .sort((a, b) => b.score.value - a.score.value || byClarity(a, b) || byName(a, b));
   // One pass over the sorted list: a place is the position of the first row with that score.
   const count = new Map<number, number>();
   for (const d of ranked) count.set(d.score.value, (count.get(d.score.value) ?? 0) + 1);
@@ -44,6 +47,8 @@ export function placeAll<T extends Scored>(docs: T[]): Placed<T>[] {
     return { ...d, rank, shared: (count.get(d.score.value) ?? 0) > 1 };
   });
 }
+
+export const byClarity = (a: Scored, b: Scored) => (b.clarity ?? -1) - (a.clarity ?? -1);
 
 export const byName = (a: Scored, b: Scored) =>
   a.company.localeCompare(b.company, "en-GB") || (a.title ?? "").localeCompare(b.title ?? "", "en-GB") || a.id.localeCompare(b.id);
@@ -68,23 +73,30 @@ export function splitLeagues<T extends Scored>(docs: T[]): Record<LeagueKey, Lea
   return out;
 }
 
-export type View = { audience: Audience; kind: DocType; order: "desc" | "asc"; show: number };
+// "clear" lists the clearest first. Places stay the score places.
+export type Order = "desc" | "asc" | "clear";
+export type View = { audience: Audience; kind: DocType; order: Order; show: number };
 
 // Reads the switches, the sort and "show more" from the address. Anything unknown falls back to the default.
 export function readView(params: Record<string, string | string[] | undefined>): View {
   const one = (k: string) => (typeof params[k] === "string" ? (params[k] as string) : "");
   const audience = (AUDIENCES as string[]).includes(one("for")) ? (one("for") as Audience) : DEFAULT_AUDIENCE;
   const kind = (KINDS as string[]).includes(one("kind")) ? (one("kind") as DocType) : DEFAULT_KIND;
-  const order = one("order") === "asc" ? "asc" : "desc";
+  const order: Order = one("order") === "asc" ? "asc" : one("order") === "clear" ? "clear" : "desc";
   const asked = /^\d{1,5}$/.test(one("show")) ? Number(one("show")) : PAGE;
   const show = Math.max(PAGE, Math.ceil(asked / PAGE) * PAGE);
   return { audience, kind, order, show };
 }
 
-// The rows a view shows: flipped for lowest first (places unchanged), then cut to "show".
+// The rows a view shows: lowest first, or clearest first, with places unchanged; then cut to "show".
 export function visibleRows<T extends Scored>(league: League<T>, view: Pick<View, "order" | "show">) {
-  // Lowest first still lists a shared place by name.
-  const ordered = view.order === "asc" ? [...league.rows].sort((a, b) => a.score.value - b.score.value || byName(a, b)) : league.rows;
+  // Lowest first still lists a shared place clearest first.
+  const ordered =
+    view.order === "asc"
+      ? [...league.rows].sort((a, b) => a.score.value - b.score.value || byClarity(a, b) || byName(a, b))
+      : view.order === "clear"
+        ? [...league.rows].sort((a, b) => byClarity(a, b) || b.score.value - a.score.value || byName(a, b))
+        : league.rows;
   const rows = ordered.slice(0, view.show);
   return { rows, more: ordered.length > rows.length };
 }
@@ -93,7 +105,7 @@ export async function loadLeague() {
   const supabase = await visitorClient();
   const { data } = await supabase
     .from("documents")
-    .select("id, slug, url, replaces, company, title, doc_type, industry, service_kind, read_at, effective_on, parent, points(n, label)")
+    .select("id, slug, url, replaces, company, title, doc_type, industry, service_kind, read_at, effective_on, parent, clarity_measures, points(n, label)")
     .eq("status", "done")
     .eq("awaiting_check", false)
     .order("read_at", { ascending: false });
@@ -102,6 +114,7 @@ export async function loadLeague() {
     ...d,
     doc_type: d.doc_type as DocType,
     score: score(d.doc_type as DocType, d.points as { n: number; label: Label }[]),
+    clarity: isMeasures(d.clarity_measures) ? clarity(d.clarity_measures).score : null,
   }));
   // A document not yet in force has its own section, and takes no place in a table until its date.
   // One replaced by a newer version in force has no place either.

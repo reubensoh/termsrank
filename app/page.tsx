@@ -17,6 +17,7 @@ import {
   readView,
   visibleRows,
   type LeagueKey,
+  type Order,
   type Placed,
   type View,
 } from "@/lib/league";
@@ -47,6 +48,8 @@ import {
   startsOn,
   TABLE_CAPTION,
   TABLE_CAPTION_LOW,
+  TABLE_CAPTION_CLEAR,
+  CLARITY_COLUMN,
   TOO_MANY_LINKS,
   UNDER_TABLE,
 } from "@/lib/copy";
@@ -82,7 +85,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     if (v.audience !== "consumer") out.set("for", v.audience);
     if (v.kind !== "terms") out.set("kind", v.kind);
     if (over.i) out.set("i", over.i);
-    if (v.order === "asc") out.set("order", "asc");
+    if (v.order !== "desc") out.set("order", v.order);
     if (v.show > PAGE) out.set("show", String(v.show));
     if (over.page && over.page > 1) out.set("industries", String(over.page));
     const s = out.toString();
@@ -197,7 +200,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               rows={rows.map((d) => ({ ...d, median }))}
               median={median}
               order={view.order}
-              sortHref={href({ order: view.order === "asc" ? "desc" : "asc", show: view.show, i: industry || undefined })}
+              sortHref={href({ order: view.order === "desc" ? "asc" : "desc", show: view.show, i: industry || undefined })}
+              clearHref={href({ order: "clear", show: view.show, i: industry || undefined })}
             />
           )}
           {more && (
@@ -319,23 +323,46 @@ const Slash = () => (
 );
 
 // One table. The median hairline runs down the column only when the whole table shares one median.
-function Board({ rows, median, order, sortHref, withLeague }: { rows: Row[]; median: number | null; order: "desc" | "asc"; sortHref?: string; withLeague?: boolean }) {
+function Board({
+  rows,
+  median,
+  order,
+  sortHref,
+  clearHref,
+  withLeague,
+}: {
+  rows: Row[];
+  median: number | null;
+  order: Order;
+  sortHref?: string;
+  clearHref?: string;
+  withLeague?: boolean;
+}) {
   const style = median != null ? ({ "--med": median / 100 } as CSSProperties) : undefined;
   const arrow = order === "asc" ? "▲" : "▼";
   return (
     <table className={median != null ? "board" : "board nomed"} style={style}>
-      <caption className="sr">{order === "asc" ? TABLE_CAPTION_LOW : TABLE_CAPTION}</caption>
+      <caption className="sr">{order === "asc" ? TABLE_CAPTION_LOW : order === "clear" ? TABLE_CAPTION_CLEAR : TABLE_CAPTION}</caption>
       <thead>
         <tr>
           <th className="rank" scope="col">#</th>
           <th className="who" scope="col">Document</th>
-          <th className="sc" scope="col" aria-sort={order === "asc" ? "ascending" : "descending"}>
+          <th className="sc" scope="col" aria-sort={order === "clear" ? undefined : order === "asc" ? "ascending" : "descending"}>
             {sortHref ? (
               <Link href={sortHref} scroll={false} className="sort">
-                Score <span aria-hidden="true">{arrow}</span>
+                Score {order !== "clear" && <span aria-hidden="true">{arrow}</span>}
               </Link>
             ) : (
               "Score"
+            )}
+          </th>
+          <th className="cl" scope="col" aria-sort={order === "clear" ? "descending" : undefined}>
+            {clearHref ? (
+              <Link href={clearHref} scroll={false} className="sort">
+                {CLARITY_COLUMN} {order === "clear" && <span aria-hidden="true">▼</span>}
+              </Link>
+            ) : (
+              CLARITY_COLUMN
             )}
           </th>
         </tr>
@@ -362,6 +389,7 @@ function Board({ rows, median, order, sortHref, withLeague }: { rows: Row[]; med
                 </div>
               </div>
             </td>
+            <td className="cl num">{d.clarity != null ? d.clarity.toFixed(1) : ""}</td>
           </tr>
         ))}
       </tbody>
