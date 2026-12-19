@@ -1,6 +1,6 @@
 export const SITE = "TermsRank";
-export const DESCRIPTION =
-  "Paste a link to any terms or privacy policy. AI answers eight questions with exact quotes. Then it ranks the document.";
+// Signed by the PO, 19 Dec 2026: the share and search text for the site.
+export const DESCRIPTION = "Know your data rights. Find the companies that promise you more.";
 export const BANNER = "Readings are made by AI. No person has checked them yet.";
 
 // Signed by the PO on the page, 11 Dec 2026.
@@ -15,7 +15,7 @@ export const HELD_LINE = "We do not show this type of document yet.";
 export const RECOURSE_MARKER = "Label set by the recourse rule";
 // PENDING the PO's signature: admins only, on a hidden document's page.
 export const adminHidden = (industry: string) => `Hidden from the public: ${industry}.`;
-export const TAB_TITLE = "TermsRank: Terms, ranked for you"; // Signed by the PO, 13 Dec 2026.
+export const TAB_TITLE = "TermsRank: Terms and policies, ranked"; // Signed by the PO, 19 Dec 2026.
 
 // Accounts by invitation. Signed by the PO, 11 Dec 2026, after a word count.
 export const SIGNUP_CLOSED = "New accounts are by invitation.";

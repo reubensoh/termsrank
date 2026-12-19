@@ -39,6 +39,8 @@ describe("copy", () => {
 
   it("holds the page lines of 18 and 19 Dec 2026", () => {
     expect(copy.HOME_SUBHEAD).toBe("The higher the score, the more they favour you.");
+    expect(copy.TAB_TITLE).toBe("TermsRank: Terms and policies, ranked");
+    expect(copy.DESCRIPTION).toBe("Know your data rights. Find the companies that promise you more.");
     expect(copy.scoredOn(5)).toBe("Scored on 5/8 points");
     expect([copy.datedLine("7 January 2025"), copy.readOnLine("17 December 2026")]).toEqual(["Document dated: 7 January 2025", "Read on: 17 December 2026"]);
   });
