@@ -13,6 +13,7 @@ export const CLARITY_CURVES = {
 export const CLARITY_WEIGHTS = { grade: 2, meanSentenceWords: 1, minutesToRead: 1, headingsPer1000: 1, definedTerms: 0.5 } as const;
 
 export type ClarityMeasures = {
+  v: number;
   words: number;
   sentences: number;
   meanSentenceWords: number;
@@ -38,11 +39,49 @@ export function syllables(word: string) {
 const DEFINED = /(?:\(\s*["“'‘][A-Z][\w\s-]{0,40}["”'’]\s*\)|["“][A-Z][\w\s-]{0,40}["”]\s+(?:means|refers to|shall mean))/g;
 const round = (x: number, d = 1) => Math.round(x * 10 ** d) / 10 ** d;
 
-// Headings are the lines our reader marks with "##" as it cleans the page.
+// The version of the measures. Measures kept under an earlier version are measured again from the text.
+export const MEASURES_VERSION = 2;
+
+const WORDS = (line: string) => line.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+
+// A line that reads like a heading: 1 to 10 words, starting with a capital or a section number, not ending like a
+// sentence or like an address or a date, and not a list item.
+const headingLike = (line: string) => {
+  const n = WORDS(line);
+  return n >= 1 && n <= 10 && /^(?:\d+(?:\.\d+)*\.?\s+|[A-Z]\.\s+)?\p{Lu}/u.test(line) && !/[.,;:!\d]$/.test(line) && !/^[-•*]/.test(line);
+};
+
+// A numbered heading that runs into its paragraph: "2. Eligibility. You must be 18."
+const RUN_IN = /^\d+(?:\.\d+)*\.?\s+\p{Lu}[\p{L}'’-]*(?:\s+(?:and|or|of|the|to|for|in|on|with|&|\p{Lu}[\p{L}'’-]*)){0,7}\.\s+\p{Lu}/u;
+
+// Fewer marked headings than this, and we look for headings the page did not mark.
+export const MARKED_ENOUGH = 3;
+
+// The headings in a text (the PO, 19 Dec 2026). First, the lines our reader marks with "##". A page or pasted text that
+// marks fewer than MARKED_ENOUGH also counts a short line of its own that a paragraph follows, and a numbered heading
+// that runs into its paragraph. Returns the heading lines and the rest.
+export function splitHeadings(text: string) {
+  // A mark left on a line of its own belongs to the next line.
+  const lines = text.replace(/^(#{1,6})[ \t]*\n+[ \t]*(?=\S)/gm, "$1 ").split("\n").map((l) => l.trim());
+  const filled = lines.filter((l) => l !== "" && !/^#{1,6}$/.test(l));
+  const marked = filled.filter((l) => /^#{1,6}\s+\S/.test(l)).length;
+  const look = marked < MARKED_ENOUGH;
+  const headings: string[] = [];
+  const body: string[] = [];
+  filled.forEach((line, i) => {
+    if (/^#{1,6}\s/.test(line)) return void headings.push(line);
+    const next = filled[i + 1] ?? "";
+    if (look && headingLike(line) && !/^#/.test(next) && !headingLike(next) && WORDS(next) >= 12) return void headings.push(line);
+    if (look && RUN_IN.test(line)) headings.push(line.slice(0, line.indexOf(". ", line.search(/\p{Lu}/u)) + 1));
+    body.push(line);
+  });
+  return { headings, body: body.join("\n") };
+}
+
 export function measure(text: string): ClarityMeasures {
-  const lines = text.split("\n");
-  const headings = lines.filter((l) => /^#{1,6}\s+\S/.test(l)).length;
-  const body = lines.filter((l) => !/^#{1,6}\s/.test(l)).join("\n");
+  const split = splitHeadings(text);
+  const headings = split.headings.length;
+  const body = split.body;
   const flat = body.replace(/\s+/g, " ").trim();
   const words = flat ? flat.split(" ").filter((w) => /[A-Za-z0-9]/.test(w)) : [];
   // A sentence ends at . ! ? before a space and a capital; a line ends one too.
@@ -51,6 +90,7 @@ export function measure(text: string): ClarityMeasures {
   const wc = words.length;
   const grade = wc ? 0.39 * (wc / sentences) + 11.8 * (syl / wc) - 15.59 : 0;
   return {
+    v: MEASURES_VERSION,
     words: wc,
     sentences,
     meanSentenceWords: round(wc / sentences),
@@ -83,4 +123,4 @@ export function clarity(m: ClarityMeasures) {
 
 // Measures kept from an earlier version of the method, or none at all, are measured again.
 export const isMeasures = (m: unknown): m is ClarityMeasures =>
-  !!m && typeof m === "object" && (["words", "sentences", "meanSentenceWords", "grade", "headings", "headingsPer1000", "definedTerms", "minutesToRead"] as const).every((k) => typeof (m as Record<string, unknown>)[k] === "number");
+  !!m && typeof m === "object" && (m as Record<string, unknown>).v === MEASURES_VERSION && (["words", "sentences", "meanSentenceWords", "grade", "headings", "headingsPer1000", "definedTerms", "minutesToRead"] as const).every((k) => typeof (m as Record<string, unknown>)[k] === "number");

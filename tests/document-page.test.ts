@@ -211,7 +211,7 @@ describe("the score band and the share row", () => {
 
 describe("clarity", () => {
   // Grade 13 scores 50, 20 words a sentence 75, 25.2 minutes 70, 4 headings in 1,000 words 67, defined terms 100.
-  const measures = { words: 6000, sentences: 300, meanSentenceWords: 20, grade: 13, headings: 24, headingsPer1000: 4, definedTerms: 3, minutesToRead: 25.2 };
+  const measures = { v: 2, words: 6000, sentences: 300, meanSentenceWords: 20, grade: 13, headings: 24, headingsPer1000: 4, definedTerms: 3, minutesToRead: 25.2 };
 
   it("shows the score and the sums behind it, from the measures kept", async () => {
     const html = await open({ ...reading("ct1", "terms", "consumer"), clarity: 12, clarity_measures: measures });

@@ -119,6 +119,8 @@ export const CLARITY_METHOD_CURVE = "Between those points, the score moves in a 
 export const clarityWeightsLine = (gradeW: number, definedW: number) =>
   `The reading grade counts ${gradeW === 2 ? "twice" : `${gradeW} times`}. Defined terms count ${definedW === 0.5 ? "half" : definedW}. The others count once each.`;
 export const CLARITY_METHOD_AVERAGE = "Clarity is the weighted average, out of 100.";
+// Signed by the PO, 19 Dec 2026: how we find headings a page does not mark.
+export const HEADINGS_FOUND = ["Some pages mark few headings.", "Then we count short title lines before a paragraph."] as const;
 export const CLARITY_NOT_RANKED = "Not used in the ranking.";
 export const CLARITY_HEADING = "How clearly it is written";
 export const CLARITY_TABLE = { measure: "Measure", value: "This version", score: "Score" } as const; // "Score": signed by the PO, 19 Dec 2026

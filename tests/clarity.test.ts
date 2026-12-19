@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CLARITY_CURVES, CLARITY_WEIGHTS, clarity, curve, isMeasures, measure, syllables, WORDS_PER_MINUTE } from "@/lib/clarity";
+import { CLARITY_CURVES, CLARITY_WEIGHTS, clarity, curve, isMeasures, measure, splitHeadings, syllables, WORDS_PER_MINUTE } from "@/lib/clarity";
 import * as copy from "@/lib/copy";
 
 // Made up text only. These numbers are the old site's, as the PO signed them on 2 Dec 2026.
-const measures = { words: 6000, sentences: 300, meanSentenceWords: 20, grade: 13, headings: 24, headingsPer1000: 4, definedTerms: 3, minutesToRead: 25.2 };
+const measures = { v: 2, words: 6000, sentences: 300, meanSentenceWords: 20, grade: 13, headings: 24, headingsPer1000: 4, definedTerms: 3, minutesToRead: 25.2 };
 
 describe("the clarity formula", () => {
   it("keeps the old site's points, weights and reading speed", () => {
@@ -33,7 +33,7 @@ describe("measuring a text", () => {
   it("counts words, sentences, headings and defined terms, and gives the same answer every time", () => {
     const text = '## Terms\nYou may use the service. We may close an account.\n## Ending\nThe "Service" means this site. You can leave at any time.';
     const m = measure(text);
-    expect(m).toMatchObject({ words: 21, sentences: 4, headings: 2, definedTerms: 1 });
+    expect(m).toMatchObject({ v: 2, words: 21, sentences: 4, headings: 2, definedTerms: 1 });
     expect(m.meanSentenceWords).toBe(5.3);
     expect(measure(text)).toEqual(m);
     expect(isMeasures(m)).toBe(true);
@@ -46,6 +46,51 @@ describe("measuring a text", () => {
     measure(`"${"A".repeat(500_000)}`);
     measure("(“".repeat(200_000));
     expect(performance.now() - started).toBeLessThan(3000);
+  });
+});
+
+describe("finding headings", () => {
+  // Made up text only. A paragraph long enough to follow a heading.
+  const para = "You may use the service for your own work, and we may change it from time to time.";
+
+  it("counts the headings our reader marks, and a mark left on a line of its own", () => {
+    expect(splitHeadings(`## One\n${para}\n##\n\nTwo\n${para}\n## Three\n${para}`).headings).toEqual(["## One", "## Two", "## Three"]);
+  });
+
+  it("where a page marks fewer than 3, counts short lines of their own that a paragraph follows", () => {
+    const text = `Your Account\n\n${para}\n\nEnding the Service\n${para}\nSan Francisco, CA 94158\n${para}\nLast updated: 1 May 2026\n${para}\n- A list item\n${para}`;
+    const { headings, body } = splitHeadings(text);
+    expect(headings).toEqual(["Your Account", "Ending the Service"]);
+    expect(body).not.toContain("Your Account");
+    expect(body).toContain("San Francisco");
+  });
+
+  it("of short lines in a row, such as a menu, counts at most the last", () => {
+    expect(splitHeadings(`Pricing\nSign in\n${para}`).headings).toEqual(["Sign in"]);
+  });
+
+  it("counts a numbered heading that runs into its paragraph, and keeps the paragraph", () => {
+    const { headings, body } = splitHeadings(`1. Access and Use\n${para}\n1.1. Provision of Access. ${para}\n2. You must be 18. ${para}`);
+    expect(headings).toEqual(["1. Access and Use", "1.1. Provision of Access."]);
+    expect(body).toContain("Provision of Access.");
+  });
+
+  it("looks for nothing more where a page marks 3 or more", () => {
+    expect(splitHeadings(`## A\n${para}\n## B\n${para}\n## C\n${para}\nYour Account\n${para}\n2. Eligibility. ${para}`).headings).toEqual(["## A", "## B", "## C"]);
+  });
+
+  it("never stalls on a long text with no line breaks or many marks", () => {
+    const started = performance.now();
+    splitHeadings("1. A".repeat(100_000));
+    splitHeadings("##\n".repeat(100_000));
+    splitHeadings(`1. ${"Word ".repeat(100_000)}. x`);
+    expect(performance.now() - started).toBeLessThan(3000);
+  });
+
+  it("measures kept under the first version are measured again", () => {
+    const first = Object.fromEntries(Object.entries(measures).filter(([k]) => k !== "v"));
+    expect(isMeasures(first)).toBe(false);
+    expect(isMeasures(measures)).toBe(true);
   });
 });
 
