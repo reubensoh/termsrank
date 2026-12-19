@@ -1,10 +1,16 @@
-import { SIGNUP_CLOSED } from "@/lib/copy";
+import Link from "next/link";
+import { SIGNUP, SIGNUP_CLOSED } from "@/lib/copy";
 import { signIn, signUp } from "./actions";
 
 const PROBLEMS: Record<string, string> = {
   wrong: "That email and password did not match.",
   signup: SIGNUP_CLOSED,
-  confirm: "Check your email to confirm, then sign in.",
+  confirm: SIGNUP.confirm,
+  confirmed: SIGNUP.confirmed,
+  link: SIGNUP.link,
+  weak: SIGNUP.weak,
+  many: SIGNUP.tooMany,
+  failed: SIGNUP.failed,
   needed: "Sign in to read a new link. It is free.",
 };
 
@@ -25,6 +31,12 @@ export default async function Page({ searchParams }: PageProps<"/sign-in">) {
         <button className="btn" formAction={signIn}>Sign in</button>
         <button className="btn ghost" formAction={signUp}>Create account</button>
       </div>
+      <p className="small">
+        <Link href="/sign-in/forgot">{SIGNUP.forgot}</Link>
+      </p>
+      <p className="small">
+        {SIGNUP.consent[0]} <Link href="/terms">{SIGNUP.consent[1]}</Link> {SIGNUP.consent[2]} <Link href="/privacy">{SIGNUP.consent[3]}</Link>.
+      </p>
       <p className="small">We keep your email only to sign you in.</p>
     </form>
   );

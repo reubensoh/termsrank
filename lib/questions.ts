@@ -37,7 +37,8 @@ export const EXPECTED: Record<DocType, number[]> = {
 };
 
 export const MIN_TO_RANK = 4;
-export const FREE_READINGS = 3; // for each person, in total
+export const FREE_READINGS = 3; // for each person, in total, unless an admin sets theirs
+export const SITE_DAILY = 50; // new links a day from everyone but admins (the security audit, finding 4)
 export const PASTE_TRIES = 3; // for each failed link
 
 export function applies(type: DocType, n: number, label: Label) {

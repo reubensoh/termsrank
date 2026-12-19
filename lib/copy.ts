@@ -19,6 +19,25 @@ export const TAB_TITLE = "TermsRank: Terms and policies, ranked"; // Signed by t
 
 // Accounts by invitation. Signed by the PO, 11 Dec 2026, after a word count.
 export const SIGNUP_CLOSED = "New accounts are by invitation.";
+// Signing up, confirming an email and resetting a password. Signed by the PO, 20 Dec 2026.
+export const SIGNUP = {
+  consent: ["By creating an account, you accept our", "terms", "and", "privacy notice"] as const,
+  weak: "Choose a longer password, at least 8 characters.",
+  tooMany: "Too many tries. Please wait an hour.",
+  failed: "We could not create that account. Try again later.",
+  confirm: "Check your email for a link to confirm your account.",
+  confirmed: "Your email is confirmed. Sign in to start.",
+  link: "That link has expired or was used. Try signing in.",
+  forgot: "Forgot your password?",
+} as const;
+export const RESET = {
+  title: "Reset your password",
+  how: "Enter your email. We will send you a link.",
+  send: "Send the link",
+  sent: "If that email has an account, we sent a link.",
+  heading: "Choose a new password",
+  expired: "That link has expired. Ask for a new one.",
+} as const;
 export const ACCOUNT = {
   title: "Your account",
   heading: "Change your password",
@@ -73,8 +92,11 @@ export const parentLine = (parent: string) => `Parent company: ${parent}.`;
 // The arrows show no words. Screen readers hear these.
 export const NEXT_INDUSTRIES = "Next industries";
 export const PREVIOUS_INDUSTRIES = "Previous industries";
-// Signed by the PO, 17 Dec 2026.
-export const FREE_USED = "You have used your three free readings.";
+// OLD, signed by the PO on 17 Dec 2026: "You have used your three free readings." Signed by the PO, 20 Dec 2026:
+// a person's free readings can now be more or fewer than three.
+export const FREE_USED = "You have used your free readings.";
+// Signed by the PO, 20 Dec 2026: the whole site's limit for a day is reached.
+export const SITE_FULL = "We have reached today's limit for new readings. Please try tomorrow.";
 export const TOO_MANY_LINKS = "Too many links today. Try again tomorrow.";
 export const BY_PARENT = "By parent company";
 export const BY_PARENT_NOTE = "Average score of each one's terms of service";

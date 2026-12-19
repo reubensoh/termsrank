@@ -31,6 +31,8 @@ export async function runReading(
     const page = pasted ? { url, title: "", text: pasted, words: countWords(pasted) } : await fetchDocument(url);
 
     const reading = await readDocument(page.text, url);
+    // The AI has answered: this reading counts as used, even if saving it fails.
+    await db.from("documents").update({ ai_used: true }).eq("id", documentId);
     console.log("reading", url, reading.usage.input_tokens, reading.usage.output_tokens);
 
     // A reading never moves a document out of an industry only a person sets (Government, Held). A person does that,

@@ -103,6 +103,21 @@ describe("saving a reading", () => {
   });
 });
 
+describe("a reading the AI answered", () => {
+  it("counts as used before it is saved, so a failed save still counts", async () => {
+    state.saveFails = true;
+    await runReading("doc-1", "https://shop.test/terms", "pasted text");
+    expect(updates()).toContainEqual({ ai_used: true });
+    expect(updates().at(-1)).toMatchObject({ status: "failed" });
+  });
+
+  it("does not count when the AI never answered", async () => {
+    state.fail = true;
+    await runReading("doc-1", "https://shop.test/terms", "pasted text");
+    expect(updates().some((u) => "ai_used" in u)).toBe(false);
+  });
+});
+
 describe("a link a visitor added", () => {
   const live = (url: string, company: string) => ({ url, company, status: "done", awaiting_check: false, read_at: "2026-12-18" });
 
@@ -196,7 +211,8 @@ describe("a re-read of a finished document", () => {
   it("leaves the old reading as it was when the save fails", async () => {
     state.saveFails = true;
     await expect(runReading("doc-1", "https://shop.test/terms", "stored text", { again: true })).rejects.toBeTruthy();
-    expect(updates()).toEqual([]);
+    // Only the note that the AI answered, which counts the reading as used. The reading itself is untouched.
+    expect(updates()).toEqual([{ ai_used: true }]);
     expect(state.calls.filter((c) => c.table === "points")).toEqual([]);
   });
 

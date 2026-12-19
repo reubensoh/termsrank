@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { publishDoc, readAgain, readMany, readOlder, readPasted, removeDoc, setFacts, setIndustry } from "../actions";
+import { publishDoc, readAgain, readMany, readOlder, setAllowance, readPasted, removeDoc, setFacts, setIndustry } from "../actions";
 import { ADMIN_INDUSTRIES, isHidden } from "@/lib/industries";
 import { RECOURSE_MARKER } from "@/lib/copy";
-import { getViewer, visitorClient } from "@/lib/supabase/server";
+import { getViewer, serverClient, visitorClient } from "@/lib/supabase/server";
+import { FREE_READINGS } from "@/lib/questions";
 import { olderReadings, READ_OLDER_AT_ONCE } from "@/lib/older";
 import { PROMPT_VERSION } from "@/lib/versions";
 
@@ -13,7 +14,7 @@ export const maxDuration = 300;
 export default async function Page({ searchParams }: PageProps<"/admin">) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
-  const { queued, problem, url } = await searchParams;
+  const { queued, problem, url, saved } = await searchParams;
   const supabase = await visitorClient();
   const { data: docs, error } = await supabase
     .from("documents")
@@ -31,6 +32,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
 
   const waiting = (docs ?? []).filter((d) => d.awaiting_check && d.status === "done");
   const older = olderReadings(docs ?? [], PROMPT_VERSION);
+  const { data: allowances } = await serverClient().rpc("list_allowances");
 
   return (
     <div className="wide">
@@ -55,6 +57,25 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
           </form>
         </section>
       )}
+      <section className="sec" id="allowances">
+        <h2>Free readings for one person</h2>
+        <form action={setAllowance}>
+          <p>Everyone has {FREE_READINGS}. The person must have an account first. 0 stops their new readings.</p>
+          {saved === "allowance" && <p className="problem">Saved.</p>}
+          <input name="email" type="email" placeholder="Their email" required aria-label="Their email" />{" "}
+          <input name="readings" type="number" min={0} max={1000} defaultValue={10} required aria-label="Free readings" />{" "}
+          <button className="btn">Save</button>
+        </form>
+        {(allowances ?? []).length > 0 && (
+          <ul>
+            {(allowances as { email: string; free_readings: number }[]).map((a) => (
+              <li key={a.email}>
+                {a.email}: {a.free_readings}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       <section className="sec">
         <h2>Many links</h2>
         <form action={readMany}>
