@@ -4,12 +4,12 @@ import { SITE } from "./copy";
 // Read and signed by the PO on 17 Dec 2026; Damien reads them next. If a fact is ever emptied, both pages answer
 // "not found" and nothing links to them, so a blank can never show.
 export const LEGAL_FACTS = {
-  // PENDING the PO's signature: the changes of 19 Dec 2026 for open sign-up (accounts, rights, the terms' Accounts).
+  // Signed by the PO, 20 Dec 2026: the changes for open sign-up (accounts, rights, the terms' Accounts).
   signed: "19 December 2026", // the latest change. Move it with every change to the words
   company: "Regal Pines Pte. Ltd., UEN 202603364D, Paya Lebar Square, 60 Paya Lebar Road, #06-028, Singapore 409051.",
   hostLogs: "one day", // Vercel Pro without Observability Plus, read in its docs on 17 Dec 2026
   keepEmails: "two years", // this and the next two are kept by hand: nothing deletes on a timer
-  keepAccounts: "two years", // PENDING the PO: an account with no sign in for this long is deleted
+  keepAccounts: "two years", // signed by the PO, 20 Dec 2026: an account with no sign in for this long is deleted
   keepCopies: "one year", // after a reading stops showing
 };
 export type LegalFacts = typeof LEGAL_FACTS;
@@ -72,7 +72,7 @@ export const privacyNotice = (f: LegalFacts): Section[] => [
       "Supabase stores our records and accounts.",
       "Anthropic reads the documents we rank.",
       "Google runs our email.",
-      // PENDING the PO's signature and counsel's read of Resend's terms (19 Dec 2026).
+      // Signed by the PO, 20 Dec 2026. Counsel's read of Resend's terms still to come before sign-ups open.
       "Resend sends our account emails, from Japan.",
       "Vercel, Anthropic and Resend are in the United States.",
       "Our database is in Singapore.",
