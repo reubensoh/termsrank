@@ -31,6 +31,7 @@ import {
   BY_PARENT_NOTE,
   COMING_SOON,
   FREE_USED,
+  SITE_FULL,
   GAMBLING_SCOPE,
   HOME_HEADLINE,
   HOME_SUBHEAD,
@@ -61,6 +62,7 @@ const PROBLEMS: Record<string, string> = {
   limit: FREE_USED,
   save: "We could not save that. Try again.",
   busy: TOO_MANY_LINKS,
+  full: SITE_FULL,
   off: READINGS_OFF,
 };
 
