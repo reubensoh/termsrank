@@ -2,6 +2,7 @@ import { countWords, fetchDocument, Refused, SiteRefused } from "./fetch-doc";
 import { clarity, measure } from "./clarity";
 import { cleanText } from "./html";
 import { leftOut } from "./left-out";
+import { knownName } from "./sites";
 import { readDocument } from "./reading";
 import { serverClient } from "./supabase/server";
 import { MODEL, PROMPT_VERSION } from "./versions";
@@ -12,7 +13,14 @@ import { PERSON_ONLY } from "./industries";
 // "again" re-reads a finished document, from text we hold or from its page: it stays on show while it is read, and a
 // failure leaves the old reading as it was (the failure is thrown to the caller instead).
 // "awaiting" marks a tester's pasted text, which waits for an admin. Once a site refuses us, that stays recorded.
-export async function runReading(documentId: string, url: string, pasted?: string, opts: { again?: boolean; awaiting?: boolean } = {}) {
+// "named" is for a link a person who is not an admin added: the company's name comes from its site, and a reading from a
+// site nobody has published before waits for an admin (lib/sites.ts).
+export async function runReading(
+  documentId: string,
+  url: string,
+  pasted?: string,
+  opts: { again?: boolean; awaiting?: boolean; named?: boolean } = {},
+) {
   const db = serverClient();
   try {
     if (!readingsOn()) throw new Refused(READINGS_OFF);
@@ -36,7 +44,16 @@ export async function runReading(documentId: string, url: string, pasted?: strin
     const measures = measure(page.text);
     const clear = clarity(measures);
 
-    const company = reading.company.trim();
+    // A page can say it is anyone's. For a link a visitor added, the name is the one a person gave its site, and a site
+    // nobody has published before waits for a person.
+    let company = reading.company.trim();
+    let awaiting = opts.awaiting === true;
+    if (opts.named) {
+      const { data: published } = await db.from("documents").select("url, company, status, awaiting_check, read_at").eq("status", "done").eq("awaiting_check", false);
+      const known = knownName(url, published ?? []);
+      if (known) company = known;
+      else awaiting = true;
+    }
     let title = reading.title.trim() || page.title;
     if (company && title.toLowerCase().startsWith(company.toLowerCase())) title = title.slice(company.length).replace(/^[\s:|-]+/, "") || title;
 
@@ -53,7 +70,7 @@ export async function runReading(documentId: string, url: string, pasted?: strin
         recourse: reading.recourse,
         own_date: reading.own_date,
         effective_on: reading.effective_on,
-        awaiting_check: opts.awaiting === true,
+        awaiting_check: awaiting,
         clarity: Math.round(clear.score),
         other_docs: reading.other_docs,
         model: MODEL,

@@ -56,7 +56,7 @@ export async function search(form: FormData) {
   });
   if (error) redirect(error.message.includes("too many links") ? "/?problem=busy" : "/?problem=save");
   if (!id) redirect("/?problem=limit");
-  after(() => runReading(id, url.toString()));
+  after(() => runReading(id, url.toString(), undefined, { named: !viewer.isAdmin }));
   redirect(`/d/${slug}`);
 }
 
@@ -224,13 +224,19 @@ export async function readOlder() {
 export async function setFacts(form: FormData) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
-  const change: { parent?: string | null; effective_on?: string | null; replaces?: string | null } = {};
+  const change: { company?: string; parent?: string | null; effective_on?: string | null; replaces?: string | null } = {};
   if (form.has("effective_on")) {
     const date = String(form.get("effective_on")).trim();
     if (date && !isoDate(date)) redirect("/admin?problem=date");
     change.effective_on = date || null;
   }
   if (form.has("parent")) change.parent = String(form.get("parent")).trim().slice(0, 80) || null;
+  // The company's name, which every later reading from its site takes (lib/sites.ts). Never empty.
+  if (form.has("company")) {
+    const company = String(form.get("company")).trim().slice(0, 60);
+    if (!company) redirect("/admin?problem=name");
+    change.company = company;
+  }
   const db = serverClient();
   if (form.has("replaces")) {
     const id = String(form.get("id"));

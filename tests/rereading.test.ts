@@ -11,6 +11,7 @@ const state = vi.hoisted(() => ({
   fail: false,
   refuse: false,
   saveFails: false,
+  published: [] as Record<string, unknown>[],
   calls: [] as { table: string; op: string; value?: unknown }[],
 }));
 
@@ -48,7 +49,14 @@ vi.mock("@/lib/supabase/server", () => ({
       return { error: state.saveFails ? { message: "statement timeout" } : null };
     },
     from: (table: string) => ({
-      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: table === "documents" ? { industry: state.before } : null }) }) }),
+      select: () => {
+        const q = {
+          eq: () => q,
+          maybeSingle: async () => ({ data: table === "documents" ? { industry: state.before } : null }),
+          then: (ok: (v: unknown) => void) => ok({ data: state.published }),
+        };
+        return q;
+      },
       update: (value: Record<string, unknown>) => ({
         eq: async () => {
           state.calls.push({ table, op: "update", value });
@@ -81,7 +89,7 @@ const updates = () => state.calls.filter((c) => c.table === "documents" && c.op 
 const read = () => runReading("doc-1", "https://shop.test/terms", "pasted text");
 
 beforeEach(() => {
-  Object.assign(state, { before: null, answer: "Other", publicBody: false, raised: false, fail: false, refuse: false, saveFails: false, calls: [] });
+  Object.assign(state, { before: null, answer: "Other", publicBody: false, raised: false, fail: false, refuse: false, saveFails: false, published: [], calls: [] });
 });
 
 describe("saving a reading", () => {
@@ -92,6 +100,33 @@ describe("saving a reading", () => {
     expect((saves()[0] as unknown as { p_body: string }).p_body).toBe("pasted text");
     expect(state.calls.filter((c) => c.table === "document_texts")).toEqual([]);
     expect(saved()).toMatchObject({ company: "Sample", effective_on: "2027-01-01", industry: "Other", prompt_version: expect.any(String) });
+  });
+});
+
+describe("a link a visitor added", () => {
+  const live = (url: string, company: string) => ({ url, company, status: "done", awaiting_check: false, read_at: "2026-12-18" });
+
+  it("takes the company's name from its site, never from the page, and publishes", async () => {
+    state.published = [live("https://www.shop.test/privacy", "Shop Ltd")];
+    await runReading("doc-1", "https://legal.shop.test/terms", "pasted text", { named: true });
+    expect(saved()).toMatchObject({ company: "Shop Ltd", awaiting_check: false });
+  });
+
+  it("waits for a person when nobody has published a reading from that site", async () => {
+    state.published = [live("https://other.test/terms", "Other")];
+    await runReading("doc-1", "https://new.test/terms", "pasted text", { named: true });
+    expect(saved()).toMatchObject({ company: "Sample", awaiting_check: true });
+  });
+
+  it("waits for a person on a host where anyone can publish, whoever else is published there", async () => {
+    state.published = [live("https://docs.google.com/document/d/1", "Someone")];
+    await runReading("doc-1", "https://docs.google.com/document/d/2", "pasted text", { named: true });
+    expect(saved()).toMatchObject({ company: "Sample", awaiting_check: true });
+  });
+
+  it("leaves an admin's reading as the reader names it, published", async () => {
+    await runReading("doc-1", "https://new.test/terms", "pasted text");
+    expect(saved()).toMatchObject({ company: "Sample", awaiting_check: false });
   });
 });
 

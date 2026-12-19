@@ -175,6 +175,14 @@ describe("the admin controls", () => {
     expect(state.jobs).toEqual([]);
   });
 
+  it("rename a company, never to an empty name", async () => {
+    state.viewer = { id: "admin", isAdmin: true };
+    expect(await landing(setFacts(form({ company: "  " } as never)))).toBe("/admin?problem=name");
+    expect(state.updates).toEqual([]);
+    expect(await landing(setFacts(form({ company: " Shop Ltd " } as never)))).toBe("/admin");
+    expect(state.updates.map((u) => u.value)).toEqual([{ company: "Shop Ltd" }]);
+  });
+
   it("save a parent or a real date, change only the one sent, and clear it when left empty", async () => {
     state.viewer = { id: "admin", isAdmin: true };
     for (const f of [{ parent: " Alpha " }, { effective_on: "2027-01-01" }, { parent: "" }, { effective_on: "" }]) expect(await landing(setFacts(form(f as never)))).toBe("/admin");

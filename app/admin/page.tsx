@@ -17,7 +17,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
   const supabase = await visitorClient();
   const { data: docs, error } = await supabase
     .from("documents")
-    .select("id, slug, company, url, status, error, industry, parent, effective_on, awaiting_check, read_at, doc_type, replaces, prompt_version, points(n, raised_by_rule)")
+    .select("id, slug, company, url, status, error, industry, parent, effective_on, awaiting_check, paste_count, read_at, doc_type, replaces, prompt_version, points(n, raised_by_rule)")
     .order("created_at", { ascending: false });
   // Never an empty list that looks real: a failed query (a migration not yet run, say) stops the page.
   if (error) throw new Error(`Admin list failed: ${error.message}`);
@@ -43,7 +43,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
       <p>
         {RECOURSE_MARKER}: {raised.length}
       </p>
-      <p>Pasted by testers, not published: {waiting.length}</p>
+      <p>Waiting for you to publish: {waiting.length}</p>
       {older.length > 0 && (
         <section className="sec" id="older">
           <h2>Read under an older prompt: {older.length}</h2>
@@ -86,7 +86,10 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                     <form action={publishDoc}>
                       <input type="hidden" name="id" value={d.id} />
                       <input type="hidden" name="read_at" value={d.read_at} />
-                      <span className="problem">Pasted text. Compare it with the page first.</span> <button className="link">Publish</button>
+                      <span className="problem">
+                        {d.paste_count > 0 ? "Pasted text. Compare it with the page first." : "A site nobody has published. Check the name and the page first."}
+                      </span>{" "}
+                      <button className="link">Publish</button>
                     </form>
                   )}
                 </td>
@@ -104,6 +107,11 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                       ))}
                     </select>{" "}
                     <button className="link">Set</button>
+                  </form>
+                  <form action={setFacts}>
+                    <input type="hidden" name="id" value={d.id} />
+                    <input name="company" defaultValue={d.company} required maxLength={60} aria-label={`Company name for ${d.url}`} />
+                    <button className="link">Save</button>
                   </form>
                   <form action={setFacts}>
                     <input type="hidden" name="id" value={d.id} />
