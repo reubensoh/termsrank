@@ -84,6 +84,8 @@ describe("the privacy notice and terms, for open sign-up", () => {
     expect(privacy).toContain("If you make an account");
     expect(privacy).toContain("We email you once to confirm your address.");
     expect(privacy).toContain("You can ask us to close your account.");
+    expect(privacy).toContain("Resend sends our account emails, from Japan.");
+    expect(privacy).toContain("Vercel, Anthropic and Resend are in the United States.");
     expect(terms).toContain("Accounts");
     expect([...privacy, ...terms].join(" ")).not.toMatch(/test ends|Testers|Our team makes your account/);
   });

@@ -72,7 +72,9 @@ export const privacyNotice = (f: LegalFacts): Section[] => [
       "Supabase stores our records and accounts.",
       "Anthropic reads the documents we rank.",
       "Google runs our email.",
-      "Vercel and Anthropic are in the United States.",
+      // PENDING the PO's signature and counsel's read of Resend's terms (19 Dec 2026).
+      "Resend sends our account emails, from Japan.",
+      "Vercel, Anthropic and Resend are in the United States.",
       "Our database is in Singapore.",
       "Google may keep our email in many countries.",
     ],
