@@ -121,7 +121,7 @@ export const clarityWeightsLine = (gradeW: number, definedW: number) =>
 export const CLARITY_METHOD_AVERAGE = "Clarity is the weighted average, out of 100.";
 export const CLARITY_NOT_RANKED = "Not used in the ranking.";
 export const CLARITY_HEADING = "How clearly it is written";
-export const CLARITY_TABLE = { measure: "Measure", value: "This version", score: "Score" } as const; // "Score": PENDING the PO's signature
+export const CLARITY_TABLE = { measure: "Measure", value: "This version", score: "Score" } as const; // "Score": signed by the PO, 19 Dec 2026
 
 // A newer version of the same document, signed by the PO, 18 Dec 2026.
 export const newVersion = (date: string) => `A new version takes effect on ${date}.`;
