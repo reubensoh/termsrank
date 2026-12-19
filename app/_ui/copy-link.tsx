@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import { SHARE } from "@/lib/copy";
+import { LinkIcon } from "./share-icons";
 
 export function CopyLink({ url }: { url: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <button
       type="button"
-      className="link"
-      aria-live="polite"
+      title={SHARE.copy}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(url);
@@ -20,7 +20,9 @@ export function CopyLink({ url }: { url: string }) {
         }
       }}
     >
-      {copied ? SHARE.copied : SHARE.copy}
+      <LinkIcon />
+      <span className="sr">{SHARE.copy}</span>
+      <span aria-live="polite">{copied && SHARE.copied}</span>
     </button>
   );
 }

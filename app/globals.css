@@ -56,7 +56,6 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
 .search button, .btn { border: 0; background: var(--ink); color: var(--paper); font: inherit; font-weight: 600; padding: 0 22px; cursor: pointer; }
 .btn { padding: 11px 20px; border: 1px solid var(--ink); }
 .btn.ghost { background: transparent; color: var(--ink); }
-.hint { margin-top: 12px; font-size: 13px; color: var(--ink-3); }
 .problem { max-width: 640px; margin: 16px auto 0; border-left: 2px solid var(--ink); padding: 4px 12px; text-align: left; font-size: 15px; }
 
 .sec { margin-top: 48px; }
@@ -73,9 +72,13 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
 .carousel i { font-style: normal; font-size: 13px; color: var(--ink-3); display: block; }
 /* The date a later version starts. Square, one hairline: a label, never a pill. */
 .from { align-self: flex-start; display: inline-block; margin-top: 8px; padding: 1px 7px; border: 1px solid var(--ink); font-size: 12.5px; font-weight: 600; line-height: 1.5; letter-spacing: 0; text-transform: none; color: var(--ink); }
-.share { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; margin: 14px 0 0; font-size: 15px; }
-.share .link { font-size: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-.doc-head .from { margin: 0 0 0 12px; }
+.share { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; margin: 8px 0 0; font-size: 15px; }
+.share b { margin-right: 8px; }
+/* Each icon is a 40px target. The first is pulled in so the row still reads as one line. */
+.share a, .share button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 40px; height: 40px; padding: 0; border: 0; background: none; color: var(--ink-2); font: inherit; cursor: pointer; }
+.share a:hover, .share button:hover { color: var(--ink); }
+.doc-head .co:has(.from) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 8px; }
+.doc-head .from { margin: 0; }
 .carousel strong { font-size: 28px; font-family: var(--serif), serif; display: block; margin-top: auto; padding-top: 6px; }
 
 .sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
@@ -204,6 +207,8 @@ table.board { --bx: 84px; --gap: 18px; --pad: 12px; width: 100%; table-layout: f
   .rows > :nth-child(2) { border-top-width: 0; }
   .facts { grid-template-columns: 130px 1fr; }
   .hero { padding: 44px 0 32px; }
+  .search input { font-size: 16px; padding: 14px 10px 14px 12px; }
+  .search button { padding: 0 16px; }
   .mast nav { gap: 16px; font-size: 14px; }
   .mast nav a, .mast nav .link { padding: 17px 0 15px; }
   .sec > h2 { font-size: 26px; }
@@ -246,8 +251,8 @@ table.board { --bx: 84px; --gap: 18px; --pad: 12px; width: 100%; table-layout: f
 
 .search button:disabled { opacity: 0.6; cursor: progress; }
 
-.band .clarity { margin-top: 8px; font-size: 14px; color: var(--ink-3); }
-.band .clarity b { font-family: var(--serif), serif; font-size: 18px; color: var(--ink); }
+.band .clarity { margin-top: 0; }
+.band .clarity b { color: var(--ink); }
 .others { padding-top: 16px; }
 .others blockquote b { display: block; font-family: var(--sans), sans-serif; font-size: 15px; margin-bottom: 4px; }
 

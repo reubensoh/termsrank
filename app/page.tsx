@@ -131,9 +131,6 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <input name="q" defaultValue={typeof q === "string" ? q : ""} placeholder="Company name, or paste a link" aria-label="Search or paste a link" autoComplete="off" />
           <CheckButton />
         </form>
-        <div className="hint">
-          <Link href="/method">{HOW_WE_SCORE}</Link>
-        </div>
         {typeof problem === "string" && Object.hasOwn(PROBLEMS, problem) && <p className="problem">{PROBLEMS[problem]}</p>}
       </section>
 

@@ -150,10 +150,10 @@ describe("a reading that waits for an admin", () => {
 describe("the lines under a document's title", () => {
   it("give both dates in one short line, and do not repeat the banner", async () => {
     const html = await open({ ...reading("ct1", "terms", "consumer"), own_date: "Effective: May 30, 2025", read_at: "2026-12-14T09:00:00Z" });
-    expect(html).toContain("Document dated: 30 May 2025 · Read on: 14 December 2026");
+    expect(html).toContain("Document dated: 30 May 2025<br/>Read on: 14 December 2026");
     expect(html).toContain("Think we got something wrong?");
     expect(html).not.toContain("Our AI can be wrong");
-    expect(await open({ ...reading("ct1", "terms", "consumer"), own_date: null })).toContain("Document gives no date · Read on:");
+    expect(await open({ ...reading("ct1", "terms", "consumer"), own_date: null })).toContain("Document gives no date<br/>Read on:");
   });
 });
 
@@ -187,5 +187,24 @@ describe("two versions of one document", () => {
     expect(now).toContain('class="src" href="https://shop.test/terms"');
     expect(now).toContain('<a href="/d/ct1">See the version it replaced</a>');
     expect(now).not.toContain("not ranked yet");
+  });
+});
+
+describe("the score band and the share row", () => {
+  it("counts the points the score is made of, so one looked for and not found still counts", async () => {
+    const doc = reading("ct1", "terms", "consumer");
+    // Terms are marked on 1 and 5 to 8. Here 2 to 5 are not found: only 5 of them counts.
+    const points = doc.points.map((p) => (p.n >= 2 && p.n <= 5 ? { ...p, label: "X" } : p));
+    const html = await open({ ...doc, points, clarity: 72 });
+    expect(html).toContain("<p>Scored on 5/8 points</p>");
+    expect(html).toContain('<a href="/method#clarity">Clarity score</a>: <b class="num">72</b>/100');
+  });
+
+  it("names every share icon for a screen reader", async () => {
+    const html = await open(reading("ct1", "terms", "consumer"));
+    const row = html.slice(html.indexOf('<p class="share">'), html.indexOf("</header>"));
+    expect(row.match(/<svg/g)).toHaveLength(3);
+    expect(row).toContain('<span class="sr">Copy link</span>');
+    for (const name of ["LinkedIn", "X"]) expect(row).toContain(`aria-label="${name}"`);
   });
 });

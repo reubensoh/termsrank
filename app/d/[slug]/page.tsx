@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { dateLine, FREE_USED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, SHARE, shareText, SITE, startsOn, adminHidden, AWAITING_OTHERS, AWAITING_OWN, DOC_POINTS_HEADING, HELD_LINE, notYetInForce, parentLine, PASTE_OWN, rankLine } from "@/lib/copy";
+import { CLARITY_SCORE, datedLine, readOnLine, scoredOn, FREE_USED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, SHARE, shareText, SITE, startsOn, adminHidden, AWAITING_OTHERS, AWAITING_OWN, DOC_POINTS_HEADING, HELD_LINE, notYetInForce, parentLine, PASTE_OWN, rankLine } from "@/lib/copy";
 import { isUpcoming, longDate, tidyDate } from "@/lib/dates";
 import { pasteOwn } from "@/app/actions";
 import { readingsOn } from "@/lib/readings-switch";
@@ -7,6 +7,7 @@ import { isHidden } from "@/lib/industries";
 import { notFound } from "next/navigation";
 import { Live } from "@/app/_ui/live";
 import { CopyLink } from "@/app/_ui/copy-link";
+import { LinkedInIcon, XIcon } from "@/app/_ui/share-icons";
 import { OpenAll } from "@/app/_ui/open-all";
 import { LineMark } from "@/app/_ui/linemark";
 import { kindWords, leagueOf, loadLeague, ordinal } from "@/lib/league";
@@ -155,7 +156,9 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
           </p>
         )}
         <p className="dates">
-          {dateLine(doc.own_date ? tidyDate(doc.own_date) : null, readOn)}
+          {datedLine(doc.own_date ? tidyDate(doc.own_date) : null)}
+          <br />
+          {readOnLine(readOn)}
         </p>
         <p className="dates">
           Think we got something wrong? Tell us at{" "}
@@ -165,11 +168,11 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
           <p className="share">
             <b>{SHARE.label}</b>
             <CopyLink url={share.url} />
-            <a href={share.linkedin} target="_blank" rel="noopener">
-              {SHARE.linkedin}
+            <a href={share.linkedin} target="_blank" rel="noopener" aria-label={SHARE.linkedin} title={SHARE.linkedin}>
+              <LinkedInIcon />
             </a>
-            <a href={share.x} target="_blank" rel="noopener">
-              {SHARE.x}
+            <a href={share.x} target="_blank" rel="noopener" aria-label={SHARE.x} title={SHARE.x}>
+              <XIcon />
             </a>
           </p>
         )}
@@ -192,12 +195,10 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
               <b>{rankLine(ordinal(place), league.rows.length, key)}</b>
             </p>
           )}
-          <p>
-            {s.found} of 8 points found. Scored on {s.applying} points.
-          </p>
+          <p>{scoredOn(s.applying)}</p>
           {doc.clarity != null && (
             <p className="clarity">
-              Clarity <b className="num">{doc.clarity}</b> / 100. How plainly it is written. Not used in the rank.
+              <Link href="/method#clarity">{CLARITY_SCORE}</Link>: <b className="num">{doc.clarity}</b>/100
             </p>
           )}
         </div>

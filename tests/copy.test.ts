@@ -7,7 +7,7 @@ const longest = (s: string) => Math.max(0, ...s.split(/(?<=[.?!])\s+/).map((x) =
 
 describe("copy", () => {
   it("keeps the signed words exactly", () => {
-    expect(copy.HOME_HEADLINE).toBe("What did you agree to?");
+    expect(copy.HOME_HEADLINE).toBe("Terms and policies, ranked");
     expect(copy.ORIGIN_LINE).toBe("Built at Supabase Builder Day, Singapore, 10 December 2026.");
     expect(copy.MADE_BY).toBe("Made by Regal Pines.");
   });
@@ -22,7 +22,6 @@ describe("copy", () => {
   );
 
   it("keeps the brief 4 lines exactly, signed 13 Dec 2026", () => {
-    expect(copy.HOME_SUBHEAD).toBe("Search a company. Its terms, read and scored out of 100.");
     expect(copy.HOW_WE_SCORE).toBe("How we score");
     expect(copy.leagueSummary(54.2, 25)).toBe("Median 54.2 across 25 documents.");
     expect(copy.UNDER_TABLE).toBe("A higher score means the document promises you more.");
@@ -33,9 +32,17 @@ describe("copy", () => {
     expect(copy.jointPlace("10th")).toBe("joint 10th");
     expect(copy.AUDIENCE_WORDS).toEqual({ consumer: "For consumers", business: "For businesses" });
     expect(copy.KIND_PLURAL).toEqual({ terms: "Terms of service", privacy: "Privacy policies" });
-    expect(copy.leagueHeading("consumer-terms")).toBe("Consumer terms of service, ranked");
-    expect(copy.leagueHeading("business-privacy")).toBe("Business privacy policies, ranked");
+    expect(copy.leagueHeading("consumer-terms")).toBe("Consumer terms of service");
+    expect(copy.leagueHeading("business-privacy")).toBe("Business privacy policies");
     expect(copy.rankLine("19th", 20, "consumer-terms")).toBe("19th of 20 in consumer terms of service.");
+  });
+
+  it("holds the page lines of 18 and 19 Dec 2026", () => {
+    expect(copy.HOME_SUBHEAD).toBe("The higher the score, the more they favour you.");
+    expect(copy.TAB_TITLE).toBe("TermsRank: Terms and policies, ranked");
+    expect(copy.DESCRIPTION).toBe("Know your data rights. Find the companies that promise you more.");
+    expect(copy.scoredOn(5)).toBe("Scored on 5/8 points");
+    expect([copy.datedLine("7 January 2025"), copy.readOnLine("17 December 2026")]).toEqual(["Document dated: 7 January 2025", "Read on: 17 December 2026"]);
   });
 
   it("holds the recourse marker, PENDING the PO's signature", () => {

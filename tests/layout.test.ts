@@ -9,7 +9,7 @@ const { metadata } = await import("@/app/layout");
 
 describe("layout metadata", () => {
   it("uses the tab title on the home page", () => {
-    expect(metadata.title).toMatchObject({ default: "TermsRank: Terms, ranked for you" });
+    expect(metadata.title).toMatchObject({ default: "TermsRank: Terms and policies, ranked" });
   });
 
   it("keeps the site name on other pages", () => {

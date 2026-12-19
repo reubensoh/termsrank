@@ -71,7 +71,7 @@ describe("the league table", () => {
 
 describe("the leagues on the home page", () => {
   it("opens on consumer terms of service, with its own median", async () => {
-    expect(html).toContain("Consumer terms of service, ranked");
+    expect(html).toContain("<h2>Consumer terms of service");
     expect(html).toContain("Median 78.0 across 25 documents.");
     expect(html).toMatch(/<a aria-current="true" href="\/">For consumers<\/a>/);
     expect(html).toContain('href="/?for=business">For businesses</a>');
@@ -102,7 +102,7 @@ describe("the leagues on the home page", () => {
 
   it("gives a small league no median, no tick and no hairline", async () => {
     const firms = await page({ for: "business" });
-    expect(firms).toContain("Business terms of service, ranked");
+    expect(firms).toContain("<h2>Business terms of service");
     expect(firms).not.toContain("Median");
     expect(firms).toContain('class="board nomed"');
     expect(firms).not.toContain("<u ");
@@ -145,7 +145,7 @@ describe("the leagues on the home page", () => {
 
   it("says so when a league has nothing to show", async () => {
     const empty = await page({ for: "business", kind: "privacy" });
-    expect(empty).toContain("Business privacy policies, ranked");
+    expect(empty).toContain("<h2>Business privacy policies");
     expect(empty).toContain("Not read yet. New readings are switched off right now.");
   });
 
@@ -158,8 +158,9 @@ describe("the leagues on the home page", () => {
     expect(html).toMatch(/<i class="num"><span aria-hidden="true"><span class="eq">=<\/span>2<\/span><span class="sr">joint 2nd<\/span><\/i>/);
   });
 
-  it("puts the How we score link under the search box", () => {
-    expect(html).toContain('<div class="hint"><a href="/method">How we score</a></div>');
+  it("keeps the How we score link under the table, and not under the search box", () => {
+    expect(html.split('href="/method"')).toHaveLength(2);
+    expect(html.indexOf('href="/method"')).toBeGreaterThan(html.indexOf("</table>"));
   });
 });
 

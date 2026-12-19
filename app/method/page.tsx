@@ -54,7 +54,7 @@ export default function Page() {
           <p>Score = marks earned ÷ points marked. Out of 100.</p>
           <p>All questions weigh the same. Equal scores share a place.</p>
         </div>
-        <h2>Clarity</h2>
+        <h2 id="clarity">Clarity</h2>
         <div>
           <p>Clarity marks how plainly a document is written.</p>
           <p>It looks at plain words, short sentences and clear headings.</p>
