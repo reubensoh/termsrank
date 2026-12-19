@@ -108,17 +108,45 @@ const client = new Anthropic();
 const flat = (s: string) =>
   s.toLowerCase().replace(/[‘’‚′]/g, "'").replace(/[“”„″]/g, '"').replace(/[–—]/g, "-").replace(/\s+/g, " ").trim();
 
+const clip = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s);
+const YEARS_AHEAD = 2;
+
+// A date further ahead than any real notice would hide a document from the table for good.
+function startDate(value: string | null) {
+  const iso = isoDate(value);
+  const last = new Date();
+  last.setUTCFullYear(last.getUTCFullYear() + YEARS_AHEAD);
+  return iso && iso <= last.toISOString().slice(0, 10) ? iso : null;
+}
+
+// What the reader writes in its own words is kept short, and a heading stands only if the document has it.
+function tidy(out: ReadingResult, hay: string): ReadingResult {
+  const heading = <Q extends { section: string }>(q: Q): Q => ({ ...q, section: q.section.length <= 200 && hay.includes(flat(q.section)) ? q.section : "" });
+  return {
+    ...out,
+    company: clip(out.company.trim(), 60),
+    title: clip(out.title.trim(), 120),
+    own_date: out.own_date && clip(out.own_date.trim(), 120),
+    other_docs: out.other_docs.map((d) => ({ ...d, name: clip(d.name.trim(), 120) })),
+    recourse: { ...out.recourse, quotes: out.recourse.quotes.map(heading) },
+    points: out.points.map((p) => ({ ...p, finding: clip(p.finding.trim(), 500), quotes: p.quotes.map(heading) })),
+  };
+}
+
 export async function readDocument(text: string, url: string) {
+  // The page is data: it cannot close its own frame, and an address brings no words of its own after the "?".
+  const { origin, pathname } = new URL(url);
+  const page = text.slice(0, 400_000).replace(/<\s*\/?\s*document\s*>/gi, " ");
   const response = await client.messages.parse({
     model: MODEL,
     max_tokens: 16000,
     output_config: { effort: "medium", format: zodOutputFormat(Reading) },
     system: SYSTEM,
-    messages: [{ role: "user", content: `Source address: ${url}\n\n<document>\n${text.slice(0, 400_000)}\n</document>` }],
+    messages: [{ role: "user", content: `Source address: ${origin}${pathname}\n\n<document>\n${page}\n</document>` }],
   });
   if (response.stop_reason === "refusal" || !response.parsed_output) throw new Error("The reader returned no answer.");
-  const out = response.parsed_output;
   const hay = flat(text);
+  const out = tidy(response.parsed_output, hay);
 
   // A quote stands only if it really appears in the fetched text, at most 60 words.
   const found = (q: { text: string }) => q.text.split(/\s+/).length <= 60 && flat(q.text).length > 12 && hay.includes(flat(q.text));
@@ -139,9 +167,9 @@ export async function readDocument(text: string, url: string) {
   const seen = new Set<string>();
   const other_docs = out.other_docs.filter((d) => {
     const key = d.name.trim().toLowerCase();
-    if (!key || seen.has(key) || d.quote.split(/\s+/).length > 60 || !hay.includes(flat(d.quote))) return false;
+    if (!key || seen.has(key) || !found({ text: d.quote })) return false;
     seen.add(key);
     return true;
   });
-  return { ...out, effective_on: isoDate(out.effective_on), points, other_docs, recourse, raised: seven.raised, usage: response.usage };
+  return { ...out, effective_on: startDate(out.effective_on), points, other_docs, recourse, raised: seven.raised, usage: response.usage };
 }

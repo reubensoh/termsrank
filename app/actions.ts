@@ -37,6 +37,7 @@ export async function search(form: FormData) {
   const { data: existing } = await db.from("documents").select("id, slug").eq("url", url.toString()).maybeSingle();
   // A link to the plain page opens the version in force.
   if (existing) redirect(`/d/${((await replacementOf(db, existing.id)) ?? existing).slug}`);
+  if (leftOut(url.toString())) redirect("/?problem=address");
   // Nothing is written while readings are off, and nobody is sent to sign in.
   if (!readingsOn()) redirect("/?problem=off");
 
@@ -68,6 +69,7 @@ export async function readMany(form: FormData) {
   for (const line of lines) {
     try {
       const url = await checkedUrl(line);
+      if (leftOut(url.toString())) continue;
       const { data: row } = await db
         .from("documents")
         .upsert({ slug: slugFor(url), url: url.toString(), company: url.hostname.replace(/^www\./, ""), created_by: viewer.id, status: "queued" }, { onConflict: "url", ignoreDuplicates: true })

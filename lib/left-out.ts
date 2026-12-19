@@ -1,2 +1,2 @@
-// Telegram is not read again, from its page or from pasted text, until the lawyer answers on its scraping clause.
+// Sites whose documents we do not read for now, from the page or from pasted text.
 export const leftOut = (url: string) => /(^|\.)(telegram\.(org|me)|t\.me)$/i.test(new URL(url).hostname.replace(/\.$/, ""));
