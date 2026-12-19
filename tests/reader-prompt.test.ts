@@ -56,8 +56,18 @@ describe("the reader's instructions", async () => {
     for (const field of ["reach_beyond_service", "reach_binds_others", "reach_other", "injury_death", "limits", "public_body", "money_paid_only"]) expect(schema).toContain(field);
   });
 
+  it("make point 8 cover leaving and what it costs, as well as closing, and count a fee to delete on point 4", () => {
+    expect(request.system).toContain("8. Can you leave, and what does it cost? And when can they close your account, and what happens then?");
+    expect(request.system).toContain("give the label of the side less in the person's favour");
+    expect(request.system).toContain("leave a fixed term early by paying what remains of it, or a stated fee no larger than that");
+    expect(request.system).toContain("R: a fee or charge to leave beyond what remains of a fixed term, a fee to leave a plan with no fixed term, a fee to close the account or delete its data");
+    expect(request.system).toContain("keeps money already paid or held for the person when it closes the account");
+    expect(request.system).toContain("deletion is at their discretion, or deletion costs the person a fee.");
+    expect(request.system).not.toContain("8 Closing.");
+  });
+
   it("carry a new prompt version, so older readings show their own", () => {
-    expect(PROMPT_VERSION).toBe("event-4");
+    expect(PROMPT_VERSION).toBe("event-5");
   });
 });
 

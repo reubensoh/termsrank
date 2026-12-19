@@ -7,6 +7,8 @@ import { checkedUrl, countWords, Refused } from "@/lib/fetch-doc";
 import { ADMIN_INDUSTRIES } from "@/lib/industries";
 import { FREE_READINGS, PASTE_TRIES } from "@/lib/questions";
 import { leftOut } from "@/lib/left-out";
+import { olderReadings, READ_OLDER_AT_ONCE } from "@/lib/older";
+import { PROMPT_VERSION } from "@/lib/versions";
 import { replacementOf } from "@/lib/replacement-of";
 import { circles } from "@/lib/replaces";
 import { runReading } from "@/lib/run-reading";
@@ -188,6 +190,33 @@ export async function readAgain(form: FormData) {
     }
   });
   redirect("/admin?queued=1");
+}
+
+// Admin: after the questions change, read again from the text we hold the documents read under an older prompt. Six a
+// click, three at once, so a click stays within the time a request may run. A document with no text held is left for
+// "Read again". A failure leaves the old reading on show, with the reason beside it.
+export async function readOlder() {
+  const viewer = await getViewer();
+  if (!viewer?.isAdmin) redirect("/");
+  if (!readingsOn()) redirect("/admin?problem=off");
+  const db = serverClient();
+  const { data: docs } = await db.from("documents").select("id, url, status, prompt_version, awaiting_check");
+  const older = olderReadings(docs ?? [], PROMPT_VERSION);
+  const { data: held } = older.length ? await db.from("document_texts").select("document_id").in("document_id", older.map((d) => d.id)) : { data: [] };
+  const withText = new Set((held ?? []).map((t) => t.document_id));
+  const jobs = older.filter((d) => withText.has(d.id)).slice(0, READ_OLDER_AT_ONCE);
+  if (!jobs.length) redirect("/admin?queued=0");
+  const { data: texts } = await db.from("document_texts").select("document_id, body").in("document_id", jobs.map((j) => j.id));
+  const body = new Map((texts ?? []).map((t) => [t.document_id, t.body as string]));
+  after(async () => {
+    const one = (j: { id: string; url: string }) =>
+      runReading(j.id, j.url, body.get(j.id), { again: true }).catch(async (e) => {
+        await db.from("documents").update({ error: `Read again failed. ${e instanceof Refused ? e.message : "Try again later."}` }).eq("id", j.id);
+      });
+    const ready = jobs.filter((j) => body.has(j.id));
+    for (let i = 0; i < ready.length; i += 3) await Promise.all(ready.slice(i, i + 3).map(one));
+  });
+  redirect(`/admin?queued=${jobs.length}`);
 }
 
 // Admin: the parent company, the date a document takes effect, or the older version it replaces. Each has its own form, and only the one sent is
