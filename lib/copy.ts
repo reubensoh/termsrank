@@ -104,6 +104,8 @@ export const readOnLine = (read: string) => `Read on: ${read}`;
 // The PO's words, 18 Dec 2026. The points that count: one we looked for and did not find counts too.
 export const scoredOn = (points: number) => `Scored on ${points}/8 points`;
 export const CLARITY_SCORE = "Clarity score";
+// The button that opens every point, then closes them. "Close all": the PO's words, 19 Dec 2026.
+export const allOpenLabel = (allOpen: boolean) => (allOpen ? "Close all" : "Open all");
 
 // Clarity, measured in code. The old site's words, signed by the PO on 2 Dec 2026, brought back on 19 Dec 2026.
 export const CLARITY_METHOD_INTRO = ["Clarity says how clearly a document is written.", "We work it out in code, from the text alone.", "The AI plays no part in it."] as const;
