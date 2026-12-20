@@ -110,7 +110,7 @@ describe("the hidden industries", () => {
   });
 
   it("are read from the newest migration that makes the rule", () => {
-    expect(newestRuleFile() >= "20261220150000_inner_columns.sql").toBe(true);
+    expect(newestRuleFile() >= "20261220160000_adult_signed_in.sql").toBe(true);
   });
 
   it("match the newest database rule word for word, which replaces the earlier rule", () => {
@@ -119,7 +119,8 @@ describe("the hidden industries", () => {
     expect(lists[0]).toEqual(HIDDEN_INDUSTRIES.map((i) => i.toLowerCase()));
     expect(lists[1]).toEqual(SIGNED_IN_INDUSTRIES.map((i) => i.toLowerCase()));
     // A signed-in industry shows to anyone with a session, and to no one without.
-    expect(sql).toContain("not in ('gambling') or auth.uid() is not null)");
+    expect(sql).toContain(`not in (${SIGNED_IN_INDUSTRIES.map((i) => `'${i.toLowerCase()}'`).join(", ")}) or auth.uid() is not null)`);
+    expect(sql).toContain("and (status = 'done' or created_by = auth.uid())");
     expect(sql).toContain("and (not awaiting_check or created_by = auth.uid())");
     // Spaces of any kind are dropped before the names are compared, as isHidden does.
     expect(sql).toContain("regexp_replace(lower(industry), '\\s', '', 'g')");
@@ -136,8 +137,8 @@ describe("the hidden industries", () => {
   });
 
   it("show Gambling to signed-in people only, however it is spelt", () => {
-    expect(SIGNED_IN_INDUSTRIES).toEqual(["Gambling"]);
-    for (const i of ["Gambling", " gambling ", "GAMB LING"]) expect(isSignedInOnly(i)).toBe(true);
+    expect(SIGNED_IN_INDUSTRIES).toEqual(["Gambling", "Adult"]);
+    for (const i of ["Gambling", " gambling ", "GAMB LING", "Adult", " adult "]) expect(isSignedInOnly(i)).toBe(true);
     for (const i of ["Government", "Entertainment", null]) expect(isSignedInOnly(i)).toBe(false);
   });
 
@@ -145,6 +146,13 @@ describe("the hidden industries", () => {
     const d = { slug: "c", company: "Casino", title: "Terms", status: "done", industry: "Gambling", awaiting_check: false, doc_type: "terms", read_at: "2026-12-01T00:00:00Z", effective_on: null, points: [] };
     expect(shareOf(d)).toBeNull();
     expect(shareOf({ ...d, industry: "Finance" })).not.toBeNull();
+    expect(shareOf({ ...d, industry: "Adult" })).toBeNull();
+  });
+
+  it("leave an Adult reading out of a signed-out list, and keep it for a signed-in one", () => {
+    const list = [doc("A", "C", "Finance"), doc("X", "C", "Adult")];
+    expect(showable(list).map((d) => d.company)).toEqual(["A"]);
+    expect(showable(list, true).map((d) => d.company)).toEqual(["A", "X"]);
   });
 });
 
