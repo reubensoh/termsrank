@@ -2,12 +2,13 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { publishDoc, readAgain, readMany, readOlder, setAllowance, readPasted, removeDoc, setFacts, setIndustry } from "../actions";
 import { ADMIN_INDUSTRIES, isHidden } from "@/lib/industries";
-import { BATCH_WAITING, RECOURSE_MARKER } from "@/lib/copy";
+import { ADMIN_CONFIRM, BATCH_WAITING, RECOURSE_MARKER } from "@/lib/copy";
 import { getViewer, serverClient } from "@/lib/supabase/server";
 import { FREE_READINGS } from "@/lib/questions";
 import { olderReadings, READ_OLDER_AT_ONCE } from "@/lib/older";
 import { PROMPT_VERSION } from "@/lib/versions";
 import { PendingButton } from "@/app/_ui/pending-button";
+import { ConfirmButton } from "@/app/_ui/confirm-button";
 import { ReloadAfter } from "@/app/_ui/reload-after";
 
 // Plain words for what went wrong, by the code an action sends back.
@@ -156,14 +157,18 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
               <tr key={d.id}>
                 <td>
                   <b className="name">{d.company}</b>
-                  <span className="url" title={d.url}>
+                  <a className="url" href={d.url} title={d.url} target="_blank" rel="noopener noreferrer">
                     {d.url}
-                  </span>
+                  </a>
                   {d.status === "done" && (
                     <span className="admin-links">
-                      <Link href={`/d/${d.slug}`}>Reading</Link>
+                      <Link href={`/d/${d.slug}`} target="_blank">
+                        Our reading
+                      </Link>
                       <span aria-hidden="true">·</span>
-                      <Link href={`/admin/text/${d.id}`}>{d.paste_count > 0 ? "Pasted text" : "Text we read"}</Link>
+                      <Link href={`/admin/text/${d.id}`} target="_blank">
+                        {d.paste_count > 0 ? "Pasted text" : "Text we read"}
+                      </Link>
                     </span>
                   )}
                   {raised.includes(d) && <span className="note">{RECOURSE_MARKER}</span>}
@@ -235,11 +240,11 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                 <td>
                   <form action={readAgain}>
                     <input type="hidden" name="id" value={d.id} />
-                    <button className="link">Read again</button>
+                    <ConfirmButton label="Read again" busy="Starting…" question={ADMIN_CONFIRM.readAgain(d.company)} />
                   </form>
                   <form action={removeDoc}>
                     <input type="hidden" name="id" value={d.id} />
-                    <button className="link">Remove</button>
+                    <ConfirmButton label="Remove" busy="Removing…" question={ADMIN_CONFIRM.remove(d.company)} />
                   </form>
                 </td>
               </tr>

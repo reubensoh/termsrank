@@ -325,3 +325,5 @@ main.wrap > .problem { margin-left: 0; }
   .admin-list tr { border-bottom: 1px solid var(--rule); padding: 16px 0; }
   .admin-list td { border: 0; padding: 6px 0; }
 }
+.admin-list a.url { text-decoration: none; }
+.admin-list a.url:hover { text-decoration: underline; color: var(--ink); }

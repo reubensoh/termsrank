@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { RECOURSE_MARKER } from "@/lib/copy";
+import { ADMIN_CONFIRM, RECOURSE_MARKER } from "@/lib/copy";
 
 // Made up documents only.
 vi.mock("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); }, useRouter: () => ({ replace: () => {} }) }));
@@ -30,10 +30,24 @@ describe("the admin page", () => {
 
   it("gives each document two separate links, and each detail its own label", async () => {
     const html = renderToStaticMarkup(await Admin({ searchParams: Promise.resolve({}) } as never));
-    expect(html).toContain('<a href="/d/a">Reading</a><span aria-hidden="true">·</span><a href="/admin/text/a">Text we read</a>');
+    expect(html).toContain('<a target="_blank" href="/d/a">Our reading</a><span aria-hidden="true">·</span><a target="_blank" href="/admin/text/a">Text we read</a>');
+    expect(html).toContain('<a class="url" href="https://a.test/terms" title="https://a.test/terms" target="_blank" rel="noopener noreferrer">https://a.test/terms</a>');
     expect(html).toContain('<label for="industry-a">Industry</label>');
     expect(html).toContain('<label for="effective-a">In force from</label>');
     expect(html).not.toContain(">Set</button>");
+  });
+
+  it("says what reading again and removing will do before either is sent", async () => {
+    const html = renderToStaticMarkup(await Admin({ searchParams: Promise.resolve({}) } as never));
+    expect(html).toContain(">Read again</button>");
+    expect(html).toContain(">Remove</button>");
+    expect(ADMIN_CONFIRM.remove("Shop A")).toContain("This cannot be undone.");
+    expect(ADMIN_CONFIRM.readAgain("Shop A")).toContain("which we pay for");
+    const page = (await import("node:fs")).readFileSync("app/admin/page.tsx", "utf8");
+    expect(page).toContain("question={ADMIN_CONFIRM.readAgain(d.company)}");
+    expect(page).toContain("question={ADMIN_CONFIRM.remove(d.company)}");
+    const button = (await import("node:fs")).readFileSync("app/_ui/confirm-button.tsx", "utf8");
+    expect(button).toContain("if (!window.confirm(question)) e.preventDefault();");
   });
 
   it("lists the people given their own number of free readings", async () => {

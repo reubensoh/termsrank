@@ -190,3 +190,11 @@ export const METHOD_STRICT = [
   "If AI training starts on, they keep the right.",
   "Can they pass your content to others? Then they keep the right.",
 ] as const;
+
+// PENDING the PO's signature (20 Dec 2026): what an admin is told before reading again or removing a document.
+export const ADMIN_CONFIRM = {
+  readAgain: (company: string) =>
+    `Read ${company} again? This is a new AI reading, which we pay for. It takes about a minute. The current reading stays up until the new one is ready, and its score may change.`,
+  remove: (company: string) =>
+    `Remove ${company}? Its reading, points and the text we hold are deleted for good. This cannot be undone. Anyone with its link will find nothing there.`,
+} as const;
