@@ -204,6 +204,7 @@ export const ADMIN_TRIAL = {
   how: "Each document is read again from the text we hold. Nothing on the site changes.",
   started: (n: number) => `Reading ${n} now. Reload this page in about three minutes.`,
   places: "Places are counted among the documents tried, in each one's own table.",
+  open: "Select a document to see its labels.",
   choose: (n: number) => `Choose up to ${n} at a time. Mix kinds and industries.`,
   confirm: "Read these documents with the new instructions? Each is a new AI reading, which we pay for. Nothing on the site changes.",
 } as const;

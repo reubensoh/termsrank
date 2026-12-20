@@ -149,6 +149,12 @@ describe("the trial page and its action", () => {
 });
 
 describe("the trial page's list", () => {
+  it("shows each tried document as one line, with its labels behind it", () => {
+    const page = readFileSync("app/admin/trial/page.tsx", "utf8");
+    expect(page).toContain('<details key={r.id} className="trial">');
+    expect(page).toContain("of 8 moved");
+  });
+
   it("keeps each checkbox beside its document, which shows its path", () => {
     const css = readFileSync("app/globals.css", "utf8");
     expect(css).toContain('.wide .trial-pick input[type="checkbox"] { width: auto;');
