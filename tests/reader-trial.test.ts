@@ -67,6 +67,16 @@ describe("the candidate instructions", () => {
     expect(SYSTEM_NEXT).toContain("The company deciding for itself what counts as material does not make it R on its own, and the finding names it.");
   });
 
+  it("make closing without notice or for any reason R, unless only for a serious breach or a legal need (the PO, 20 Dec 2026)", () => {
+    expect(SYSTEM_NEXT).toContain("R: can close the account without notice, or for any or no reason, unless closing that way is only for a serious breach or a legal need;");
+    expect(SYSTEM_NEXT).not.toContain("R: can close at any time, for any or no reason, without notice");
+  });
+
+  it("let changes skip notice only where the law or security requires it (the PO, 20 Dec 2026)", () => {
+    expect(SYSTEM_NEXT).toContain("An exception that lets changes apply without notice only where the law or security requires it does not make it R on its own, and the finding names it.");
+    expect(SYSTEM_NEXT).toContain("Any wider exception, such as for changes the company calls urgent, makes it R.");
+  });
+
   it("treat a transfer of the whole business the same way on questions 3 and 6, and only that (20 Dec 2026)", () => {
     expect(SYSTEM_NEXT).toContain("A transfer of all or part of the business to a buyer who takes it over, such as in a merger or sale, is not a sale of data, and the finding names it. Data sold on its own, apart from the business, is a sale.");
     expect(SYSTEM_NEXT).toContain("A clause letting the company assign any of its rights on their own lets the licence go by itself: that is R, and the finding names it.");
