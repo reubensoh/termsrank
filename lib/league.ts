@@ -3,7 +3,7 @@ import { replacedIds } from "./replaces";
 import { score, type DocType, type Label } from "./questions";
 import { isUpcoming } from "./dates";
 import { showable } from "./industries";
-import { visitorClient } from "./supabase/server";
+import { getViewer, visitorClient } from "./supabase/server";
 
 // Leagues (brief 4, approved by the PO on 13 Dec 2026): who the service is for, crossed with the kind of document.
 // Each league has its own places and its own median. Places always mean the score place.
@@ -103,6 +103,7 @@ export function visibleRows<T extends Scored>(league: League<T>, view: Pick<View
 
 export async function loadLeague() {
   const supabase = await visitorClient();
+  const viewer = await getViewer();
   const { data } = await supabase
     .from("documents")
     .select("id, slug, url, replaces, company, title, doc_type, industry, service_kind, read_at, effective_on, parent, clarity_measures, points(n, label)")
@@ -110,7 +111,7 @@ export async function loadLeague() {
     .eq("awaiting_check", false)
     .order("read_at", { ascending: false });
   // The public guard runs first, so a hidden document never takes a place or moves a median.
-  const all = showable(data ?? []).map((d) => ({
+  const all = showable(data ?? [], !!viewer).map((d) => ({
     ...d,
     doc_type: d.doc_type as DocType,
     score: score(d.doc_type as DocType, d.points as { n: number; label: Label }[]),

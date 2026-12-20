@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { HELD_LINE } from "@/lib/copy";
-import { ADMIN_INDUSTRIES, HIDDEN_INDUSTRIES, INDUSTRIES, isHidden, PERSON_ONLY, showable } from "@/lib/industries";
+import { HELD_LINE, SIGN_IN_TO_SEE } from "@/lib/copy";
+import { ADMIN_INDUSTRIES, HIDDEN_INDUSTRIES, INDUSTRIES, isHidden, isSignedInOnly, PERSON_ONLY, showable, SIGNED_IN_INDUSTRIES } from "@/lib/industries";
+import { shareOf } from "@/lib/share";
 
 // Made up companies and readings only. No real document, no fetched text.
 class Redirect extends Error {
@@ -101,9 +102,13 @@ describe("the hidden industries", () => {
   });
 
   it("match the newest database rule word for word, which replaces the earlier rule", () => {
-    const sql = readFileSync("supabase/migrations/20261217160000_launch.sql", "utf8");
-    const listed = sql.match(/not in \(([^)]*)\)/)![1].split(",").map((s) => s.trim().replace(/'/g, ""));
-    expect(listed).toEqual(HIDDEN_INDUSTRIES.map((i) => i.toLowerCase()));
+    const sql = readFileSync("supabase/migrations/20261220120000_gambling_signed_in.sql", "utf8");
+    const lists = [...sql.matchAll(/not in \(([^)]*)\)/g)].map((m) => m[1].split(",").map((s) => s.trim().replace(/'/g, "")));
+    expect(lists[0]).toEqual(HIDDEN_INDUSTRIES.map((i) => i.toLowerCase()));
+    expect(lists[1]).toEqual(SIGNED_IN_INDUSTRIES.map((i) => i.toLowerCase()));
+    // A signed-in industry shows to anyone with a session, and to no one without.
+    expect(sql).toContain("not in ('gambling') or auth.uid() is not null)");
+    expect(sql).toContain("and (not awaiting_check or created_by = auth.uid())");
     // Spaces of any kind are dropped before the names are compared, as isHidden does.
     expect(sql).toContain("regexp_replace(lower(industry), '\\s', '', 'g')");
     expect(sql).toMatch(/exists \(select 1 from public\.admins a where a\.user_id = auth\.uid\(\)\)/);
@@ -113,14 +118,38 @@ describe("the hidden industries", () => {
   });
 
   it("leave the list before anything is counted", () => {
-    expect(showable([doc("A", "C", "Finance"), doc("B", "C", "Held"), doc("C", "C", null), doc("D", "C", "Gambling")]).map((d) => d.company)).toEqual(["A", "C", "D"]);
+    const list = [doc("A", "C", "Finance"), doc("B", "C", "Held"), doc("C", "C", null), doc("D", "C", "Gambling")];
+    expect(showable(list).map((d) => d.company)).toEqual(["A", "C"]);
+    expect(showable(list, true).map((d) => d.company)).toEqual(["A", "C", "D"]);
+  });
+
+  it("show Gambling to signed-in people only, however it is spelt", () => {
+    expect(SIGNED_IN_INDUSTRIES).toEqual(["Gambling"]);
+    for (const i of ["Gambling", " gambling ", "GAMB LING"]) expect(isSignedInOnly(i)).toBe(true);
+    for (const i of ["Government", "Entertainment", null]) expect(isSignedInOnly(i)).toBe(false);
+  });
+
+  it("never draw a share card for a Gambling reading", () => {
+    const d = { slug: "c", company: "Casino", title: "Terms", status: "done", industry: "Gambling", awaiting_check: false, doc_type: "terms", read_at: "2026-12-01T00:00:00Z", effective_on: null, points: [] };
+    expect(shareOf(d)).toBeNull();
+    expect(shareOf({ ...d, industry: "Finance" })).not.toBeNull();
   });
 });
 
 describe("the tables", () => {
-  it("place Gambling and Government like any other, and never a Held document", async () => {
+  it("leave Gambling out for a signed-out visitor, places and median included", async () => {
+    state.viewer = null;
     state.list = [doc("Casino", "C", "Gambling"), doc("Council", "CC", "Government"), doc("Pending", "C", "Held"), ...["One", "Two", "Three"].map((c, i) => doc(c, ["N", "N", "R"][i], "Finance"))];
     const { docs, leagues } = await loadLeague();
+    expect(docs.map((d) => d.company)).toEqual(["Council", "One", "Two", "Three"]);
+    expect(leagues["consumer-terms"].rows.map((r) => r.company)).not.toContain("Casino");
+  });
+
+  it("place Gambling and Government like any other for a signed-in person, and never a Held document", async () => {
+    state.viewer = { id: "someone", isAdmin: false };
+    state.list = [doc("Casino", "C", "Gambling"), doc("Council", "CC", "Government"), doc("Pending", "C", "Held"), ...["One", "Two", "Three"].map((c, i) => doc(c, ["N", "N", "R"][i], "Finance"))];
+    const { docs, leagues } = await loadLeague();
+    state.viewer = null;
     expect(docs.map((d) => d.company)).toEqual(["Casino", "Council", "One", "Two", "Three"]);
     const terms = leagues["consumer-terms"];
     expect(terms.rows[0]).toMatchObject({ company: "Casino", rank: 1 });
@@ -145,6 +174,28 @@ describe("a hidden document's page", () => {
     expect(html).toContain(HELD_LINE);
     expect(html).not.toContain("Pending");
     expect(html).not.toContain("It says this.");
+  });
+
+  it("asks a signed-out visitor to sign in for a Gambling reading, and shows nothing of it", async () => {
+    state.behind = { industry: "Gambling" };
+    let html = await render();
+    expect(html).toContain(SIGN_IN_TO_SEE);
+    expect(html).toContain('href="/sign-in"');
+    expect(html).not.toContain("Pending");
+    // The same, even before the database rule is in place.
+    state.behind = null;
+    state.visible = doc("Pending", "C", "Gambling");
+    html = await render();
+    expect(html).toContain(SIGN_IN_TO_SEE);
+    expect(html).not.toContain("It says this.");
+  });
+
+  it("opens a Gambling reading for a signed-in person", async () => {
+    state.viewer = { id: "someone", isAdmin: false };
+    state.visible = doc("Pending", "C", "Gambling");
+    const html = await render();
+    expect(html).not.toContain(SIGN_IN_TO_SEE);
+    expect(html).toContain("Pending");
   });
 
   it("is not found when there is no such document", async () => {

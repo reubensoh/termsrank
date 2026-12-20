@@ -1,6 +1,6 @@
 import { shareDescription, shareText } from "./copy";
 import { isUpcoming } from "./dates";
-import { isHidden } from "./industries";
+import { isHidden, isSignedInOnly } from "./industries";
 import { score, type DocType, type Label } from "./questions";
 import { siteUrl } from "./site-url";
 
@@ -20,10 +20,10 @@ type Doc = {
 };
 export const CARD_COLUMNS = "id, slug, company, title, status, industry, awaiting_check, doc_type, read_at, effective_on, points(n, label)";
 
-// What a shared link may show of a document. Nothing for one that is hidden, waiting for an admin, or not read:
-// those links get the site's own card.
+// What a shared link may show of a document. Nothing for one that is hidden, shown to signed-in people only,
+// waiting for an admin, or not read: those links get the site's own card.
 export function shareOf(doc: Doc | null) {
-  if (!doc || doc.status !== "done" || doc.awaiting_check || isHidden(doc.industry) || !doc.read_at) return null;
+  if (!doc || doc.status !== "done" || doc.awaiting_check || isHidden(doc.industry) || isSignedInOnly(doc.industry) || !doc.read_at) return null;
   const value = score(doc.doc_type as DocType, doc.points as { n: number; label: Label }[]).value.toFixed(1);
   const name = `${doc.company} ${doc.title ?? ""}`.trim();
   const url = `${siteUrl()}/d/${doc.slug}`;

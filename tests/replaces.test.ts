@@ -8,7 +8,7 @@ import { circles, sourceOf, versionsOf } from "@/lib/replaces";
 const state = vi.hoisted(() => ({ list: [] as Record<string, unknown>[] }));
 vi.mock("@/lib/supabase/server", () => {
   const q: Record<string, unknown> = { select: () => q, eq: () => q, order: async () => ({ data: state.list }) };
-  return { visitorClient: async () => ({ from: () => q }) };
+  return { visitorClient: async () => ({ from: () => q }), getViewer: async () => null };
 });
 const { loadLeague } = await import("@/lib/league");
 

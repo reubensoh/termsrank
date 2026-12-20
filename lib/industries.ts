@@ -20,16 +20,25 @@ export const INDUSTRIES = [
 export const PERSON_ONLY = ["Government", "Held"] as const;
 
 // The public guard. A document in one of these never shows to the public, and never counts toward a place or a
-// median. Gambling and Government are public (the PO, 14 Dec). Held waits for a person to choose its industry.
-// The same name is in the database rule (supabase/migrations).
+// median. Held waits for a person to choose its industry. The same name is in the database rule
+// (supabase/migrations).
 export const HIDDEN_INDUSTRIES = ["Held"] as const;
+
+// Shown to signed-in people only (the PO, 20 Dec 2026). A signed-out visitor sees none of these in any table,
+// search, page or share card, and they take no place in the tables that visitor sees. Never in an email.
+// The same name is in the database rule.
+export const SIGNED_IN_INDUSTRIES = ["Gambling"] as const;
 
 // What an admin may set by hand.
 export const ADMIN_INDUSTRIES = [...INDUSTRIES, ...PERSON_ONLY] as const;
 
-const hidden = new Set<string>(HIDDEN_INDUSTRIES.map((i) => i.toLowerCase()));
 // Spaces of any kind are ignored, the same way the database rule ignores them.
-export const isHidden = (industry: string | null | undefined) => hidden.has((industry ?? "").replace(/\s+/g, "").toLowerCase());
+const norm = (industry: string | null | undefined) => (industry ?? "").replace(/\s+/g, "").toLowerCase();
+const hidden = new Set<string>(HIDDEN_INDUSTRIES.map(norm));
+const signedInOnly = new Set<string>(SIGNED_IN_INDUSTRIES.map(norm));
+export const isHidden = (industry: string | null | undefined) => hidden.has(norm(industry));
+export const isSignedInOnly = (industry: string | null | undefined) => signedInOnly.has(norm(industry));
 
-// Leaves out hidden documents. Run before any place or median is worked out.
-export const showable = <T extends { industry: string | null }>(docs: T[]) => docs.filter((d) => !isHidden(d.industry));
+// Leaves out what this viewer may not see. Run before any place or median is worked out. Signed out unless told.
+export const showable = <T extends { industry: string | null }>(docs: T[], signedIn = false) =>
+  docs.filter((d) => !isHidden(d.industry) && (signedIn || !isSignedInOnly(d.industry)));
