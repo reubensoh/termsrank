@@ -53,6 +53,16 @@ describe("the candidate instructions", () => {
       expect(SYSTEM_NEXT, fixed).toContain(fixed);
   });
 
+  it("make question 5 R only for changes made without telling people first (the PO, 20 Dec 2026)", () => {
+    expect(SYSTEM_NEXT).toContain("R: can change the terms with no notice before the change applies, such as at any time, or by posting new terms or a new date that take effect on posting.");
+    expect(SYSTEM_NEXT).toContain("When people are told before a change applies, continued use counting as acceptance does not make it R, and the finding names it.");
+    expect(SYSTEM_NEXT).not.toContain("with continued use as acceptance.");
+  });
+
+  it("never count a general transfer of the whole agreement as passing the licence on (the PO, 20 Dec 2026)", () => {
+    expect(SYSTEM_NEXT).toContain("A clause letting the company transfer the whole agreement to another business, such as in a merger or sale, does not make the licence sublicensable or transferable: the successor takes the same licence with the same limits, and the finding leaves that clause out.");
+  });
+
   it("ask for no clarity mark, and keep label words out of findings", () => {
     expect(SYSTEM_NEXT).not.toContain("CLARITY");
     expect(SYSTEM_NEXT).toContain("Give any figure, period, fee or place in the document's own words.");
