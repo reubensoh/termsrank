@@ -151,6 +151,11 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                 <td className="who">
                   <Link href={`/d/${d.slug}`}>{d.company}</Link>
                   <span>{d.url}</span>
+                  {d.status === "done" && (
+                    <span className="admin-links">
+                      <Link href={`/d/${d.slug}`}>Open the reading</Link> <Link href={`/admin/text/${d.id}`}>{d.paste_count > 0 ? "See the pasted text" : "See the text we read"}</Link>
+                    </span>
+                  )}
                   {raised.includes(d) && <span className="problem">{RECOURSE_MARKER}</span>}
                   {waiting.includes(d) && (
                     <form action={publishDoc}>
