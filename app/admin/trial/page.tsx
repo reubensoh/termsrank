@@ -75,17 +75,22 @@ export default async function Page({ searchParams }: PageProps<"/admin/trial">) 
             </li>
           </ul>
         )}
-        {result.rows.length > 0 && <p className="small">{ADMIN_TRIAL.places}</p>}
+        {result.rows.length > 0 && <p className="small">{ADMIN_TRIAL.places} {ADMIN_TRIAL.open}</p>}
         {result.failed.map((f) => (
           <p key={f.company + f.title} className="problem">
             {f.company}, {f.title}: {f.error}
           </p>
         ))}
         {result.rows.map((r) => (
-          <div key={r.id} className="trial">
-            <h3>
-              {r.company} <span className="quiet">{r.title}</span>
-            </h3>
+          <details key={r.id} className="trial">
+            <summary>
+              <span className="trial-name">
+                {r.company} <span className="quiet">{r.title}</span>
+              </span>
+              <span className="trial-line">
+                {pct(r.now)} → <b>{pct(r.after)}</b> · {r.points.filter((p) => p.moved).length} of 8 moved
+              </span>
+            </summary>
             <p>
               Score now <b>{pct(r.now)}</b>. With the new marks only, {pct(r.marks)}. With the new instructions and marks, <b>{pct(r.after)}</b>. Place among those
               tried: {r.placeNow} now, {r.placeAfter} after.
@@ -121,7 +126,7 @@ export default async function Page({ searchParams }: PageProps<"/admin/trial">) 
                 ))}
               </tbody>
             </table>
-          </div>
+          </details>
         ))}
       </section>
 

@@ -329,8 +329,12 @@ main.wrap > .problem { margin-left: 0; }
 .admin-list a.url:hover { text-decoration: underline; color: var(--ink); }
 
 /* Admin trial: a table per document; a moved label is bold, with the word Moved, never a colour. */
-.trial { margin-top: 32px; }
-.trial h3 { font-size: 18px; margin-bottom: 6px; }
+.trial { border-bottom: 1px solid var(--rule); }
+.trial summary { display: flex; justify-content: space-between; gap: 24px; padding: 12px 0; cursor: pointer; font-size: 15px; }
+.trial summary:hover { background: var(--paper-2); }
+.trial .trial-name { font-weight: 600; }
+.trial .trial-line { color: var(--ink-2); font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
+.trial[open] { padding-bottom: 24px; }
 .trial-table .c-q { width: 22%; }
 .trial-table .c-now, .trial-table .c-new { width: 20%; }
 .trial-table td { padding: 10px 16px 10px 0; }
