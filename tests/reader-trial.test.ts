@@ -75,6 +75,8 @@ describe("the candidate instructions", () => {
   it("let changes skip notice only where the law or security requires it (the PO, 20 Dec 2026)", () => {
     expect(SYSTEM_NEXT).toContain("An exception that lets changes apply without notice only where the law or security requires it does not make it R on its own, and the finding names it.");
     expect(SYSTEM_NEXT).toContain("Any wider exception, such as for changes the company calls urgent, makes it R.");
+    expect(SYSTEM_NEXT).toContain("Either way, the finding names the exception in the document's own words.");
+    expect(SYSTEM_NEXT).toContain("The finding gives the reasons for closing in the document's own words.");
   });
 
   it("treat a transfer of the whole business the same way on questions 3 and 6, and only that (20 Dec 2026)", () => {
