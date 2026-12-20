@@ -336,4 +336,7 @@ main.wrap > .problem { margin-left: 0; }
 .trial-table td { padding: 10px 16px 10px 0; }
 .trial-table tr.moved td { background: var(--paper-2); }
 .trial-pick { list-style: none; padding: 0; columns: 2; margin: 12px 0 20px; }
-.trial-pick li { padding: 4px 0; break-inside: avoid; }
+.trial-pick li { padding: 6px 0; break-inside: avoid; }
+.trial-pick label { display: flex; align-items: baseline; gap: 10px; cursor: pointer; }
+.wide .trial-pick input[type="checkbox"] { width: auto; height: auto; flex: none; margin: 0; padding: 0; border: 0; accent-color: var(--ink); }
+.trial-pick .quiet { color: var(--ink-2); }
