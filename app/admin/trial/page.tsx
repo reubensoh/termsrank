@@ -4,7 +4,7 @@ import { runTrial } from "@/app/actions";
 import { ConfirmButton } from "@/app/_ui/confirm-button";
 import { ADMIN_TRIAL } from "@/lib/copy";
 import { leftOut } from "@/lib/left-out";
-import { labelWords, POINTS } from "@/lib/questions";
+import { labelWords, NEXT_VALUE, POINTS, VALUE } from "@/lib/questions";
 import { NEXT_VERSION } from "@/lib/reading-next";
 import { getViewer, serverClient } from "@/lib/supabase/server";
 import { compare, TRIAL_AT_ONCE, type Trial, type TrialDoc } from "@/lib/trial";
@@ -45,7 +45,7 @@ export default async function Page({ searchParams }: PageProps<"/admin/trial">) 
         <h1>Try the new instructions</h1>
       </header>
       <p>
-        Now: {PROMPT_VERSION}, with No promise either way at 50 marks. Trying: {NEXT_VERSION}, at 35 marks. {ADMIN_TRIAL.how}
+        Now: {PROMPT_VERSION}, with No promise either way at {VALUE.N * 100} marks. Trying: {NEXT_VERSION}, at {NEXT_VALUE.N * 100} marks. {ADMIN_TRIAL.how}
       </p>
       {said && (
         <p className="problem" role="alert">

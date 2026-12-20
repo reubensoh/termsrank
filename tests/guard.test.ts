@@ -175,7 +175,7 @@ describe("the tables", () => {
     const terms = leagues["consumer-terms"];
     expect(terms.rows[0]).toMatchObject({ company: "Casino", rank: 1 });
     expect(terms.rows).toHaveLength(5);
-    expect(terms.median).toBe(50);
+    expect(terms.median).toBe(35); // 100, 75, 35, 35, 0: No promise either way earns 35 (event-8)
   });
 });
 

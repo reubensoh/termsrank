@@ -1,7 +1,7 @@
 import { EXPECTED, labelWords, MIN_TO_RANK, POINTS, VALUE, type Label } from "@/lib/questions";
 import { Fragment } from "react";
 import { CLARITY_CURVES, CLARITY_WEIGHTS, WORDS_PER_MINUTE } from "@/lib/clarity";
-import { METHOD_STRICT, EQUAL_SCORES, HEADINGS_FOUND, CLARITY_METHOD_AVERAGE, CLARITY_METHOD_CURVE, CLARITY_METHOD_INTRO, CLARITY_NOT_RANKED, clarityMeasureLines, clarityWeightsLine, ORIGIN_LINE } from "@/lib/copy";
+import { METHOD_STRICT, METHOD_STANDARD, METHOD_STANDARD_HEADING, METHOD_BUSINESS, METHOD_ENDS, EQUAL_SCORES, HEADINGS_FOUND, CLARITY_METHOD_AVERAGE, CLARITY_METHOD_CURVE, CLARITY_METHOD_INTRO, CLARITY_NOT_RANKED, clarityMeasureLines, clarityWeightsLine, ORIGIN_LINE } from "@/lib/copy";
 import { MODEL, PROMPT_VERSION } from "@/lib/versions";
 
 export const metadata = { title: "How we score" };
@@ -49,12 +49,11 @@ export default function Page() {
           <p>An answer needs an exact quote from the document.</p>
           <p>Quotes we cannot find in the text are dropped.</p>
         </div>
-        <h2>Where the middle sits</h2>
+        <h2>{METHOD_STANDARD_HEADING}</h2>
         <div>
-          <p>The middle is what the law already expects.</p>
-          <p>For data, we looked at GDPR, PDPA and CCPA.</p>
-          <p>Doing more for you scores higher. Reserving more scores lower.</p>
-          <p>Running the service is not the same as profiling you.</p>
+          {METHOD_STANDARD.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
         </div>
         <h2>Opt-outs and licences</h2>
         <div>
@@ -68,11 +67,13 @@ export default function Page() {
           <p>Terms of service are marked on questions {EXPECTED.terms.join(", ")}.</p>
           <p>Extra answers count too. Silence elsewhere costs nothing.</p>
           <p>A document needs {MIN_TO_RANK} marked points to be ranked.</p>
+          <p>{METHOD_BUSINESS.join(" ")}</p>
         </div>
         <h2>The sum</h2>
         <div>
           <p>Score = marks earned ÷ points marked. Out of 100.</p>
           <p>All questions weigh the same. {EQUAL_SCORES}</p>
+          <p>{METHOD_ENDS.join(" ")}</p>
         </div>
         <h2 id="clarity">Clarity</h2>
         <div>

@@ -4,7 +4,7 @@ export type DocType = "terms" | "privacy";
 export const POINTS = [
   { n: 1, short: "AI training", q: "Do they train AI on your data?" },
   { n: 2, short: "Keeping data", q: "How long do they keep your data?" },
-  { n: 3, short: "Selling data", q: "Do they sell your data, or pass it on?" },
+  { n: 3, short: "Tracking and sharing", q: "Do they sell your data, share it, or track you?" }, // Signed by the PO, 21 Dec 2026.
   { n: 4, short: "Deletion", q: "Can you get your data deleted when you ask?" },
   { n: 5, short: "Changes", q: "Do they tell you before the terms change?" },
   { n: 6, short: "Your content", q: "What rights do they get over your content?" },
@@ -28,10 +28,10 @@ export function labelWords(label: Label, n: number) {
 export const NOT_COVERED = "Not covered by this kind of document";
 
 // How much each answer earns. Labels are stored; scores are worked out on show.
-export const VALUE: Record<Label, number> = { C: 1, CC: 0.75, N: 0.5, X: 0.25, R: 0 };
-// The marks with the candidate instructions (the PO, 20 Dec 2026): saying nothing firm drops below 50. Used only by
-// the admin trial page until the PO signs the new method.
-export const NEXT_VALUE: Record<Label, number> = { C: 1, CC: 0.75, N: 0.35, X: 0.25, R: 0 };
+// Saying nothing firm earns 35, below the middle (the PO, 20 Dec 2026).
+export const VALUE: Record<Label, number> = { C: 1, CC: 0.75, N: 0.35, X: 0.25, R: 0 };
+// The marks the admin trial page tries. The same as VALUE unless new marks are being tried.
+export const NEXT_VALUE: Record<Label, number> = VALUE;
 
 // The points each kind of document ought to answer.
 export const EXPECTED: Record<DocType, number[]> = {

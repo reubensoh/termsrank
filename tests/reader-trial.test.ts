@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { NEXT_VALUE, VALUE } from "@/lib/questions";
 import { NEXT_VERSION, SYSTEM_NEXT } from "@/lib/reading-next";
+import { SYSTEM } from "@/lib/instructions";
 import { PROMPT_VERSION } from "@/lib/versions";
 import { compare, type TrialDoc } from "@/lib/trial";
 import { INDUSTRIES, isHidden, isSignedInOnly } from "@/lib/industries";
@@ -17,11 +18,12 @@ const doc = (id: string, labels: string): TrialDoc => ({
 });
 
 describe("the candidate instructions", () => {
-  it("are a new version, used beside the live one, not instead of it", () => {
-    expect(NEXT_VERSION).toBe("event-8");
-    expect(PROMPT_VERSION).toBe("event-7");
-    expect(VALUE).toEqual({ C: 1, CC: 0.75, N: 0.5, X: 0.25, R: 0 });
-    expect(NEXT_VALUE).toEqual({ C: 1, CC: 0.75, N: 0.35, X: 0.25, R: 0 });
+  it("are now the live instructions, with No promise either way at 35 (the PO, 21 Dec 2026)", () => {
+    expect(PROMPT_VERSION).toBe("event-8");
+    expect(NEXT_VERSION).toBe(PROMPT_VERSION);
+    expect(SYSTEM_NEXT).toBe(SYSTEM);
+    expect(VALUE).toEqual({ C: 1, CC: 0.75, N: 0.35, X: 0.25, R: 0 });
+    expect(NEXT_VALUE).toEqual(VALUE);
   });
 
   it("judge every document against one fair deal, never a country's law", () => {
@@ -160,7 +162,7 @@ describe("the candidate instructions", () => {
 });
 
 describe("the trial comparison", () => {
-  it("counts the labels and places that move, using the new marks only for the candidate", () => {
+  it("counts the labels and places that move", () => {
     const docs = [doc("a", "CC CC CC CC CC CC C N"), doc("b", "N N N N N N N N")];
     const trials = [
       { document_id: "a", points: doc("a", "R CC R CC R R R N").points, error: null, created_at: "2026-12-20T10:00:00Z" },
@@ -172,7 +174,7 @@ describe("the trial comparison", () => {
     const a = r.rows.find((x) => x.id === "a")!;
     const b = r.rows.find((x) => x.id === "b")!;
     expect(a.placeNow).toBe(1);
-    expect(b.now).toBe(50);
+    expect(b.now).toBe(35);
     expect(b.marks).toBe(35);
     expect(b.after).toBe(35);
     expect(a.after).toBeLessThan(b.after);
@@ -207,7 +209,8 @@ describe("the trial page and its action", () => {
   it("send the right instructions and schema for each version", () => {
     const reading = readFileSync("lib/reading.ts", "utf8");
     expect(reading).toContain('system: version === "next" ? SYSTEM_NEXT : SYSTEM,');
-    expect(reading).toContain('format: zodOutputFormat(version === "next" ? ReadingNext : Reading)');
+    expect(reading).toContain("format: zodOutputFormat(Reading)");
+    expect(reading).not.toContain("clarity: z.");
   });
 });
 

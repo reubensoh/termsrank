@@ -189,7 +189,27 @@ export const METHOD_STRICT = [
   "An opt-out is not a promise.",
   "If AI training starts on, they keep the right.",
   "Can they pass your content to others? Then they keep the right.",
+  "Opting in scores one step below never doing it.", // PENDING the PO's signature (21 Dec 2026).
 ] as const;
+
+// PENDING the PO's signature (21 Dec 2026): the method page, on the one standard (event-8). Never call it the law.
+export const METHOD_STANDARD_HEADING = "The standard";
+export const METHOD_STANDARD = [
+  "We judge every document against a fair deal for you.",
+  "Our standard draws on the strongest laws, and goes further.",
+  "The same standard applies wherever you live.",
+  "A lawful document can still score low.",
+  "A low mark never means a term is unlawful.",
+  "Saying nothing firm scores below the middle.",
+  "Running the service is not the same as profiling you.",
+  "Sharing with companies that run the service is fine.",
+  "Tracking you for ads needs your yes first.",
+  "We read what documents say, not what apps do.",
+] as const;
+
+// PENDING the PO's signature (21 Dec 2026): business documents, and what the ends of the scale mean.
+export const METHOD_BUSINESS = ["Business customers often sign their own contract.", "We read the public one."] as const;
+export const METHOD_ENDS = ["100 means every answer is in your favour.", "0 means the company keeps the right on every point."] as const;
 
 // PENDING the PO's signature (20 Dec 2026): what an admin is told before reading again or removing a document.
 export const ADMIN_CONFIRM = {
