@@ -101,7 +101,10 @@ describe("the candidate instructions", () => {
     expect(SYSTEM_NEXT).toContain("3 Do they sell your data, share it, or track you? Separate four uses:");
     expect(SYSTEM_NEXT).toContain("(d) tracking: watching what the person does, in this service or elsewhere, to build a profile of them or to choose ads.");
     expect(SYSTEM_NEXT).toContain("Running, securing and fixing the service is not tracking, nor are profiles used only to stop fraud or abuse.");
-    expect(SYSTEM_NEXT).toContain("Neither is choosing what the service shows the person from what they do in it, or ads chosen only from what is on screen at the time.");
+    expect(SYSTEM_NEXT).toContain("Neither is choosing the content the service shows the person, such as a feed, from what they do in it, or ads chosen only from what is on screen at the time.");
+    expect(SYSTEM_NEXT).toContain('Choosing ads from what the person does, in this service or elsewhere, such as their "offsite activity", is tracking.');
+    expect(SYSTEM_NEXT).toContain("Any text on selling, sharing, profiles or ads makes this point present, so its label is never X.");
+    expect(SYSTEM_NEXT).not.toContain("Neither is choosing what the service shows the person");
     expect(SYSTEM_NEXT).toContain("Fair deal: no sale, no sharing for advertising or for others' own purposes, no tracking, only (a).");
     expect(SYSTEM_NEXT).toContain("CC: as the fair deal, but analytics used only in aggregate or de-identified form to improve the service; or sharing for advertising, or tracking, only with the person's opt-in consent.");
     expect(SYSTEM_NEXT).toContain("tracks the person, or lets others track them in the service, such as through advertising tools or social plugins, without opt-in consent; with or without an opt-out.");
@@ -115,11 +118,13 @@ describe("the candidate instructions", () => {
     expect(SYSTEM_NEXT).not.toContain("on the person's data or content unless they opt in");
   });
 
-  it("let a named, narrow item kept only to stop abuse be CC at most on questions 2 and 4 (the PO, 21 Dec 2026)", () => {
-    expect(SYSTEM_NEXT).toContain("Keeping a named, narrow item for good, only to stop abuse or enforce the terms, such as the IP address of an account closed for a breach, or a one-way hash used to stop repeat sign-ups, makes it CC at most, and the finding names it.");
-    expect(SYSTEM_NEXT).toContain('Keeping broad kinds of data for good, such as logs, usage data, account data or "certain data", stays R.');
-    expect(SYSTEM_NEXT).toContain("Keeping a named, narrow item after a deletion request, only to stop abuse or enforce the terms, as in question 2, is a stated exception: CC at most, and the finding names it.");
-    expect(SYSTEM_NEXT).toContain("or deletion for everyone with no stated time, or deletion only for some people.");
+  it("keep a named, narrow item kept only to stop abuse inside the CC line on questions 2 and 4, never raising a label (the PO, 21 Dec 2026)", () => {
+    expect(SYSTEM_NEXT).toContain("CC: periods for some data, vague for the rest; or stated periods, with a named, narrow item kept for good only to stop abuse or enforce the terms, such as the IP address of an account closed for a breach, or a one-way hash used to stop repeat sign-ups.");
+    expect(SYSTEM_NEXT).toContain('R: keeps broad kinds of data for good, such as logs, usage data, account data or "certain data"; or keeps data after deletion beyond a stated legal need, other than a narrow item as in CC. The finding names any such item.');
+    expect(SYSTEM_NEXT).toContain("CC: deletion for everyone with stated exceptions such as legal holds, or a named, narrow item kept after deletion only to stop abuse or enforce the terms, as in question 2; or deletion for everyone with no stated time; or deletion only for some people.");
+    expect(SYSTEM_NEXT).toContain("R: says some data cannot be deleted beyond a stated legal need, other than a narrow item as in CC; deletion is at their discretion; or deletion costs a fee. The finding names any such item.");
+    expect(SYSTEM_NEXT).not.toContain("makes it CC at most, and the finding names it. Keeping broad");
+    expect(SYSTEM_NEXT).not.toContain("is a stated exception: CC at most");
   });
 
   it("count binding arbitration as giving up court, but not a required first step (21 Dec 2026)", () => {
