@@ -82,7 +82,18 @@ describe("the candidate instructions", () => {
 
   it("treat a transfer of the whole business the same way on questions 3 and 6, and only that (20 Dec 2026)", () => {
     expect(SYSTEM_NEXT).toContain("A transfer of all or part of the business to a buyer who takes it over, such as in a merger or sale, is not a sale of data, and the finding names it. Data sold on its own, apart from the business, is a sale.");
-    expect(SYSTEM_NEXT).toContain("A clause letting the company assign any of its rights on their own lets the licence go by itself: that is R, and the finding names it.");
+    expect(SYSTEM_NEXT).not.toContain("assign any of its rights on their own");
+  });
+
+  it("weigh assignment on question 6 by who can receive the licence (the PO, 21 Dec 2026)", () => {
+    expect(SYSTEM_NEXT).toContain("The same holds for a clause letting the company assign its rights to a business that takes over the service, or to affiliates that run the service for it.");
+    expect(SYSTEM_NEXT).toContain("A clause letting it assign its rights to its affiliates or group in general makes it CC at most, and the finding names it.");
+    expect(SYSTEM_NEXT).toContain("A clause letting it assign its rights to anyone else, or to anyone it chooses, lets the licence go by itself: that is R, and the finding names it.");
+  });
+
+  it("say how to tell a business service from a consumer one, and judge both the same way (21 Dec 2026)", () => {
+    expect(SYSTEM_NEXT).toContain("service_kind: business when the service is sold to businesses or organisations for their work; consumer when it is for people in their own lives.");
+    expect(SYSTEM_NEXT).toContain("When one document serves both, record consumer. A business document is judged by the same standard.");
   });
 
   it("never count a general transfer of the whole agreement as passing the licence on (the PO, 20 Dec 2026)", () => {
