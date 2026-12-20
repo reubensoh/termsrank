@@ -3,5 +3,7 @@
 // event-4 (17 Dec): the reader also gives the date a version takes effect. No question or label changed.
 // event-5 (19 Dec): point 8 covers leaving and what it costs, as well as closing; a fee to delete counts on point 4 (the PO).
 // event-6 (20 Dec): the reader may answer Adult; betting on sport and games played for money count as Gambling (the PO).
-export const PROMPT_VERSION = "event-6";
+// event-7 (20 Dec): AI training on by default is R even with an opt-out; a licence they may pass on beyond those who
+// run the service is R, even one that ends on deletion (the PO: grade for the consumer).
+export const PROMPT_VERSION = "event-7";
 export const MODEL = process.env.ANTHROPIC_MODEL || "claude-opus-5-5";
