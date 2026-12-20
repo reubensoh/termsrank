@@ -1,8 +1,9 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { ACCOUNT, RESET } from "@/lib/copy";
+import { ACCOUNT, BUSY, RESET } from "@/lib/copy";
 import { MIN_PASSWORD } from "@/lib/passwords";
 import { PasswordPair } from "@/app/_ui/password-pair";
+import { PendingButton } from "@/app/_ui/pending-button";
 import { RESET_COOKIE } from "@/lib/signup";
 import { getViewer } from "@/lib/supabase/server";
 import { resetPassword } from "./actions";
@@ -27,7 +28,7 @@ export default async function Page({ searchParams }: PageProps<"/account/reset">
       <input type="email" name="username" autoComplete="username" value={viewer.email} readOnly hidden />
       <PasswordPair min={MIN_PASSWORD} labels={{ password: ACCOUNT.newPassword, again: ACCOUNT.again, match: ACCOUNT.match }} />
       <div className="row">
-        <button className="btn">{ACCOUNT.save}</button>
+        <PendingButton label={ACCOUNT.save} busy={BUSY.save} />
       </div>
     </form>
   );

@@ -32,6 +32,21 @@ export const SIGNUP = {
   link: "That link has expired or was used. Try signing in.",
   forgot: "Forgot your password?",
 } as const;
+// PENDING the PO's signature (20 Dec 2026): a page of its own for creating an account, a hint for the password,
+// and what a button says while it works.
+export const SIGNUP_PAGE = {
+  heading: "Create an account",
+  hint: "Use at least 8 characters. No symbols needed.",
+  toSignUp: "New here? Create an account.",
+  toSignIn: "Have an account? Sign in.",
+  password: "Password",
+} as const;
+export const BUSY = {
+  signIn: "Signing in…",
+  signUp: "Creating your account…",
+  send: "Sending…",
+  save: "Saving…",
+} as const;
 export const RESET = {
   title: "Reset your password",
   how: "Enter your email. We will send you a link.",

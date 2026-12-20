@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
-import { ACCOUNT, ACCOUNT_CHECK } from "@/lib/copy";
+import { ACCOUNT, BUSY, ACCOUNT_CHECK } from "@/lib/copy";
 import { MIN_PASSWORD } from "@/lib/passwords";
 import { PasswordPair } from "@/app/_ui/password-pair";
+import { PendingButton } from "@/app/_ui/pending-button";
 import { getViewer } from "@/lib/supabase/server";
 import { changePassword } from "./actions";
 
@@ -39,7 +40,7 @@ export default async function Page({ searchParams }: PageProps<"/account">) {
       <input id="current" name="current" type="password" required autoComplete="current-password" />
       <PasswordPair min={MIN_PASSWORD} labels={{ password: ACCOUNT.newPassword, again: ACCOUNT.again, match: ACCOUNT.match }} />
       <div className="row">
-        <button className="btn">{ACCOUNT.save}</button>
+        <PendingButton label={ACCOUNT.save} busy={BUSY.save} />
       </div>
     </form>
   );

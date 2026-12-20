@@ -20,10 +20,10 @@ describe("signing up", () => {
   });
 
   it("asks people to accept the terms and privacy notice, with links to both", () => {
-    const page = read("app/sign-in/page.tsx");
+    const page = read("app/sign-up/page.tsx");
     expect(page).toContain('<Link href="/terms">{SIGNUP.consent[1]}</Link>');
     expect(page).toContain('<Link href="/privacy">{SIGNUP.consent[3]}</Link>');
-    expect(page).toContain('<Link href="/sign-in/forgot">{SIGNUP.forgot}</Link>');
+    expect(read("app/sign-in/page.tsx")).toContain('<Link href="/sign-in/forgot">{SIGNUP.forgot}</Link>');
   });
 });
 

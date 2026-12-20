@@ -1,4 +1,5 @@
-import { RESET } from "@/lib/copy";
+import { BUSY, RESET } from "@/lib/copy";
+import { PendingButton } from "@/app/_ui/pending-button";
 import { sendReset } from "../actions";
 
 export const metadata = { title: RESET.title };
@@ -23,7 +24,7 @@ export default async function Page({ searchParams }: PageProps<"/sign-in/forgot"
       <label htmlFor="email">Email</label>
       <input id="email" name="email" type="email" required autoComplete="email" />
       <div className="row">
-        <button className="btn">{RESET.send}</button>
+        <PendingButton label={RESET.send} busy={BUSY.send} />
       </div>
     </form>
   );
