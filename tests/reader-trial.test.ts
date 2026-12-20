@@ -68,15 +68,15 @@ describe("the candidate instructions", () => {
   });
 
   it("make closing without notice or for any reason R, unless only for a serious breach or a legal need (the PO, 20 Dec 2026)", () => {
-    expect(SYSTEM_NEXT).toContain("R: can close the account without notice, or for any or no reason, unless closing that way is only for a serious breach or a legal need;");
+    expect(SYSTEM_NEXT).toContain("R: can close the account for any or no reason; or can close it without notice for anything wider than a serious breach of the terms or a legal need, such as risk, harm or protecting the community;");
     expect(SYSTEM_NEXT).not.toContain("R: can close at any time, for any or no reason, without notice");
   });
 
   it("let changes skip notice only where the law or security requires it (the PO, 20 Dec 2026)", () => {
-    expect(SYSTEM_NEXT).toContain("An exception that lets changes apply without notice only where the law or security requires it does not make it R on its own, and the finding names it.");
-    expect(SYSTEM_NEXT).toContain("Any wider exception, such as for changes the company calls urgent, makes it R.");
+    expect(SYSTEM_NEXT).toContain("An exception that lets changes apply without notice only where the law requires it or to fix a security problem does not make it R: the label stays what the notice earns.");
+    expect(SYSTEM_NEXT).toContain("Any wider exception, such as changes the company calls urgent, or for an emergency, harm or risk, makes it R.");
     expect(SYSTEM_NEXT).toContain("Either way, the finding names the exception in the document's own words.");
-    expect(SYSTEM_NEXT).toContain("The finding gives the reasons for closing in the document's own words.");
+    expect(SYSTEM_NEXT).toContain("The finding gives the reasons for closing in the document's own words, and says whether the person can get their data out.");
   });
 
   it("treat a transfer of the whole business the same way on questions 3 and 6, and only that (20 Dec 2026)", () => {
