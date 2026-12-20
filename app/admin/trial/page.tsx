@@ -133,7 +133,10 @@ export default async function Page({ searchParams }: PageProps<"/admin/trial">) 
             {docs.map((d) => (
               <li key={d.id}>
                 <label>
-                  <input type="checkbox" name="id" value={d.id} /> {d.company} <span className="quiet">{d.title}</span>
+                  <input type="checkbox" name="id" value={d.id} />
+                  <span>
+                    {d.company}, {d.title} <span className="quiet">{new URL(d.url).pathname}</span>
+                  </span>
                 </label>
               </li>
             ))}

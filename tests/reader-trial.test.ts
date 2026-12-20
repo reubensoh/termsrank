@@ -111,3 +111,13 @@ describe("the trial page and its action", () => {
     expect(reading).toContain('format: zodOutputFormat(version === "next" ? ReadingNext : Reading)');
   });
 });
+
+describe("the trial page's list", () => {
+  it("keeps each checkbox beside its document, which shows its path", () => {
+    const css = readFileSync("app/globals.css", "utf8");
+    expect(css).toContain('.wide .trial-pick input[type="checkbox"] { width: auto;');
+    expect(css).toContain(".trial-pick label { display: flex;");
+    const page = readFileSync("app/admin/trial/page.tsx", "utf8");
+    expect(page).toContain("new URL(d.url).pathname");
+  });
+});
