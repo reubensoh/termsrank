@@ -4,6 +4,7 @@ import { NEXT_VALUE, VALUE } from "@/lib/questions";
 import { NEXT_VERSION, SYSTEM_NEXT } from "@/lib/reading-next";
 import { PROMPT_VERSION } from "@/lib/versions";
 import { compare, type TrialDoc } from "@/lib/trial";
+import { INDUSTRIES, isHidden, isSignedInOnly } from "@/lib/industries";
 
 // Made up documents only.
 const doc = (id: string, labels: string): TrialDoc => ({
@@ -94,6 +95,52 @@ describe("the candidate instructions", () => {
   it("say how to tell a business service from a consumer one, and judge both the same way (21 Dec 2026)", () => {
     expect(SYSTEM_NEXT).toContain("service_kind: business when the service is sold to businesses or organisations for their work; consumer when it is for people in their own lives.");
     expect(SYSTEM_NEXT).toContain("When one document serves both, record consumer. A business document is judged by the same standard.");
+  });
+
+  it("count tracking on question 3, with sale and sharing, and name each use (the PO, 21 Dec 2026)", () => {
+    expect(SYSTEM_NEXT).toContain("3 Do they sell your data, share it, or track you? Separate four uses:");
+    expect(SYSTEM_NEXT).toContain("(d) tracking: watching what the person does, in this service or elsewhere, to build a profile of them or to choose ads.");
+    expect(SYSTEM_NEXT).toContain("Running, securing and fixing the service is not tracking, nor are profiles used only to stop fraud or abuse.");
+    expect(SYSTEM_NEXT).toContain("Neither is choosing what the service shows the person from what they do in it, or ads chosen only from what is on screen at the time.");
+    expect(SYSTEM_NEXT).toContain("Fair deal: no sale, no sharing for advertising or for others' own purposes, no tracking, only (a).");
+    expect(SYSTEM_NEXT).toContain("CC: as the fair deal, but analytics used only in aggregate or de-identified form to improve the service; or sharing for advertising, or tracking, only with the person's opt-in consent.");
+    expect(SYSTEM_NEXT).toContain("tracks the person, or lets others track them in the service, such as through advertising tools or social plugins, without opt-in consent; with or without an opt-out.");
+    expect(SYSTEM_NEXT).toContain("Using data from other companies' sites and apps, or from the company's other services, to choose ads is tracking, even when no data goes to advertisers.");
+    expect(SYSTEM_NEXT).toContain("The finding names each use that applies, and quotes any statement that the company does not sell data or share it with advertisers.");
+    expect(SYSTEM_NEXT).not.toContain("or pass it on for others' own use?");
+  });
+
+  it("give opt-in one mark on AI training and tracking: one step below never doing it (the PO, 21 Dec 2026)", () => {
+    expect(SYSTEM_NEXT).toContain("Fair deal: no training of AI or machine-learning models on the person's data or content. CC: trains only with the person's opt-in consent, or does not train by default, with stated exceptions.");
+    expect(SYSTEM_NEXT).not.toContain("on the person's data or content unless they opt in");
+  });
+
+  it("let a named, narrow item kept only to stop abuse be CC at most on questions 2 and 4 (the PO, 21 Dec 2026)", () => {
+    expect(SYSTEM_NEXT).toContain("Keeping a named, narrow item for good, only to stop abuse or enforce the terms, such as the IP address of an account closed for a breach, or a one-way hash used to stop repeat sign-ups, makes it CC at most, and the finding names it.");
+    expect(SYSTEM_NEXT).toContain('Keeping broad kinds of data for good, such as logs, usage data, account data or "certain data", stays R.');
+    expect(SYSTEM_NEXT).toContain("Keeping a named, narrow item after a deletion request, only to stop abuse or enforce the terms, as in question 2, is a stated exception: CC at most, and the finding names it.");
+    expect(SYSTEM_NEXT).toContain("or deletion for everyone with no stated time, or deletion only for some people.");
+  });
+
+  it("count binding arbitration as giving up court, but not a required first step (21 Dec 2026)", () => {
+    expect(SYSTEM_NEXT).toContain('A clause that makes binding arbitration the route instead of the courts is a waiver of the right to go to court, even without the word "waive".');
+    expect(SYSTEM_NEXT).toContain("A required first step, such as mediation or arbitration, with the courts open if it fails, is not, and the finding names the step.");
+  });
+
+  it("keep games out of Gambling unless the document lets items be cashed out, or the main play is casino games (21 Dec 2026)", () => {
+    expect(SYSTEM_NEXT).toContain("Buying items or currency inside a game is not Gambling.");
+    expect(SYSTEM_NEXT).toContain("A paid chance at an item, such as a loot box, is not Gambling either, unless the document lets players exchange or sell the item or currency for money.");
+    expect(SYSTEM_NEXT).toContain("A game whose main play is casino games, such as slots, poker or roulette, is Gambling, even with virtual coins that cannot be cashed out.");
+  });
+
+  it("offer the six new industries, before Other, and none of them hidden or signed-in only (the PO, 21 Dec 2026)", () => {
+    const added = ["Food and drink", "Travel and transport", "Games", "Education", "Health and fitness", "Vehicles"];
+    for (const i of added) {
+      expect(INDUSTRIES).toContain(i);
+      expect(isHidden(i)).toBe(false);
+      expect(isSignedInOnly(i)).toBe(false);
+    }
+    expect(INDUSTRIES.at(-1)).toBe("Other");
   });
 
   it("never count a general transfer of the whole agreement as passing the licence on (the PO, 20 Dec 2026)", () => {

@@ -14,6 +14,13 @@ export const INDUSTRIES = [
   "Gambling",
   // Signed by the PO with the merge, 20 Dec 2026: the name of this industry, a heading signed-in people see.
   "Adult",
+  // Chosen by the PO, 21 Dec 2026, and signed with the merge: the names of these industries, headings people see.
+  "Food and drink",
+  "Travel and transport",
+  "Games",
+  "Education",
+  "Health and fitness",
+  "Vehicles",
   "Other",
 ] as const;
 
