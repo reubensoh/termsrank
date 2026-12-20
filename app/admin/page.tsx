@@ -136,7 +136,13 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
       </section>
       <section className="sec">
         <h2>All documents</h2>
-        <table className="board admin-list">
+        <table className="admin-list">
+          <colgroup>
+            <col className="c-doc" />
+            <col className="c-state" />
+            <col className="c-details" />
+            <col className="c-actions" />
+          </colgroup>
           <thead>
             <tr>
               <th>Document</th>
@@ -148,73 +154,83 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
           <tbody>
             {(docs ?? []).map((d) => (
               <tr key={d.id}>
-                <td className="who">
-                  <Link href={`/d/${d.slug}`}>{d.company}</Link>
-                  <span>{d.url}</span>
+                <td>
+                  <b className="name">{d.company}</b>
+                  <span className="url" title={d.url}>
+                    {d.url}
+                  </span>
                   {d.status === "done" && (
                     <span className="admin-links">
-                      <Link href={`/d/${d.slug}`}>Open the reading</Link> <Link href={`/admin/text/${d.id}`}>{d.paste_count > 0 ? "See the pasted text" : "See the text we read"}</Link>
+                      <Link href={`/d/${d.slug}`}>Reading</Link>
+                      <span aria-hidden="true">·</span>
+                      <Link href={`/admin/text/${d.id}`}>{d.paste_count > 0 ? "Pasted text" : "Text we read"}</Link>
                     </span>
                   )}
-                  {raised.includes(d) && <span className="problem">{RECOURSE_MARKER}</span>}
+                  {raised.includes(d) && <span className="note">{RECOURSE_MARKER}</span>}
                   {waiting.includes(d) && (
-                    <form action={publishDoc}>
+                    <form action={publishDoc} className="publish">
                       <input type="hidden" name="id" value={d.id} />
                       <input type="hidden" name="read_at" value={d.read_at} />
-                      <span className="problem">
-                        {d.paste_count > 0 ? "Pasted text. Compare it with the page first." : "A site nobody has published. Check the name and the page first."}
-                      </span>{" "}
-                      <button className="link">Publish</button>
+                      <span className="note">{d.paste_count > 0 ? "Pasted text. Compare it with the page first." : "A site nobody has published. Check the name and the page first."}</span>
+                      <button className="btn">Publish</button>
                     </form>
                   )}
                 </td>
                 <td>
                   {STATES[d.status] ?? d.status}
-                  {d.error ? <span>{d.error}</span> : null}
+                  {waiting.includes(d) && <span className="quiet">Not published</span>}
+                  {d.error ? <span className="quiet">{d.error}</span> : null}
                 </td>
                 <td>
-                  <form action={setIndustry}>
-                    <input type="hidden" name="id" value={d.id} />
-                    <select name="industry" defaultValue={d.industry ?? ""} aria-label={`Industry for ${d.company}`}>
-                      {!d.industry && <option value="">Not set</option>}
-                      {ADMIN_INDUSTRIES.map((i) => (
-                        <option key={i} value={i}>
-                          {i}
-                          {isHidden(i) ? " (hidden)" : ""}
-                        </option>
-                      ))}
-                    </select>{" "}
-                    <button className="link">Set</button>
-                  </form>
-                  <form action={setFacts}>
-                    <input type="hidden" name="id" value={d.id} />
-                    <input name="company" defaultValue={d.company} required maxLength={60} aria-label={`Company name for ${d.url}`} />
-                    <button className="link">Save</button>
-                  </form>
-                  <form action={setFacts}>
-                    <input type="hidden" name="id" value={d.id} />
-                    <input name="parent" defaultValue={d.parent ?? ""} placeholder="Parent company" maxLength={80} aria-label={`Parent company of ${d.company}`} />
-                    <button className="link">Save</button>
-                  </form>
-                  <form action={setFacts}>
-                    <input type="hidden" name="id" value={d.id} />
-                    <input name="effective_on" type="date" defaultValue={d.effective_on ?? ""} aria-label={`Date ${d.company} takes effect`} />
-                    <button className="link">Save</button>
-                  </form>
-                  {d.status === "done" && sameKind(d).length > 0 && (
-                    <form action={setFacts}>
+                  <div className="facts-form">
+                    <form action={setIndustry}>
                       <input type="hidden" name="id" value={d.id} />
-                      <select name="replaces" defaultValue={d.replaces ?? ""} aria-label={`Older version that ${d.url} replaces`}>
-                        <option value="">Replaces nothing</option>
-                        {sameKind(d).map((o) => (
-                          <option key={o.id} value={o.id}>
-                            Replaces {o.url}
+                      <label htmlFor={`industry-${d.id}`}>Industry</label>
+                      <select id={`industry-${d.id}`} name="industry" defaultValue={d.industry ?? ""}>
+                        {!d.industry && <option value="">Not set</option>}
+                        {ADMIN_INDUSTRIES.map((i) => (
+                          <option key={i} value={i}>
+                            {i}
+                            {isHidden(i) ? " (hidden)" : ""}
                           </option>
                         ))}
-                      </select>{" "}
+                      </select>
                       <button className="link">Save</button>
                     </form>
-                  )}
+                    <form action={setFacts}>
+                      <input type="hidden" name="id" value={d.id} />
+                      <label htmlFor={`company-${d.id}`}>Name</label>
+                      <input id={`company-${d.id}`} name="company" defaultValue={d.company} required maxLength={60} />
+                      <button className="link">Save</button>
+                    </form>
+                    <form action={setFacts}>
+                      <input type="hidden" name="id" value={d.id} />
+                      <label htmlFor={`parent-${d.id}`}>Parent</label>
+                      <input id={`parent-${d.id}`} name="parent" defaultValue={d.parent ?? ""} placeholder="None" maxLength={80} />
+                      <button className="link">Save</button>
+                    </form>
+                    <form action={setFacts}>
+                      <input type="hidden" name="id" value={d.id} />
+                      <label htmlFor={`effective-${d.id}`}>In force from</label>
+                      <input id={`effective-${d.id}`} name="effective_on" type="date" defaultValue={d.effective_on ?? ""} />
+                      <button className="link">Save</button>
+                    </form>
+                    {d.status === "done" && sameKind(d).length > 0 && (
+                      <form action={setFacts}>
+                        <input type="hidden" name="id" value={d.id} />
+                        <label htmlFor={`replaces-${d.id}`}>Replaces</label>
+                        <select id={`replaces-${d.id}`} name="replaces" defaultValue={d.replaces ?? ""}>
+                          <option value="">Nothing</option>
+                          {sameKind(d).map((o) => (
+                            <option key={o.id} value={o.id}>
+                              {o.url}
+                            </option>
+                          ))}
+                        </select>
+                        <button className="link">Save</button>
+                      </form>
+                    )}
+                  </div>
                 </td>
                 <td>
                   <form action={readAgain}>

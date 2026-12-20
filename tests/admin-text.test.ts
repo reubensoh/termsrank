@@ -43,6 +43,6 @@ describe("the text an admin checks before publishing", () => {
   it("is linked from each finished document in the admin list", () => {
     const s = readFileSync("app/admin/page.tsx", "utf8");
     expect(s).toContain("href={`/admin/text/${d.id}`}");
-    expect(s).toContain('"See the pasted text"');
+    expect(s).toContain('"Pasted text"');
   });
 });

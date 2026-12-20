@@ -25,7 +25,15 @@ describe("the admin page", () => {
   it("counts the point 7 labels the recourse rule set, and marks each one", async () => {
     const html = renderToStaticMarkup(await Admin({ searchParams: Promise.resolve({}) } as never));
     expect(html).toContain(`<li>${RECOURSE_MARKER}: <b>2</b></li>`);
-    expect(html.split(`<span class="problem">${RECOURSE_MARKER}</span>`)).toHaveLength(3);
+    expect(html.split(`<span class="note">${RECOURSE_MARKER}</span>`)).toHaveLength(3);
+  });
+
+  it("gives each document two separate links, and each detail its own label", async () => {
+    const html = renderToStaticMarkup(await Admin({ searchParams: Promise.resolve({}) } as never));
+    expect(html).toContain('<a href="/d/a">Reading</a><span aria-hidden="true">·</span><a href="/admin/text/a">Text we read</a>');
+    expect(html).toContain('<label for="industry-a">Industry</label>');
+    expect(html).toContain('<label for="effective-a">In force from</label>');
+    expect(html).not.toContain(">Set</button>");
   });
 
   it("lists the people given their own number of free readings", async () => {
