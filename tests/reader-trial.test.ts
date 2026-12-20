@@ -1,0 +1,113 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { NEXT_VALUE, VALUE } from "@/lib/questions";
+import { NEXT_VERSION, SYSTEM_NEXT } from "@/lib/reading-next";
+import { PROMPT_VERSION } from "@/lib/versions";
+import { compare, type TrialDoc } from "@/lib/trial";
+
+// Made up documents only.
+const doc = (id: string, labels: string): TrialDoc => ({
+  id,
+  company: `Shop ${id}`,
+  title: "Terms",
+  doc_type: "terms",
+  service_kind: "consumer",
+  points: labels.split(" ").map((label, i) => ({ n: i + 1, label: label as never })),
+});
+
+describe("the candidate instructions", () => {
+  it("are a new version, used beside the live one, not instead of it", () => {
+    expect(NEXT_VERSION).toBe("event-8");
+    expect(PROMPT_VERSION).toBe("event-7");
+    expect(VALUE).toEqual({ C: 1, CC: 0.75, N: 0.5, X: 0.25, R: 0 });
+    expect(NEXT_VALUE).toEqual({ C: 1, CC: 0.75, N: 0.35, X: 0.25, R: 0 });
+  });
+
+  it("judge every document against one fair deal, never a country's law", () => {
+    expect(SYSTEM_NEXT).toContain("It is one standard for every reader, wherever they live.");
+    expect(SYSTEM_NEXT).toContain("No country's law sets a label.");
+    expect(SYSTEM_NEXT).toContain("Agreeing to the terms, or using the service, is not consent.");
+    expect(SYSTEM_NEXT).not.toContain("WHERE THE MIDDLE SITS");
+    expect(SYSTEM_NEXT).not.toContain("common consumer contract practice");
+  });
+
+  it("never let an opt-out lift a label, and count a promise to some people as one with exceptions", () => {
+    expect(SYSTEM_NEXT).toContain("An opt-out never makes a label C or CC.");
+    expect(SYSTEM_NEXT).toContain("A commitment made only to some people, such as people in certain regions or on certain plans, is CC");
+    expect(SYSTEM_NEXT).toContain('are R, not N.');
+    expect(SYSTEM_NEXT).not.toContain("an opt-out the person has to find and use");
+  });
+
+  it("set question 7 only by a waiver, a carve-out or an injury exclusion, keeping the fixed sentences word for word", () => {
+    expect(SYSTEM_NEXT).toContain("with or without an opt-out and whatever carve-outs it has");
+    expect(SYSTEM_NEXT).toContain("a cap, an excluded kind of loss, a limit to money paid, a time limit or an indemnity");
+    for (const fixed of [
+      "Only text that names death or personal injury (or bodily injury) among what it excludes is an exclusion of liability for injury or death; a general exclusion of all damages or all liability is an excluded kind of loss.",
+      "A sentence saying the company does not exclude or limit liability for death or personal injury is not an exclusion.",
+      'Words such as "to the extent permitted by law" neither create an exclusion nor remove one.',
+      "The finding says what the text says, never whether a court would enforce it.",
+      "A general clause that the terms bind successors or assigns is not a waiver that reaches others.",
+      "reach_beyond_service: true only when a waiver says it covers disputes beyond the services these terms govern.",
+      "reach_binds_others: true only when the waiver's own words bind people other than the person who agrees.",
+    ])
+      expect(SYSTEM_NEXT, fixed).toContain(fixed);
+  });
+
+  it("ask for no clarity mark, and keep label words out of findings", () => {
+    expect(SYSTEM_NEXT).not.toContain("CLARITY");
+    expect(SYSTEM_NEXT).toContain("Give any figure, period, fee or place in the document's own words.");
+    expect(SYSTEM_NEXT).toContain('A finding never uses the label names or judges the company');
+  });
+});
+
+describe("the trial comparison", () => {
+  it("counts the labels and places that move, using the new marks only for the candidate", () => {
+    const docs = [doc("a", "CC CC CC CC CC CC C N"), doc("b", "N N N N N N N N")];
+    const trials = [
+      { document_id: "a", points: doc("a", "R CC R CC R R R N").points, error: null, created_at: "2026-12-20T10:00:00Z" },
+      { document_id: "b", points: doc("b", "N N N N N N N N").points, error: null, created_at: "2026-12-20T10:00:00Z" },
+    ];
+    const r = compare(docs, trials);
+    expect(r.labelsMoved).toBe(5);
+    expect(r.labels).toBe(16);
+    const a = r.rows.find((x) => x.id === "a")!;
+    const b = r.rows.find((x) => x.id === "b")!;
+    expect(a.placeNow).toBe(1);
+    expect(b.now).toBe(50);
+    expect(b.marks).toBe(35);
+    expect(b.after).toBe(35);
+    expect(a.after).toBeLessThan(b.after);
+    expect(a.placeAfter).toBe(2);
+    expect(r.placesMoved).toBe(2);
+  });
+
+  it("uses the latest trial of each document, and lists one that failed", () => {
+    const docs = [doc("a", "N N N N N N N N")];
+    const r = compare(docs, [
+      { document_id: "a", points: doc("a", "C C C C C C C C").points, error: null, created_at: "2026-12-20T09:00:00Z" },
+      { document_id: "a", points: null, error: "The trial reading failed.", created_at: "2026-12-20T10:00:00Z" },
+    ]);
+    expect(r.rows).toHaveLength(0);
+    expect(r.failed).toEqual([{ company: "Shop a", title: "Terms", error: "The trial reading failed." }]);
+  });
+});
+
+describe("the trial page and its action", () => {
+  it("are for admins only, read with the candidate, and keep results away from the public", () => {
+    const actions = readFileSync("app/actions.ts", "utf8");
+    const run = actions.slice(actions.indexOf("export async function runTrial"));
+    expect(run).toContain('if (!viewer?.isAdmin) redirect("/");');
+    expect(run).toContain('readDocument(body.get(d.id)!, d.url, "next")');
+    expect(run).not.toContain("save_reading");
+    const page = readFileSync("app/admin/trial/page.tsx", "utf8");
+    expect(page).toContain('if (!viewer?.isAdmin) redirect("/");');
+    const sql = readFileSync("supabase/migrations/20261220180000_reader_trials.sql", "utf8");
+    expect(sql).toContain("revoke all on public.reader_trials from anon, authenticated;");
+  });
+
+  it("send the right instructions and schema for each version", () => {
+    const reading = readFileSync("lib/reading.ts", "utf8");
+    expect(reading).toContain('system: version === "next" ? SYSTEM_NEXT : SYSTEM,');
+    expect(reading).toContain('format: zodOutputFormat(version === "next" ? ReadingNext : Reading)');
+  });
+});

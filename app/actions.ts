@@ -13,6 +13,9 @@ import { PROMPT_VERSION } from "@/lib/versions";
 import { replacementOf } from "@/lib/replacement-of";
 import { circles } from "@/lib/replaces";
 import { runReading } from "@/lib/run-reading";
+import { readDocument } from "@/lib/reading";
+import { NEXT_VERSION } from "@/lib/reading-next";
+import { TRIAL_AT_ONCE } from "@/lib/trial";
 import { readingsOn } from "@/lib/readings-switch";
 import { getViewer, serverClient } from "@/lib/supabase/server";
 
@@ -287,4 +290,32 @@ export async function setIndustry(form: FormData) {
   const { error } = await serverClient().from("documents").update({ industry }).eq("id", String(form.get("id")));
   if (error) redirect("/admin?problem=save");
   redirect("/admin");
+}
+
+// Admin: read chosen documents with the candidate instructions, from the text we hold, and keep the answers beside the
+// live readings for comparison. Nothing the public sees changes.
+export async function runTrial(form: FormData) {
+  const viewer = await getViewer();
+  if (!viewer?.isAdmin) redirect("/");
+  if (!readingsOn()) redirect("/admin/trial?problem=off");
+  const ids = form.getAll("id").map(String).slice(0, TRIAL_AT_ONCE);
+  if (!ids.length) redirect("/admin/trial?problem=none");
+  const db = serverClient();
+  const { data: docs } = await db.from("documents").select("id, url").in("id", ids).eq("status", "done");
+  const { data: texts } = await db.from("document_texts").select("document_id, body").in("document_id", ids);
+  const body = new Map((texts ?? []).map((t) => [t.document_id, t.body as string]));
+  const jobs = (docs ?? []).filter((d) => body.has(d.id) && !leftOut(d.url));
+  if (!jobs.length) redirect("/admin/trial?problem=none");
+  after(async () => {
+    const one = async (d: { id: string; url: string }) => {
+      try {
+        const r = await readDocument(body.get(d.id)!, d.url, "next");
+        await db.from("reader_trials").insert({ document_id: d.id, version: NEXT_VERSION, points: r.points });
+      } catch (e) {
+        await db.from("reader_trials").insert({ document_id: d.id, version: NEXT_VERSION, error: e instanceof Refused ? e.message : "The trial reading failed." });
+      }
+    };
+    for (let i = 0; i < jobs.length; i += 3) await Promise.all(jobs.slice(i, i + 3).map(one));
+  });
+  redirect(`/admin/trial?started=${jobs.length}`);
 }
