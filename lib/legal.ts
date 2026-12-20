@@ -73,7 +73,7 @@ export const privacyNotice = (f: LegalFacts): Section[] => [
       "Anthropic reads the documents we rank.",
       "Google runs our email.",
       // Resend's region sets only where mail is sent from; its own Data Residency page says it stores data in the
-      // United States. PENDING the PO's signature (20 Dec 2026). Replaces "Resend sends our account emails, from Japan."
+      // United States. Signed by the PO, 20 Dec 2026. Replaces "Resend sends our account emails, from Japan."
       "Resend sends our account emails from Japan.",
       "It stores them in the United States.",
       "Vercel, Anthropic and Resend are in the United States.",
