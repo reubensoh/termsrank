@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { after } from "next/server";
 import { CLARITY_WEIGHTS, clarity, isMeasures, measure, type ClarityMeasures, type ClarityPart } from "@/lib/clarity";
-import { CLARITY_HEADING, CLARITY_NOT_RANKED, CLARITY_TABLE, clarityWeightsLine, CLARITY_SCORE, datedLine, readOnLine, scoredOn, FREE_USED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, SHARE, shareText, SITE, startsOn, adminHidden, AWAITING_OTHERS, AWAITING_OWN, DOC_POINTS_HEADING, HELD_LINE, notYetInForce, parentLine, PASTE_OWN, rankLine } from "@/lib/copy";
+import { CLARITY_HEADING, CLARITY_NOT_RANKED, CLARITY_TABLE, clarityWeightsLine, CLARITY_SCORE, datedLine, readOnLine, scoredOn, FREE_USED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, SHARE, shareText, SITE, startsOn, adminHidden, AWAITING_OTHERS, AWAITING_OWN, DOC_POINTS_HEADING, HELD_LINE, SIGN_IN_TO_SEE, notYetInForce, parentLine, PASTE_OWN, rankLine } from "@/lib/copy";
 import { isUpcoming, longDate, tidyDate } from "@/lib/dates";
 import { pasteOwn } from "@/app/actions";
 import { readingsOn } from "@/lib/readings-switch";
-import { isHidden } from "@/lib/industries";
+import { isHidden, isSignedInOnly } from "@/lib/industries";
 import { notFound } from "next/navigation";
 import { Live } from "@/app/_ui/live";
 import { CopyLink } from "@/app/_ui/copy-link";
@@ -32,7 +32,8 @@ export async function generateMetadata({ params }: PageProps<"/d/[slug]">) {
   const { slug } = await params;
   const supabase = await visitorClient();
   const { data } = await supabase.from("documents").select(CARD_COLUMNS).eq("slug", slug).maybeSingle();
-  const title = data && !isHidden(data.industry) ? `${data.company} ${data.title}`.trim() : "Reading";
+  // A link preview never names a company shown to signed-in people only.
+  const title = data && !isHidden(data.industry) && !isSignedInOnly(data.industry) ? `${data.company} ${data.title}`.trim() : "Reading";
   const share = shareOf(data);
   if (!share) return { title };
   const image = { url: share.card, ...CARD, alt: shareText(share.name, share.value) };
@@ -57,12 +58,15 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
     // The database rule hides these rows from the public. Say so plainly, and show nothing of the document.
     const { data: held } = await serverClient().from("documents").select("industry, awaiting_check").eq("slug", slug).maybeSingle();
     if (held && isHidden(held.industry)) return <Notice line={HELD_LINE} />;
+    if (held && isSignedInOnly(held.industry)) return <Notice line={SIGN_IN_TO_SEE} signIn />;
     if (held?.awaiting_check) return <Notice line={AWAITING_OTHERS} />;
     notFound();
   }
   const hidden = isHidden(doc.industry);
-  const viewer = hidden ? await getViewer() : null;
+  const signedInOnly = isSignedInOnly(doc.industry);
+  const viewer = hidden || signedInOnly ? await getViewer() : null;
   if (hidden && !viewer?.isAdmin) return <Notice line={HELD_LINE} />;
+  if (signedInOnly && !viewer) return <Notice line={SIGN_IN_TO_SEE} signIn />;
 
   if (doc.status !== "done") {
     const failed = doc.status === "failed";
@@ -363,10 +367,15 @@ async function measuresOf(doc: { id: string; clarity_measures?: unknown }) {
 }
 
 // What the public sees for a document we do not show.
-function Notice({ line }: { line: string }) {
+function Notice({ line, signIn }: { line: string; signIn?: boolean }) {
   return (
     <div className="waiting">
       <p>{line}</p>
+      {signIn && (
+        <p>
+          <Link href="/sign-in">Sign in</Link>
+        </p>
+      )}
       <Link href="/">← League table</Link>
     </div>
   );
