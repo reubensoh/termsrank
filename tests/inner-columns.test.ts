@@ -1,13 +1,16 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DOC_COLUMNS, HELD_COLUMNS, PUBLIC_DOCUMENT_COLUMNS, PUBLIC_POINT_COLUMNS } from "@/lib/columns";
 import { CARD_COLUMNS } from "@/lib/share";
 import { LEAGUE_COLUMNS } from "@/lib/league";
 
 const sql = readFileSync("supabase/migrations/20261220150000_inner_columns.sql", "utf8");
+// Each grant replaces the one before, so the newest migration that grants a table's columns is the rule.
+const migrations = readdirSync("supabase/migrations").filter((f) => f.endsWith(".sql")).sort();
 const granted = (table: string) => {
-  const m = sql.match(new RegExp(`grant select \\(([^)]*)\\)\\s+on public\\.${table} to anon, authenticated;`));
-  return m ? m[1].split(",").map((c) => c.trim()) : [];
+  const pattern = new RegExp(`grant select \\(([^)]*)\\)\\s+on public\\.${table} to anon, authenticated;`);
+  const m = migrations.map((f) => readFileSync(`supabase/migrations/${f}`, "utf8").match(pattern)).filter(Boolean).at(-1);
+  return m ? m[1].split(/,\s*/).map((c) => c.trim()) : [];
 };
 // The columns a select string names, the table's own and those inside points(...).
 const columnsOf = (select: string) => {
@@ -19,6 +22,12 @@ const columnsOf = (select: string) => {
 const INNER = ["created_by", "error", "paste_count", "ai_used", "recourse", "created_at", "site_refused"];
 
 describe("the columns the public key may read", () => {
+  it("let the public read a document's region, revoking the rest first (21 Dec 2026)", () => {
+    const region = readFileSync("supabase/migrations/20261221030000_applies_to.sql", "utf8");
+    expect(region).toContain("revoke all on public.documents from anon, authenticated;");
+    expect(PUBLIC_DOCUMENT_COLUMNS).toContain("applies_to");
+  });
+
   it("are granted in the database exactly as the code lists them", () => {
     expect(granted("documents")).toEqual([...PUBLIC_DOCUMENT_COLUMNS]);
     expect(granted("points")).toEqual([...PUBLIC_POINT_COLUMNS]);

@@ -106,6 +106,11 @@ export const COMING_SOON = "Coming soon";
 export const startsOn = (date: string) => `From ${date}`;
 export const notYetInForce = (date: string) => `This version takes effect on ${date}. It is not ranked yet.`;
 export const parentLine = (parent: string) => `Parent company: ${parent}.`;
+// PENDING the PO's signature (21 Dec 2026): where a document applies, set by a person when it names one place only.
+export const appliesLine = (where: string) => `Region: ${where}.`;
+export const withRegion = (kind: string, where?: string | null) => (where ? `${kind}, ${where}` : kind);
+// PENDING the PO's signature (21 Dec 2026): admins only, the field for it.
+export const ADMIN_APPLIES_TO = { label: "Region", empty: "Not one place" } as const;
 // The arrows show no words. Screen readers hear these.
 export const NEXT_INDUSTRIES = "Next industries";
 export const PREVIOUS_INDUSTRIES = "Previous industries";

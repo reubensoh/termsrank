@@ -102,6 +102,16 @@ describe("Coming soon", () => {
 });
 
 describe("a search", () => {
+  it("shows a document's region beside its kind, and finds it by region (21 Dec 2026)", async () => {
+    state.list = [row("Car Maker", "C", { applies_to: "Singapore" }), row("Other Firm", "N")];
+    const html = await home();
+    expect(html).toContain("Terms of service, Singapore");
+    expect(html.match(/Terms of service, /g)).toHaveLength(html.match(/Terms of service, Singapore/g)!.length);
+    const found = await home({ q: "singapore" });
+    expect(found).toContain("Car Maker");
+    expect(found).not.toContain("Other Firm");
+  });
+
   it("finds a document not yet in force, in its own row, and never says it is unread", async () => {
     state.list = [row("Future Shop", "C", { effective_on: "2999-01-01" }), row("Other Firm", "N")];
     const html = await home({ q: "future" });

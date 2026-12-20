@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { publishDoc, readAgain, readMany, readOlder, setAllowance, readPasted, removeDoc, setFacts, setIndustry } from "../actions";
 import { ADMIN_INDUSTRIES, isHidden } from "@/lib/industries";
-import { ADMIN_CONFIRM, BATCH_WAITING, RECOURSE_MARKER } from "@/lib/copy";
+import { ADMIN_APPLIES_TO, ADMIN_CONFIRM, BATCH_WAITING, RECOURSE_MARKER } from "@/lib/copy";
 import { getViewer, serverClient } from "@/lib/supabase/server";
 import { FREE_READINGS } from "@/lib/questions";
 import { olderReadings, READ_OLDER_AT_ONCE } from "@/lib/older";
@@ -45,7 +45,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
   // The server key: the public key cannot read a link's error or tries (the page checked this is an admin).
   const { data: docs, error } = await serverClient()
     .from("documents")
-    .select("id, slug, company, url, status, error, industry, parent, effective_on, awaiting_check, paste_count, read_at, doc_type, replaces, prompt_version, points(n, raised_by_rule)")
+    .select("id, slug, company, url, status, error, industry, parent, applies_to, effective_on, awaiting_check, paste_count, read_at, doc_type, replaces, prompt_version, points(n, raised_by_rule)")
     .order("created_at", { ascending: false });
   // Never an empty list that looks real: a failed query (a migration not yet run, say) stops the page.
   if (error) throw new Error(`Admin list failed: ${error.message}`);
@@ -215,6 +215,12 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                       <input type="hidden" name="id" value={d.id} />
                       <label htmlFor={`parent-${d.id}`}>Parent</label>
                       <input id={`parent-${d.id}`} name="parent" defaultValue={d.parent ?? ""} placeholder="None" maxLength={80} />
+                      <button className="link">Save</button>
+                    </form>
+                    <form action={setFacts}>
+                      <input type="hidden" name="id" value={d.id} />
+                      <label htmlFor={`applies-${d.id}`}>{ADMIN_APPLIES_TO.label}</label>
+                      <input id={`applies-${d.id}`} name="applies_to" defaultValue={d.applies_to ?? ""} placeholder={ADMIN_APPLIES_TO.empty} maxLength={40} />
                       <button className="link">Save</button>
                     </form>
                     <form action={setFacts}>

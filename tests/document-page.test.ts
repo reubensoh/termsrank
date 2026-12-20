@@ -106,6 +106,11 @@ describe("a document with more to say", () => {
     expect(await open(reading("ct1", "terms", "consumer"))).not.toContain("Parent company");
   });
 
+  it("names its region, when a person has set one (21 Dec 2026)", async () => {
+    expect(await open({ ...reading("ct1", "terms", "consumer"), applies_to: "Singapore" })).toContain("Region: Singapore.");
+    expect(await open(reading("ct1", "terms", "consumer"))).not.toContain("Region:");
+  });
+
   it("says when it takes effect, and shows no place until then", async () => {
     const html = await open({ ...reading("new", "terms", "consumer"), effective_on: "2999-01-01" });
     expect(html).toContain("This version takes effect on 1 January 2999. It is not ranked yet.");

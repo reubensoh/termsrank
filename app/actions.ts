@@ -243,13 +243,15 @@ export async function setAllowance(form: FormData) {
 export async function setFacts(form: FormData) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
-  const change: { company?: string; parent?: string | null; effective_on?: string | null; replaces?: string | null } = {};
+  const change: { company?: string; parent?: string | null; applies_to?: string | null; effective_on?: string | null; replaces?: string | null } = {};
   if (form.has("effective_on")) {
     const date = String(form.get("effective_on")).trim();
     if (date && !isoDate(date)) redirect("/admin?problem=date");
     change.effective_on = date || null;
   }
   if (form.has("parent")) change.parent = String(form.get("parent")).trim().slice(0, 80) || null;
+  // Where the document applies, when it says it is for one place only. Only a person sets it. Empty means none.
+  if (form.has("applies_to")) change.applies_to = String(form.get("applies_to")).replace(/\s+/g, " ").trim().slice(0, 40) || null;
   // The company's name, which every later reading from its site takes (lib/sites.ts). Never empty.
   if (form.has("company")) {
     const company = String(form.get("company")).trim().slice(0, 60);
