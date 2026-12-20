@@ -29,6 +29,9 @@ export const NOT_COVERED = "Not covered by this kind of document";
 
 // How much each answer earns. Labels are stored; scores are worked out on show.
 export const VALUE: Record<Label, number> = { C: 1, CC: 0.75, N: 0.5, X: 0.25, R: 0 };
+// The marks with the candidate instructions (the PO, 20 Dec 2026): saying nothing firm drops below 50. Used only by
+// the admin trial page until the PO signs the new method.
+export const NEXT_VALUE: Record<Label, number> = { C: 1, CC: 0.75, N: 0.35, X: 0.25, R: 0 };
 
 // The points each kind of document ought to answer.
 export const EXPECTED: Record<DocType, number[]> = {
@@ -45,9 +48,9 @@ export function applies(type: DocType, n: number, label: Label) {
   return EXPECTED[type].includes(n) || label !== "X";
 }
 
-export function score(type: DocType, points: { n: number; label: Label }[]) {
+export function score(type: DocType, points: { n: number; label: Label }[], values: Record<Label, number> = VALUE) {
   const used = points.filter((p) => applies(type, p.n, p.label));
-  const earned = used.reduce((s, p) => s + VALUE[p.label], 0);
+  const earned = used.reduce((s, p) => s + values[p.label], 0);
   const found = points.filter((p) => p.label !== "X").length;
   const value = used.length ? Math.round((earned / used.length) * 1000) / 10 : 0;
   return { value, found, applying: used.length, ranked: used.length >= MIN_TO_RANK };

@@ -67,6 +67,9 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
         <div className="co">Admin</div>
         <h1>Read documents</h1>
       </header>
+      <p>
+        <Link href="/admin/trial">Try the new instructions</Link>
+      </p>
       {queued === "0" && <p className="problem">Nothing to read. Every link was read before, or cannot be read.</p>}
       {running && <p className="problem">{queued} started. Each one updates in the list below when it is done.</p>}
       {running && <ReloadAfter seconds={BATCH_WAIT_SECONDS} to="/admin" />}

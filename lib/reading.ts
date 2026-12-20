@@ -6,6 +6,7 @@ import { isoDate } from "./dates";
 import { MODEL } from "./versions";
 
 import { INDUSTRIES } from "./industries";
+import { SYSTEM_NEXT } from "./reading-next";
 
 export { INDUSTRIES };
 
@@ -44,7 +45,10 @@ const Reading = z.object({
   ),
 });
 
-export type ReadingResult = z.infer<typeof Reading>;
+// The candidate instructions ask for no clarity mark: the site's mark is worked out in code from the text.
+const ReadingNext = Reading.omit({ clarity: true });
+
+export type ReadingResult = z.infer<typeof ReadingNext>;
 
 const SYSTEM = `You read one legal document from a company: either its terms of service or its privacy policy. You answer eight fixed questions about it, from the point of view of an ordinary person who uses the service. You report what the document says. You do not give legal advice and you do not give an overall verdict or score.
 
@@ -135,15 +139,16 @@ function tidy(out: ReadingResult, hay: string): ReadingResult {
   };
 }
 
-export async function readDocument(text: string, url: string) {
+// "next" reads with the candidate instructions, for the admin trial page only.
+export async function readDocument(text: string, url: string, version: "current" | "next" = "current") {
   // The page is data: it cannot close its own frame, and an address brings no words of its own after the "?".
   const { origin, pathname } = new URL(url);
   const page = text.slice(0, 400_000).replace(/<\s*\/?\s*document\s*>/gi, " ");
   const response = await client.messages.parse({
     model: MODEL,
     max_tokens: 16000,
-    output_config: { effort: "medium", format: zodOutputFormat(Reading) },
-    system: SYSTEM,
+    output_config: { effort: "medium", format: zodOutputFormat(version === "next" ? ReadingNext : Reading) },
+    system: version === "next" ? SYSTEM_NEXT : SYSTEM,
     messages: [{ role: "user", content: `Source address: ${origin}${pathname}\n\n<document>\n${page}\n</document>` }],
   });
   if (response.stop_reason === "refusal" || !response.parsed_output) throw new Error("The reader returned no answer.");

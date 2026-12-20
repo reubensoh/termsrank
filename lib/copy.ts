@@ -198,3 +198,12 @@ export const ADMIN_CONFIRM = {
   remove: (company: string) =>
     `Remove ${company}? Its reading, points and the text we hold are deleted for good. This cannot be undone. Anyone with its link will find nothing there.`,
 } as const;
+
+// PENDING the PO's signature (20 Dec 2026): the admin trial page. Admins only.
+export const ADMIN_TRIAL = {
+  how: "Each document is read again from the text we hold. Nothing on the site changes.",
+  started: (n: number) => `Reading ${n} now. Reload this page in about three minutes.`,
+  places: "Places are counted among the documents tried, in each one's own table.",
+  choose: (n: number) => `Choose up to ${n} at a time. Mix kinds and industries.`,
+  confirm: "Read these documents with the new instructions? Each is a new AI reading, which we pay for. Nothing on the site changes.",
+} as const;
