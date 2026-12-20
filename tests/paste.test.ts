@@ -19,6 +19,7 @@ const state = vi.hoisted(() => ({
   jobs: [] as (() => unknown)[],
   runs: [] as unknown[][],
   fail: null as null | Error,
+  held: null as null | string,
 }));
 vi.mock("next/navigation", () => ({ redirect: (to: string) => { throw new Redirect(to); } }));
 vi.mock("next/server", () => ({ after: (f: () => unknown) => state.jobs.push(f) }));
@@ -37,8 +38,11 @@ vi.mock("@/lib/supabase/server", () => ({
       state.rpcs.push([fn, args]);
       return { data: state.answer, error: null };
     },
-    from: () => ({
-      select: () => ({ then: (ok: (v: unknown) => void) => ok({ data: state.all }), eq: () => ({ maybeSingle: async () => ({ data: state.doc }) }) }),
+    from: (table: string) => ({
+      select: () => ({
+        then: (ok: (v: unknown) => void) => ok({ data: state.all }),
+        eq: () => ({ maybeSingle: async () => ({ data: table === "document_texts" ? (state.held ? { body: state.held } : null) : state.doc }) }),
+      }),
       update: (value: Record<string, unknown>) => {
         const entry = { value, where: [] as unknown[][] };
         state.updates.push(entry);
@@ -66,7 +70,7 @@ const form = (fields: Record<string, string>) => {
 const landing = async (p: Promise<unknown>) => p.then(() => "none", (e) => { if (e instanceof Redirect) return e.to; throw e; });
 const failed = { id: "doc-1", slug: "shop", url: "https://shop.test/terms", status: "failed", created_by: "tester", site_refused: false, paste_count: 0 };
 
-beforeEach(() => Object.assign(state, { on: true, viewer: { id: "tester", isAdmin: false }, doc: { ...failed }, claim: true, newer: null, all: [], answer: "ok", rpcs: [], updates: [], jobs: [], runs: [], fail: null }));
+beforeEach(() => Object.assign(state, { on: true, viewer: { id: "tester", isAdmin: false }, doc: { ...failed }, claim: true, newer: null, all: [], answer: "ok", rpcs: [], updates: [], jobs: [], runs: [], fail: null, held: null }));
 
 describe("a tester pasting the text of their own failed link", () => {
   it("hides the reading before it starts, then reads the pasted text", async () => {
@@ -135,6 +139,15 @@ describe("the admin controls", () => {
     await state.jobs[0]();
     expect(state.runs[0]).toEqual(["doc-1", "https://shop.test/terms", undefined, { again: true }]);
     expect(state.updates.map((u) => u.value)).toEqual([{ error: "Read again failed. Try again later." }]);
+  });
+
+  it("read pasted text again from the text we hold, never from the page that refused us", async () => {
+    state.viewer = { id: "admin", isAdmin: true };
+    state.doc = { ...failed, status: "done", paste_count: 1, awaiting_check: true };
+    state.held = words(250);
+    await landing(readAgain(form({})));
+    await state.jobs[0]();
+    expect(state.runs[0]).toEqual(["doc-1", "https://shop.test/terms", words(250), { again: true }]);
   });
 
   it("never read Telegram again, from its page or from pasted text", async () => {
