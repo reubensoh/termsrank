@@ -38,6 +38,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("next/server", () => ({ after: () => {} }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers({ "user-agent": "Mozilla/5.0 (test reader)" }) }));
 vi.mock("@/app/_ui/live", () => ({ Live: () => null }));
 vi.mock("@/app/_ui/open-all", () => ({ OpenAll: () => null }));
 vi.mock("@/lib/supabase/server", () => {

@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { after } from "next/server";
+import { headers } from "next/headers";
+import { countsAsView, countView } from "@/lib/views";
 import { CLARITY_WEIGHTS, clarity, isMeasures, measure, type ClarityMeasures, type ClarityPart } from "@/lib/clarity";
 import { CLARITY_HEADING, CLARITY_NOT_RANKED, CLARITY_TABLE, clarityWeightsLine, CLARITY_SCORE, datedLine, readOnLine, scoredOn, FREE_USED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, SHARE, shareText, SITE, startsOn, adminHidden, AWAITING_OTHERS, AWAITING_OWN, DOC_POINTS_HEADING, HELD_LINE, SIGN_IN_TO_SEE, notYetInForce, parentLine, PASTE_OWN, rankLine } from "@/lib/copy";
 import { isUpcoming, longDate, tidyDate } from "@/lib/dates";
@@ -74,6 +76,8 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
   const viewer = hidden || signedInOnly ? await getViewer() : null;
   if (hidden && !viewer?.isAdmin) return <Notice line={HELD_LINE} />;
   if (signedInOnly && !viewer) return <Notice line={SIGN_IN_TO_SEE} signIn />;
+  // Counted after the page is sent. Only the document and the day are kept, never who viewed it.
+  if (countsAsView(await headers(), viewer ?? (await getViewer()), doc)) after(() => countView(doc.id));
 
   const type = doc.doc_type as DocType;
   const points = (doc.points as { n: number; label: Label; finding: string; quotes: Quote[] }[]).sort((a, b) => a.n - b.n);

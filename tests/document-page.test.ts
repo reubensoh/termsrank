@@ -49,6 +49,7 @@ const current = {
 };
 vi.mock("@/app/actions", () => ({ pasteOwn: vi.fn() }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers({ "user-agent": "Mozilla/5.0 (test reader)" }) }));
 vi.mock("@/lib/readings-switch", () => ({ readingsOn: () => current.on }));
 vi.mock("@/lib/supabase/server", () => ({
   getViewer: async () => current.viewer,
