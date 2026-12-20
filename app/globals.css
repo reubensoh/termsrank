@@ -292,3 +292,9 @@ table.board { --bx: 84px; --gap: 18px; --pad: 12px; width: 100%; table-layout: f
 .admin-list th { text-align: left; font-size: 14px; font-weight: 600; color: var(--ink-2); padding: 8px 12px 8px 0; }
 .admin-list td { vertical-align: top; padding: 14px 12px 14px 0; }
 .admin-list td > span { display: block; font-size: 14px; color: var(--ink-2); }
+
+/* A notice on a page of its own (a document page) starts at the page's edge, like the text around it. */
+main.wrap > .problem { margin-left: 0; }
+/* Admin: links to a reading and its text; the text itself, as plain lines. */
+.admin-links { display: flex; gap: 16px; font-size: 14px; margin-top: 4px; }
+.held-text { white-space: pre-wrap; font-family: var(--sans), sans-serif; font-size: 15px; line-height: 1.55; border-top: 1px solid var(--rule); padding-top: 16px; margin-top: 24px; max-width: 76ch; }
