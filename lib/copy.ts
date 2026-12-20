@@ -183,3 +183,10 @@ export const replacedOn = (date: string | null) => (date ? `Replaced on ${date}`
 
 // PENDING the PO's signature (20 Dec 2026): admins only, in place of a batch button while a batch runs.
 export const BATCH_WAITING = "These are reading now. You can start more in two minutes.";
+
+// PENDING the PO's signature (20 Dec 2026): the method page, on the stricter rules for AI training and licences.
+export const METHOD_STRICT = [
+  "An opt-out is not a promise.",
+  "If AI training starts on, they keep the right.",
+  "Can they pass your content to others? Then they keep the right.",
+] as const;

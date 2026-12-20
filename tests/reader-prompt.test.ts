@@ -40,6 +40,16 @@ describe("the reader's instructions", async () => {
     expect(schema).toContain('"Adult"');
   });
 
+  it("count AI training that is on unless you opt out as the company keeping the right", () => {
+    expect(request.system).toContain("R: says it may train models on user data or content, with or without an opt-out. Training that is on unless the person opts out is R, and the finding names the opt-out.");
+    expect(request.system).not.toContain("or trains but gives a clear opt-out");
+  });
+
+  it("count a licence they may pass on beyond those who run the service as the company keeping the right", () => {
+    expect(request.system).toContain("R: a licence they may sublicense or transfer beyond those who run the service for them, even one that ends when you delete;");
+    expect(request.system).not.toContain("R: perpetual, irrevocable, sublicensable licence, or");
+  });
+
   it("offer Gambling, and never Government or Held", () => {
     expect(schema).toContain('"Gambling"');
     expect(schema).not.toContain('"Government"');
@@ -76,7 +86,7 @@ describe("the reader's instructions", async () => {
   });
 
   it("carry a new prompt version, so older readings show their own", () => {
-    expect(PROMPT_VERSION).toBe("event-6");
+    expect(PROMPT_VERSION).toBe("event-7");
   });
 });
 

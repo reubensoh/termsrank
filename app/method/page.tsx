@@ -1,7 +1,7 @@
 import { EXPECTED, labelWords, MIN_TO_RANK, POINTS, VALUE, type Label } from "@/lib/questions";
 import { Fragment } from "react";
 import { CLARITY_CURVES, CLARITY_WEIGHTS, WORDS_PER_MINUTE } from "@/lib/clarity";
-import { EQUAL_SCORES, HEADINGS_FOUND, CLARITY_METHOD_AVERAGE, CLARITY_METHOD_CURVE, CLARITY_METHOD_INTRO, CLARITY_NOT_RANKED, clarityMeasureLines, clarityWeightsLine, ORIGIN_LINE } from "@/lib/copy";
+import { METHOD_STRICT, EQUAL_SCORES, HEADINGS_FOUND, CLARITY_METHOD_AVERAGE, CLARITY_METHOD_CURVE, CLARITY_METHOD_INTRO, CLARITY_NOT_RANKED, clarityMeasureLines, clarityWeightsLine, ORIGIN_LINE } from "@/lib/copy";
 import { MODEL, PROMPT_VERSION } from "@/lib/versions";
 
 export const metadata = { title: "How we score" };
@@ -55,6 +55,12 @@ export default function Page() {
           <p>For data, we looked at GDPR, PDPA and CCPA.</p>
           <p>Doing more for you scores higher. Reserving more scores lower.</p>
           <p>Running the service is not the same as profiling you.</p>
+        </div>
+        <h2>Opt-outs and licences</h2>
+        <div>
+          {METHOD_STRICT.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
         </div>
         <h2>Fair by document type</h2>
         <div>
