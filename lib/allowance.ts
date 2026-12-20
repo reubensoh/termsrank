@@ -7,3 +7,12 @@ export async function freeReadingsOf(db: SupabaseClient, viewer: { id: string; i
   const { data } = await db.from("allowances").select("free_readings").eq("user_id", viewer.id).maybeSingle();
   return typeof data?.free_readings === "number" ? data.free_readings : FREE_READINGS;
 }
+
+// How many free readings this person has left, counted the way the database counts when a link is added: a
+// reading counts unless it failed before the AI answered. None for admins, who have no limit.
+export async function freeReadingsLeft(db: SupabaseClient, viewer: { id: string; isAdmin: boolean }) {
+  const limit = await freeReadingsOf(db, viewer);
+  if (limit === null) return null;
+  const { count } = await db.from("documents").select("id", { count: "exact", head: true }).eq("created_by", viewer.id).or("status.neq.failed,ai_used.is.true");
+  return Math.max(0, limit - (count ?? 0));
+}

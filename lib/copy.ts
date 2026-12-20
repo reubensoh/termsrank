@@ -97,6 +97,8 @@ export const PREVIOUS_INDUSTRIES = "Previous industries";
 // OLD, signed by the PO on 17 Dec 2026: "You have used your three free readings." Signed by the PO, 20 Dec 2026:
 // a person's free readings can now be more or fewer than three.
 export const FREE_USED = "You have used your free readings.";
+// Signed by the PO, 20 Dec 2026: under the search box, for a signed-in person with a limit. One reading is singular.
+export const freeLeft = (n: number) => (n === 0 ? FREE_USED : n === 1 ? "You have 1 free reading left." : `You have ${n} free readings left.`);
 // Signed by the PO, 20 Dec 2026: the whole site's limit for a day is reached.
 export const SITE_FULL = "We have reached today's limit for new readings. Please try tomorrow.";
 export const TOO_MANY_LINKS = "Too many links today. Try again tomorrow.";

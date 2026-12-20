@@ -25,6 +25,8 @@ import { longDate } from "@/lib/dates";
 import { ADMIN_INDUSTRIES } from "@/lib/industries";
 import { parentTable } from "@/lib/parents";
 import { READINGS_OFF, readingsOn } from "@/lib/readings-switch";
+import { freeReadingsLeft } from "@/lib/allowance";
+import { getViewer, serverClient } from "@/lib/supabase/server";
 import {
   AUDIENCE_WORDS,
   barLabel,
@@ -32,6 +34,7 @@ import {
   BY_PARENT_NOTE,
   COMING_SOON,
   FREE_USED,
+  freeLeft,
   SITE_FULL,
   GAMBLING_SCOPE,
   HOME_HEADLINE,
@@ -76,6 +79,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const { q, problem, i } = params;
   const view = readView(params);
   const { docs, upcoming, leagues } = await loadLeague();
+  // A signed-in person sees how many free readings they have left, under the box that spends them.
+  const viewer = readingsOn() ? await getViewer() : null;
+  const left = viewer ? await freeReadingsLeft(serverClient(), viewer) : null;
   const key: LeagueKey = `${view.audience}-${view.kind}`;
   const league = leagues[key];
   const term = typeof q === "string" ? q.trim().toLowerCase() : "";
@@ -137,6 +143,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <CheckButton />
         </form>
         {typeof problem === "string" && Object.hasOwn(PROBLEMS, problem) && <p className="problem">{PROBLEMS[problem]}</p>}
+        {left !== null && problem !== "limit" && <p className="small">{freeLeft(left)}</p>}
       </section>
 
       {!term && !industry && docs.length > 0 && (
