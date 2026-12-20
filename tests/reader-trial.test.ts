@@ -60,15 +60,15 @@ describe("the candidate instructions", () => {
   });
 
   it("judge question 5 on material changes, with counsel's refinements (20 Dec 2026)", () => {
-    expect(SYSTEM_NEXT).toContain("R: can make material changes with no notice before they apply");
+    expect(SYSTEM_NEXT).toContain("R: can make material changes with no notice before they apply, such as changes that apply at once,");
     expect(SYSTEM_NEXT).toContain("A way to leave is free only when the document says leaving costs nothing, or the service is free.");
     expect(SYSTEM_NEXT).toContain("Posting new terms a stated time before they apply counts as notice, is CC at most");
-    expect(SYSTEM_NEXT).toContain('On this question, "from time to time", or posting minor updates, does not make it R when material changes are notified first.');
+    expect(SYSTEM_NEXT).toContain('On this question, "from time to time", "at any time", or posting minor updates, does not make it R when material changes are notified first.');
     expect(SYSTEM_NEXT).toContain("The company deciding for itself what counts as material does not make it R on its own, and the finding names it.");
   });
 
   it("treat a transfer of the whole business the same way on questions 3 and 6, and only that (20 Dec 2026)", () => {
-    expect(SYSTEM_NEXT).toContain("A transfer of the business as a whole, such as in a merger or sale, is not a sale of data, and the finding names it.");
+    expect(SYSTEM_NEXT).toContain("A transfer of all or part of the business to a buyer who takes it over, such as in a merger or sale, is not a sale of data, and the finding names it. Data sold on its own, apart from the business, is a sale.");
     expect(SYSTEM_NEXT).toContain("A clause letting the company assign any of its rights on their own lets the licence go by itself: that is R, and the finding names it.");
   });
 
