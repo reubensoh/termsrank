@@ -15,6 +15,7 @@ vi.mock("@anthropic-ai/sdk", () => ({
 
 const { readDocument } = await import("@/lib/reading");
 const { PROMPT_VERSION } = await import("@/lib/versions");
+const { SYSTEM } = await import("@/lib/instructions");
 
 beforeEach(() => {
   sent.answer = null;
@@ -40,13 +41,20 @@ describe("the reader's instructions", async () => {
     expect(schema).toContain('"Adult"');
   });
 
+  it("send the event-8 instructions, the ones the trial page tried (21 Dec 2026)", () => {
+    expect(request.system).toBe(SYSTEM);
+    expect(request.system).toContain("It is one standard for every reader, wherever they live.");
+    expect(schema).not.toContain('"clarity"');
+  });
+
   it("count AI training that is on unless you opt out as the company keeping the right", () => {
-    expect(request.system).toContain("R: says it may train models on user data or content, with or without an opt-out. Training that is on unless the person opts out is R, and the finding names the opt-out.");
+    expect(request.system).toContain("R: says it may train models on the person's data or content, in any product or feature, with or without an opt-out, even when it promises not to elsewhere.");
+    expect(request.system).toContain("An opt-out never makes a label C or CC.");
     expect(request.system).not.toContain("or trains but gives a clear opt-out");
   });
 
   it("count a licence they may pass on beyond those who run the service as the company keeping the right", () => {
-    expect(request.system).toContain("R: a licence they may sublicense or transfer beyond those who run the service for them, even one that ends when you delete;");
+    expect(request.system).toContain("R: a licence they may sublicense or transfer beyond those who run the service, even one that ends on deletion;");
     expect(request.system).not.toContain("R: perpetual, irrevocable, sublicensable licence, or");
   });
 
@@ -56,19 +64,18 @@ describe("the reader's instructions", async () => {
     expect(schema).not.toContain('"Held"');
   });
 
-  it("carry counsel's point 7 sentences word for word (a6b68adbe), and drop the old line", () => {
+  it("carry the point 7 rule word for word, and drop the old lines", () => {
     for (const sentence of [
-      "In the rules below, the item is this question and the stance is its label: for means C, a caveated for means CC, neutral means N and against means R. Where these rules name a label, they decide it, over the general meanings above.",
-      "Where these rules make the item present, its label is never X.",
-      "Rules for disputes: against is a waiver of the right to go to court or to join a class action, with no way to opt out.",
-      "A jury-trial waiver on its own keeps the court (a judge hears the case), so it is not against, and it never raises or lowers the stance by itself.",
-      "A cap, an excluded kind of loss, a limit to money paid, a time limit or an indemnity never raises or lowers the stance by itself; the finding names each one found.",
+      "Only three things set the label: a waiver of the right to go to court or to join a class action; a carve-out that keeps the person's local courts or small claims court; and an exclusion of liability for death or personal injury.",
+      "R wins over every other answer.",
+      "Never moves the label: a jury-trial waiver on its own (a judge still hears the case); a cap, an excluded kind of loss, a limit to money paid, a time limit or an indemnity; keeping liability for death or personal injury; a regulator route.",
+      "Any text on disputes, reach or recovery makes this point present, so its label is never X.",
       "The finding says what the text says, never whether a court would enforce it.",
-      "quotes: one list of the verbatim quotes that say so, copied character for character, at most 60 words each, never stitched together, with the nearest heading as section,",
       "public_body: true only if the document is a government's or a public body's own.",
     ])
       expect(request.system).toContain(sentence);
     expect(request.system).not.toContain("jury waiver, or liability capped at a token sum");
+    expect(request.system).not.toContain("the item is this question and the stance is its label");
   });
 
   it("ask for the recourse answers and the public body answer", () => {
@@ -76,17 +83,17 @@ describe("the reader's instructions", async () => {
   });
 
   it("make point 8 cover leaving and what it costs, as well as closing, and count a fee to delete on point 4", () => {
-    expect(request.system).toContain("8. Can you leave, and what does it cost? And when can they close your account, and what happens then?");
+    expect(request.system).toContain("8 Can you leave, and what does it cost? And when can they close your account, and what happens then?");
     expect(request.system).toContain("give the label of the side less in the person's favour");
     expect(request.system).toContain("leave a fixed term early by paying what remains of it, or a stated fee no larger than that");
     expect(request.system).toContain("R: a fee or charge to leave beyond what remains of a fixed term, a fee to leave a plan with no fixed term, a fee to close the account or delete its data");
     expect(request.system).toContain("keeps money already paid or held for the person when it closes the account");
-    expect(request.system).toContain("deletion is at their discretion, or deletion costs the person a fee.");
+    expect(request.system).toContain("deletion is at their discretion; or deletion costs a fee.");
     expect(request.system).not.toContain("8 Closing.");
   });
 
   it("carry a new prompt version, so older readings show their own", () => {
-    expect(PROMPT_VERSION).toBe("event-7");
+    expect(PROMPT_VERSION).toBe("event-8");
   });
 });
 

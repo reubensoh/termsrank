@@ -45,7 +45,7 @@ beforeEach(() => Object.assign(state, { doc: null, cards: [], asked: 0 }));
 
 describe("what a shared link shows", () => {
   it("is the name, the score and the day we read it", async () => {
-    expect(await card(doc)).toEqual(["doc", { company: "Shop & Co", kind: "Terms of service", value: "50.0", readOn: "Read on 14 December 2026", from: null }]);
+    expect(await card(doc)).toEqual(["doc", { company: "Shop & Co", kind: "Terms of service", value: "35.0", readOn: "Read on 14 December 2026", from: null }]);
   });
 
   it("says when a later version starts", async () => {
@@ -82,7 +82,7 @@ describe("the share links", () => {
   it("carry the page's whole address, safely encoded", () => {
     const s = shareOf(doc)!;
     expect(new URL(s.linkedin).searchParams.get("url")).toBe(s.url);
-    expect(Object.fromEntries(new URL(s.x).searchParams)).toEqual({ text: "Shop & Co Terms of Service: 50.0 out of 100.", url: s.url });
+    expect(Object.fromEntries(new URL(s.x).searchParams)).toEqual({ text: "Shop & Co Terms of Service: 35.0 out of 100.", url: s.url });
   });
 
   it("use the production domain when live, and the preview's own address elsewhere", () => {

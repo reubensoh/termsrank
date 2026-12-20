@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { NEXT_VALUE, VALUE } from "@/lib/questions";
 import { NEXT_VERSION, SYSTEM_NEXT } from "@/lib/reading-next";
+import { SYSTEM } from "@/lib/instructions";
 import { PROMPT_VERSION } from "@/lib/versions";
 import { compare, type TrialDoc } from "@/lib/trial";
 import { INDUSTRIES, isHidden, isSignedInOnly } from "@/lib/industries";
@@ -17,11 +18,12 @@ const doc = (id: string, labels: string): TrialDoc => ({
 });
 
 describe("the candidate instructions", () => {
-  it("are a new version, used beside the live one, not instead of it", () => {
-    expect(NEXT_VERSION).toBe("event-8");
-    expect(PROMPT_VERSION).toBe("event-7");
-    expect(VALUE).toEqual({ C: 1, CC: 0.75, N: 0.5, X: 0.25, R: 0 });
-    expect(NEXT_VALUE).toEqual({ C: 1, CC: 0.75, N: 0.35, X: 0.25, R: 0 });
+  it("are now the live instructions, with No promise either way at 35 (the PO, 21 Dec 2026)", () => {
+    expect(PROMPT_VERSION).toBe("event-8");
+    expect(NEXT_VERSION).toBe(PROMPT_VERSION);
+    expect(SYSTEM_NEXT).toBe(SYSTEM);
+    expect(VALUE).toEqual({ C: 1, CC: 0.75, N: 0.35, X: 0.25, R: 0 });
+    expect(NEXT_VALUE).toEqual(VALUE);
   });
 
   it("judge every document against one fair deal, never a country's law", () => {
@@ -114,8 +116,14 @@ describe("the candidate instructions", () => {
   });
 
   it("give opt-in one mark on AI training and tracking: one step below never doing it (the PO, 21 Dec 2026)", () => {
-    expect(SYSTEM_NEXT).toContain("Fair deal: no training of AI or machine-learning models on the person's data or content. CC: trains only with the person's opt-in consent, or does not train by default, with stated exceptions.");
+    expect(SYSTEM_NEXT).toContain("Fair deal: no training of AI or machine-learning models on the person's data or content. CC: trains only with the person's opt-in consent; or does not train by default, with stated exceptions;");
     expect(SYSTEM_NEXT).not.toContain("on the person's data or content unless they opt in");
+  });
+
+  it("lift AI training only for a promise on main content, keep a side-matter promise at N, and let R win (the PO, 21 Dec 2026)", () => {
+    expect(SYSTEM_NEXT).toContain("or promises not to train on the person's main content or data in one of the company's products, such as emails in its mail service or chats in its assistant, and says nothing either way on the rest. The finding names what the promise covers.");
+    expect(SYSTEM_NEXT).toContain("or promises no training only for an optional feature or a side matter, such as one writing tool or support messages, and the finding names it.");
+    expect(SYSTEM_NEXT).toContain("R: says it may train models on the person's data or content, in any product or feature, with or without an opt-out, even when it promises not to elsewhere.");
   });
 
   it("keep a named, narrow item kept only to stop abuse inside the CC line on questions 2 and 4, never raising a label (the PO, 21 Dec 2026)", () => {
@@ -160,7 +168,7 @@ describe("the candidate instructions", () => {
 });
 
 describe("the trial comparison", () => {
-  it("counts the labels and places that move, using the new marks only for the candidate", () => {
+  it("counts the labels and places that move", () => {
     const docs = [doc("a", "CC CC CC CC CC CC C N"), doc("b", "N N N N N N N N")];
     const trials = [
       { document_id: "a", points: doc("a", "R CC R CC R R R N").points, error: null, created_at: "2026-12-20T10:00:00Z" },
@@ -172,7 +180,7 @@ describe("the trial comparison", () => {
     const a = r.rows.find((x) => x.id === "a")!;
     const b = r.rows.find((x) => x.id === "b")!;
     expect(a.placeNow).toBe(1);
-    expect(b.now).toBe(50);
+    expect(b.now).toBe(35);
     expect(b.marks).toBe(35);
     expect(b.after).toBe(35);
     expect(a.after).toBeLessThan(b.after);
@@ -207,7 +215,8 @@ describe("the trial page and its action", () => {
   it("send the right instructions and schema for each version", () => {
     const reading = readFileSync("lib/reading.ts", "utf8");
     expect(reading).toContain('system: version === "next" ? SYSTEM_NEXT : SYSTEM,');
-    expect(reading).toContain('format: zodOutputFormat(version === "next" ? ReadingNext : Reading)');
+    expect(reading).toContain("format: zodOutputFormat(Reading)");
+    expect(reading).not.toContain("clarity: z.");
   });
 });
 
