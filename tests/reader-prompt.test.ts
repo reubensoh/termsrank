@@ -48,7 +48,7 @@ describe("the reader's instructions", async () => {
   });
 
   it("count AI training that is on unless you opt out as the company keeping the right", () => {
-    expect(request.system).toContain("R: says it may train models on the person's data or content, with or without an opt-out.");
+    expect(request.system).toContain("R: says it may train models on the person's data or content, in any product or feature, with or without an opt-out, even when it promises not to elsewhere.");
     expect(request.system).toContain("An opt-out never makes a label C or CC.");
     expect(request.system).not.toContain("or trains but gives a clear opt-out");
   });

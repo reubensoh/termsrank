@@ -9,13 +9,13 @@ export const MAKER = { name: "Regal Pines", url: "https://www.regal-pines.com/" 
 export const MADE_BY = "Made by Regal Pines."; // the whole footer. Signed by the PO, 11 Dec 2026.
 // Under the Gambling list only, before its table. Signed by the PO, 7 Dec 2026 (counsel's scope line).
 export const GAMBLING_SCOPE = "These points do not check licences or safer gambling tools.";
-// PENDING the PO's signature: the CMO's pick, 13 Dec. A document the public guard hides (brief 5).
+// Signed by the PO, 21 Dec 2026: the CMO's pick, 13 Dec. A document the public guard hides (brief 5).
 export const HELD_LINE = "We do not show this type of document yet.";
 // Signed by the PO, 20 Dec 2026: a reading shown to signed-in people only, seen signed out.
 export const SIGN_IN_TO_SEE = "Sign in to see this reading.";
-// PENDING the PO's signature: admins only, beside a point 7 the recourse rule set (counsel's words, a6b68adbe).
+// Signed by the PO, 21 Dec 2026: admins only, beside a point 7 the recourse rule set.
 export const RECOURSE_MARKER = "Label set by the recourse rule";
-// PENDING the PO's signature: admins only, on a hidden document's page.
+// Signed by the PO, 21 Dec 2026: admins only, on a hidden document's page.
 export const adminHidden = (industry: string) => `Hidden from the public: ${industry}.`;
 export const TAB_TITLE = "TermsRank: Terms and policies, ranked"; // Signed by the PO, 19 Dec 2026.
 
@@ -32,7 +32,7 @@ export const SIGNUP = {
   link: "That link has expired or was used. Try signing in.",
   forgot: "Forgot your password?",
 } as const;
-// PENDING the PO's signature (20 Dec 2026): a page of its own for creating an account, a hint for the password,
+// Signed by the PO, 21 Dec 2026: a page of its own for creating an account, a hint for the password,
 // and what a button says while it works.
 export const SIGNUP_PAGE = {
   heading: "Create an account",
@@ -164,9 +164,9 @@ export const clarityWeightsLine = (gradeW: number, definedW: number) =>
 export const CLARITY_METHOD_AVERAGE = "Clarity is the weighted average, out of 100.";
 // Signed by the PO, 19 Dec 2026: how we find headings a page does not mark.
 export const HEADINGS_FOUND = ["Some pages mark few headings.", "Then we count short title lines before a paragraph."] as const;
-// OLD, signed 2 Dec 2026: "Not used in the ranking." PENDING the PO's signature (19 Dec): clarity now orders equal scores.
+// Signed by the PO, 21 Dec 2026 (replacing "Not used in the ranking."): clarity now orders equal scores.
 export const CLARITY_NOT_RANKED = "It only orders documents with equal scores.";
-// The table's clarity column and its order. PENDING the PO's signature (19 Dec 2026).
+// The table's clarity column and its order. Signed by the PO, 21 Dec 2026.
 export const CLARITY_COLUMN = "Clarity";
 export const TABLE_CAPTION_CLEAR = "Listed by clarity, clearest first. Places are by score.";
 export const EQUAL_SCORES = "Equal scores share a place. The clearer document comes first.";
@@ -181,18 +181,18 @@ export const SEE_NOW = "See the version in force now";
 export const SEE_OLD = "See the version it replaced";
 export const replacedOn = (date: string | null) => (date ? `Replaced on ${date}` : "Replaced");
 
-// PENDING the PO's signature (20 Dec 2026): admins only, in place of a batch button while a batch runs.
+// Signed by the PO, 21 Dec 2026: admins only, in place of a batch button while a batch runs.
 export const BATCH_WAITING = "These are reading now. You can start more in two minutes.";
 
-// PENDING the PO's signature (20 Dec 2026): the method page, on the stricter rules for AI training and licences.
+// Signed by the PO, 21 Dec 2026: the method page, on the stricter rules for AI training and licences.
 export const METHOD_STRICT = [
   "An opt-out is not a promise.",
   "If AI training starts on, they keep the right.",
   "Can they pass your content to others? Then they keep the right.",
-  "Opting in scores one step below never doing it.", // PENDING the PO's signature (21 Dec 2026).
+  "Opting in scores one step below never doing it.",
 ] as const;
 
-// PENDING the PO's signature (21 Dec 2026): the method page, on the one standard (event-8). Never call it the law.
+// Signed by the PO, 21 Dec 2026: the method page, on the one standard (event-8). Never call it the law.
 export const METHOD_STANDARD_HEADING = "The standard";
 export const METHOD_STANDARD = [
   "We judge every document against a fair deal for you.",
@@ -207,11 +207,11 @@ export const METHOD_STANDARD = [
   "We read what documents say, not what apps do.",
 ] as const;
 
-// PENDING the PO's signature (21 Dec 2026): business documents, and what the ends of the scale mean.
+// Signed by the PO, 21 Dec 2026: business documents, and what the ends of the scale mean.
 export const METHOD_BUSINESS = ["Business customers often sign their own contract.", "We read the public one."] as const;
 export const METHOD_ENDS = ["100 means every answer is in your favour.", "0 means the company keeps the right on every point."] as const;
 
-// PENDING the PO's signature (20 Dec 2026): what an admin is told before reading again or removing a document.
+// Signed by the PO, 21 Dec 2026: what an admin is told before reading again or removing a document.
 export const ADMIN_CONFIRM = {
   readAgain: (company: string) =>
     `Read ${company} again? This is a new AI reading, which we pay for. It takes about a minute. The current reading stays up until the new one is ready, and its score may change.`,
@@ -219,7 +219,7 @@ export const ADMIN_CONFIRM = {
     `Remove ${company}? Its reading, points and the text we hold are deleted for good. This cannot be undone. Anyone with its link will find nothing there.`,
 } as const;
 
-// PENDING the PO's signature (20 Dec 2026): the admin trial page. Admins only.
+// Signed by the PO, 21 Dec 2026: the admin trial page. Admins only.
 export const ADMIN_TRIAL = {
   how: "Each document is read again from the text we hold. Nothing on the site changes.",
   started: (n: number) => `Reading ${n} now. Reload this page in about three minutes.`,

@@ -116,8 +116,14 @@ describe("the candidate instructions", () => {
   });
 
   it("give opt-in one mark on AI training and tracking: one step below never doing it (the PO, 21 Dec 2026)", () => {
-    expect(SYSTEM_NEXT).toContain("Fair deal: no training of AI or machine-learning models on the person's data or content. CC: trains only with the person's opt-in consent, or does not train by default, with stated exceptions.");
+    expect(SYSTEM_NEXT).toContain("Fair deal: no training of AI or machine-learning models on the person's data or content. CC: trains only with the person's opt-in consent; or does not train by default, with stated exceptions;");
     expect(SYSTEM_NEXT).not.toContain("on the person's data or content unless they opt in");
+  });
+
+  it("lift AI training only for a promise on main content, keep a side-matter promise at N, and let R win (the PO, 21 Dec 2026)", () => {
+    expect(SYSTEM_NEXT).toContain("or promises not to train on the person's main content or data in one of the company's products, such as emails in its mail service or chats in its assistant, and says nothing either way on the rest. The finding names what the promise covers.");
+    expect(SYSTEM_NEXT).toContain("or promises no training only for an optional feature or a side matter, such as one writing tool or support messages, and the finding names it.");
+    expect(SYSTEM_NEXT).toContain("R: says it may train models on the person's data or content, in any product or feature, with or without an opt-out, even when it promises not to elsewhere.");
   });
 
   it("keep a named, narrow item kept only to stop abuse inside the CC line on questions 2 and 4, never raising a label (the PO, 21 Dec 2026)", () => {
