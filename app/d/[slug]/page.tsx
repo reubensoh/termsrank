@@ -16,6 +16,7 @@ import { kindWords, leagueOf, loadLeague, ordinal } from "@/lib/league";
 import { applies, labelWords, NOT_COVERED, PASTE_TRIES, POINTS, score, type DocType, type Label } from "@/lib/questions";
 import { sourceOf, versionsOf } from "@/lib/replaces";
 import { CARD, CARD_COLUMNS, shareOf } from "@/lib/share";
+import { DOC_COLUMNS, HELD_COLUMNS } from "@/lib/columns";
 import { getViewer, serverClient, visitorClient } from "@/lib/supabase/server";
 
 type Quote = { text: string; section: string };
@@ -53,13 +54,19 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
   const { slug } = await params;
   const { problem } = await searchParams;
   const supabase = await visitorClient();
-  const { data: doc } = await supabase.from("documents").select("*, points(n, label, finding, quotes)").eq("slug", slug).maybeSingle();
-  if (!doc) {
+  // Only the columns the public may read: who added a link, its error and its tries stay behind the server key.
+  const { data: doc } = await supabase.from("documents").select(DOC_COLUMNS).eq("slug", slug).maybeSingle();
+  if (!doc || doc.status !== "done") {
     // The database rule hides these rows from the public. Say so plainly, and show nothing of the document.
-    const { data: held } = await serverClient().from("documents").select("industry, awaiting_check").eq("slug", slug).maybeSingle();
-    if (held && isHidden(held.industry)) return <Notice line={HELD_LINE} />;
-    if (held && isSignedInOnly(held.industry)) return <Notice line={SIGN_IN_TO_SEE} signIn />;
-    if (held?.awaiting_check) return <Notice line={AWAITING_OTHERS} />;
+    // An unfinished or failed link is read here, for this one page, never listed.
+    const { data: held } = await serverClient().from("documents").select(HELD_COLUMNS).eq("slug", slug).maybeSingle();
+    if (!held) notFound();
+    if (!doc) {
+      if (isHidden(held.industry)) return <Notice line={HELD_LINE} />;
+      if (isSignedInOnly(held.industry) && !(await getViewer())) return <Notice line={SIGN_IN_TO_SEE} signIn />;
+      if (held.awaiting_check) return <Notice line={AWAITING_OTHERS} />;
+    }
+    if (held.status !== "done") return await progress(held, problem);
     notFound();
   }
   const hidden = isHidden(doc.industry);
@@ -67,47 +74,6 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
   const viewer = hidden || signedInOnly ? await getViewer() : null;
   if (hidden && !viewer?.isAdmin) return <Notice line={HELD_LINE} />;
   if (signedInOnly && !viewer) return <Notice line={SIGN_IN_TO_SEE} signIn />;
-
-  if (doc.status !== "done") {
-    const failed = doc.status === "failed";
-    const admin = failed ? await getViewer() : null;
-    const own = failed && !!admin && !admin.isAdmin && admin.id === doc.created_by && doc.paste_count < PASTE_TRIES && readingsOn();
-    return (
-      <div className="waiting">
-        {!failed && <Live id={doc.id} />}
-        <h1>{failed ? "We could not read this one" : "Reading the small print"}</h1>
-        {!failed && <div className="pulse" />}
-        <p>{failed ? doc.error : "This takes about half a minute. The page updates itself."}</p>
-        <p className="small">{doc.url}</p>
-        {failed && <p>Some sites block robots, or need a browser to load.</p>}
-        {failed && admin?.isAdmin && (
-          <p>
-            <Link href={`/admin?url=${encodeURIComponent(doc.url)}#paste`}>Paste the text by hand instead</Link>
-          </p>
-        )}
-        {failed && !admin?.isAdmin && <p>Try the page that holds the full text.</p>}
-        {own && (
-          <form action={pasteOwn} className="paste">
-            <h2>{PASTE_OWN.heading}</h2>
-            <p>
-              {PASTE_OWN.how} {PASTE_OWN.who}
-            </p>
-            {typeof problem === "string" && Object.hasOwn(PASTE_PROBLEMS, problem) && (
-              <p className="problem" role="alert">
-                {PASTE_PROBLEMS[problem]}
-              </p>
-            )}
-            <input type="hidden" name="id" value={doc.id} />
-            <textarea name="text" rows={10} required aria-label={PASTE_OWN.label} />
-            <p>
-              <button className="btn">{PASTE_OWN.button}</button>
-            </p>
-          </form>
-        )}
-        {failed && <Link href="/">Back to the table</Link>}
-      </div>
-    );
-  }
 
   const type = doc.doc_type as DocType;
   const points = (doc.points as { n: number; label: Label; finding: string; quotes: Quote[] }[]).sort((a, b) => a.n - b.n);
@@ -354,6 +320,48 @@ const SUMS: [ClarityPart, string, (m: ClarityMeasures) => string][] = [
 
 // The measures behind a document's clarity. A reading made before they were kept is measured once from the text we
 // hold, and the result kept. No AI is used.
+// A link still being read, or one that failed. Only the person who added it may paste its text.
+async function progress(doc: { id: string; url: string; status: string; error: string | null; created_by: string | null; paste_count: number }, problem: unknown) {
+  const failed = doc.status === "failed";
+  const admin = failed ? await getViewer() : null;
+  const own = failed && !!admin && !admin.isAdmin && admin.id === doc.created_by && doc.paste_count < PASTE_TRIES && readingsOn();
+    return (
+      <div className="waiting">
+        {!failed && <Live id={doc.id} />}
+        <h1>{failed ? "We could not read this one" : "Reading the small print"}</h1>
+        {!failed && <div className="pulse" />}
+        <p>{failed ? doc.error : "This takes about half a minute. The page updates itself."}</p>
+        <p className="small">{doc.url}</p>
+        {failed && <p>Some sites block robots, or need a browser to load.</p>}
+        {failed && admin?.isAdmin && (
+          <p>
+            <Link href={`/admin?url=${encodeURIComponent(doc.url)}#paste`}>Paste the text by hand instead</Link>
+          </p>
+        )}
+        {failed && !admin?.isAdmin && <p>Try the page that holds the full text.</p>}
+        {own && (
+          <form action={pasteOwn} className="paste">
+            <h2>{PASTE_OWN.heading}</h2>
+            <p>
+              {PASTE_OWN.how} {PASTE_OWN.who}
+            </p>
+            {typeof problem === "string" && Object.hasOwn(PASTE_PROBLEMS, problem) && (
+              <p className="problem" role="alert">
+                {PASTE_PROBLEMS[problem]}
+              </p>
+            )}
+            <input type="hidden" name="id" value={doc.id} />
+            <textarea name="text" rows={10} required aria-label={PASTE_OWN.label} />
+            <p>
+              <button className="btn">{PASTE_OWN.button}</button>
+            </p>
+          </form>
+        )}
+        {failed && <Link href="/">Back to the table</Link>}
+      </div>
+    );
+}
+
 async function measuresOf(doc: { id: string; clarity_measures?: unknown }) {
   if (isMeasures(doc.clarity_measures)) return doc.clarity_measures;
   const db = serverClient();

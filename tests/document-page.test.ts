@@ -52,7 +52,8 @@ vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("@/lib/readings-switch", () => ({ readingsOn: () => current.on }));
 vi.mock("@/lib/supabase/server", () => ({
   getViewer: async () => current.viewer,
-  serverClient: () => ({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: current.behind }) }) }) }) }),
+  // The server key sees every row: what is behind the guard, or else the row the visitor sees.
+  serverClient: () => ({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: current.behind ?? current.doc }) }) }) }) }),
   visitorClient: async () => ({
     from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: current.doc }) }) }) }),
   }),
@@ -235,5 +236,30 @@ describe("clarity", () => {
     const html = await open({ ...reading("ct1", "terms", "consumer"), clarity: 12, clarity_measures: null });
     expect(html).not.toContain("Clarity score");
     expect(html).not.toContain('id="clarity"');
+  });
+});
+
+describe("a link someone else added", () => {
+  // The public key no longer sees it: the page reads it with the server key, for this one page.
+  const failed = { ...reading("ct1", "terms", "consumer"), status: "failed", error: "We found too little text on that page.", created_by: "tester", paste_count: 0 };
+
+  it("still shows that it failed, never who added it, and no paste box", async () => {
+    current.behind = failed;
+    const html = await open(null, { id: "other", isAdmin: false });
+    current.behind = null;
+    expect(html).toContain("We could not read this one");
+    expect(html).not.toContain("tester");
+    expect(html).not.toContain("<textarea");
+  });
+
+  it("still shows the reading under way", async () => {
+    current.behind = { ...failed, status: "reading", error: null };
+    const html = await open(null);
+    current.behind = null;
+    expect(html).toContain("Reading the small print");
+  });
+
+  it("is not found when there is no such link", async () => {
+    await expect(open(null)).rejects.toThrow();
   });
 });
