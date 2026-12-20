@@ -31,6 +31,15 @@ describe("the reader's instructions", async () => {
     );
   });
 
+  it("count betting on sport and games played for money as Gambling, and keep counsel's sentence whole", () => {
+    expect(request.system).toContain("whatever this document covers. Betting on sport, and games played for money, count as Gambling.");
+  });
+
+  it("answer Adult for a business that mainly offers sexual content for adults", () => {
+    expect(request.system).toContain("If the business mainly offers sexual content for adults, answer Adult, whatever this document covers.");
+    expect(schema).toContain('"Adult"');
+  });
+
   it("offer Gambling, and never Government or Held", () => {
     expect(schema).toContain('"Gambling"');
     expect(schema).not.toContain('"Government"');
@@ -67,7 +76,7 @@ describe("the reader's instructions", async () => {
   });
 
   it("carry a new prompt version, so older readings show their own", () => {
-    expect(PROMPT_VERSION).toBe("event-5");
+    expect(PROMPT_VERSION).toBe("event-6");
   });
 });
 

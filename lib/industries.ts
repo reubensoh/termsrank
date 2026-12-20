@@ -12,6 +12,8 @@ export const INDUSTRIES = [
   "Finance",
   "Entertainment",
   "Gambling",
+  // PENDING the PO's signature (20 Dec 2026): the name of this industry, a heading signed-in people see.
+  "Adult",
   "Other",
 ] as const;
 
@@ -24,10 +26,10 @@ export const PERSON_ONLY = ["Government", "Held"] as const;
 // (supabase/migrations).
 export const HIDDEN_INDUSTRIES = ["Held"] as const;
 
-// Shown to signed-in people only (the PO, 20 Dec 2026). A signed-out visitor sees none of these in any table,
+// Shown to signed-in people only (the PO, 20 Dec 2026; Adult added the same day). A signed-out visitor sees none of these in any table,
 // search, page or share card, and they take no place in the tables that visitor sees. Never in an email.
 // The same name is in the database rule.
-export const SIGNED_IN_INDUSTRIES = ["Gambling"] as const;
+export const SIGNED_IN_INDUSTRIES = ["Gambling", "Adult"] as const;
 
 // What an admin may set by hand.
 export const ADMIN_INDUSTRIES = [...INDUSTRIES, ...PERSON_ONLY] as const;
