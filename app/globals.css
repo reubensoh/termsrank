@@ -289,13 +289,39 @@ table.board { --bx: 84px; --gap: 18px; --pad: 12px; width: 100%; table-layout: f
 .wide .problem { margin-left: 0; }
 .admin-counts { list-style: none; padding: 0; margin: 24px 0 0; display: flex; gap: 32px; flex-wrap: wrap; font-size: 15px; color: var(--ink-2); }
 .admin-counts b { color: var(--ink); font-weight: 650; }
-.admin-list th { text-align: left; font-size: 14px; font-weight: 600; color: var(--ink-2); padding: 8px 12px 8px 0; }
-.admin-list td { vertical-align: top; padding: 14px 12px 14px 0; }
-.admin-list td > span { display: block; font-size: 14px; color: var(--ink-2); }
 
 /* A notice on a page of its own (a document page) starts at the page's edge, like the text around it. */
 main.wrap > .problem { margin-left: 0; }
 /* Admin: links to a reading and its text; the text itself, as plain lines. */
-.admin-links { display: flex; gap: 16px; font-size: 14px; margin-top: 4px; }
 .held-text { white-space: pre-wrap; font-family: var(--sans), sans-serif; font-size: 15px; line-height: 1.55; border-top: 1px solid var(--rule); padding-top: 16px; margin-top: 24px; max-width: 76ch; }
 .hint { margin-top: 6px; color: var(--ink-2); }
+
+/* Admin: the list of documents. One text size; four columns with room between them; each detail a label, a field and
+   its Save on one line. */
+.admin-list { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 15px; line-height: 1.45; margin-top: 8px; }
+.admin-list .c-doc { width: 34%; }
+.admin-list .c-state { width: 14%; }
+.admin-list .c-details { width: 38%; }
+.admin-list .c-actions { width: 14%; }
+.admin-list th { text-align: left; font-weight: 600; color: var(--ink-2); padding: 0 24px 10px 0; border-bottom: 2px solid var(--ink); }
+.admin-list td { vertical-align: top; padding: 20px 24px 20px 0; border-bottom: 1px solid var(--rule); overflow-wrap: anywhere; }
+.admin-list th:last-child, .admin-list td:last-child { padding-right: 0; }
+.admin-list .name { display: block; font-weight: 650; }
+.admin-list .url { display: block; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.admin-list .quiet { display: block; color: var(--ink-2); }
+.admin-list .note { display: block; color: var(--ink-2); border-left: 2px solid var(--ink); padding-left: 10px; margin-top: 12px; }
+.admin-links { display: flex; gap: 8px; margin-top: 8px; color: var(--ink-2); }
+.admin-links a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.admin-list .publish .btn { margin-top: 12px; padding: 7px 16px; }
+.admin-list td .link { text-decoration: underline; text-underline-offset: 3px; }
+.admin-list td > form + form { margin-top: 8px; }
+.facts-form form { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.facts-form form + form { margin-top: 8px; }
+.facts-form label { color: var(--ink-2); }
+.admin-list .facts-form input, .admin-list .facts-form select { width: 100%; min-width: 0; border: 1px solid var(--rule); border-bottom-color: var(--ink-3); background: transparent; color: var(--ink); font: inherit; padding: 6px 8px; height: 36px; }
+@media (max-width: 900px) {
+  .admin-list, .admin-list tbody, .admin-list tr, .admin-list td { display: block; width: 100%; }
+  .admin-list thead, .admin-list colgroup { display: none; }
+  .admin-list tr { border-bottom: 1px solid var(--rule); padding: 16px 0; }
+  .admin-list td { border: 0; padding: 6px 0; }
+}
