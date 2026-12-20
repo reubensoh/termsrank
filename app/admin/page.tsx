@@ -2,11 +2,35 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { publishDoc, readAgain, readMany, readOlder, setAllowance, readPasted, removeDoc, setFacts, setIndustry } from "../actions";
 import { ADMIN_INDUSTRIES, isHidden } from "@/lib/industries";
-import { RECOURSE_MARKER } from "@/lib/copy";
+import { BATCH_WAITING, RECOURSE_MARKER } from "@/lib/copy";
 import { getViewer, serverClient } from "@/lib/supabase/server";
 import { FREE_READINGS } from "@/lib/questions";
 import { olderReadings, READ_OLDER_AT_ONCE } from "@/lib/older";
 import { PROMPT_VERSION } from "@/lib/versions";
+import { PendingButton } from "@/app/_ui/pending-button";
+import { ReloadAfter } from "@/app/_ui/reload-after";
+
+// Plain words for what went wrong, by the code an action sends back.
+const ADMIN_PROBLEMS: Record<string, string> = {
+  address: "That address cannot be read.",
+  allowance: "That number was not saved. Use 0 to 1000.",
+  busy: "That one is still reading. Wait for it to finish.",
+  changed: "That reading changed after you opened this page. Check it again.",
+  date: "That date was not saved. Use a real date.",
+  industry: "Choose an industry from the list.",
+  "left-out": "We do not read that site.",
+  name: "Give a company name.",
+  "no-account": "No account has that email. They must sign up first.",
+  off: "Readings are switched off.",
+  replaced: "A newer version replaces that document.",
+  replaces: "It can only replace an older version of the same kind.",
+  save: "That was not saved. Try again.",
+  short: "Paste at least 200 words.",
+};
+const STATES: Record<string, string> = { done: "Read", failed: "Failed", reading: "Reading", queued: "Waiting" };
+
+// A batch just started: no new one for this long, so batches never pile up (one heavy run at a time).
+export const BATCH_WAIT_SECONDS = 120;
 
 export const metadata = { title: "Admin" };
 export const maxDuration = 300;
@@ -15,6 +39,8 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
   const { queued, problem, url, saved } = await searchParams;
+  // A batch was just started. The page holds the batch buttons back for a while, then opens itself again.
+  const running = typeof queued === "string" && Number(queued) > 0;
   // The server key: the public key cannot read a link's error or tries (the page checked this is an admin).
   const { data: docs, error } = await serverClient()
     .from("documents")
@@ -40,27 +66,40 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
         <div className="co">Admin</div>
         <h1>Read documents</h1>
       </header>
-      {queued && <p className="problem">{queued} queued. They appear below as they finish.</p>}
-      {problem && <p className="problem">Problem: {String(problem)}</p>}
-      <p>
-        {RECOURSE_MARKER}: {raised.length}
-      </p>
-      <p>Waiting for you to publish: {waiting.length}</p>
+      {queued === "0" && <p className="problem">Nothing to read. Every link was read before, or cannot be read.</p>}
+      {running && <p className="problem">{queued} started. Each one updates in the list below when it is done.</p>}
+      {running && <ReloadAfter seconds={BATCH_WAIT_SECONDS} to="/admin" />}
+      {typeof problem === "string" && <p className="problem">{ADMIN_PROBLEMS[problem] ?? "Something went wrong. Try again."}</p>}
+      <ul className="admin-counts">
+        <li>
+          Waiting for you to publish: <b>{waiting.length}</b>
+        </li>
+        <li>
+          {RECOURSE_MARKER}: <b>{raised.length}</b>
+        </li>
+      </ul>
       {older.length > 0 && (
         <section className="sec" id="older">
-          <h2>Read under an older prompt: {older.length}</h2>
+          <h2>Readings to update: {older.length}</h2>
           <form action={readOlder}>
             <p>
-              Reads {READ_OLDER_AT_ONCE} again from the text we hold, under {PROMPT_VERSION}. Wait for them to finish before the next click.
+              We changed how the AI reads (now {PROMPT_VERSION}). Update {READ_OLDER_AT_ONCE} at a time, from the text we hold. Each
+              batch takes about two minutes.
             </p>
-            <p><button className="btn">Read {Math.min(READ_OLDER_AT_ONCE, older.length)} again</button></p>
+            {running ? (
+              <p>{BATCH_WAITING}</p>
+            ) : (
+              <p>
+                <PendingButton label={`Update ${Math.min(READ_OLDER_AT_ONCE, older.length)}`} busy="Starting…" />
+              </p>
+            )}
           </form>
         </section>
       )}
       <section className="sec" id="allowances">
         <h2>Free readings for one person</h2>
         <form action={setAllowance}>
-          <p>Everyone has {FREE_READINGS}. The person must have an account first. 0 stops their new readings.</p>
+          <p>Everyone gets {FREE_READINGS}. They need an account first. Set 0 to stop their readings.</p>
           {saved === "allowance" && <p className="problem">Saved.</p>}
           <input name="email" type="email" placeholder="Their email" required aria-label="Their email" />{" "}
           <input name="readings" type="number" min={0} max={1000} defaultValue={10} required aria-label="Free readings" />{" "}
@@ -77,25 +116,35 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
         )}
       </section>
       <section className="sec">
-        <h2>Many links</h2>
+        <h2>Read many links</h2>
         <form action={readMany}>
-          <p>One link per line. Twelve at most.</p>
+          <p>One link per line, up to 12.</p>
           <textarea name="links" rows={6} required />
-          <p><button className="btn">Read them</button></p>
+          <p>{running ? BATCH_WAITING : <PendingButton label="Read them" busy="Starting…" />}</p>
         </form>
       </section>
       <section className="sec" id="paste">
-        <h2>Paste the text</h2>
+        <h2>{"Paste a document's text"}</h2>
         <form action={readPasted}>
-          <p>For sites that block robots. Give the source address too.</p>
-          <input name="url" placeholder="https://" defaultValue={typeof url === "string" ? url : ""} required />
-          <p><textarea name="text" rows={8} required /></p>
-          <button className="btn">Read it</button>
+          <p>{"For sites that block our reader, or PDFs. Add the page's address, then paste the text."}</p>
+          <input name="url" placeholder="https://" defaultValue={typeof url === "string" ? url : ""} required aria-label="The page's address" />
+          <p>
+            <textarea name="text" rows={8} required aria-label="The document's text" />
+          </p>
+          <PendingButton label="Read it" busy="Starting…" />
         </form>
       </section>
       <section className="sec">
         <h2>All documents</h2>
-        <table className="board">
+        <table className="board admin-list">
+          <thead>
+            <tr>
+              <th>Document</th>
+              <th>State</th>
+              <th>Details</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
           <tbody>
             {(docs ?? []).map((d) => (
               <tr key={d.id}>
@@ -114,7 +163,10 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                     </form>
                   )}
                 </td>
-                <td>{d.status}{d.error ? `: ${d.error}` : ""}</td>
+                <td>
+                  {STATES[d.status] ?? d.status}
+                  {d.error ? <span>{d.error}</span> : null}
+                </td>
                 <td>
                   <form action={setIndustry}>
                     <input type="hidden" name="id" value={d.id} />
