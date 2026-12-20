@@ -177,16 +177,19 @@ export async function readAgain(form: FormData) {
   if (!viewer?.isAdmin) redirect("/");
   if (!readingsOn()) redirect("/admin?problem=off");
   const db = serverClient();
-  const { data: doc } = await db.from("documents").select("id, url, status").eq("id", String(form.get("id"))).maybeSingle();
+  const { data: doc } = await db.from("documents").select("id, url, status, paste_count").eq("id", String(form.get("id"))).maybeSingle();
   // Never while another reading of it is running.
   if (!doc || !["done", "failed"].includes(doc.status)) redirect("/admin?problem=busy");
   if (leftOut(doc.url)) redirect("/admin?problem=left-out");
   // Its page now holds the newer version's text. Reading it here would write over the old version.
   if (await replacementOf(db, doc.id)) redirect("/admin?problem=replaced");
   const again = doc.status === "done";
+  // Pasted text is read again from the text we hold: its page refused us, or the person chose to paste it.
+  const { data: held } = doc.paste_count > 0 ? await db.from("document_texts").select("body").eq("document_id", doc.id).maybeSingle() : { data: null };
+  const text = (held?.body as string | undefined) || undefined;
   after(async () => {
     try {
-      await runReading(doc.id, doc.url, undefined, { again });
+      await runReading(doc.id, doc.url, text, { again });
     } catch (e) {
       await db.from("documents").update({ error: `Read again failed. ${e instanceof Refused ? e.message : "Try again later."}` }).eq("id", doc.id);
     }
