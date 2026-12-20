@@ -12,7 +12,7 @@ export const INDUSTRIES = [
   "Finance",
   "Entertainment",
   "Gambling",
-  // PENDING the PO's signature (20 Dec 2026): the name of this industry, a heading signed-in people see.
+  // Signed by the PO with the merge, 20 Dec 2026: the name of this industry, a heading signed-in people see.
   "Adult",
   "Other",
 ] as const;
