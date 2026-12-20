@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { publishDoc, readAgain, readMany, readOlder, setAllowance, readPasted, removeDoc, setFacts, setIndustry } from "../actions";
 import { ADMIN_INDUSTRIES, isHidden } from "@/lib/industries";
 import { RECOURSE_MARKER } from "@/lib/copy";
-import { getViewer, serverClient, visitorClient } from "@/lib/supabase/server";
+import { getViewer, serverClient } from "@/lib/supabase/server";
 import { FREE_READINGS } from "@/lib/questions";
 import { olderReadings, READ_OLDER_AT_ONCE } from "@/lib/older";
 import { PROMPT_VERSION } from "@/lib/versions";
@@ -15,8 +15,8 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
   const { queued, problem, url, saved } = await searchParams;
-  const supabase = await visitorClient();
-  const { data: docs, error } = await supabase
+  // The server key: the public key cannot read a link's error or tries (the page checked this is an admin).
+  const { data: docs, error } = await serverClient()
     .from("documents")
     .select("id, slug, company, url, status, error, industry, parent, effective_on, awaiting_check, paste_count, read_at, doc_type, replaces, prompt_version, points(n, raised_by_rule)")
     .order("created_at", { ascending: false });

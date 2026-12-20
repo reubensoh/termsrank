@@ -1,0 +1,64 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { DOC_COLUMNS, HELD_COLUMNS, PUBLIC_DOCUMENT_COLUMNS, PUBLIC_POINT_COLUMNS } from "@/lib/columns";
+import { CARD_COLUMNS } from "@/lib/share";
+import { LEAGUE_COLUMNS } from "@/lib/league";
+
+const sql = readFileSync("supabase/migrations/20261220150000_inner_columns.sql", "utf8");
+const granted = (table: string) => {
+  const m = sql.match(new RegExp(`grant select \\(([^)]*)\\)\\s+on public\\.${table} to anon, authenticated;`));
+  return m ? m[1].split(",").map((c) => c.trim()) : [];
+};
+// The columns a select string names, the table's own and those inside points(...).
+const columnsOf = (select: string) => {
+  const inner = select.match(/points\(([^)]*)\)/)?.[1] ?? "";
+  const own = select.replace(/,?\s*points\([^)]*\)/, "");
+  const split = (s: string) => s.split(",").map((c) => c.trim()).filter(Boolean);
+  return { own: split(own), points: split(inner) };
+};
+const INNER = ["created_by", "error", "paste_count", "ai_used", "recourse", "created_at", "site_refused"];
+
+describe("the columns the public key may read", () => {
+  it("are granted in the database exactly as the code lists them", () => {
+    expect(granted("documents")).toEqual([...PUBLIC_DOCUMENT_COLUMNS]);
+    expect(granted("points")).toEqual([...PUBLIC_POINT_COLUMNS]);
+    expect(sql).toContain("revoke all on public.documents from anon, authenticated;");
+    expect(sql).toContain("revoke all on public.points from anon, authenticated;");
+  });
+
+  it("leave out who added a link, its error, its tries and the inner answers", () => {
+    for (const c of INNER) expect(PUBLIC_DOCUMENT_COLUMNS).not.toContain(c);
+    expect(PUBLIC_POINT_COLUMNS).not.toContain("raised_by_rule");
+  });
+
+  it("cover every column a public page asks for", () => {
+    for (const select of [DOC_COLUMNS, CARD_COLUMNS, LEAGUE_COLUMNS]) {
+      const { own, points } = columnsOf(select);
+      for (const c of own) expect(PUBLIC_DOCUMENT_COLUMNS, `${c} in ${select}`).toContain(c);
+      for (const c of points) expect(PUBLIC_POINT_COLUMNS, `points.${c}`).toContain(c);
+    }
+  });
+
+  it("are not enough to read a held or failed link: the server key reads those", () => {
+    const { own } = columnsOf(HELD_COLUMNS);
+    expect(own.filter((c) => !(PUBLIC_DOCUMENT_COLUMNS as readonly string[]).includes(c))).toEqual(["error", "created_by", "paste_count"]);
+  });
+});
+
+describe("the database rule for unfinished links", () => {
+  it("shows a link that is not done only to the person who added it, and to admins", () => {
+    expect(sql).toContain("and (status = 'done' or created_by = auth.uid())");
+    expect(sql).toMatch(/exists \(select 1 from public\.admins a where a\.user_id = auth\.uid\(\)\)\s+or \(/);
+  });
+
+  it("checks itself the way the site reads, and is undone whole if that check fails", () => {
+    expect(sql).toMatch(/begin;[\s\S]*set local role anon;[\s\S]*set local role authenticated;[\s\S]*reset role;\s+commit;/);
+    expect(sql.trim().startsWith("--")).toBe(true);
+  });
+});
+
+describe("the document page's columns", () => {
+  it("are every public column, and the page's points", () => {
+    expect(DOC_COLUMNS).toBe(`${PUBLIC_DOCUMENT_COLUMNS.join(", ")}, points(n, label, finding, quotes)`);
+  });
+});

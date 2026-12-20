@@ -101,12 +101,15 @@ export function visibleRows<T extends Scored>(league: League<T>, view: Pick<View
   return { rows, more: ordered.length > rows.length };
 }
 
+// What the tables read, all of it open to the public key (lib/columns.ts).
+export const LEAGUE_COLUMNS = "id, slug, url, replaces, company, title, doc_type, industry, service_kind, read_at, effective_on, parent, clarity_measures, points(n, label)";
+
 export async function loadLeague() {
   const supabase = await visitorClient();
   const viewer = await getViewer();
   const { data } = await supabase
     .from("documents")
-    .select("id, slug, url, replaces, company, title, doc_type, industry, service_kind, read_at, effective_on, parent, clarity_measures, points(n, label)")
+    .select(LEAGUE_COLUMNS)
     .eq("status", "done")
     .eq("awaiting_check", false)
     .order("read_at", { ascending: false });

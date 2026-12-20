@@ -13,8 +13,11 @@ const docs = [
 ];
 vi.mock("@/lib/supabase/server", () => ({
   getViewer: async () => ({ id: "admin", isAdmin: true }),
-  serverClient: () => ({ rpc: async () => ({ data: [{ email: "tester@shop.test", free_readings: 10 }], error: null }) }),
-  visitorClient: async () => ({ from: () => ({ select: () => ({ order: async () => (result.error ? { data: null, error: result.error } : { data: docs, error: null }) }) }) }),
+  // The admin list is read with the server key: the public key cannot read a link's error or tries.
+  serverClient: () => ({
+    rpc: async () => ({ data: [{ email: "tester@shop.test", free_readings: 10 }], error: null }),
+    from: () => ({ select: () => ({ order: async () => (result.error ? { data: null, error: result.error } : { data: docs, error: null }) }) }),
+  }),
 }));
 const { default: Admin } = await import("@/app/admin/page");
 

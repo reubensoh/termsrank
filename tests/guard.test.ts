@@ -1,9 +1,17 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { HELD_LINE, SIGN_IN_TO_SEE } from "@/lib/copy";
 import { ADMIN_INDUSTRIES, HIDDEN_INDUSTRIES, INDUSTRIES, isHidden, isSignedInOnly, PERSON_ONLY, showable, SIGNED_IN_INDUSTRIES } from "@/lib/industries";
 import { shareOf } from "@/lib/share";
+
+// The newest migration that makes the public guard: the rule the database runs once every migration has run.
+const newestRuleFile = () =>
+  readdirSync("supabase/migrations")
+    .filter((f) => readFileSync(`supabase/migrations/${f}`, "utf8").includes('create policy "anyone can see documents outside the guard"'))
+    .sort()
+    .at(-1)!;
+const newestRule = () => readFileSync(`supabase/migrations/${newestRuleFile()}`, "utf8");
 
 // Made up companies and readings only. No real document, no fetched text.
 class Redirect extends Error {
@@ -101,8 +109,12 @@ describe("the hidden industries", () => {
     expect(ADMIN_INDUSTRIES).toContain("Gambling");
   });
 
+  it("are read from the newest migration that makes the rule", () => {
+    expect(newestRuleFile() >= "20261220150000_inner_columns.sql").toBe(true);
+  });
+
   it("match the newest database rule word for word, which replaces the earlier rule", () => {
-    const sql = readFileSync("supabase/migrations/20261220120000_gambling_signed_in.sql", "utf8");
+    const sql = newestRule();
     const lists = [...sql.matchAll(/not in \(([^)]*)\)/g)].map((m) => m[1].split(",").map((s) => s.trim().replace(/'/g, "")));
     expect(lists[0]).toEqual(HIDDEN_INDUSTRIES.map((i) => i.toLowerCase()));
     expect(lists[1]).toEqual(SIGNED_IN_INDUSTRIES.map((i) => i.toLowerCase()));
