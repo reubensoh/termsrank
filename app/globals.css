@@ -284,3 +284,11 @@ table.board { --bx: 84px; --gap: 18px; --pad: 12px; width: 100%; table-layout: f
   .board th.cl { width: 56px; }
   .board td.cl { font-size: 14px; }
 }
+
+/* Admin: notices sit with the page's text, not centred; counts in one quiet list; the list of documents has room. */
+.wide .problem { margin-left: 0; }
+.admin-counts { list-style: none; padding: 0; margin: 24px 0 0; display: flex; gap: 32px; flex-wrap: wrap; font-size: 15px; color: var(--ink-2); }
+.admin-counts b { color: var(--ink); font-weight: 650; }
+.admin-list th { text-align: left; font-size: 14px; font-weight: 600; color: var(--ink-2); padding: 8px 12px 8px 0; }
+.admin-list td { vertical-align: top; padding: 14px 12px 14px 0; }
+.admin-list td > span { display: block; font-size: 14px; color: var(--ink-2); }

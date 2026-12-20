@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { RECOURSE_MARKER } from "@/lib/copy";
 
 // Made up documents only.
-vi.mock("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); } }));
+vi.mock("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); }, useRouter: () => ({ replace: () => {} }) }));
 vi.mock("@/app/actions", () => ({ readMany: vi.fn(), readPasted: vi.fn(), removeDoc: vi.fn(), setIndustry: vi.fn(), setFacts: vi.fn(), publishDoc: vi.fn(), readAgain: vi.fn(), readOlder: vi.fn(), setAllowance: vi.fn() }));
 const result = vi.hoisted(() => ({ error: null as null | { message: string } }));
 const docs = [
@@ -24,7 +24,7 @@ const { default: Admin } = await import("@/app/admin/page");
 describe("the admin page", () => {
   it("counts the point 7 labels the recourse rule set, and marks each one", async () => {
     const html = renderToStaticMarkup(await Admin({ searchParams: Promise.resolve({}) } as never));
-    expect(html).toContain(`<p>${RECOURSE_MARKER}: 2</p>`);
+    expect(html).toContain(`<li>${RECOURSE_MARKER}: <b>2</b></li>`);
     expect(html.split(`<span class="problem">${RECOURSE_MARKER}</span>`)).toHaveLength(3);
   });
 
@@ -37,5 +37,27 @@ describe("the admin page", () => {
     result.error = { message: "column points.raised_by_rule does not exist" };
     await expect(Admin({ searchParams: Promise.resolve({}) } as never)).rejects.toThrow("raised_by_rule");
     result.error = null;
+  });
+});
+
+describe("the admin page's words", () => {
+  const open = async (params: Record<string, string> = {}) => renderToStaticMarkup(await Admin({ searchParams: Promise.resolve(params) } as never));
+
+  it("say what went wrong in plain words, never a bare code", async () => {
+    expect(await open({ problem: "no-account" })).toContain("No account has that email. They must sign up first.");
+    expect(await open({ problem: "something-new" })).toContain("Something went wrong. Try again.");
+    expect(await open({ problem: "busy" })).not.toContain("Problem:");
+  });
+
+  it("hold the batch buttons back while a batch runs, and say so", async () => {
+    const html = await open({ queued: "6" });
+    expect(html).toContain("6 started. Each one updates in the list below when it is done.");
+    expect(html).toContain("These are reading now. You can start more in two minutes.");
+    expect(html).not.toContain(">Read them<");
+    expect(await open()).toContain(">Read them<");
+  });
+
+  it("name each document's state in words", async () => {
+    expect(await open()).toContain("<th>State</th>");
   });
 });

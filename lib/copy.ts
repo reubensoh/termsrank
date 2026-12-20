@@ -165,3 +165,6 @@ export const SEE_NEW = "See the new version";
 export const SEE_NOW = "See the version in force now";
 export const SEE_OLD = "See the version it replaced";
 export const replacedOn = (date: string | null) => (date ? `Replaced on ${date}` : "Replaced");
+
+// PENDING the PO's signature (20 Dec 2026): admins only, in place of a batch button while a batch runs.
+export const BATCH_WAITING = "These are reading now. You can start more in two minutes.";
