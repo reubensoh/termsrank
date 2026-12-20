@@ -25,10 +25,11 @@ export async function signIn(form: FormData) {
 // gets the same answer, so the form never says who has one.
 export async function signUp(form: FormData) {
   const { email, password } = fields(form);
-  if (password.length < MIN_PASSWORD) redirect("/sign-in?problem=weak");
+  if (password.length < MIN_PASSWORD) redirect("/sign-up?problem=weak");
+  if (form.has("again") && String(form.get("again")) !== password) redirect("/sign-up?problem=match");
   const supabase = await visitorClient();
   const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${siteUrl()}/auth/callback` } });
-  if (error) redirect(`/sign-in?problem=${signUpProblem(error.code)}`);
+  if (error) redirect(`/sign-up?problem=${signUpProblem(error.code)}`);
   if (!data.session) redirect("/sign-in?problem=confirm");
   redirect("/");
 }
