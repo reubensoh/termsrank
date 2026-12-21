@@ -14,7 +14,7 @@ import { replacementOf } from "@/lib/replacement-of";
 import { circles } from "@/lib/replaces";
 import { runReading } from "@/lib/run-reading";
 import { findFacts } from "@/lib/find-facts";
-import { same } from "@/lib/region";
+import { kindFor, same } from "@/lib/region";
 import { CATCH_UP_AT_ONCE, catchUpList } from "@/lib/catch-up";
 import { readDocument } from "@/lib/reading";
 import { NEXT_VERSION } from "@/lib/reading-next";
@@ -293,7 +293,7 @@ export async function setFacts(form: FormData) {
       parent_flag: null,
       parent_suggested: null,
       parent_quote: accepted ? held!.parent_quote : null,
-      parent_kind: accepted ? held!.parent_kind : null,
+      parent_kind: accepted ? kindFor(held!.parent_kind, held!.parent_quote) : null,
     });
   }
   // Where the document applies, when it says it is for one place only. Only a person sets it. Empty means none.
