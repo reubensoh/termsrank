@@ -137,7 +137,7 @@ export const ADMIN_CATCH_UP = {
   button: (n: number) => `Update ${n}`,
   noText: (n: number) => `${n} have no text we hold. Use Read again on each.`,
 } as const;
-// PENDING the PO's signature (21 Dec 2026): admins only, the tidied list of documents.
+// Signed by the PO, 21 Dec 2026: admins only, the tidied list of documents.
 export const ADMIN_LIST = {
   needsYou: (n: number) => `Needs you: ${n}`,
   others: (n: number) => `Other documents: ${n}`,
