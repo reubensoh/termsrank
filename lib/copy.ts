@@ -194,7 +194,7 @@ export const ADMIN_REPEAT = {
   state: "Repeat",
   note: (name: string) => `The same document as ${name}. Not read again.`,
 } as const;
-// PENDING the PO's signature (21 Dec 2026): admins only. A document the system held as not a main terms or policy.
+// Signed by the PO, 21 Dec 2026 ("merge if no issues"): admins only. A document the system held as not a main terms or policy.
 export const ADMIN_HELD_KIND = {
   kinds: {
     rules: "Held: rules for using the service.",
@@ -207,7 +207,7 @@ export const ADMIN_HELD_KIND = {
   list: (n: number) => `Held by the system (${n})`,
   note: "Not a main terms or policy. Each is shown with its quote.",
 } as const;
-// PENDING the PO's signature (21 Dec 2026): the method page, what we rank.
+// Signed by the PO, 21 Dec 2026 ("merge if no issues"): the method page, what we rank.
 export const METHOD_SCOPE = ["We rank each service's main terms and privacy policy.", "Other documents it has are not ranked."] as const;
 // Signed by the PO, 21 Dec 2026: admins only, when an older version of a document applies.
 export const ADMIN_VERSIONS = { until: (date: string) => `Until ${date}`, replaced: "Replaced" } as const;
