@@ -110,9 +110,11 @@ export async function readPasted(form: FormData) {
   if (countWords(text) < 200) redirect("/admin?problem=short");
   const db = serverClient();
   // A failed or earlier reading at this address is read again from the pasted text.
-  const { data: old } = await db.from("documents").select("id, slug").eq("url", url.toString()).maybeSingle();
+  const { data: old } = await db.from("documents").select("id, slug, site_refused").eq("url", url.toString()).maybeSingle();
+  // A page whose site refused our reader is never copied by hand: we say we obey robots.txt.
+  if (old?.site_refused) redirect("/admin?problem=refused");
   if (old && (await replacementOf(db, old.id))) redirect("/admin?problem=replaced");
-  let row = old;
+  let row: { id: string; slug: string } | null = old;
   if (!row) {
     const made = await db
       .from("documents")

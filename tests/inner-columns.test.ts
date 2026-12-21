@@ -50,7 +50,7 @@ describe("the columns the public key may read", () => {
 
   it("are not enough to read a held or failed link: the server key reads those", () => {
     const { own } = columnsOf(HELD_COLUMNS);
-    expect(own.filter((c) => !(PUBLIC_DOCUMENT_COLUMNS as readonly string[]).includes(c))).toEqual(["error", "created_by", "paste_count"]);
+    expect(own.filter((c) => !(PUBLIC_DOCUMENT_COLUMNS as readonly string[]).includes(c))).toEqual(["error", "created_by", "paste_count", "site_refused"]);
   });
 });
 

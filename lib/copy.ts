@@ -164,6 +164,11 @@ export const ADMIN_SUGGESTED = {
     empty: "Likely for everywhere. Leave it empty and Save.",
   },
 } as const;
+// PENDING the PO's signature (21 Dec 2026): admins only. A page whose site refused our reader is never pasted by hand.
+export const ADMIN_PASTE = {
+  how: "For pages our reader can't load, or PDFs. Add the page's address, then paste the text.",
+  refused: "That site refused our reader. We do not paste it.",
+} as const;
 // Signed by the PO, 21 Dec 2026: admins only, when an older version of a document applies.
 export const ADMIN_VERSIONS = { until: (date: string) => `Until ${date}`, replaced: "Replaced" } as const;
 // The arrows show no words. Screen readers hear these.

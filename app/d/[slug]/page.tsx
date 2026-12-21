@@ -351,7 +351,7 @@ const SUMS: [ClarityPart, string, (m: ClarityMeasures) => string][] = [
 // The measures behind a document's clarity. A reading made before they were kept is measured once from the text we
 // hold, and the result kept. No AI is used.
 // A link still being read, or one that failed. Only the person who added it may paste its text.
-async function progress(doc: { id: string; url: string; status: string; error: string | null; created_by: string | null; paste_count: number }, problem: unknown) {
+async function progress(doc: { id: string; url: string; status: string; error: string | null; created_by: string | null; paste_count: number; site_refused?: boolean | null }, problem: unknown) {
   const failed = doc.status === "failed";
   const admin = failed ? await getViewer() : null;
   const own = failed && !!admin && !admin.isAdmin && admin.id === doc.created_by && doc.paste_count < PASTE_TRIES && readingsOn();
@@ -363,7 +363,7 @@ async function progress(doc: { id: string; url: string; status: string; error: s
         <p>{failed ? doc.error : "This takes about half a minute. The page updates itself."}</p>
         <p className="small">{doc.url}</p>
         {failed && <p>Some sites block robots, or need a browser to load.</p>}
-        {failed && admin?.isAdmin && (
+        {failed && admin?.isAdmin && !doc.site_refused && (
           <p>
             <Link href={`/admin?url=${encodeURIComponent(doc.url)}#paste`}>Paste the text by hand instead</Link>
           </p>

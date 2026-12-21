@@ -160,8 +160,11 @@ describe("the admin page's words", () => {
   it("put documents being read first, and offer to paste a failed page's text by hand (21 Dec 2026)", async () => {
     const z = { id: "z", slug: "z", company: "zzz.test", url: "https://zzz.test/terms", status: "queued", error: null, industry: null, points: [] };
     const y = { id: "y", slug: "y", company: "yyy.test", url: "https://yyy.test/terms", status: "failed", error: "We found too little text on that page.", industry: null, points: [] };
-    docs.push(z as never, y as never);
+    // A site that refused our reader is never pasted by hand, so it gets no link.
+    const x = { ...y, id: "x", slug: "x", company: "xxx.test", url: "https://xxx.test/terms", error: "The site refused our reader.", site_refused: true };
+    docs.push(z as never, y as never, x as never);
     const html = await open();
+    docs.pop();
     docs.pop();
     docs.pop();
     const rest = html.split('id="documents"')[1];

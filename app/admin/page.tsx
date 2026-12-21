@@ -23,6 +23,7 @@ import {
   READING_NOW,
   BATCH_WAITING,
   RECOURSE_MARKER,
+  ADMIN_PASTE,
 } from "@/lib/copy";
 import { getViewer, serverClient } from "@/lib/supabase/server";
 import { FREE_READINGS } from "@/lib/questions";
@@ -52,6 +53,7 @@ const ADMIN_PROBLEMS: Record<string, string> = {
   replaces: "It can only replace an older version of the same kind.",
   save: "That was not saved. Try again.",
   short: "Paste at least 200 words.",
+  refused: ADMIN_PASTE.refused,
 };
 const STATES: Record<string, string> = {
   done: "Read",
@@ -76,7 +78,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
   const { data: docs, error } = await serverClient()
     .from("documents")
     .select(
-      "id, slug, company, url, status, error, industry, parent, applies_to, region_by, region_flag, region_quote, parent_quote, region_suggested, parent_suggested, region_checked_at, parent_by, parent_flag, parent_checked_at, reading_started_at, effective_on, awaiting_check, paste_count, read_at, doc_type, replaces, prompt_version, points(n, raised_by_rule)",
+      "id, slug, company, url, status, error, industry, parent, applies_to, region_by, region_flag, region_quote, parent_quote, region_suggested, parent_suggested, site_refused, region_checked_at, parent_by, parent_flag, parent_checked_at, reading_started_at, effective_on, awaiting_check, paste_count, read_at, doc_type, replaces, prompt_version, points(n, raised_by_rule)",
     )
     .order("created_at", { ascending: false });
   // Never an empty list that looks real: a failed query (a migration not yet run, say) stops the page.
@@ -255,9 +257,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
           <div>
             <h3>{"Paste a document's text"}</h3>
             <p>
-              {
-                "For sites that block our reader, or PDFs. Add the page's address, then paste the text."
-              }
+              {ADMIN_PASTE.how}
             </p>
           </div>
           <div>
@@ -425,7 +425,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                     </span>
                   )}
                   {d.error ? <span className="note">{d.error}</span> : null}
-                  {d.status === "failed" && (
+                  {d.status === "failed" && !d.site_refused && (
                     <Link href={`/admin?url=${encodeURIComponent(d.url)}#paste`}>
                       Paste the text by hand instead
                     </Link>
