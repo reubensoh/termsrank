@@ -366,6 +366,40 @@ export async function setIndustry(form: FormData) {
   redirect("/admin");
 }
 
+// Admin: a person's check of one reading. Only a person who compared every finding, and each point not found, with
+// the document presses it, from their own admin account, so the line they attest to must be ticked. It records who
+// and which reading. A check by someone who checked outside admin keeps their name. It clears itself when the reading
+// or its findings change (the database does this). A check never changes a mark, a place or the order.
+export async function markChecked(form: FormData) {
+  const viewer = await getViewer();
+  if (!viewer?.isAdmin) redirect("/");
+  if (form.get("attest") !== "yes") redirect("/admin?problem=attest");
+  const db = serverClient();
+  const id = String(form.get("id"));
+  const { data: doc } = await db.from("documents").select("status, read_at, prompt_version").eq("id", id).maybeSingle();
+  if (!doc || doc.status !== "done" || !doc.read_at) redirect("/admin?problem=save");
+  const name = String(form.get("name") ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
+  const { error } = await db
+    .from("documents")
+    .update({ checked_at: new Date().toISOString(), checked_by: viewer.id, checked_by_name: name || null, checked_read_at: doc.read_at, checked_prompt: doc.prompt_version })
+    .eq("id", id)
+    .eq("read_at", doc.read_at);
+  if (error) redirect("/admin?problem=save");
+  redirect("/admin");
+}
+
+// Admin: take a check back.
+export async function removeCheck(form: FormData) {
+  const viewer = await getViewer();
+  if (!viewer?.isAdmin) redirect("/");
+  const { error } = await serverClient()
+    .from("documents")
+    .update({ checked_at: null, checked_by: null, checked_by_name: null, checked_read_at: null, checked_prompt: null })
+    .eq("id", String(form.get("id")));
+  if (error) redirect("/admin?problem=save");
+  redirect("/admin");
+}
+
 // Admin: show a document the system held as not a main terms or policy. It goes back to the industry it had, and a
 // person's choice stands: no later finding or reading holds it again.
 export async function showAnyway(form: FormData) {

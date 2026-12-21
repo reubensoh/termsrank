@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import {
   catchUp as catchUpAction,
   showAnyway,
+  markChecked,
+  removeCheck,
   publishDoc,
   readAgain,
   readMany,
@@ -28,6 +30,7 @@ import {
   ADMIN_RECENT,
   ADMIN_REPEAT,
   ADMIN_HELD_KIND,
+  ADMIN_CHECK,
   PASTE_HOW,
 } from "@/lib/copy";
 import { heldBySystem, SUB_KINDS } from "@/lib/sub-documents";
@@ -58,6 +61,7 @@ const ADMIN_PROBLEMS: Record<string, string> = {
   replaced: "A newer version replaces that document.",
   replaces: "It can only replace an older version of the same kind.",
   save: "That was not saved. Try again.",
+  attest: ADMIN_CHECK.tick,
   short: "Paste at least 200 words.",
   refused: ADMIN_PASTE.refused,
   private: ADMIN_PASTE.private,
@@ -86,7 +90,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
   const { data: docs, error } = await serverClient()
     .from("documents")
     .select(
-      "id, slug, company, url, status, error, industry, parent, applies_to, region_by, region_flag, region_quote, parent_quote, region_suggested, parent_suggested, site_refused, same_as, kind, kind_quote, kind_by, kind_checked_at, kind_version, held_from, region_checked_at, parent_by, parent_flag, parent_checked_at, reading_started_at, effective_on, awaiting_check, paste_count, read_at, doc_type, replaces, prompt_version, points(n, raised_by_rule)",
+      "id, slug, company, url, status, error, industry, parent, applies_to, region_by, region_flag, region_quote, parent_quote, region_suggested, parent_suggested, site_refused, same_as, kind, kind_quote, kind_by, kind_checked_at, kind_version, held_from, checked_at, checked_by_name, region_checked_at, parent_by, parent_flag, parent_checked_at, reading_started_at, effective_on, awaiting_check, paste_count, read_at, doc_type, replaces, prompt_version, points(n, raised_by_rule)",
     )
     .order("created_at", { ascending: false });
   // Never an empty list that looks real: a failed query (a migration not yet run, say) stops the page.
@@ -495,6 +499,28 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                         {d.paste_count > 0 ? "Pasted text" : "Text we read"}
                       </Link>
                     </span>
+                  )}
+                  {d.status === "done" && d.checked_at && (
+                    <form action={removeCheck} className="admin-check">
+                      <input type="hidden" name="id" value={d.id} />
+                      <span className="note">
+                        {ADMIN_CHECK.done(shortDate(d.checked_at))}
+                        {d.checked_by_name ? ` ${ADMIN_CHECK.by(d.checked_by_name)}` : ""}
+                      </span>
+                      <button type="submit">{ADMIN_CHECK.remove}</button>
+                    </form>
+                  )}
+                  {d.status === "done" && !d.checked_at && (
+                    <form action={markChecked} className="admin-check">
+                      <input type="hidden" name="id" value={d.id} />
+                      <label>
+                        <input type="checkbox" name="attest" value="yes" required /> {ADMIN_CHECK.attest}
+                      </label>
+                      <label>
+                        {ADMIN_CHECK.someone} <input type="text" name="name" maxLength={80} />
+                      </label>
+                      <button type="submit">{ADMIN_CHECK.mark}</button>
+                    </form>
                   )}
                   {d.error ? <span className="note">{d.error}</span> : null}
                   {d.same_as && (

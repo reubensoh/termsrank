@@ -474,3 +474,8 @@ main.wrap > .problem { margin-left: 0; }
 .held-kinds li { padding: 10px 0; border-top: 1px solid var(--rule); font-size: 15px; }
 .held-kinds q { display: block; color: var(--ink-2); margin-top: 4px; }
 .held-kinds .when { display: block; color: var(--ink-3); font-size: 13px; margin-top: 4px; }
+/* Admin: a person's check of one reading. */
+.admin-check { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; font-size: 15px; }
+.admin-check label { display: block; }
+.admin-check input[type="text"] { margin-left: 6px; }
+.admin-check button { align-self: flex-start; }

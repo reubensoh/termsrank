@@ -1,11 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { PARENT_FLAGS, REGION_FLAGS } from "@/lib/region";
-import { ADMIN_HELD_KIND, ADMIN_PASTE, ADMIN_RECENT, ADMIN_REPEAT, PASTE_HOW, ADMIN_CATCH_UP, ADMIN_CONFIRM, ADMIN_LIST, ADMIN_SUGGESTED, READING_NOW, RECOURSE_MARKER } from "@/lib/copy";
+import { ADMIN_CHECK, ADMIN_HELD_KIND, ADMIN_PASTE, ADMIN_RECENT, ADMIN_REPEAT, PASTE_HOW, ADMIN_CATCH_UP, ADMIN_CONFIRM, ADMIN_LIST, ADMIN_SUGGESTED, READING_NOW, RECOURSE_MARKER } from "@/lib/copy";
 
 // Made up documents only.
 vi.mock("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); }, useRouter: () => ({ replace: () => {} }) }));
-vi.mock("@/app/actions", () => ({ catchUp: vi.fn(), readMany: vi.fn(), readPasted: vi.fn(), removeDoc: vi.fn(), setIndustry: vi.fn(), showAnyway: vi.fn(), setFacts: vi.fn(), publishDoc: vi.fn(), readAgain: vi.fn(), setAllowance: vi.fn() }));
+vi.mock("@/app/actions", () => ({ catchUp: vi.fn(), readMany: vi.fn(), readPasted: vi.fn(), removeDoc: vi.fn(), setIndustry: vi.fn(), showAnyway: vi.fn(), markChecked: vi.fn(), removeCheck: vi.fn(), setFacts: vi.fn(), publishDoc: vi.fn(), readAgain: vi.fn(), setAllowance: vi.fn() }));
 const result = vi.hoisted(() => ({ error: null as null | { message: string } }));
 const docs = [
   { id: "a", slug: "a", company: "Shop A", url: "https://a.test/terms", status: "done", error: null, industry: "Shopping", points: [{ n: 7, raised_by_rule: true }] },
@@ -117,6 +117,25 @@ describe("the admin page", () => {
       expect(list).toContain("kind-1");
       // Never under Needs you: a hold needs no one.
       expect(html.slice(0, html.indexOf('id="held-kinds"'))).not.toContain("https://s.test/aup");
+    } finally {
+      docs.splice(0, 2);
+    }
+  });
+
+  it("asks a person to attest before marking a reading checked, and shows a check with a way to take it back (21 Dec 2026)", async () => {
+    docs.unshift(
+      { id: "u", slug: "u", company: "Shop U", url: "https://u.test/terms", status: "done", error: null, industry: "Games", doc_type: "terms", points: [], checked_at: null } as never,
+      { id: "v", slug: "v", company: "Shop V", url: "https://v.test/terms", status: "done", error: null, industry: "Games", doc_type: "terms", points: [], checked_at: "2026-12-21T12:00:00Z", checked_by_name: "Sam Sample" } as never,
+    );
+    try {
+      const html = renderToStaticMarkup(await Admin({ searchParams: Promise.resolve({}) } as never));
+      const u = html.slice(html.indexOf("https://u.test/terms"), html.indexOf("https://u.test/terms") + 3000);
+      expect(u).toContain(`<input type="checkbox" required="" name="attest" value="yes"/> ${ADMIN_CHECK.attest}`);
+      expect(u).toContain(`>${ADMIN_CHECK.mark}</button>`);
+      const v = html.slice(html.indexOf("https://v.test/terms"), html.indexOf("https://v.test/terms") + 3000);
+      expect(v).toContain(`${ADMIN_CHECK.done("21 Dec 2026")} ${ADMIN_CHECK.by("Sam Sample")}`);
+      expect(v).toContain(`>${ADMIN_CHECK.remove}</button>`);
+      expect(v.slice(0, v.indexOf(ADMIN_CHECK.remove))).not.toContain(ADMIN_CHECK.mark);
     } finally {
       docs.splice(0, 2);
     }

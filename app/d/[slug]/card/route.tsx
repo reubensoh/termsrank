@@ -1,5 +1,5 @@
 import { docCard, siteCard } from "@/lib/card";
-import { HOME_HEADLINE, HOME_SUBHEAD, readOnCard, replacedOn, startsOn } from "@/lib/copy";
+import { checkLine, HOME_HEADLINE, HOME_SUBHEAD, readOnCard, replacedOn, startsOn } from "@/lib/copy";
 import { longDate } from "@/lib/dates";
 import { kindWords } from "@/lib/league";
 import { CARD_COLUMNS, shareOf } from "@/lib/share";
@@ -21,5 +21,7 @@ export async function GET(_: Request, { params }: RouteContext<"/d/[slug]/card">
     value: share.value,
     readOn: readOnCard(longDate(doc.read_at.slice(0, 10))),
     from: share.upcoming ? startsOn(longDate(doc.effective_on)) : newer ? replacedOn(newer.effective_on && longDate(newer.effective_on)) : null,
+    // The check date only while the check stands: it clears itself when the reading or its findings change.
+    check: checkLine(doc.checked_at ? longDate(doc.checked_at.slice(0, 10)) : null),
   });
 }
