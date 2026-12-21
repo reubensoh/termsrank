@@ -135,13 +135,26 @@ describe("the admin page", () => {
       const html = renderToStaticMarkup(await Admin({ searchParams: Promise.resolve({}) } as never));
       const u = html.slice(html.indexOf("https://u.test/terms"), html.indexOf("https://u.test/terms") + 3000);
       expect(u).toContain(`<label class="attest"><input type="checkbox" required="" name="attest" value="yes"/><span>${ADMIN_CHECK.attest}</span></label>`);
-      expect(u).toContain(`<button type="submit" class="link">${ADMIN_CHECK.mark}</button>`);
+      // Folded away until someone opens it to say they checked.
+      expect(u).toContain(`<details class="admin-check"><summary>${ADMIN_CHECK.mark}</summary>`);
+      expect(u).toContain(`<button type="submit" class="btn">${ADMIN_CHECK.mark}</button>`);
       const v = html.slice(html.indexOf("https://v.test/terms"), html.indexOf("https://v.test/terms") + 3000);
       expect(v).toContain(`${ADMIN_CHECK.done("21 Dec 2026")} ${ADMIN_CHECK.by("Sam Sample")}`);
       expect(v).toContain(`>${ADMIN_CHECK.remove}</button>`);
       expect(v.slice(0, v.indexOf(ADMIN_CHECK.remove))).not.toContain(ADMIN_CHECK.mark);
     } finally {
       docs.splice(0, 2);
+    }
+  });
+
+  it("never lists a site that refused our reader under Needs you: it needs no one (21 Dec 2026)", async () => {
+    docs.unshift({ id: "rf", slug: "rf", company: "refuser.test", url: "https://refuser.test/terms", status: "failed", error: "The site refused our reader.", industry: null, points: [], site_refused: true } as never);
+    try {
+      const html = renderToStaticMarkup(await Admin({ searchParams: Promise.resolve({}) } as never));
+      expect(html.slice(0, html.indexOf('id="documents"'))).not.toContain("https://refuser.test/terms");
+      expect(html.slice(html.indexOf('id="documents"'))).toContain("https://refuser.test/terms");
+    } finally {
+      docs.splice(0, 1);
     }
   });
 
