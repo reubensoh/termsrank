@@ -15,4 +15,9 @@ describe("layout metadata", () => {
   it("keeps the site name on other pages", () => {
     expect(metadata.title).toMatchObject({ template: "%s · TermsRank" });
   });
+
+  it("gives other pages no share headline of their own, so they keep their titles (21 Dec 2026)", () => {
+    expect(metadata.openGraph).not.toHaveProperty("title");
+    expect(metadata.description).toBe("Discover companies that promise you more.");
+  });
 });
