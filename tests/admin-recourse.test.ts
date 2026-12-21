@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { ADMIN_CONFIRM, RECOURSE_MARKER } from "@/lib/copy";
+import { ADMIN_CONFIRM, READING_NOW, RECOURSE_MARKER } from "@/lib/copy";
 
 // Made up documents only.
 vi.mock("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); }, useRouter: () => ({ replace: () => {} }) }));
@@ -22,6 +22,14 @@ vi.mock("@/lib/supabase/server", () => ({
 const { default: Admin } = await import("@/app/admin/page");
 
 describe("the admin page", () => {
+  it("says a document is being read, and offers no second reading of it while it is (21 Dec 2026)", async () => {
+    docs.push({ id: "d", slug: "d", company: "Shop D", url: "https://d.test/terms", status: "done", error: null, industry: "Shopping", points: [], reading_started_at: new Date().toISOString() } as never);
+    const html = renderToStaticMarkup(await Admin({ searchParams: Promise.resolve({}) } as never));
+    docs.pop();
+    expect(html.split(`<b>${READING_NOW}</b>`)).toHaveLength(2);
+    expect(html.split("Read again</button>")).toHaveLength(4);
+  });
+
   it("counts the point 7 labels the recourse rule set, and marks each one", async () => {
     const html = renderToStaticMarkup(await Admin({ searchParams: Promise.resolve({}) } as never));
     expect(html).toContain(`<li>${RECOURSE_MARKER}: <b>2</b></li>`);

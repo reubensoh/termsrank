@@ -1,4 +1,5 @@
 import { addressHint, askRegion, decideRegion } from "./region";
+import { busyNow } from "./busy";
 import { leftOut } from "./left-out";
 import { serverClient } from "./supabase/server";
 
@@ -20,6 +21,6 @@ export async function findRegion(documentId: string, url: string, text: string) 
 export const FIND_REGIONS_AT_ONCE = 6;
 
 // Finished documents whose region was never looked for. Never one we do not read again (lib/left-out.ts).
-export type RegionRow = { id: string; url: string; status: string; region_checked_at: string | null; region_by: string | null };
+export type RegionRow = { id: string; url: string; status: string; region_checked_at: string | null; region_by: string | null; reading_started_at?: string | null };
 export const regionsToFind = <T extends RegionRow>(docs: T[]) =>
-  docs.filter((d) => d.status === "done" && !d.region_checked_at && d.region_by !== "person" && !leftOut(d.url));
+  docs.filter((d) => d.status === "done" && !d.region_checked_at && d.region_by !== "person" && !leftOut(d.url) && !busyNow(d));

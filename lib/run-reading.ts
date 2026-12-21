@@ -93,5 +93,8 @@ export async function runReading(
     if (opts.again) throw e;
     const message = e instanceof Refused ? e.message : "The reading did not finish. Try again later.";
     await db.from("documents").update({ status: "failed", error: message, ...(e instanceof SiteRefused ? { site_refused: true } : {}) }).eq("id", documentId);
+  } finally {
+    // The admin page's "Reading now" ends here, whether the reading worked or not.
+    await db.from("documents").update({ reading_started_at: null }).eq("id", documentId);
   }
 }

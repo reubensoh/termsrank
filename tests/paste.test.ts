@@ -138,7 +138,16 @@ describe("the admin controls", () => {
     await landing(readAgain(form({})));
     await state.jobs[0]();
     expect(state.runs[0]).toEqual(["doc-1", "https://shop.test/terms", undefined, { again: true }]);
-    expect(state.updates.map((u) => u.value)).toEqual([{ error: "Read again failed. Try again later." }]);
+    expect(state.updates.map((u) => u.value)).toEqual([{ reading_started_at: expect.any(String) }, { error: "Read again failed. Try again later." }]);
+  });
+
+  it("never start a reading again while one is under way, so a second press costs nothing (21 Dec 2026)", async () => {
+    state.viewer = { id: "admin", isAdmin: true };
+    state.doc = { ...failed, status: "done", reading_started_at: new Date().toISOString() };
+    expect(await landing(readAgain(form({})))).toBe("/admin?problem=busy");
+    expect(state.jobs).toEqual([]);
+    state.doc = { ...failed, status: "done", reading_started_at: "2026-01-01T00:00:00Z" };
+    expect(await landing(readAgain(form({})))).toBe("/admin?queued=1");
   });
 
   it("read pasted text again from the text we hold, never from the page that refused us", async () => {
