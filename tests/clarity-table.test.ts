@@ -40,7 +40,9 @@ describe("clarity in the table", () => {
 
   it("shows a plain figure with a sort link, never a bar", () => {
     const page = readFileSync("app/page.tsx", "utf8");
-    expect(page).toContain('<td className="cl num">{d.clarity != null ? d.clarity.toFixed(1) : ""}</td>');
+    // The row moved into the open row component (21 Dec 2026); the figure is still plain text with no bar.
+    expect(page).toContain('clarity: d.clarity != null ? d.clarity.toFixed(1) : "",');
+    expect(readFileSync("app/_ui/board-rows.tsx", "utf8")).toContain('<td className="cl num">{d.clarity}</td>');
     expect(page).toContain('aria-sort={order === "clear" ? "descending" : undefined}');
   });
 

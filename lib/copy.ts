@@ -211,6 +211,8 @@ export const readOnCard = (date: string) => `Read on ${date}`;
 export const datedLine = (own: string | null) => (own ? `Document dated: ${own}` : "Document gives no date");
 export const readOnLine = (read: string) => `Read on: ${read}`;
 // The PO's words, 18 Dec 2026. The points that count: one we looked for and did not find counts too.
+// PENDING the PO's signature (21 Dec 2026): the open row on the league table, a link to the document's page.
+export const OPEN_ROW = { full: "Read the full reading" } as const;
 export const scoredOn = (points: number) => `Scored on ${points}/8 points`;
 export const CLARITY_SCORE = "Clarity score";
 // The button that opens every point, then closes them. "Close all": the PO's words, 19 Dec 2026.

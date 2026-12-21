@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { barLabel, TABLE_CAPTION } from "@/lib/copy";
+import { barLabel, OPEN_ROW, scoredOn, TABLE_CAPTION } from "@/lib/copy";
+import { labelWords, POINTS } from "@/lib/questions";
 
 // Made up documents: no real company, no fetched text.
 type Doc = {
@@ -12,7 +13,8 @@ type Doc = {
   doc_type: "terms" | "privacy";
   service_kind: string;
   industry: string;
-  score: { value: number; ranked: boolean };
+  score: { value: number; ranked: boolean; applying: number };
+  points: { n: number; label: string }[];
 };
 const mk = (company: string, value: number, doc_type: Doc["doc_type"] = "terms", service_kind = "consumer"): Doc => ({
   id: company,
@@ -22,7 +24,8 @@ const mk = (company: string, value: number, doc_type: Doc["doc_type"] = "terms",
   doc_type,
   service_kind,
   industry: "Samples",
-  score: { value, ranked: true },
+  score: { value, ranked: true, applying: 4 },
+  points: [{ n: 1, label: "C" }, { n: 5, label: "N" }, { n: 6, label: "R" }, { n: 7, label: "CC" }],
 });
 // 25 consumer terms (Sample 02 and Sample 03 share second place), 2 business terms, 1 consumer privacy policy.
 const consumerTerms = Array.from({ length: 25 }, (_, i) => mk(`Sample ${String(i + 1).padStart(2, "0")}`, i === 2 ? 89 : 90 - i));
@@ -151,11 +154,30 @@ describe("the leagues on the home page", () => {
 
   it("gives each search result its own league's place", async () => {
     const found = await page({ q: "firm" });
-    expect(found).toMatch(/<td class="rank num">2<\/td><td class="who"><a href="\/d\/firm-two">Firm Two/);
+    expect(found).toMatch(/<td class="rank num">2<\/td><td class="who"><button type="button" class="rowb" id="rowb-Firm Two" aria-expanded="false" aria-controls="det-Firm Two">Firm Two/);
   });
 
   it("marks a shared place in the industry minis too", () => {
     expect(html).toMatch(/<i class="num"><span aria-hidden="true"><span class="eq">=<\/span>2<\/span><span class="sr">joint 2nd<\/span><\/i>/);
+  });
+
+  it("opens a row in place to show its eight points, with a link to the full reading (21 Dec 2026)", async () => {
+    const board = html.slice(html.indexOf("<table"), html.indexOf("</table>"));
+    // The name is the button that opens the row; the row's points start hidden, one row of detail for each.
+    expect(board).toContain('<button type="button" class="rowb" id="rowb-Sample 01" aria-expanded="false" aria-controls="det-Sample 01">Sample 01</button>');
+    expect(board).toContain('<tr class="det" id="det-Sample 01" hidden=""><td colSpan="5">');
+    expect(board.match(/<tr class="det"/g)).toHaveLength(20);
+    const det = board.slice(board.indexOf('id="det-Sample 01"'), board.indexOf('id="rowb-Sample 02"'));
+    // Today's short names, all five labels in the key, the signed count line, and the link. No flag, no country code.
+    for (const p of POINTS) expect(det).toContain(`${p.n} ${p.short}`);
+    for (const l of ["C", "CC", "N", "R", "X"] as const) expect(det).toContain(labelWords(l, 0).replace("'", "&#x27;"));
+    expect(det).toContain(`<b>${scoredOn(4)}</b>`);
+    expect(det).toContain(`<a href="/d/sample-01">${OPEN_ROW.full}</a>`);
+    expect(det).not.toMatch(/flag|🇺🇸|\bUS\b/);
+    // Its region in words, only when the document names one.
+    expect(det).not.toContain("For people in");
+    const one = await page({ q: "sample 01" });
+    expect(one).not.toContain("For people in");
   });
 
   it("keeps the How we score link under the table, and not under the search box", () => {
