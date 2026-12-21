@@ -1,5 +1,5 @@
 import { docCard, siteCard } from "@/lib/card";
-import { checkLine, HOME_HEADLINE, HOME_SUBHEAD, readOnCard, replacedOn, startsOn } from "@/lib/copy";
+import { checkLine, readOnCard, replacedOn, startsOn } from "@/lib/copy";
 import { longDate } from "@/lib/dates";
 import { kindWords } from "@/lib/league";
 import { CARD_COLUMNS, shareOf } from "@/lib/share";
@@ -13,7 +13,7 @@ export async function GET(_: Request, { params }: RouteContext<"/d/[slug]/card">
   const db = publicClient();
   const { data: doc } = await db.from("documents").select(CARD_COLUMNS).eq("slug", slug).maybeSingle();
   const share = shareOf(doc);
-  if (!doc || !share) return siteCard(HOME_HEADLINE, HOME_SUBHEAD);
+  if (!doc || !share) return siteCard();
   const newer = await replacementOf(db, doc.id);
   return docCard({
     company: doc.company,

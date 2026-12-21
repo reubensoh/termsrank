@@ -183,7 +183,7 @@ describe("the leagues on the home page", () => {
   });
 
   it("shares the home page with the PO's headline and the site's card (21 Dec 2026)", () => {
-    expect(homeMeta.openGraph).toMatchObject({ title: "TermsRank: Know what you agree to.", siteName: "TermsRank", images: [{ url: "/card?v=2" }] });
+    expect(homeMeta.openGraph).toMatchObject({ title: "TermsRank: Know what you agree to.", siteName: "TermsRank", images: [{ url: "/card?v=3" }] });
     expect(homeMeta.twitter).toMatchObject({ card: "summary_large_image", title: "TermsRank: Know what you agree to." });
   });
 
