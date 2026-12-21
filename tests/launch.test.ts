@@ -9,6 +9,8 @@ import { parentTable } from "@/lib/parents";
 
 // Made up companies and readings only.
 const state = vi.hoisted(() => ({ list: [] as Record<string, unknown>[], filters: [] as unknown[][], links: [] as Record<string, unknown>[] }));
+// The search box uses the router; these tests render the page outside Next, so it is faked.
+vi.mock("next/navigation", async (real) => ({ ...(await real<typeof import("next/navigation")>()), useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("next/link", () => ({
   default: (props: Record<string, unknown>) => {
     state.links.push(props);

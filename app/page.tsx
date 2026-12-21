@@ -1,9 +1,8 @@
 import { Fragment, type CSSProperties } from "react";
 import Link from "next/link";
-import { search } from "./actions";
 import { Carousel } from "./_ui/carousel";
+import { SearchForm } from "./_ui/search-form";
 import { BoardRows, type BoardRow } from "./_ui/board-rows";
-import { CheckButton } from "./_ui/check-button";
 import {
   AUDIENCES,
   byName,
@@ -83,10 +82,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const params = await searchParams;
   const { q, problem, i } = params;
   const view = readView(params);
-  const { docs, upcoming, leagues } = await loadLeague();
-  // A signed-in person sees how many free readings they have left, under the box that spends them.
-  const viewer = readingsOn() ? await getViewer() : null;
-  const left = viewer ? await freeReadingsLeft(serverClient(), viewer) : null;
+  // The table, and how many free readings a signed-in person has left under the box that spends them, at once.
+  const [{ docs, upcoming, leagues }, left] = await Promise.all([
+    loadLeague(),
+    readingsOn() ? getViewer().then((viewer) => (viewer ? freeReadingsLeft(serverClient(), viewer) : null)) : null,
+  ]);
   const key: LeagueKey = `${view.audience}-${view.kind}`;
   const league = leagues[key];
   const term = typeof q === "string" ? q.trim().toLowerCase() : "";
@@ -144,10 +144,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       <section className="hero">
         <h1>{HOME_HEADLINE}</h1>
         <p>{HOME_SUBHEAD}</p>
-        <form className="search" action={search}>
-          <input name="q" defaultValue={typeof q === "string" ? q : ""} placeholder="Company name, or paste a link" aria-label="Search or paste a link" autoComplete="off" />
-          <CheckButton />
-        </form>
+        <SearchForm q={typeof q === "string" ? q : ""} />
         {typeof problem === "string" && Object.hasOwn(PROBLEMS, problem) && <p className="problem">{PROBLEMS[problem]}</p>}
         {left !== null && problem !== "limit" && <p className="small">{freeLeft(left)}</p>}
       </section>

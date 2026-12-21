@@ -106,13 +106,11 @@ export const LEAGUE_COLUMNS = "id, slug, url, replaces, company, title, doc_type
 
 export async function loadLeague() {
   const supabase = await visitorClient();
-  const viewer = await getViewer();
-  const { data } = await supabase
-    .from("documents")
-    .select(LEAGUE_COLUMNS)
-    .eq("status", "done")
-    .eq("awaiting_check", false)
-    .order("read_at", { ascending: false });
+  // The documents and who is asking, both at once.
+  const [viewer, { data }] = await Promise.all([
+    getViewer(),
+    supabase.from("documents").select(LEAGUE_COLUMNS).eq("status", "done").eq("awaiting_check", false).order("read_at", { ascending: false }),
+  ]);
   // The public guard runs first, so a hidden document never takes a place or moves a median.
   const all = showable(data ?? [], !!viewer).map((d) => ({
     ...d,

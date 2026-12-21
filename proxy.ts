@@ -1,8 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-// Keeps the sign-in session fresh on every request.
+// Keeps the sign-in session fresh on every request. Someone signed out has no session to refresh, so their request
+// goes straight on, with no call to the sign-in service.
 export async function proxy(request: NextRequest) {
+  if (!request.cookies.getAll().some((c) => c.name.startsWith("sb-") && c.name.includes("-auth-token"))) return NextResponse.next({ request });
   let response = NextResponse.next({ request });
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
