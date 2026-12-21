@@ -16,6 +16,7 @@ import { runReading } from "@/lib/run-reading";
 import { findFacts } from "@/lib/find-facts";
 import { kindFor, same } from "@/lib/region";
 import { searchQuery } from "@/lib/search-query";
+import { isPasteHow } from "@/lib/copy";
 import { CATCH_UP_AT_ONCE, catchUpList } from "@/lib/catch-up";
 import { readDocument } from "@/lib/reading";
 import { NEXT_VERSION } from "@/lib/reading-next";
@@ -107,6 +108,9 @@ export async function readPasted(form: FormData) {
   }
   if (leftOut(url.toString())) redirect("/admin?problem=left-out");
   if (countWords(text) < 200) redirect("/admin?problem=short");
+  // How the text was got is kept as the record of the method (the PO, 21 Dec 2026, on the lawyer's conditions).
+  const how = form.get("how");
+  if (!isPasteHow(how)) redirect("/admin?problem=how");
   const db = serverClient();
   // A failed or earlier reading at this address is read again from the pasted text.
   const { data: old } = await db.from("documents").select("id, slug, site_refused").eq("url", url.toString()).maybeSingle();
@@ -125,7 +129,7 @@ export async function readPasted(form: FormData) {
   if (!row) redirect("/admin?problem=save");
   const { id, slug } = row;
   // Marked as being read before the page opens, so a failed reading's old note never shows over the new one.
-  await db.from("documents").update({ status: "reading", error: null }).eq("id", id);
+  await db.from("documents").update({ status: "reading", error: null, paste_how: how }).eq("id", id);
   after(() => runReading(id, url.toString(), text));
   redirect(`/d/${slug}`);
 }
