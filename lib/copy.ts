@@ -173,7 +173,7 @@ export const ADMIN_PASTE = {
   // A tester may paste a refused site for themself; it is never published until the lawyer answers (the PO, 21 Dec).
   private: "That site refused our reader. It stays private until the lawyer answers.",
 } as const;
-// PENDING the PO's signature (21 Dec 2026): admins only. How a pasted text was got, kept as the record of the method.
+// Signed by the PO, 21 Dec 2026: admins only. How a pasted text was got, kept as the record of the method.
 export const PASTE_HOW = {
   label: "How you got the text",
   choose: "Choose one",
