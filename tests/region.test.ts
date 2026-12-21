@@ -197,8 +197,41 @@ describe("the parent company", () => {
     expect(kindFor(null, text)).toBeNull();
   });
 
-  it("never groups a new name until a person checks it, and offers it to accept in one click (21 Dec 2026)", () => {
-    expect(decideParent(p("Meta", given), "Instagram", terms, ["Google"])).toEqual({
+  it("names a new parent without a person only when its sentence says so outright (21 Dec 2026)", () => {
+    expect(decideParent(p("Meta", given), "Instagram", terms, ["Google"])).toEqual({ ...none, parent: "Meta", parent_quote: given, parent_kind: "provides", parent_flag: null });
+    const say = (quote: string, parent = "Group Co", company = "Shop Co") => decideParent(p(parent, quote), company, `Terms. ${quote} More.`, []);
+    expect(say("The Shop Co app is operated by Group Co Ltd.")).toMatchObject({ parent: "Group Co", parent_kind: "provides", parent_flag: null });
+    expect(say("Shop Co is a service of Group Co Ltd.")).toMatchObject({ parent: "Group Co", parent_kind: "provides" });
+    expect(say("The Shop Co website is owned by Group Co Ltd.")).toMatchObject({ parent: "Group Co", parent_kind: "owns" });
+    // A subsidiary or a parent company shows as "Parent company: X.", with no kind.
+    expect(say("Shop Co is a subsidiary of Group Co Ltd.")).toMatchObject({ parent: "Group Co", parent_kind: null });
+    expect(say("Shop Co Ltd runs the Shop Co app. Its parent company is Group Co Ltd.")).toMatchObject({ parent: "Group Co", parent_kind: null });
+  });
+
+  it("waits for a person when the sentence hedges, limits, or is about something else (21 Dec 2026)", () => {
+    const waits = (quote: string, parent = "Group Co", company = "Shop Co") =>
+      expect(decideParent(p(parent, quote), company, `Terms. ${quote} More.`, [])).toMatchObject({ parent: null, parent_suggested: parent, parent_flag: PARENT_FLAGS.newName(parent) });
+    waits('Welcome to Mobile Legends: Bang Bang (the "Game"), which is provided by YoungJoy Technology Limited or one of its affiliates ("Moonton", "we" or "us").', "YoungJoy Technology", "Mobile Legends");
+    waits("The Shop Co service is provided by Group Co Ltd and its affiliates.");
+    waits("If you live in the EEA, the Shop Co service is provided by Group Co Ltd.");
+    waits("For users in Ireland, the Shop Co service is provided by Group Co Ltd.");
+    waits("The Shop Co service in Singapore is provided by Group Co Ltd.");
+    waits("All content on the Shop Co site is owned by Group Co Ltd.");
+    waits("Shop Co is part of Group Co Ltd.");
+    waits("Shop Co is part of Group Co Ltd's services.");
+    // The phrase must stand right before the name.
+    waits("The Shop Co service is provided by a partner of Group Co Ltd.");
+  });
+
+  it("never replaces a parent found before with another name without a person (21 Dec 2026)", () => {
+    const quote = "The Shop Co app is operated by Group Co Ltd.";
+    expect(decideParent(p("Group Co", quote), "Shop Co", quote, [], "Other Co")).toMatchObject({ parent: null, parent_flag: PARENT_FLAGS.newName("Group Co") });
+    expect(decideParent(p("Group Co", quote), "Shop Co", quote, [], "Group Co")).toMatchObject({ parent: "Group Co", parent_flag: null });
+  });
+
+  it("never groups a new name it cannot prove outright, and offers it to accept in one click (21 Dec 2026)", () => {
+    const given = "Instagram is part of Meta Platforms, Inc.";
+    expect(decideParent(p("Meta", given), "Instagram", `${terms} ${given}`, ["Google"])).toEqual({
       ...none,
       parent_quote: given,
       parent_kind: "provides",

@@ -12,7 +12,7 @@ export async function findFacts(documentId: string, url: string, text: string, o
   const db = serverClient();
   const { data: doc } = await db
     .from("documents")
-    .select("company, doc_type, industry, region_by, parent_by, kind_by, held_from, region_checked_at, parent_checked_at, kind_checked_at")
+    .select("company, doc_type, industry, parent, region_by, parent_by, kind_by, held_from, region_checked_at, parent_checked_at, kind_checked_at")
     .eq("id", documentId)
     .maybeSingle();
   const regionFree = doc?.region_by !== "person" && !(opts.missingOnly && doc?.region_checked_at);
@@ -49,7 +49,7 @@ export async function findFacts(documentId: string, url: string, text: string, o
     // Only a name a person has set groups services together (see decideParent).
     const { data: set } = await db.from("documents").select("parent").eq("parent_by", "person").not("parent", "is", null);
     const known = [...new Set((set ?? []).map((d) => String(d.parent).trim()).filter(Boolean))];
-    const parent = decideParent(answer, doc?.company ?? "", text, known);
+    const parent = decideParent(answer, doc?.company ?? "", text, known, doc?.parent ?? null);
     await db
       .from("documents")
       .update({ ...parent, parent_by: parent.parent ? "reader" : null, parent_checked_at: now })

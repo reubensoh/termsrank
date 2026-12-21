@@ -172,14 +172,50 @@ const PARENT_COMPANY = /\bparent company\b/i;
 export const kindFor = (kind: string | null | undefined, quote: string | null | undefined): ParentKind | null =>
   kind !== "owns" && kind !== "provides" ? null : kind === "provides" && quote && PARENT_COMPANY.test(quote) ? null : kind;
 
+// A new parent name stands without a person only when its one sentence says so outright (the PO,
+// 21 Dec 2026): the service or its company is the subject, the phrase stands right before the name, and nothing hedges
+// or limits it. Anything less waits for a person, as before.
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
+// Words that leave open who provides it ("or one of its affiliates"), or for whom ("for users in the EEA").
+const HEDGE = /\b(or|and\/or|affiliates?|group compan(y|ies)|and its)\b/i;
+const CONDITION = /\b(if|unless|where|when|whereas|depending|for users in|residents?|located in)\b/i;
+const PLACE_WORDS = /\b(EEA|EU|UK|USA?|Europe|European|America|Asia|Africa|worldwide|global)\b/;
+// The subject must be the service or its company, never what it makes or holds ("our content is owned by X").
+const SUBJECT = /\b(services?|websites?|site|apps?|applications?|platforms?|games?|products?|company)\b/i;
+const NOT_SUBJECT = /\b(content|data|information|trademarks?|marks|logos?|materials?|copyrights?|intellectual property|software|patents?|rights|domain)\b/i;
+
+export function plainParent(quote: string, parent: string, company: string): { kind: ParentKind | null } | null {
+  if (HEDGE.test(quote) || CONDITION.test(quote) || PLACE_WORDS.test(quote)) return null;
+  if (Object.values(PLACES).some((place) => flat(quote).includes(flat(place)))) return null;
+  const name = escape(parent.trim());
+  const phrases: [RegExp, ParentKind | null][] = [
+    [new RegExp(`\\b(?:provided|operated)(?:\\s+to\\s+you)?\\s+by\\s+(?:the\\s+)?${name}\\b`, "i"), "provides"],
+    [new RegExp(`\\ba\\s+service\\s+of\\s+(?:the\\s+)?${name}\\b`, "i"), "provides"],
+    [new RegExp(`\\bowned\\s+by\\s+(?:the\\s+)?${name}\\b`, "i"), "owns"],
+    [new RegExp(`\\ba\\s+subsidiary\\s+of\\s+(?:the\\s+)?${name}\\b`, "i"), null],
+    [new RegExp(`\\b(?:our|its)\\s+parent\\s+company,?\\s+(?:is\\s+)?${name}\\b`, "i"), null],
+  ];
+  for (const [phrase, kind] of phrases) {
+    const at = quote.search(phrase);
+    if (at < 0) continue;
+    const before = quote.slice(0, at);
+    if (NOT_SUBJECT.test(before)) return null;
+    if (!SUBJECT.test(before) && !flat(before).includes(flat(company))) return null;
+    return { kind };
+  }
+  return null;
+}
+
 // The AI's parent stands only when its quote is in the text, names it, does not deny it, and names it for the right
 // reason. The service's own company is no parent. A parent groups services into one public average, so a new name
-// waits for a person: only a name a person has already set is used. Anything with a note waits for a person.
+// waits for a person unless its quote says so outright (plainParent). A name a person has already set is used.
+// Anything with a note waits for a person, and so does a name other than the one found before.
 export function decideParent(
   answer: Pick<RegionAnswer, "parent" | "parent_quote" | "parent_kind">,
   company: string,
   text: string,
   known: string[],
+  current: string | null = null,
 ): ParentResult {
   const parent = answer.parent.replace(/\s+/g, " ").trim().slice(0, 80);
   const quote = answer.parent_quote.trim();
@@ -194,9 +230,12 @@ export function decideParent(
   if (!flat(quote).includes(flat(parent))) return wait(PARENT_FLAGS.notInQuote(parent));
   if (EXCLUDES.test(quote)) return wait(PARENT_FLAGS.mayDeny(parent));
   if (NOT_A_PARENT.test(quote)) return wait(PARENT_FLAGS.otherRole(parent), true);
+  if (current && !same(current, parent)) return wait(PARENT_FLAGS.newName(parent), true);
   const name = known.find((k) => same(k, parent));
-  if (!name) return wait(PARENT_FLAGS.newName(parent), true);
-  return { ...none, parent: name, parent_quote: quote, parent_kind: kind, parent_flag: null };
+  if (name) return { ...none, parent: name, parent_quote: quote, parent_kind: kind, parent_flag: null };
+  const plain = plainParent(quote, parent, company);
+  if (!plain) return wait(PARENT_FLAGS.newName(parent), true);
+  return { ...none, parent, parent_quote: quote, parent_kind: plain.kind, parent_flag: null };
 }
 
 // Signed by the PO, 21 Dec 2026: admins only, a note beside a parent company to check.
