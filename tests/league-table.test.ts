@@ -46,7 +46,7 @@ vi.mock("@/lib/league", async (real) => {
   const league = await real<typeof import("@/lib/league")>();
   return { ...league, loadLeague: async () => ({ all: docs, docs, upcoming: [], leagues: league.splitLeagues(docs) }) };
 });
-const { default: Home } = await import("@/app/page");
+const { default: Home, metadata: homeMeta } = await import("@/app/page");
 const page = async (params: Record<string, string> = {}) => renderToStaticMarkup(await Home({ searchParams: Promise.resolve(params) } as never));
 const html = await page();
 
@@ -180,6 +180,11 @@ describe("the leagues on the home page", () => {
     expect(det).not.toContain("For people in");
     const one = await page({ q: "sample 01" });
     expect(one).not.toContain("For people in");
+  });
+
+  it("shares the home page with the PO's headline and the site's card (21 Dec 2026)", () => {
+    expect(homeMeta.openGraph).toMatchObject({ title: "TermsRank: Know what you agree to.", siteName: "TermsRank", images: [{ url: "/card" }] });
+    expect(homeMeta.twitter).toMatchObject({ card: "summary_large_image", title: "TermsRank: Know what you agree to." });
   });
 
   it("keeps the How we score link under the table, and not under the search box", () => {

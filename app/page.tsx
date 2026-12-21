@@ -1,5 +1,7 @@
 import { Fragment, type CSSProperties } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
+import { OPEN_GRAPH } from "@/lib/share";
 import { Carousel } from "./_ui/carousel";
 import { SearchForm } from "./_ui/search-form";
 import { BoardRows, type BoardRow } from "./_ui/board-rows";
@@ -29,6 +31,7 @@ import { freeReadingsLeft } from "@/lib/allowance";
 import { getViewer, serverClient } from "@/lib/supabase/server";
 import { applies, POINTS, type Label } from "@/lib/questions";
 import {
+  SHARE_TITLE,
   AUDIENCE_WORDS,
   appliesLine,
   scoredOn,
@@ -63,6 +66,12 @@ import {
 } from "@/lib/copy";
 
 export const maxDuration = 300;
+
+// A shared link to the home page shows its own headline. Other pages keep their own titles.
+export const metadata: Metadata = {
+  openGraph: { ...OPEN_GRAPH, title: SHARE_TITLE },
+  twitter: { card: "summary_large_image", title: SHARE_TITLE },
+};
 
 const RECENT = 12; // cards in "Recently read"
 const INDUSTRIES = 6; // two rows of three, a page at a time
