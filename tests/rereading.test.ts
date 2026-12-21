@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PERSON_ONLY } from "@/lib/industries";
+import { textHash } from "@/lib/repeats";
 
 // Made up readings only. Nothing is fetched and no model is called.
 const state = vi.hoisted(() => ({
@@ -13,13 +14,21 @@ const state = vi.hoisted(() => ({
   saveFails: false,
   published: [] as Record<string, unknown>[],
   calls: [] as { table: string; op: string; value?: unknown }[],
+  sameText: null as null | { id: string; slug: string },
+  moved: null as null | { id: string; slug: string },
+  page: {} as Record<string, unknown>,
+}));
+vi.mock("@/lib/repeats", async (real) => ({
+  ...(await real<typeof import("@/lib/repeats")>()),
+  findSameText: async () => state.sameText,
+  findByAddress: async () => state.moved,
 }));
 
 const { SiteRefused } = vi.hoisted(() => ({ SiteRefused: class SiteRefused extends Error {} }));
 vi.mock("@/lib/readings-switch", () => ({ readingsOn: () => true, READINGS_OFF: "off" }));
 vi.mock("@/lib/fetch-doc", () => ({ fetchDocument: async () => {
     if (state.refuse) throw new SiteRefused("The site refused our reader.");
-    return {};
+    return state.page;
   }, countWords: () => 1000, Refused: class extends Error {}, SiteRefused }));
 vi.mock("@/lib/reading", () => ({
   readDocument: async () => {
@@ -91,7 +100,7 @@ const updates = () => allUpdates().filter((u) => !("reading_started_at" in u));
 const read = () => runReading("doc-1", "https://shop.test/terms", "pasted text");
 
 beforeEach(() => {
-  Object.assign(state, { before: null, answer: "Other", publicBody: false, raised: false, fail: false, refuse: false, saveFails: false, published: [], calls: [] });
+  Object.assign(state, { before: null, answer: "Other", publicBody: false, raised: false, fail: false, refuse: false, saveFails: false, published: [], calls: [], sameText: null, moved: null, page: {} });
 });
 
 describe("saving a reading", () => {
@@ -273,5 +282,31 @@ describe("a tester's pasted text", () => {
     state.calls = [];
     await read();
     expect(saved().awaiting_check).toBe(false);
+  });
+});
+
+describe("the repeat check (21 Dec 2026)", () => {
+  const rpcs = () => state.calls.filter((c) => c.op === "rpc");
+  it("never reads a text we hold already: the link points to that document, unpaid and waiting for no one", async () => {
+    state.sameText = { id: "held-1", slug: "shop-terms" };
+    await read();
+    expect(rpcs()).toEqual([]);
+    expect(updates()).not.toContainEqual({ ai_used: true });
+    expect(updates().at(-1)).toEqual({ status: "failed", error: null, same_as: "held-1" });
+  });
+
+  it("never reads a page that took us to an address we hold", async () => {
+    state.moved = { id: "held-2", slug: "shop-terms" };
+    state.page = { url: "https://www.shop.test/legal/terms/", title: "", text: "a new text", words: 1000 };
+    await runReading("doc-1", "https://shop.test/go/terms");
+    expect(rpcs()).toEqual([]);
+    expect(updates().at(-1)).toEqual({ status: "failed", error: null, same_as: "held-2" });
+  });
+
+  it("reads a document again whatever it matches, and keeps its text's fingerprint", async () => {
+    state.sameText = { id: "held-1", slug: "shop-terms" };
+    await runReading("doc-1", "https://shop.test/terms", "pasted text", { again: true });
+    expect(saves()).toHaveLength(1);
+    expect(updates()).toContainEqual(expect.objectContaining({ text_hash: textHash("pasted text") }));
   });
 });

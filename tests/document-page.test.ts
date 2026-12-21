@@ -294,3 +294,15 @@ describe("a link someone else added", () => {
     await expect(open(null)).rejects.toThrow();
   });
 });
+
+describe("a link to a document we hold already (21 Dec 2026)", () => {
+  it("opens the reading we hold, with nothing of its own", async () => {
+    current.behind = { id: "r1", slug: "first-doc", url: "https://www.shop.test/terms/", status: "failed", error: null, industry: null, awaiting_check: false, created_by: null, paste_count: 0, site_refused: false, same_as: "d1" };
+    try {
+      const went = await open(null).then(() => "rendered", (e: { digest?: string }) => e.digest ?? String(e));
+      expect(went).toMatch(/^NEXT_REDIRECT;[a-z]+;\/d\/first-doc;/);
+    } finally {
+      current.behind = null;
+    }
+  });
+});

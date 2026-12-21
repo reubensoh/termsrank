@@ -189,6 +189,11 @@ export const PASTE_HOW = {
 } as const;
 export type PasteHow = keyof typeof PASTE_HOW.ways;
 export const isPasteHow = (v: unknown): v is PasteHow => typeof v === "string" && Object.hasOwn(PASTE_HOW.ways, v);
+// Signed by the PO, 21 Dec 2026: admins only. A link to a document we hold already, not read again.
+export const ADMIN_REPEAT = {
+  state: "Repeat",
+  note: (name: string) => `The same document as ${name}. Not read again.`,
+} as const;
 // Signed by the PO, 21 Dec 2026: admins only, when an older version of a document applies.
 export const ADMIN_VERSIONS = { until: (date: string) => `Until ${date}`, replaced: "Replaced" } as const;
 // The arrows show no words. Screen readers hear these.

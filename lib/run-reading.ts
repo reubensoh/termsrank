@@ -9,6 +9,7 @@ import { serverClient } from "./supabase/server";
 import { MODEL, PROMPT_VERSION } from "./versions";
 import { READINGS_OFF, readingsOn } from "./readings-switch";
 import { PERSON_ONLY } from "./industries";
+import { addressKey, findByAddress, findSameText, textHash } from "./repeats";
 
 // Fetch, read, check quotes, save. Runs on the server after the response is sent.
 // "again" re-reads a finished document, from text we hold or from its page: it stays on show while it is read, and a
@@ -30,6 +31,17 @@ export async function runReading(
     if (!opts.again) await db.from("documents").update({ status: "reading", error: null }).eq("id", documentId);
 
     const page = pasted ? { url, title: "", text: pasted, words: countWords(pasted) } : await fetchDocument(url);
+
+    // The repeat check: a page that took us to an address we hold, or whose text we hold, is not read again. Its link
+    // leads to the reading we have, it costs no reading, and it waits for no one (the PO, 21 Dec 2026).
+    if (!opts.again) {
+      const moved = page.url && addressKey(page.url) !== addressKey(url) ? await findByAddress(db, page.url, documentId) : null;
+      const same = moved ?? (typeof page.text === "string" ? await findSameText(db, textHash(page.text), documentId) : null);
+      if (same) {
+        await db.from("documents").update({ status: "failed", error: null, same_as: same.id }).eq("id", documentId);
+        return;
+      }
+    }
 
     const reading = await readDocument(page.text, url);
     // The AI has answered: this reading counts as used, even if saving it fails.
@@ -85,7 +97,8 @@ export async function runReading(
     });
     if (error) throw error;
     // The sums behind the score, for its page. Shown only, never ranked, so a failure here is no failed reading.
-    await db.from("documents").update({ clarity_measures: measures }).eq("id", documentId);
+    // The text's fingerprint goes with it, for the repeat check.
+    await db.from("documents").update({ clarity_measures: measures, ...(typeof page.text === "string" ? { text_hash: textHash(page.text) } : {}) }).eq("id", documentId);
     // Where the document applies and who provides the service, found from the same text. A failure here is no failed reading.
     await findFacts(documentId, url, page.text).catch((e) => console.error("facts failed", url, e));
   } catch (e) {
