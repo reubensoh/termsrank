@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Made up documents only.
-const state = vi.hoisted(() => ({ doc: null as null | Record<string, unknown>, cards: [] as [string, unknown][], asked: 0, newer: null as null | { slug: string; effective_on: string | null } }));
+const state = vi.hoisted(() => ({ doc: null as null | Record<string, unknown>, cards: [] as ([string] | [string, unknown])[], asked: 0, newer: null as null | { slug: string; effective_on: string | null } }));
 vi.mock("@/lib/card", () => ({
   docCard: (d: unknown) => (state.cards.push(["doc", d]), new Response("doc")),
-  siteCard: (h: string) => (state.cards.push(["site", h]), new Response("site")),
+  siteCard: () => (state.cards.push(["site"]), new Response("site")),
 }));
 vi.mock("@/lib/replacement-of", () => ({ replacementOf: async () => state.newer }));
 vi.mock("@/lib/supabase/server", () => ({
@@ -72,7 +72,7 @@ describe("what a shared link shows", () => {
     ["failed", { ...doc, status: "failed" }],
     ["is still being read", { ...doc, status: "reading", read_at: null }],
   ])("is the site's own card when the document %s", async (_why, d) => {
-    expect(await card(d)).toEqual(["site", copy.HOME_HEADLINE]);
+    expect(await card(d)).toEqual(["site"]);
     expect(shareOf(d as never)).toBeNull();
   });
 

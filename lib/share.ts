@@ -8,7 +8,7 @@ export const CARD = { width: 1200, height: 630 };
 
 // What a link preview shows for any page: the site's name and its card. The home page adds its own headline.
 // "v" names the picture: a changed picture gets a new address, so apps that keep old previews fetch it fresh.
-export const SITE_CARD = "/card?v=2";
+export const SITE_CARD = "/card?v=3";
 export const OPEN_GRAPH = { siteName: SITE, type: "website" as const, locale: "en_GB", images: [{ url: SITE_CARD, ...CARD, alt: SHARE_TITLE }] };
 
 type Doc = {

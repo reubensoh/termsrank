@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import type { ReactNode } from "react";
-import { SITE, SITE_AI_LINE } from "./copy";
+import { SHARE_HEADLINE, SITE, SITE_AI_LINE } from "./copy";
 import { CARD } from "./share";
 
 // The picture a shared link shows. The site's own paper, ink and type.
@@ -14,20 +14,28 @@ const TRACK = "#e1ded5";
 // Short, so a corrected score or a hidden document does not linger.
 const CACHE = "public, max-age=0, s-maxage=600";
 
-async function render(body: ReactNode, footer: string) {
+// The TermsRank mark: the pink square and its three bars.
+const Mark = ({ size }: { size: number }) => (
+  <svg width={size} height={size} viewBox="0 0 30 30">
+    <rect width="30" height="30" rx="4.7" ry="4.7" fill="#efc6da" />
+    <rect x="6.22" y="7.14" width="4.16" height="4.48" />
+    <rect x="19.62" y="7.14" width="4.16" height="6.56" />
+    <rect x="12.89" y="7.14" width="4.16" height="15.73" />
+  </svg>
+);
+
+// "header" puts the small mark and name at the top, for a document's card. The site's own card carries them large.
+async function render(body: ReactNode, footer: string, header = true) {
   const [serif, sans, bold] = await Promise.all([font("source-serif-4", 600), font("public-sans", 400), font("public-sans", 600)]);
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: "#f7f6f2", color: INK, padding: "48px 72px 44px", fontFamily: "Sans" }}>
-        <div style={{ display: "flex", alignItems: "center" }}>
-          <svg width="52" height="52" viewBox="0 0 30 30">
-            <rect width="30" height="30" rx="4.7" ry="4.7" fill="#efc6da" />
-            <rect x="6.22" y="7.14" width="4.16" height="4.48" />
-            <rect x="19.62" y="7.14" width="4.16" height="6.56" />
-            <rect x="12.89" y="7.14" width="4.16" height="15.73" />
-          </svg>
-          <div style={{ marginLeft: 18, fontFamily: "Serif", fontSize: 40 }}>{SITE}</div>
-        </div>
+        {header && (
+          <div style={{ display: "flex", alignItems: "center" }}>
+            <Mark size={52} />
+            <div style={{ marginLeft: 18, fontFamily: "Serif", fontSize: 40 }}>{SITE}</div>
+          </div>
+        )}
         {body}
         <div style={{ display: "flex", borderTop: `3px solid ${INK}`, paddingTop: 20, fontSize: 24, color: INK_2 }}>{footer}</div>
       </div>
@@ -44,13 +52,18 @@ async function render(body: ReactNode, footer: string) {
   );
 }
 
-export const siteCard = (headline: string, line: string) =>
+// The site's own card (Grace, 21 Dec 2026): the mark and name, large, and one line under them that never wraps.
+export const siteCard = () =>
   render(
     <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, justifyContent: "center" }}>
-      <div style={{ fontFamily: "Serif", fontSize: 96, lineHeight: 1.1, letterSpacing: -2 }}>{headline}</div>
-      <div style={{ marginTop: 26, fontSize: 34, color: INK_2 }}>{line}</div>
+      <div style={{ display: "flex", alignItems: "center" }}>
+        <Mark size={132} />
+        <div style={{ marginLeft: 40, fontFamily: "Serif", fontSize: 128, lineHeight: 1, letterSpacing: -3 }}>{SITE}</div>
+      </div>
+      <div style={{ display: "flex", marginTop: 44, fontFamily: "Serif", fontSize: 64, lineHeight: 1.1, letterSpacing: -1, color: INK_2, whiteSpace: "nowrap" }}>{SHARE_HEADLINE}</div>
     </div>,
     SITE_AI_LINE,
+    false,
   );
 
 // "check" is the line that says whether a person checked this reading, as it stands when the card is made.
