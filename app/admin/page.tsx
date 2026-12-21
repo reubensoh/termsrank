@@ -1,12 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { findAllFacts, publishDoc, readAgain, readMany, readOlder, setAllowance, readPasted, removeDoc, setFacts, setIndustry } from "../actions";
+import { catchUp as catchUpAction, publishDoc, readAgain, readMany, setAllowance, readPasted, removeDoc, setFacts, setIndustry } from "../actions";
 import { ADMIN_INDUSTRIES, isHidden } from "@/lib/industries";
-import { FIND_FACTS_AT_ONCE, factsToFind } from "@/lib/find-facts";
-import { ADMIN_APPLIES_TO, ADMIN_CONFIRM, ADMIN_FACTS, BUSY, READING_NOW, BATCH_WAITING, RECOURSE_MARKER } from "@/lib/copy";
+import { CATCH_UP_AT_ONCE, catchUpList } from "@/lib/catch-up";
+import { ADMIN_APPLIES_TO, ADMIN_CATCH_UP, ADMIN_CONFIRM, BUSY, READING_NOW, BATCH_WAITING, RECOURSE_MARKER } from "@/lib/copy";
 import { getViewer, serverClient } from "@/lib/supabase/server";
 import { FREE_READINGS } from "@/lib/questions";
-import { olderReadings, READ_OLDER_AT_ONCE } from "@/lib/older";
 import { PROMPT_VERSION } from "@/lib/versions";
 import { PendingButton } from "@/app/_ui/pending-button";
 import { RefreshWhile } from "@/app/_ui/refresh-while";
@@ -61,8 +60,12 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
     (docs ?? []).filter((o) => o.id !== d.id && o.status === "done" && o.doc_type === d.doc_type && o.company.trim().toLowerCase() === d.company.trim().toLowerCase());
 
   const waiting = (docs ?? []).filter((d) => d.awaiting_check && d.status === "done");
-  const older = olderReadings(docs ?? [], PROMPT_VERSION);
-  const facts = factsToFind(docs ?? []);
+  // One list of documents to bring up to date. Only those whose text we hold can be done in a batch.
+  const pending = catchUpList(docs ?? [], PROMPT_VERSION);
+  const { data: held } = pending.length ? await serverClient().from("document_texts").select("document_id").in("document_id", pending.map((j) => j.doc.id)) : { data: [] };
+  const withText = new Set((held ?? []).map((t) => t.document_id));
+  const catchUp = pending.filter((j) => withText.has(j.doc.id));
+  const noText = pending.length - catchUp.length;
   // While anything is being read, the list refreshes itself, so each row shows when it is done.
   const working = (docs ?? []).some((d) => busyNow(d) || ["reading", "queued"].includes(d.status));
   const { data: allowances } = await serverClient().rpc("list_allowances");
@@ -89,36 +92,20 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
           {RECOURSE_MARKER}: <b>{raised.length}</b>
         </li>
       </ul>
-      {older.length > 0 && (
-        <section className="sec" id="older">
-          <h2>Readings to update: {older.length}</h2>
-          <form action={readOlder}>
-            <p>
-              We changed how the AI reads (now {PROMPT_VERSION}). Update {READ_OLDER_AT_ONCE} at a time, from the text we hold. Each
-              batch takes about two minutes.
-            </p>
-            {running ? (
-              <p>{BATCH_WAITING}</p>
-            ) : (
-              <p>
-                <PendingButton label={`Update ${Math.min(READ_OLDER_AT_ONCE, older.length)}`} busy="Starting…" />
-              </p>
-            )}
-          </form>
-        </section>
-      )}
-      {facts.length > 0 && (
-        <section className="sec" id="facts">
-          <h2>{ADMIN_FACTS.heading(facts.length)}</h2>
-          <form action={findAllFacts}>
-            <p>{ADMIN_FACTS.how}</p>
-            {running ? (
-              <p>{BATCH_WAITING}</p>
-            ) : (
-              <p>
-                <PendingButton label={ADMIN_FACTS.button(Math.min(FIND_FACTS_AT_ONCE, facts.length))} busy="Starting…" />
-              </p>
-            )}
+      {(catchUp.length > 0 || noText > 0) && (
+        <section className="sec" id="update">
+          <h2>{ADMIN_CATCH_UP.heading(catchUp.length)}</h2>
+          <form action={catchUpAction}>
+            <p>{ADMIN_CATCH_UP.how}</p>
+            {noText > 0 && <p className="quiet">{ADMIN_CATCH_UP.noText(noText)}</p>}
+            {catchUp.length > 0 &&
+              (running ? (
+                <p>{BATCH_WAITING}</p>
+              ) : (
+                <p>
+                  <PendingButton label={ADMIN_CATCH_UP.button(Math.min(CATCH_UP_AT_ONCE, catchUp.length))} busy="Starting…" />
+                </p>
+              ))}
           </form>
         </section>
       )}

@@ -1,10 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { ADMIN_CONFIRM, READING_NOW, RECOURSE_MARKER } from "@/lib/copy";
+import { ADMIN_CATCH_UP, ADMIN_CONFIRM, READING_NOW, RECOURSE_MARKER } from "@/lib/copy";
 
 // Made up documents only.
 vi.mock("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); }, useRouter: () => ({ replace: () => {} }) }));
-vi.mock("@/app/actions", () => ({ findAllFacts: vi.fn(), readMany: vi.fn(), readPasted: vi.fn(), removeDoc: vi.fn(), setIndustry: vi.fn(), setFacts: vi.fn(), publishDoc: vi.fn(), readAgain: vi.fn(), readOlder: vi.fn(), setAllowance: vi.fn() }));
+vi.mock("@/app/actions", () => ({ catchUp: vi.fn(), readMany: vi.fn(), readPasted: vi.fn(), removeDoc: vi.fn(), setIndustry: vi.fn(), setFacts: vi.fn(), publishDoc: vi.fn(), readAgain: vi.fn(), setAllowance: vi.fn() }));
 const result = vi.hoisted(() => ({ error: null as null | { message: string } }));
 const docs = [
   { id: "a", slug: "a", company: "Shop A", url: "https://a.test/terms", status: "done", error: null, industry: "Shopping", points: [{ n: 7, raised_by_rule: true }] },
@@ -16,7 +16,11 @@ vi.mock("@/lib/supabase/server", () => ({
   // The admin list is read with the server key: the public key cannot read a link's error or tries.
   serverClient: () => ({
     rpc: async () => ({ data: [{ email: "tester@shop.test", free_readings: 10 }], error: null }),
-    from: () => ({ select: () => ({ order: async () => (result.error ? { data: null, error: result.error } : { data: docs, error: null }) }) }),
+    from: (table: string) =>
+      table === "document_texts"
+        ? // We hold the text of a and b, not c.
+          { select: () => ({ in: async () => ({ data: [{ document_id: "a" }, { document_id: "b" }] }) }) }
+        : { select: () => ({ order: async () => (result.error ? { data: null, error: result.error } : { data: docs, error: null }) }) },
   }),
 }));
 const { default: Admin } = await import("@/app/admin/page");
@@ -85,6 +89,15 @@ describe("the admin page's words", () => {
     expect(html).toContain("These are reading now. You can start more in two minutes.");
     expect(html).not.toContain(">Read them<");
     expect(await open()).toContain(">Read them<");
+  });
+
+  it("offers one button to bring documents up to date, and names those it cannot (21 Dec 2026)", async () => {
+    const html = await open();
+    expect(html).toContain(`<h2>${ADMIN_CATCH_UP.heading(2)}</h2>`);
+    expect(html).toContain(ADMIN_CATCH_UP.noText(1));
+    expect(html).toContain(`>${ADMIN_CATCH_UP.button(2)}<`);
+    expect(html).not.toContain("Readings to update");
+    expect(html).not.toContain("Regions and parents to find");
   });
 
   it("name each document's state in words", async () => {

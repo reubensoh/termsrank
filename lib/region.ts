@@ -168,7 +168,7 @@ export function decideParent(
   return { parent: name, parent_quote: quote, parent_kind: answer.parent_kind === "owns" && OWNS.test(quote) ? "owns" : "provides", parent_flag: null };
 }
 
-// PENDING the PO's signature (21 Dec 2026): admins only, a note beside a parent company to check.
+// Signed by the PO, 21 Dec 2026: admins only, a note beside a parent company to check.
 export const PARENT_FLAGS = {
   unquoted: (name: string) => `The AI said the parent is ${name}. Its quote is not in the text.`,
   notInQuote: (name: string) => `The AI said the parent is ${name}. Its quote does not name it.`,
@@ -177,7 +177,7 @@ export const PARENT_FLAGS = {
   newName: (name: string) => `New parent company: ${name}. Check it before it groups.`,
 } as const;
 
-// PENDING the PO's signature (21 Dec 2026): admins only, a note beside a region to check.
+// Signed by the PO, 21 Dec 2026: admins only, a note beside a region to check.
 export const REGION_FLAGS = {
   unquoted: (where: string) => `The AI said ${where}. Its quote is not in the text.`,
   tooLong: (where: string) => `The AI named too many places: ${where}.`,

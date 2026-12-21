@@ -9,12 +9,12 @@ import { PASTE_TRIES, SITE_DAILY } from "@/lib/questions";
 import { freeReadingsOf } from "@/lib/allowance";
 import { busyNow } from "@/lib/busy";
 import { leftOut } from "@/lib/left-out";
-import { olderReadings, READ_OLDER_AT_ONCE } from "@/lib/older";
 import { PROMPT_VERSION } from "@/lib/versions";
 import { replacementOf } from "@/lib/replacement-of";
 import { circles } from "@/lib/replaces";
 import { runReading } from "@/lib/run-reading";
-import { findFacts, FIND_FACTS_AT_ONCE, factsToFind } from "@/lib/find-facts";
+import { findFacts } from "@/lib/find-facts";
+import { CATCH_UP_AT_ONCE, catchUpList } from "@/lib/catch-up";
 import { readDocument } from "@/lib/reading";
 import { NEXT_VERSION } from "@/lib/reading-next";
 import { TRIAL_AT_ONCE } from "@/lib/trial";
@@ -203,52 +203,36 @@ export async function readAgain(form: FormData) {
   redirect("/admin?queued=1");
 }
 
-// Admin: after the questions change, read again from the text we hold the documents read under an older prompt. Six a
-// click, three at once, so a click stays within the time a request may run. A document with no text held is left for
-// "Read again". A failure leaves the old reading on show, with the reason beside it.
-export async function readOlder() {
+// Admin: bring documents up to date from the text we hold, six a click, three at once, so a click stays within the
+// time a request may run. A document read under older instructions is read again, which also finds its region and
+// parent; one that needs only those gets the small call. A document with no text held is left for "Read again". A
+// failed reading leaves the old one on show, with the reason beside it.
+export async function catchUp() {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
   if (!readingsOn()) redirect("/admin?problem=off");
   const db = serverClient();
-  const { data: docs } = await db.from("documents").select("id, url, status, prompt_version, awaiting_check, reading_started_at");
-  const older = olderReadings(docs ?? [], PROMPT_VERSION);
-  const { data: held } = older.length ? await db.from("document_texts").select("document_id").in("document_id", older.map((d) => d.id)) : { data: [] };
+  const { data: docs } = await db
+    .from("documents")
+    .select("id, url, status, prompt_version, awaiting_check, region_checked_at, region_by, parent_checked_at, parent_by, reading_started_at");
+  const list = catchUpList(docs ?? [], PROMPT_VERSION);
+  const { data: held } = list.length ? await db.from("document_texts").select("document_id").in("document_id", list.map((j) => j.doc.id)) : { data: [] };
   const withText = new Set((held ?? []).map((t) => t.document_id));
-  const jobs = older.filter((d) => withText.has(d.id)).slice(0, READ_OLDER_AT_ONCE);
+  const jobs = list.filter((j) => withText.has(j.doc.id)).slice(0, CATCH_UP_AT_ONCE);
   if (!jobs.length) redirect("/admin?queued=0");
-  const { data: texts } = await db.from("document_texts").select("document_id, body").in("document_id", jobs.map((j) => j.id));
+  const { data: texts } = await db.from("document_texts").select("document_id, body").in("document_id", jobs.map((j) => j.doc.id));
   const body = new Map((texts ?? []).map((t) => [t.document_id, t.body as string]));
-  await db.from("documents").update({ reading_started_at: new Date().toISOString() }).in("id", jobs.filter((j) => body.has(j.id)).map((j) => j.id));
+  const ready = jobs.filter((j) => body.has(j.doc.id));
+  await db.from("documents").update({ reading_started_at: new Date().toISOString() }).in("id", ready.map((j) => j.doc.id));
   after(async () => {
-    const one = (j: { id: string; url: string }) =>
-      runReading(j.id, j.url, body.get(j.id), { again: true }).catch(async (e) => {
-        await db.from("documents").update({ error: `Read again failed. ${e instanceof Refused ? e.message : "Try again later."}` }).eq("id", j.id);
-      });
-    const ready = jobs.filter((j) => body.has(j.id));
-    for (let i = 0; i < ready.length; i += 3) await Promise.all(ready.slice(i, i + 3).map(one));
-  });
-  redirect(`/admin?queued=${jobs.length}`);
-}
-
-// Admin: find where finished documents apply, from the text we hold, a few at a time. Each is a small AI call.
-export async function findAllFacts() {
-  const viewer = await getViewer();
-  if (!viewer?.isAdmin) redirect("/");
-  if (!readingsOn()) redirect("/admin?problem=off");
-  const db = serverClient();
-  const { data: docs } = await db.from("documents").select("id, url, status, region_checked_at, region_by, parent_checked_at, parent_by, reading_started_at");
-  const jobs = factsToFind(docs ?? []).slice(0, FIND_FACTS_AT_ONCE);
-  if (!jobs.length) redirect("/admin?queued=0");
-  const { data: texts } = await db.from("document_texts").select("document_id, body").in("document_id", jobs.map((j) => j.id));
-  const body = new Map((texts ?? []).map((t) => [t.document_id, t.body as string]));
-  const ready = jobs.filter((j) => body.has(j.id));
-  await db.from("documents").update({ reading_started_at: new Date().toISOString() }).in("id", ready.map((j) => j.id));
-  after(async () => {
-    const one = (j: { id: string; url: string }) =>
-      findFacts(j.id, j.url, body.get(j.id)!)
-        .catch((e) => console.error("facts failed", j.url, e))
-        .finally(() => db.from("documents").update({ reading_started_at: null }).eq("id", j.id));
+    const one = ({ doc, kind }: (typeof ready)[number]) =>
+      kind === "read"
+        ? runReading(doc.id, doc.url, body.get(doc.id), { again: true }).catch(async (e) => {
+            await db.from("documents").update({ error: `Read again failed. ${e instanceof Refused ? e.message : "Try again later."}` }).eq("id", doc.id);
+          })
+        : findFacts(doc.id, doc.url, body.get(doc.id)!)
+            .catch((e) => console.error("facts failed", doc.url, e))
+            .finally(() => db.from("documents").update({ reading_started_at: null }).eq("id", doc.id));
     for (let i = 0; i < ready.length; i += 3) await Promise.all(ready.slice(i, i + 3).map(one));
   });
   redirect(`/admin?queued=${jobs.length}`);

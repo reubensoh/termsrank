@@ -46,12 +46,12 @@ export const BUSY = {
   signUp: "Creating your account…",
   send: "Sending…",
   save: "Saving…",
-  // PENDING the PO's signature (21 Dec 2026): what a button says while it works.
+  // Signed by the PO, 21 Dec 2026: what a button says while it works.
   publish: "Publishing…",
   signOut: "Signing out…",
   read: "Starting the reading…",
 } as const;
-// PENDING the PO's signature (21 Dec 2026): admins only, a document being read again or having its facts found.
+// Signed by the PO, 21 Dec 2026: admins only, a document being read again or having its facts found.
 export const READING_NOW = "Reading now…";
 export const RESET = {
   title: "Reset your password",
@@ -112,13 +112,13 @@ export const COMING_SOON = "Coming soon";
 export const startsOn = (date: string) => `From ${date}`;
 export const notYetInForce = (date: string) => `This version takes effect on ${date}. It is not ranked yet.`;
 export const parentLine = (parent: string) => `Parent company: ${parent}.`;
-// PENDING the PO's signature (21 Dec 2026): a parent the reader found, saying only what its quote says.
+// Signed by the PO, 21 Dec 2026: a parent the reader found, saying only what its quote says.
 export const providedLine = (parent: string) => `Provided by ${parent}.`;
 export const ownedLine = (parent: string) => `Owned by ${parent}.`;
 // A person's parent says "Parent company". The reader's says what its quote shows: who provides it, or who owns it.
 export const companyLine = (parent: string, kind: string | null | undefined) =>
   kind === "owns" ? ownedLine(parent) : kind === "provides" ? providedLine(parent) : parentLine(parent);
-// PENDING the PO's signature (21 Dec 2026): where a document says it applies, when it names one place or a few.
+// Signed by the PO, 21 Dec 2026: where a document says it applies, when it names one place or a few.
 // "For people in Singapore." "For people in the United Kingdom and Ireland."
 const WITH_THE = ["united kingdom", "united states", "european union", "european economic area", "netherlands", "philippines", "united arab emirates"];
 const placeName = (p: string) => (WITH_THE.includes(p.trim().toLowerCase().replace(/^the /, "")) && !/^the /i.test(p.trim()) ? `the ${p.trim()}` : p.trim());
@@ -128,13 +128,14 @@ export const appliesLine = (where: string) => {
   return `For people in ${list}.`;
 };
 export const withRegion = (kind: string, where?: string | null) => (where ? `${kind}, ${where}` : kind);
-// PENDING the PO's signature (21 Dec 2026): admins only, the field for it.
+// Signed by the PO, 21 Dec 2026: admins only, the field for it.
 export const ADMIN_APPLIES_TO = { label: "Region", empty: "Not one place" } as const;
-// PENDING the PO's signature (21 Dec 2026): admins only, finding regions and parents for documents read before.
-export const ADMIN_FACTS = {
-  heading: (n: number) => `Regions and parents to find: ${n}`,
-  how: "The AI finds each document's region and parent. It reads the text we hold. Each is a small AI call.",
-  button: (n: number) => `Find ${n}`,
+// Signed by the PO, 21 Dec 2026: admins only, one section to bring documents up to date.
+export const ADMIN_CATCH_UP = {
+  heading: (n: number) => `Documents to update: ${n}`,
+  how: "Some need a new reading. Others need only their region and parent. We use the text we hold. Each batch takes about two minutes.",
+  button: (n: number) => `Update ${n}`,
+  noText: (n: number) => `${n} have no text we hold. Use Read again on each.`,
 } as const;
 // The arrows show no words. Screen readers hear these.
 export const NEXT_INDUSTRIES = "Next industries";
@@ -147,7 +148,8 @@ export const freeLeft = (n: number) => (n === 0 ? FREE_USED : n === 1 ? "You hav
 // Signed by the PO, 20 Dec 2026: the whole site's limit for a day is reached.
 export const SITE_FULL = "We have reached today's limit for new readings. Please try tomorrow.";
 export const TOO_MANY_LINKS = "Too many links today. Try again tomorrow.";
-export const BY_PARENT = "By parent company";
+// Signed by the PO, 21 Dec 2026 (was "By parent company"): many families come from "provided by" quotes, not ownership.
+export const BY_PARENT = "By company";
 export const BY_PARENT_NOTE = "Average score of each one's terms of service";
 export const PASTE_OWN = {
   heading: "Paste the text instead",
