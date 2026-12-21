@@ -158,6 +158,11 @@ describe("a link a visitor added", () => {
     expect(saved()).toMatchObject({ company: "Sample", awaiting_check: true });
   });
 
+  it("publishes a site nobody has published when the name is the site's own address (22 Dec 2026)", async () => {
+    await runReading("doc-1", "https://getsample.test/terms", "pasted text", { named: true });
+    expect(saved()).toMatchObject({ company: "Sample", awaiting_check: false });
+  });
+
   it("waits for a person on a host where anyone can publish, whoever else is published there", async () => {
     state.published = [live("https://docs.google.com/document/d/1", "Someone")];
     await runReading("doc-1", "https://docs.google.com/document/d/2", "pasted text", { named: true });

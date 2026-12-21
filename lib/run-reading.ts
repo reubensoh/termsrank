@@ -2,7 +2,7 @@ import { countWords, fetchDocument, Refused, SiteRefused } from "./fetch-doc";
 import { clarity, measure } from "./clarity";
 import { cleanText } from "./html";
 import { leftOut } from "./left-out";
-import { knownName } from "./sites";
+import { knownName, nameFitsSite } from "./sites";
 import { readDocument } from "./reading";
 import { findFacts } from "./find-facts";
 import { serverClient } from "./supabase/server";
@@ -67,7 +67,8 @@ export async function runReading(
       const { data: published } = await db.from("documents").select("url, company, status, awaiting_check, read_at").eq("status", "done").eq("awaiting_check", false);
       const known = knownName(url, published ?? []);
       if (known) company = known;
-      else awaiting = true;
+      // A site nobody has published waits for a person, unless the name is the site's own address (22 Dec 2026).
+      else if (!nameFitsSite(company, url)) awaiting = true;
     }
     let title = reading.title.trim() || page.title;
     if (company && title.toLowerCase().startsWith(company.toLowerCase())) title = title.slice(company.length).replace(/^[\s:|-]+/, "") || title;

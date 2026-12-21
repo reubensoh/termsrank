@@ -148,8 +148,9 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
   const why = (d: Doc): string[] =>
     [
       waiting.includes(d) && ADMIN_LIST.why.publish,
-      // A site that refused our reader needs no one: we never read it another way.
-      ((d.status === "failed" && !d.same_as) || !!d.error) && !d.site_refused && ADMIN_LIST.why.failed,
+      // A failed link needs no one: the person who added it sees why, and may paste it (the PO, 22 Dec 2026). Only a
+      // published document whose fresh reading failed stays here, as its old reading is still on show.
+      d.status !== "failed" && !!d.error && ADMIN_LIST.why.failed,
       !!d.region_flag && ADMIN_LIST.why.region,
       !!d.parent_flag && ADMIN_LIST.why.parent,
       raised.includes(d) && ADMIN_LIST.why.recourse,
