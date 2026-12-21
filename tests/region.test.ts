@@ -14,7 +14,7 @@ vi.mock("@anthropic-ai/sdk", () => ({
   },
 }));
 
-const { addressHint, askFacts, decideParent, decideRegion, FACTS_SYSTEM, PARENT_FLAGS, PARENT_RULES, REGION_FLAGS, REGION_SYSTEM } = await import("@/lib/region");
+const { addressHint, askFacts, decideParent, decideRegion, FACTS_SYSTEM, PARENT_FLAGS, PARENT_RULES, parentLean, REGION_FLAGS, regionLean, REGION_SYSTEM } = await import("@/lib/region");
 const { factsToFind } = await import("@/lib/find-facts");
 
 beforeEach(() => Object.assign(sent, { request: null, answer: null }));
@@ -208,6 +208,15 @@ describe("the parent company", () => {
     expect(decideParent(p("Rep Firm", rep), "Instagram", terms, ["Rep Firm"])).toEqual({ ...none, parent_quote: rep, parent_kind: "provides", parent_suggested: "Rep Firm", parent_flag: PARENT_FLAGS.otherRole("Rep Firm") });
     const powered = "The assistant is powered by Model Labs Inc.";
     expect(decideParent(p("Model Labs", powered), "Instagram", terms, ["Model Labs"])).toEqual({ ...none, parent_quote: powered, parent_kind: "provides", parent_suggested: "Model Labs", parent_flag: PARENT_FLAGS.otherRole("Model Labs") });
+  });
+
+  it("leans to Accept for a new name or a region held by its address, and to Reject for another role", () => {
+    expect(parentLean(PARENT_FLAGS.newName("Meta"), "Meta")).toBe("accept");
+    expect(parentLean(PARENT_FLAGS.otherRole("Rep Firm"), "Rep Firm")).toBe("reject");
+    expect(parentLean(PARENT_FLAGS.mayDeny("Snap"), null)).toBeNull();
+    expect(parentLean(null, null)).toBeNull();
+    expect(regionLean(REGION_FLAGS.differs("Singapore", "United Kingdom"), "Singapore")).toBe("accept");
+    expect(regionLean(REGION_FLAGS.mayExclude("Singapore"), null)).toBeNull();
   });
 
   it("is asked for in the same call, with how the quote names it, and never for another reason", () => {

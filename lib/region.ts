@@ -183,6 +183,14 @@ export const PARENT_FLAGS = {
   newName: (name: string) => `New parent company: ${name}. Check it before it groups.`,
 } as const;
 
+// Which way a held suggestion leans, from the kind of note it carries. A new parent name passed every check but the
+// person's, and a region was held only because the address disagrees: both lean to Accept. A quote that may name the
+// company for another reason (a representative, a former name) leans to Reject. A person still decides.
+export type Lean = "accept" | "reject";
+export const parentLean = (flag: string | null, suggested: string | null): Lean | null =>
+  !flag || !suggested ? null : flag === PARENT_FLAGS.otherRole(suggested) ? "reject" : "accept";
+export const regionLean = (flag: string | null, suggested: string | null): Lean | null => (!flag || !suggested ? null : "accept");
+
 // Signed by the PO, 21 Dec 2026: admins only, a note beside a region to check.
 export const REGION_FLAGS = {
   unquoted: (where: string) => `The AI said ${where}. Its quote is not in the text.`,
