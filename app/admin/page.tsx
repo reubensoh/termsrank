@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { findRegions, publishDoc, readAgain, readMany, readOlder, setAllowance, readPasted, removeDoc, setFacts, setIndustry } from "../actions";
+import { findAllFacts, publishDoc, readAgain, readMany, readOlder, setAllowance, readPasted, removeDoc, setFacts, setIndustry } from "../actions";
 import { ADMIN_INDUSTRIES, isHidden } from "@/lib/industries";
-import { FIND_REGIONS_AT_ONCE, regionsToFind } from "@/lib/find-region";
-import { ADMIN_APPLIES_TO, ADMIN_CONFIRM, ADMIN_REGIONS, BUSY, READING_NOW, BATCH_WAITING, RECOURSE_MARKER } from "@/lib/copy";
+import { FIND_FACTS_AT_ONCE, factsToFind } from "@/lib/find-facts";
+import { ADMIN_APPLIES_TO, ADMIN_CONFIRM, ADMIN_FACTS, BUSY, READING_NOW, BATCH_WAITING, RECOURSE_MARKER } from "@/lib/copy";
 import { getViewer, serverClient } from "@/lib/supabase/server";
 import { FREE_READINGS } from "@/lib/questions";
 import { olderReadings, READ_OLDER_AT_ONCE } from "@/lib/older";
@@ -48,7 +48,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
   // The server key: the public key cannot read a link's error or tries (the page checked this is an admin).
   const { data: docs, error } = await serverClient()
     .from("documents")
-    .select("id, slug, company, url, status, error, industry, parent, applies_to, region_by, region_flag, region_checked_at, reading_started_at, effective_on, awaiting_check, paste_count, read_at, doc_type, replaces, prompt_version, points(n, raised_by_rule)")
+    .select("id, slug, company, url, status, error, industry, parent, applies_to, region_by, region_flag, region_checked_at, parent_by, parent_flag, parent_checked_at, reading_started_at, effective_on, awaiting_check, paste_count, read_at, doc_type, replaces, prompt_version, points(n, raised_by_rule)")
     .order("created_at", { ascending: false });
   // Never an empty list that looks real: a failed query (a migration not yet run, say) stops the page.
   if (error) throw new Error(`Admin list failed: ${error.message}`);
@@ -62,7 +62,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
 
   const waiting = (docs ?? []).filter((d) => d.awaiting_check && d.status === "done");
   const older = olderReadings(docs ?? [], PROMPT_VERSION);
-  const regions = regionsToFind(docs ?? []);
+  const facts = factsToFind(docs ?? []);
   // While anything is being read, the list refreshes itself, so each row shows when it is done.
   const working = (docs ?? []).some((d) => busyNow(d) || ["reading", "queued"].includes(d.status));
   const { data: allowances } = await serverClient().rpc("list_allowances");
@@ -107,16 +107,16 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
           </form>
         </section>
       )}
-      {regions.length > 0 && (
-        <section className="sec" id="regions">
-          <h2>{ADMIN_REGIONS.heading(regions.length)}</h2>
-          <form action={findRegions}>
-            <p>{ADMIN_REGIONS.how}</p>
+      {facts.length > 0 && (
+        <section className="sec" id="facts">
+          <h2>{ADMIN_FACTS.heading(facts.length)}</h2>
+          <form action={findAllFacts}>
+            <p>{ADMIN_FACTS.how}</p>
             {running ? (
               <p>{BATCH_WAITING}</p>
             ) : (
               <p>
-                <PendingButton label={ADMIN_REGIONS.button(Math.min(FIND_REGIONS_AT_ONCE, regions.length))} busy="Starting…" />
+                <PendingButton label={ADMIN_FACTS.button(Math.min(FIND_FACTS_AT_ONCE, facts.length))} busy="Starting…" />
               </p>
             )}
           </form>
@@ -198,6 +198,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                   )}
                   {raised.includes(d) && <span className="note">{RECOURSE_MARKER}</span>}
                   {d.region_flag && <span className="note">{d.region_flag}</span>}
+                  {d.parent_flag && <span className="note">{d.parent_flag}</span>}
                   {waiting.includes(d) && (
                     <form action={publishDoc} className="publish">
                       <input type="hidden" name="id" value={d.id} />

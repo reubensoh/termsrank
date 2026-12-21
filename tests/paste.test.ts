@@ -217,14 +217,14 @@ describe("the admin controls", () => {
     expect(state.updates.map((u) => u.value)).toEqual([{ company: "Shop Ltd" }]);
   });
 
-  it("save a parent or a real date, change only the one sent, and clear it when left empty", async () => {
+  it("save a parent or a real date, change only the one sent, and clear it when left empty; a person's parent is theirs", async () => {
     state.viewer = { id: "admin", isAdmin: true };
     for (const f of [{ parent: " Alpha " }, { effective_on: "2027-01-01" }, { parent: "" }, { effective_on: "" }]) expect(await landing(setFacts(form(f as never)))).toBe("/admin");
     expect(await landing(setFacts(form({ effective_on: "2027-02-30" })))).toBe("/admin?problem=date");
     expect(state.updates.map((u) => u.value)).toEqual([
-      { parent: "Alpha" },
+      { parent: "Alpha", parent_by: "person", parent_flag: null, parent_quote: null, parent_kind: null },
       { effective_on: "2027-01-01" },
-      { parent: null },
+      { parent: null, parent_by: "person", parent_flag: null, parent_quote: null, parent_kind: null },
       { effective_on: null },
     ]);
   });

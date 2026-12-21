@@ -106,6 +106,15 @@ describe("a document with more to say", () => {
     expect(await open(reading("ct1", "terms", "consumer"))).not.toContain("Parent company");
   });
 
+  it("shows the quote a parent company rests on, when the reader found it (21 Dec 2026)", async () => {
+    const quote = "The Alpha Service is provided to you by Alpha Holdings Ltd.";
+    const provided = await open({ ...reading("ct1", "terms", "consumer"), parent: "Alpha", parent_quote: quote, parent_kind: "provides" });
+    expect(provided).toContain(`<mark>${quote}</mark>`);
+    expect(provided).toContain("Provided by Alpha.");
+    expect(provided).not.toContain("Parent company");
+    expect(await open({ ...reading("ct1", "terms", "consumer"), parent: "Alpha", parent_quote: "Beta is a subsidiary of Alpha Holdings Ltd.", parent_kind: "owns" })).toContain("Owned by Alpha.");
+  });
+
   it("says who the document is for, with the quote it rests on, when it names a place (21 Dec 2026)", async () => {
     const quote = "These Terms apply to you if you live in Singapore.";
     const html = await open({ ...reading("ct1", "terms", "consumer"), applies_to: "Singapore", region_quote: quote });

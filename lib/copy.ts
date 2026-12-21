@@ -112,6 +112,12 @@ export const COMING_SOON = "Coming soon";
 export const startsOn = (date: string) => `From ${date}`;
 export const notYetInForce = (date: string) => `This version takes effect on ${date}. It is not ranked yet.`;
 export const parentLine = (parent: string) => `Parent company: ${parent}.`;
+// PENDING the PO's signature (21 Dec 2026): a parent the reader found, saying only what its quote says.
+export const providedLine = (parent: string) => `Provided by ${parent}.`;
+export const ownedLine = (parent: string) => `Owned by ${parent}.`;
+// A person's parent says "Parent company". The reader's says what its quote shows: who provides it, or who owns it.
+export const companyLine = (parent: string, kind: string | null | undefined) =>
+  kind === "owns" ? ownedLine(parent) : kind === "provides" ? providedLine(parent) : parentLine(parent);
 // PENDING the PO's signature (21 Dec 2026): where a document says it applies, when it names one place or a few.
 // "For people in Singapore." "For people in the United Kingdom and Ireland."
 const WITH_THE = ["united kingdom", "united states", "european union", "european economic area", "netherlands", "philippines", "united arab emirates"];
@@ -124,10 +130,10 @@ export const appliesLine = (where: string) => {
 export const withRegion = (kind: string, where?: string | null) => (where ? `${kind}, ${where}` : kind);
 // PENDING the PO's signature (21 Dec 2026): admins only, the field for it.
 export const ADMIN_APPLIES_TO = { label: "Region", empty: "Not one place" } as const;
-// PENDING the PO's signature (21 Dec 2026): admins only, finding regions for documents read before the region finder.
-export const ADMIN_REGIONS = {
-  heading: (n: number) => `Regions to find: ${n}`,
-  how: "The AI looks for where each document applies, from the text we hold. Each is a small AI call.",
+// PENDING the PO's signature (21 Dec 2026): admins only, finding regions and parents for documents read before.
+export const ADMIN_FACTS = {
+  heading: (n: number) => `Regions and parents to find: ${n}`,
+  how: "The AI finds each document's region and parent. It reads the text we hold. Each is a small AI call.",
   button: (n: number) => `Find ${n}`,
 } as const;
 // The arrows show no words. Screen readers hear these.
