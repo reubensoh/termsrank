@@ -389,7 +389,9 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                   {heldBySystem(d) && d.held_from && (
                     <form action={showAnyway}>
                       <input type="hidden" name="id" value={d.id} />
-                      <button type="submit">{ADMIN_HELD_KIND.show}</button>
+                      <button type="submit" className="link">
+                        {ADMIN_HELD_KIND.show}
+                      </button>
                     </form>
                   )}
                 </li>
@@ -522,19 +524,25 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                         {ADMIN_CHECK.done(shortDate(d.checked_at))}
                         {d.checked_by_name ? ` ${ADMIN_CHECK.by(d.checked_by_name)}` : ""}
                       </span>
-                      <button type="submit">{ADMIN_CHECK.remove}</button>
+                      <button type="submit" className="link">
+                        {ADMIN_CHECK.remove}
+                      </button>
                     </form>
                   )}
                   {d.status === "done" && !d.checked_at && (
                     <form action={markChecked} className="admin-check">
                       <input type="hidden" name="id" value={d.id} />
-                      <label>
-                        <input type="checkbox" name="attest" value="yes" required /> {ADMIN_CHECK.attest}
+                      <label className="attest">
+                        <input type="checkbox" name="attest" value="yes" required />
+                        <span>{ADMIN_CHECK.attest}</span>
                       </label>
-                      <label>
-                        {ADMIN_CHECK.someone} <input type="text" name="name" maxLength={80} />
+                      <label className="someone">
+                        {ADMIN_CHECK.someone}
+                        <input type="text" name="name" maxLength={80} />
                       </label>
-                      <button type="submit">{ADMIN_CHECK.mark}</button>
+                      <button type="submit" className="link">
+                        {ADMIN_CHECK.mark}
+                      </button>
                     </form>
                   )}
                   {d.error ? <span className="note">{d.error}</span> : null}
@@ -552,7 +560,9 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                   {heldBySystem(d) && d.held_from && (
                     <form action={showAnyway}>
                       <input type="hidden" name="id" value={d.id} />
-                      <button type="submit">{ADMIN_HELD_KIND.show}</button>
+                      <button type="submit" className="link">
+                        {ADMIN_HELD_KIND.show}
+                      </button>
                     </form>
                   )}
                   {d.status === "failed" && !d.site_refused && !d.same_as && (

@@ -75,6 +75,9 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
       if (held.awaiting_check) return <Notice line={AWAITING_OTHERS} />;
     }
     if (held.status !== "done") return await progress(held, problem);
+    // The reading finished between our two looks at it: the first saw it unfinished, the second finished. Open the
+    // page again, which now finds it finished. This cannot repeat: both looks read the same row.
+    if (doc) redirect(`/d/${slug}`);
     notFound();
   }
   const hidden = isHidden(doc.industry);
