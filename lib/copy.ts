@@ -159,6 +159,8 @@ export const ADMIN_SUGGESTED = {
   // Signed by the PO, 21 Dec 2026: admins only, which way a suggestion leans.
   lean: { accept: "Likely right. Accept if the quote names it.", reject: "Likely another role. Reject unless it names the provider." },
 } as const;
+// PENDING the PO's signature (21 Dec 2026): admins only, when an older version of a document applies.
+export const ADMIN_VERSIONS = { until: (date: string) => `Until ${date}`, replaced: "Replaced" } as const;
 // The arrows show no words. Screen readers hear these.
 export const NEXT_INDUSTRIES = "Next industries";
 export const PREVIOUS_INDUSTRIES = "Previous industries";

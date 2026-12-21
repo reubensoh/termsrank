@@ -151,6 +151,19 @@ describe("the admin page's words", () => {
     expect((await import("node:fs")).readFileSync("supabase/migrations/20261221090000_suggestions.sql", "utf8")).toContain("raise exception 'a suggestion is open to the public'");
   });
 
+  it("put documents being read first, and offer to paste a failed page's text by hand (21 Dec 2026)", async () => {
+    const z = { id: "z", slug: "z", company: "zzz.test", url: "https://zzz.test/terms", status: "queued", error: null, industry: null, points: [] };
+    const y = { id: "y", slug: "y", company: "yyy.test", url: "https://yyy.test/terms", status: "failed", error: "We found too little text on that page.", industry: null, points: [] };
+    docs.push(z as never, y as never);
+    const html = await open();
+    docs.pop();
+    docs.pop();
+    const rest = html.split('id="documents"')[1];
+    expect(rest.indexOf('id="doc-z"')).toBeLessThan(rest.indexOf('id="doc-b"'));
+    expect(html).toContain('<a href="/admin?url=https%3A%2F%2Fyyy.test%2Fterms#paste">Paste the text by hand instead</a>');
+    expect(html.split("Paste the text by hand instead")).toHaveLength(2);
+  });
+
   it("find a document by its company or address", async () => {
     const html = await open({ q: "b.test" });
     expect(html).toContain('<details id="doc-b">');

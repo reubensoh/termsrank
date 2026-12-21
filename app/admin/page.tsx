@@ -28,6 +28,7 @@ import { getViewer, serverClient } from "@/lib/supabase/server";
 import { FREE_READINGS } from "@/lib/questions";
 import { PROMPT_VERSION } from "@/lib/versions";
 import { kindWords } from "@/lib/league";
+import { versionLines } from "@/lib/admin-versions";
 import { parentLean, regionLean, type Lean as LeanWay } from "@/lib/region";
 import { PendingButton } from "@/app/_ui/pending-button";
 import { RefreshWhile } from "@/app/_ui/refresh-while";
@@ -143,9 +144,15 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
       d.url.toLowerCase().includes(find),
   );
   const needsYou = shown.filter((d) => why(d).length > 0);
+  // Versions: a newer one sits above the one it replaces, and each says when it applies (lib/admin-versions.ts).
+  const version = versionLines(docs ?? []);
+  // Documents being read come first, then the rest by name, terms before privacy, newest version first.
+  const reading = (d: Doc) => busyNow(d) || ["reading", "queued"].includes(d.status);
   const byName = (a: Doc, b: Doc) =>
+    Number(reading(b)) - Number(reading(a)) ||
     a.company.localeCompare(b.company, "en-GB") ||
-    Number(a.doc_type !== "terms") - Number(b.doc_type !== "terms");
+    Number(a.doc_type !== "terms") - Number(b.doc_type !== "terms") ||
+    version.depth(a.id) - version.depth(b.id);
   const others = shown.filter((d) => why(d).length === 0).sort(byName);
   const count = (w: string) =>
     (docs ?? []).filter((d) => why(d).includes(w)).length;
@@ -359,6 +366,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                   <span className="kind">
                     {d.doc_type ? kindWords(d.doc_type) : ADMIN_LIST.notSorted}{" "}
                     · {host(d.url)}
+                    {version.line(d.id) && <> · {version.line(d.id)}</>}
                   </span>
                   {reasons.length > 0 && (
                     <span className="why">{reasons.join(" · ")}</span>
@@ -417,6 +425,11 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                     </span>
                   )}
                   {d.error ? <span className="note">{d.error}</span> : null}
+                  {d.status === "failed" && (
+                    <Link href={`/admin?url=${encodeURIComponent(d.url)}#paste`}>
+                      Paste the text by hand instead
+                    </Link>
+                  )}
                   {raised.includes(d) && (
                     <span className="note">{RECOURSE_MARKER}</span>
                   )}
