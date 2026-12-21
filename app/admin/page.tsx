@@ -24,6 +24,7 @@ import {
   BATCH_WAITING,
   RECOURSE_MARKER,
   ADMIN_PASTE,
+  ADMIN_RECENT,
 } from "@/lib/copy";
 import { getViewer, serverClient } from "@/lib/supabase/server";
 import { FREE_READINGS } from "@/lib/questions";
@@ -72,7 +73,7 @@ export const maxDuration = 300;
 export default async function Page({ searchParams }: PageProps<"/admin">) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
-  const { queued, problem, url, saved, q } = await searchParams;
+  const { queued, problem, url, saved, q, all } = await searchParams;
   // A batch was just started. The page holds the batch buttons back for a while, then opens itself again.
   const running = typeof queued === "string" && Number(queued) > 0;
   // The server key: the public key cannot read a link's error or tries (the page checked this is an admin).
@@ -157,6 +158,15 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
     Number(a.doc_type !== "terms") - Number(b.doc_type !== "terms") ||
     version.depth(a.id) - version.depth(b.id);
   const others = shown.filter((d) => why(d).length === 0).sort(byName);
+  // Unless an admin searches or asks for all, only the most recently added show: being read first, then newest first,
+  // since the documents come newest first. The count above still says how many there are.
+  const everything = !!find || all === "1";
+  const recent = everything
+    ? others
+    : shown
+        .filter((d) => why(d).length === 0)
+        .sort((a, b) => Number(reading(b)) - Number(reading(a)))
+        .slice(0, ADMIN_RECENT.shown);
   const count = (w: string) =>
     (docs ?? []).filter((d) => why(d).includes(w)).length;
 
@@ -338,7 +348,20 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
           {find && <Link href="/admin#documents">{ADMIN_LIST.showAll}</Link>}
         </form>
         {others.length > 0 ? (
-          <List docs={others} />
+          <>
+            {!everything && others.length > recent.length && <p className="quiet">{ADMIN_RECENT.line(recent.length)}</p>}
+            <List docs={recent} />
+            {!everything && others.length > recent.length && (
+              <p className="admin-more">
+                <Link href="/admin?all=1#documents">{ADMIN_RECENT.all(others.length)}</Link>
+              </p>
+            )}
+            {all === "1" && !find && (
+              <p className="admin-more">
+                <Link href="/admin#documents">{ADMIN_RECENT.back}</Link>
+              </p>
+            )}
+          </>
         ) : (
           <p className="quiet">{ADMIN_LIST.none}</p>
         )}

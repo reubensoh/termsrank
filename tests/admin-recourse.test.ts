@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { PARENT_FLAGS, REGION_FLAGS } from "@/lib/region";
-import { ADMIN_PASTE, ADMIN_CATCH_UP, ADMIN_CONFIRM, ADMIN_LIST, ADMIN_SUGGESTED, READING_NOW, RECOURSE_MARKER } from "@/lib/copy";
+import { ADMIN_PASTE, ADMIN_RECENT, ADMIN_CATCH_UP, ADMIN_CONFIRM, ADMIN_LIST, ADMIN_SUGGESTED, READING_NOW, RECOURSE_MARKER } from "@/lib/copy";
 
 // Made up documents only.
 vi.mock("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); }, useRouter: () => ({ replace: () => {} }) }));
@@ -61,6 +61,31 @@ describe("the admin page", () => {
     expect(page).toContain("question={ADMIN_CONFIRM.remove(d.company)}");
     const button = (await import("node:fs")).readFileSync("app/_ui/confirm-button.tsx", "utf8");
     expect(button).toContain("if (!window.confirm(question)) e.preventDefault();");
+  });
+
+  it("shows the 12 documents added most recently, with a link to all of them by name (21 Dec 2026)", async () => {
+    // Twenty more, newest first, as the database sends them.
+    const extra = Array.from({ length: 20 }, (_, i) => ({ id: `x${i}`, slug: `x${i}`, company: `Extra ${String(20 - i).padStart(2, "0")}`, url: `https://x${i}.test/terms`, status: "done", error: null, industry: "Shopping", points: [] }));
+    docs.unshift(...extra);
+    try {
+      const section = (html: string) => html.slice(html.indexOf('id="documents"'));
+      const names = (html: string) => [...section(html).matchAll(/>(Extra \d\d|Shop B)</g)].map((m) => m[1]);
+      const recent = renderToStaticMarkup(await Admin({ searchParams: Promise.resolve({}) } as never));
+      expect(names(recent)).toEqual(["Extra 20", "Extra 19", "Extra 18", "Extra 17", "Extra 16", "Extra 15", "Extra 14", "Extra 13", "Extra 12", "Extra 11", "Extra 10", "Extra 09"]);
+      expect(section(recent)).toContain(ADMIN_LIST.others(21));
+      expect(section(recent)).toContain(ADMIN_RECENT.line(12));
+      expect(section(recent)).toContain(`<a href="/admin?all=1#documents">${ADMIN_RECENT.all(21)}</a>`);
+      const every = renderToStaticMarkup(await Admin({ searchParams: Promise.resolve({ all: "1" }) } as never));
+      expect(names(every)).toHaveLength(21);
+      expect(names(every).slice(0, 2)).toEqual(["Extra 01", "Extra 02"]);
+      expect(section(every)).toContain(`<a href="/admin#documents">${ADMIN_RECENT.back}</a>`);
+      expect(section(every)).not.toContain(ADMIN_RECENT.line(12));
+      // A search finds among all of them, not only the recent ones.
+      const found = renderToStaticMarkup(await Admin({ searchParams: Promise.resolve({ q: "extra 01" }) } as never));
+      expect(names(found)).toEqual(["Extra 01"]);
+    } finally {
+      docs.splice(0, extra.length);
+    }
   });
 
   it("lists the people given their own number of free readings", async () => {
