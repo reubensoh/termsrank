@@ -192,10 +192,14 @@ export const PARENT_FLAGS = {
 // Which way a held suggestion leans, from the kind of note it carries. A new parent name passed every check but the
 // person's, and a region was held only because the address disagrees: both lean to Accept. A quote that may name the
 // company for another reason (a representative, a former name) leans to Reject. A person still decides.
-export type Lean = "accept" | "reject";
+export type Lean = "accept" | "reject" | "empty";
 export const parentLean = (flag: string | null, suggested: string | null): Lean | null =>
   !flag || !suggested ? null : flag === PARENT_FLAGS.otherRole(suggested) ? "reject" : "accept";
-export const regionLean = (flag: string | null, suggested: string | null): Lean | null => (!flag || !suggested ? null : "accept");
+// A region held only because the address names a place the text does not: the document says it is for no one place,
+// so it leans to saving the field empty. A person still decides.
+const ADDRESS_ONLY = /^The address suggests .+\. The text names no place\.$/;
+export const regionLean = (flag: string | null, suggested: string | null): Lean | null =>
+  !flag ? null : suggested ? "accept" : ADDRESS_ONLY.test(flag) ? "empty" : null;
 
 // Signed by the PO, 21 Dec 2026: admins only, a note beside a region to check.
 export const REGION_FLAGS = {

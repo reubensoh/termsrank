@@ -157,7 +157,19 @@ export const ADMIN_SUGGESTED = {
   accept: "Accept",
   reject: "Reject",
   // Signed by the PO, 21 Dec 2026: admins only, which way a suggestion leans.
-  lean: { accept: "Likely right. Accept if the quote names it.", reject: "Likely another role. Reject unless it names the provider." },
+  lean: {
+    accept: "Likely right. Accept if the quote names it.",
+    reject: "Likely another role. Reject unless it names the provider.",
+    // Signed by the PO, 21 Dec 2026: admins only, a region the text does not name.
+    empty: "Likely for everywhere. Leave it empty and Save.",
+  },
+} as const;
+// Signed by the PO, 21 Dec 2026: admins only. A page whose site refused our reader is never pasted by hand.
+export const ADMIN_PASTE = {
+  how: "For pages our reader can't load, or PDFs. Add the page's address, then paste the text.",
+  refused: "That site refused our reader. We do not paste it.",
+  // A tester may paste a refused site for themself; it is never published until the lawyer answers (the PO, 21 Dec).
+  private: "That site refused our reader. It stays private until the lawyer answers.",
 } as const;
 // Signed by the PO, 21 Dec 2026: admins only, when an older version of a document applies.
 export const ADMIN_VERSIONS = { until: (date: string) => `Until ${date}`, replaced: "Replaced" } as const;

@@ -126,9 +126,16 @@ describe("the admin controls", () => {
   it("publish a finished reading only", async () => {
     state.viewer = { id: "admin", isAdmin: true };
     expect(await landing(publishDoc(form({ read_at: "T1" })))).toBe("/admin");
-    expect(state.updates[0]).toEqual({ value: { awaiting_check: false }, where: [["id", "doc-1"], ["status", "done"], ["read_at", "T1"]] });
+    expect(state.updates[0]).toEqual({ value: { awaiting_check: false }, where: [["id", "doc-1"], ["status", "done"], ["site_refused", false], ["read_at", "T1"]] });
     state.claim = false;
     expect(await landing(publishDoc(form({ read_at: "T1" })))).toBe("/admin?problem=changed");
+  });
+
+  it("never publish a reading of a site that refused our reader: it stays private (21 Dec 2026)", async () => {
+    state.viewer = { id: "admin", isAdmin: true };
+    state.doc = { ...failed, status: "done", site_refused: true };
+    expect(await landing(publishDoc(form({ read_at: "T1" })))).toBe("/admin?problem=private");
+    expect(state.updates).toEqual([]);
   });
 
   it("read a finished page again without taking it down, and note a failure beside it", async () => {

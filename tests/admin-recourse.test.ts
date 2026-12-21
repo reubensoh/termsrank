@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { PARENT_FLAGS, REGION_FLAGS } from "@/lib/region";
-import { ADMIN_CATCH_UP, ADMIN_CONFIRM, ADMIN_LIST, ADMIN_SUGGESTED, READING_NOW, RECOURSE_MARKER } from "@/lib/copy";
+import { ADMIN_PASTE, ADMIN_CATCH_UP, ADMIN_CONFIRM, ADMIN_LIST, ADMIN_SUGGESTED, READING_NOW, RECOURSE_MARKER } from "@/lib/copy";
 
 // Made up documents only.
 vi.mock("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); }, useRouter: () => ({ replace: () => {} }) }));
@@ -146,6 +146,12 @@ describe("the admin page's words", () => {
     expect(html).toContain(`<span class="decide">${accept("link")}${reject("btn small")}</span>`);
     expect(html).toContain(`<span class="lean">${ADMIN_SUGGESTED.lean.accept}</span>`);
     expect(html).toContain(`<span class="lean">${ADMIN_SUGGESTED.lean.reject}</span>`);
+    // A region the text names no place for leans to empty: its Save is the main button, with its line.
+    docs.push({ ...g, id: "h", slug: "h", company: "Shop H", url: "https://h.test/terms", parent_flag: null, parent_suggested: null, region_flag: REGION_FLAGS.addressOnly("Testland") } as never);
+    const empty = await open();
+    docs.pop();
+    expect(empty).toContain(`<span class="lean">${ADMIN_SUGGESTED.lean.empty}</span>`);
+    expect(empty).toMatch(/name="applies_to" value=""\/><button class="btn small" aria-busy="false">Save<\/button>/);
     // A field with no suggestion keeps its plain Save.
     expect(html).toContain('<input id="parent-a" placeholder="None" maxLength="80" name="parent" value=""/><button class="link" aria-busy="false">Save</button>');
     expect((await import("node:fs")).readFileSync("supabase/migrations/20261221090000_suggestions.sql", "utf8")).toContain("raise exception 'a suggestion is open to the public'");
@@ -154,14 +160,27 @@ describe("the admin page's words", () => {
   it("put documents being read first, and offer to paste a failed page's text by hand (21 Dec 2026)", async () => {
     const z = { id: "z", slug: "z", company: "zzz.test", url: "https://zzz.test/terms", status: "queued", error: null, industry: null, points: [] };
     const y = { id: "y", slug: "y", company: "yyy.test", url: "https://yyy.test/terms", status: "failed", error: "We found too little text on that page.", industry: null, points: [] };
-    docs.push(z as never, y as never);
+    // A site that refused our reader is never pasted by hand, so it gets no link.
+    const x = { ...y, id: "x", slug: "x", company: "xxx.test", url: "https://xxx.test/terms", error: "The site refused our reader.", site_refused: true };
+    docs.push(z as never, y as never, x as never);
     const html = await open();
+    docs.pop();
     docs.pop();
     docs.pop();
     const rest = html.split('id="documents"')[1];
     expect(rest.indexOf('id="doc-z"')).toBeLessThan(rest.indexOf('id="doc-b"'));
     expect(html).toContain('<a href="/admin?url=https%3A%2F%2Fyyy.test%2Fterms#paste">Paste the text by hand instead</a>');
     expect(html.split("Paste the text by hand instead")).toHaveLength(2);
+  });
+
+  it("offer no Publish for a pasted reading of a site that refused our reader (21 Dec 2026)", async () => {
+    const w = { id: "w", slug: "w", company: "www.test", url: "https://www.test/terms", status: "done", error: null, industry: "Shopping", points: [], awaiting_check: true, paste_count: 1, read_at: "2026-12-21T03:00:00Z", site_refused: true };
+    docs.push(w as never);
+    const html = await open();
+    docs.pop();
+    const row = html.slice(html.indexOf('id="doc-w"'));
+    expect(row).toContain(`<span class="note">${ADMIN_PASTE.private}</span>`);
+    expect(row.slice(0, row.indexOf("</details>"))).not.toContain(">Publish<");
   });
 
   it("find a document by its company or address", async () => {

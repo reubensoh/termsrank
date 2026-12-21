@@ -110,9 +110,11 @@ export async function readPasted(form: FormData) {
   if (countWords(text) < 200) redirect("/admin?problem=short");
   const db = serverClient();
   // A failed or earlier reading at this address is read again from the pasted text.
-  const { data: old } = await db.from("documents").select("id, slug").eq("url", url.toString()).maybeSingle();
+  const { data: old } = await db.from("documents").select("id, slug, site_refused").eq("url", url.toString()).maybeSingle();
+  // A page whose site refused our reader is never copied by hand: we say we obey robots.txt.
+  if (old?.site_refused) redirect("/admin?problem=refused");
   if (old && (await replacementOf(db, old.id))) redirect("/admin?problem=replaced");
-  let row = old;
+  let row: { id: string; slug: string } | null = old;
   if (!row) {
     const made = await db
       .from("documents")
@@ -123,6 +125,8 @@ export async function readPasted(form: FormData) {
   }
   if (!row) redirect("/admin?problem=save");
   const { id, slug } = row;
+  // Marked as being read before the page opens, so a failed reading's old note never shows over the new one.
+  await db.from("documents").update({ status: "reading", error: null }).eq("id", id);
   after(() => runReading(id, url.toString(), text));
   redirect(`/d/${slug}`);
 }
@@ -166,11 +170,16 @@ export async function pasteOwn(form: FormData) {
 export async function publishDoc(form: FormData) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
-  const { data, error } = await serverClient()
+  const db = serverClient();
+  // A reading of a page whose site refused our reader stays private: we say we obey robots.txt.
+  const { data: doc } = await db.from("documents").select("site_refused").eq("id", String(form.get("id"))).maybeSingle();
+  if (doc?.site_refused) redirect("/admin?problem=private");
+  const { data, error } = await db
     .from("documents")
     .update({ awaiting_check: false })
     .eq("id", String(form.get("id")))
     .eq("status", "done")
+    .eq("site_refused", false)
     .eq("read_at", String(form.get("read_at")))
     .select("id");
   redirect(error ? "/admin?problem=save" : data?.length ? "/admin" : "/admin?problem=changed");
