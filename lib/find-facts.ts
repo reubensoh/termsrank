@@ -35,8 +35,6 @@ export async function findFacts(documentId: string, url: string, text: string) {
   }
 }
 
-export const FIND_FACTS_AT_ONCE = 6;
-
 // Finished documents whose region or parent was never looked for. Never one we do not read again (lib/left-out.ts),
 // never one being read now.
 export type FactsRow = {

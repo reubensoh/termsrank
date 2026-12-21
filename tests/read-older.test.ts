@@ -14,6 +14,7 @@ const state = vi.hoisted(() => ({
   texts: [] as { document_id: string; body: string }[],
   jobs: [] as (() => Promise<unknown>)[],
   runs: [] as unknown[][],
+  facts: [] as unknown[][],
   failFor: "" as string,
   updates: [] as [Record<string, unknown>, string | string[]][],
 }));
@@ -26,6 +27,10 @@ vi.mock("@/lib/run-reading", () => ({
     state.runs.push(a);
     if (a[0] === state.failFor) throw new Error("boom");
   },
+}));
+vi.mock("@/lib/find-facts", async (load) => ({
+  ...(await load<typeof import("@/lib/find-facts")>()),
+  findFacts: async (...a: unknown[]) => void state.facts.push(a),
 }));
 vi.mock("@/lib/supabase/server", () => ({
   getViewer: async () => state.viewer,
@@ -47,12 +52,12 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
-const { readOlder } = await import("@/app/actions");
+const { catchUp } = await import("@/app/actions");
 const landing = async (p: Promise<unknown>) => p.then(() => "none", (e) => (e instanceof Redirect ? e.to : Promise.reject(e)));
-const row = (id: string, more: Record<string, unknown> = {}) => ({ id, url: `https://${id}.test/terms`, status: "done", prompt_version: "event-4", awaiting_check: false, ...more });
+const row = (id: string, more: Record<string, unknown> = {}) => ({ id, url: `https://${id}.test/terms`, status: "done", prompt_version: "event-4", awaiting_check: false, region_checked_at: "2026-12-21T00:00:00Z", parent_checked_at: "2026-12-21T00:00:00Z", ...more });
 
 beforeEach(() => {
-  Object.assign(state, { viewer: { id: "admin", isAdmin: true }, on: true, docs: [], texts: [], jobs: [], runs: [], failFor: "", updates: [] });
+  Object.assign(state, { viewer: { id: "admin", isAdmin: true }, on: true, docs: [], texts: [], jobs: [], runs: [], facts: [], failFor: "", updates: [] });
 });
 
 describe("which documents are read again after the questions change", () => {
@@ -71,20 +76,20 @@ describe("which documents are read again after the questions change", () => {
   });
 });
 
-describe("reading older documents again", () => {
+describe("bringing documents up to date with one button", () => {
   it("is for admins only, and only while readings are on", async () => {
     state.viewer = { id: "tester", isAdmin: false };
-    expect(await landing(readOlder())).toBe("/");
+    expect(await landing(catchUp())).toBe("/");
     state.viewer = { id: "admin", isAdmin: true };
     state.on = false;
-    expect(await landing(readOlder())).toBe("/admin?problem=off");
+    expect(await landing(catchUp())).toBe("/admin?problem=off");
     expect(state.jobs).toEqual([]);
   });
 
   it("reads six at a time from the text we hold, keeping the old reading on show, and skips one with no text", async () => {
     state.docs = ["a", "b", "c", "d", "e", "f", "g", "h"].map((id) => row(id));
     state.texts = ["b", "c", "d", "e", "f", "g", "h"].map((id) => ({ document_id: id, body: `Text of ${id}.` }));
-    expect(await landing(readOlder())).toBe("/admin?queued=6");
+    expect(await landing(catchUp())).toBe("/admin?queued=6");
     await state.jobs[0]();
     expect(state.runs).toEqual(["b", "c", "d", "e", "f", "g"].map((id) => [id, `https://${id}.test/terms`, `Text of ${id}.`, { again: true }]));
     // Marked before the reading starts, so the page says so and a second press skips them.
@@ -95,15 +100,31 @@ describe("reading older documents again", () => {
     state.docs = [row("a"), row("b")];
     state.texts = [{ document_id: "a", body: "A." }, { document_id: "b", body: "B." }];
     state.failFor = "a";
-    await landing(readOlder());
+    await landing(catchUp());
     await state.jobs[0]();
     expect(state.runs.map((r) => r[0])).toEqual(["a", "b"]);
     expect(state.updates.filter(([u]) => "error" in u)).toEqual([[{ error: "Read again failed. Try again later." }, "a"]]);
   });
 
+  it("reads older ones first, then finds only the region and parent for the rest, in one batch (21 Dec 2026)", async () => {
+    state.docs = [
+      row("old"),
+      row("needs", { prompt_version: "event-5", parent_checked_at: null }),
+      row("current", { prompt_version: "event-5" }),
+      row("both", { region_checked_at: null }),
+    ];
+    state.texts = ["old", "needs", "current", "both"].map((id) => ({ document_id: id, body: `Text of ${id}.` }));
+    expect(await landing(catchUp())).toBe("/admin?queued=3");
+    await state.jobs[0]();
+    // A new reading finds its region and parent too, so "both" is read once, not twice.
+    expect(state.runs.map((r) => r[0])).toEqual(["old", "both"]);
+    expect(state.facts).toEqual([["needs", "https://needs.test/terms", "Text of needs."]]);
+    expect(state.updates.at(-1)).toEqual([{ reading_started_at: null }, "needs"]);
+  });
+
   it("says when there is nothing left to read", async () => {
     state.docs = [row("a", { prompt_version: "event-5" })];
-    expect(await landing(readOlder())).toBe("/admin?queued=0");
+    expect(await landing(catchUp())).toBe("/admin?queued=0");
     expect(state.jobs).toEqual([]);
   });
 });
