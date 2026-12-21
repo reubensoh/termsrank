@@ -376,3 +376,6 @@ export const SUB_DOCS = {
   line: ["We do not rank this document.", "We rank only main terms and privacy policies."],
   points: "What it says",
 } as const;
+
+// PENDING the PO's signature. The home page's list of the documents read most in the last seven days (22 Dec 2026).
+export const MOST_READ = "Most read this week";
