@@ -21,6 +21,8 @@ import { sourceOf, versionsOf } from "@/lib/replaces";
 import { CARD, CARD_COLUMNS, shareOf } from "@/lib/share";
 import { DOC_COLUMNS, HELD_COLUMNS } from "@/lib/columns";
 import { getViewer, serverClient, visitorClient } from "@/lib/supabase/server";
+import { mainOf, shownSub, subDocumentsOf } from "@/lib/sub-shown";
+import { SUB_DOCS } from "@/lib/copy";
 
 type Quote = { text: string; section: string };
 
@@ -70,7 +72,12 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
       if (first) redirect(`/d/${first.slug}`);
     }
     if (!doc) {
-      if (isHidden(held.industry)) return <Notice line={HELD_LINE} />;
+      // A document held as not a main one shows without a score, a place or a median (subPage).
+      if (isHidden(held.industry)) {
+        const sub = await shownSub(slug, !!(await getViewer()));
+        if (sub) return await subPage(sub);
+        return <Notice line={HELD_LINE} />;
+      }
       if (isSignedInOnly(held.industry) && !(await getViewer())) return <Notice line={SIGN_IN_TO_SEE} signIn />;
       if (held.awaiting_check) return <Notice line={AWAITING_OTHERS} />;
     }
@@ -106,6 +113,8 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
   const median = league.median;
   const readOn = new Date(doc.read_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   const place = league.rows.find((d) => d.id === doc.id)?.rank;
+  // The same company's documents held as not main ones, linked by name only, never ranked.
+  const subs = await subDocumentsOf(doc.company, !!(viewer ?? (await getViewer())));
   const back = key === "consumer-terms" ? "/" : `/?${new URLSearchParams({ ...(key.startsWith("business") ? { for: "business" } : {}), ...(key.endsWith("privacy") ? { kind: "privacy" } : {}) })}`;
 
   return (
@@ -273,6 +282,20 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
         })}
       </section>
 
+      {subs.length > 0 && (
+        <section className="sec">
+          <h2>{SUB_DOCS.heading(doc.company)}</h2>
+          <p className="small">{SUB_DOCS.intro}</p>
+          <ul className="subdocs">
+            {subs.map((d) => (
+              <li key={d.slug}>
+                <Link href={`/d/${d.slug}`}>{d.title || kindWords(d.doc_type as DocType)}</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {others.length > 0 && (
         <section className="sec">
           <h2>
@@ -342,6 +365,103 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
           <dd>{doc.model}, prompt {doc.prompt_version}</dd>
           <dt>Checked by a person</dt>
           <dd>{doc.checked_at ? longDate(doc.checked_at.slice(0, 10)) : "No"}</dd>
+        </dl>
+        <p className="small">
+          This is a reading, not legal advice. <Link href="/method">How we score</Link>
+        </p>
+      </section>
+    </>
+  );
+}
+
+// A document held as not a main one: its findings and quotes only. No score, place, median, marks, eight-point strip
+// or "Not found" rows, since such a document is not meant to cover most of the eight points. No share row.
+async function subPage(d: Record<string, unknown>) {
+  const company = String(d.company);
+  const type = d.doc_type as DocType;
+  const url = String(d.url);
+  const points = (d.points as { n: number; label: Label; finding: string; quotes: Quote[] }[]).filter((p) => p.label !== "X").sort((a, b) => a.n - b.n);
+  const main = await mainOf(company);
+  const readAt = String(d.read_at);
+  const readOn = new Date(readAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  const checkedAt = d.checked_at ? String(d.checked_at) : null;
+  return (
+    <>
+      <p className="back">
+        <Link href={main ? `/d/${main}` : "/"} aria-label="Back" className="arrow">
+          ←
+        </Link>
+      </p>
+      <header className="doc-head">
+        <h1>{company}</h1>
+        <p className="kind">{(d.title as string | null) || kindWords(type)}</p>
+        <a className="src" href={url} rel="noopener nofollow" target="_blank">
+          {url}
+        </a>
+        <p className="dates">{checkLine(checkedAt ? longDate(checkedAt.slice(0, 10)) : null)}</p>
+        <p className="dates sub-line">
+          {SUB_DOCS.line[0]} {SUB_DOCS.line[1]}
+        </p>
+        <p className="dates">
+          {datedLine(d.own_date ? tidyDate(String(d.own_date)) : null)}
+          <br />
+          {readOnLine(readOn)}
+        </p>
+        <p className="dates">
+          Think we got something wrong? Tell us at{" "}
+          <a href="mailto:support@termsrank.com">support@termsrank.com</a>. Quote the section and we will check.
+        </p>
+      </header>
+      {points.length > 0 && (
+        <>
+          <h2 className="ask">{SUB_DOCS.points}</h2>
+          <section className="points sub">
+            {points.map((p, i) => (
+              <details key={p.n} open={i === 0}>
+                <summary>
+                  <span className="n">{p.n}</span>
+                  <span className="q">
+                    {POINTS[p.n - 1].q}
+                    <small>{p.finding}</small>
+                  </span>
+                  <span className="l">{labelWords(p.label, p.n)}</span>
+                </summary>
+                <div className="body">
+                  {p.quotes.length === 0 && <p className="small">No quote for this point.</p>}
+                  <div className="quotes">
+                    {p.quotes.map((q, j) => (
+                      <blockquote key={j}>
+                        <mark>{q.text}</mark>
+                        <cite>
+                          {q.section && `${q.section} · `}
+                          <a href={fragment(url, q.text)} target="_blank" rel="noopener nofollow">
+                            See it in the document
+                          </a>
+                        </cite>
+                      </blockquote>
+                    ))}
+                  </div>
+                </div>
+              </details>
+            ))}
+          </section>
+        </>
+      )}
+      <section className="sec">
+        <h2>About this reading</h2>
+        <dl className="facts">
+          <dt>Read on</dt>
+          <dd>{readOn}</dd>
+          <dt>Document dated</dt>
+          <dd>{(d.own_date as string | null) || "No date given"}</dd>
+          <dt>Length</dt>
+          <dd>{Number(d.word_count).toLocaleString("en-GB")} words</dd>
+          <dt>Read by</dt>
+          <dd>
+            {String(d.model)}, prompt {String(d.prompt_version)}
+          </dd>
+          <dt>Checked by a person</dt>
+          <dd>{checkedAt ? longDate(checkedAt.slice(0, 10)) : "No"}</dd>
         </dl>
         <p className="small">
           This is a reading, not legal advice. <Link href="/method">How we score</Link>
