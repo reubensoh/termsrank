@@ -28,7 +28,7 @@ describe("Gambling and Government on the home page", () => {
   it("rank in the main table like any other document", async () => {
     const html = await page();
     for (const name of ["Bet One", "Bet Two", "Council One"]) expect(html).toContain(name);
-    expect(html).toMatch(/<td class="rank num">1<\/td><td class="who"><a href="\/d\/council-one">Council One/);
+    expect(html).toMatch(/<td class="rank num">1<\/td><td class="who"><button type="button" class="rowb"[^>]*>Council One/);
   });
 
   it("put the scope line under the Gambling list, before its table", async () => {

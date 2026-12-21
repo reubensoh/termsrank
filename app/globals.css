@@ -431,3 +431,32 @@ main.wrap > .problem { margin-left: 0; }
 }
 .admin-list a.url { text-decoration: none; }
 .admin-list a.url:hover { text-decoration: underline; color: var(--ink); }
+
+/* The open row: a click or tap anywhere on a row shows its eight points in place (the PO, 21 Dec 2026). */
+.board tbody tr:not(.det) { cursor: pointer; }
+.board tbody tr:not(.det):hover td, .board tr.open td, .board tr.det td { background: var(--paper-2); }
+.board tr.open td { border-bottom-color: transparent; }
+.board td.who .rowb { display: block; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 650; font-size: 18.5px; text-align: left; cursor: pointer; }
+.board td.who .rowb:hover { text-decoration: underline; }
+.board th.chev { width: 44px; }
+.board td.chev { text-align: center; color: var(--ink-2); }
+.board td.chev svg { display: inline-block; transition: transform 0.15s; }
+.board tr.open td.chev svg { transform: rotate(180deg); }
+.board tr.det td { height: auto; padding: 4px var(--pad) 26px; }
+.det-in { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 32px; padding-left: calc(80px - var(--pad)); }
+.det-meta p { margin: 0 0 8px; font-size: 15.5px; color: var(--ink-2); }
+.det-meta b { color: var(--ink); font-weight: 600; }
+.det-points .strip { padding: 12px 0; }
+.det-points .key { flex-wrap: wrap; row-gap: 6px; }
+@media (prefers-reduced-motion: reduce) { .board td.chev svg { transition: none; } }
+@media (max-width: 900px) {
+  .det-in { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}
+@media (max-width: 640px) {
+  .board th.chev { width: 22px; }
+  .board td.who .rowb { font-size: 15.5px; }
+  .det-in { padding-left: 0; }
+  .det-points .strip { grid-template-columns: repeat(2, 1fr); }
+  .det-points .key { flex-direction: column; gap: 6px; }
+}
+@media (max-width: 340px) { .det-points .strip { grid-template-columns: minmax(0, 1fr); } }

@@ -2,6 +2,7 @@ import { Fragment, type CSSProperties } from "react";
 import Link from "next/link";
 import { search } from "./actions";
 import { Carousel } from "./_ui/carousel";
+import { BoardRows, type BoardRow } from "./_ui/board-rows";
 import { CheckButton } from "./_ui/check-button";
 import {
   AUDIENCES,
@@ -27,8 +28,11 @@ import { parentTable } from "@/lib/parents";
 import { READINGS_OFF, readingsOn } from "@/lib/readings-switch";
 import { freeReadingsLeft } from "@/lib/allowance";
 import { getViewer, serverClient } from "@/lib/supabase/server";
+import { applies, POINTS, type Label } from "@/lib/questions";
 import {
   AUDIENCE_WORDS,
+  appliesLine,
+  scoredOn,
   barLabel,
   BY_PARENT,
   BY_PARENT_NOTE,
@@ -334,6 +338,31 @@ const Slash = () => (
 );
 
 // One table. The median hairline runs down the column only when the whole table shares one median.
+// A row's data for the table, with its eight points for the open row. A point the reading has no label for is not found.
+function boardRow(d: Row, withLeague?: boolean): BoardRow {
+  const points = (d.points ?? []) as { n: number; label: Label }[];
+  return {
+    id: d.id,
+    slug: d.slug,
+    company: d.company,
+    line: `${withRegion(kindWords(d.doc_type), d.applies_to)}${withLeague ? ` · ${AUDIENCE_WORDS[d.service_kind === "business" ? "business" : "consumer"]}` : ""} · ${d.industry}`,
+    rank: d.rank,
+    shared: d.shared,
+    joint: jointPlace(ordinal(d.rank)),
+    score: d.score.value.toFixed(1),
+    bar: barLabel(d.score.value),
+    width: d.score.value,
+    median: d.median,
+    clarity: d.clarity != null ? d.clarity.toFixed(1) : "",
+    scored: scoredOn(d.score.applying),
+    region: d.applies_to ? appliesLine(d.applies_to) : null,
+    points: POINTS.map(({ n }) => {
+      const label = points.find((p) => p.n === n)?.label ?? "X";
+      return { n, label, muted: !applies(d.doc_type, n, label) };
+    }),
+  };
+}
+
 function Board({
   rows,
   median,
@@ -376,34 +405,10 @@ function Board({
               CLARITY_COLUMN
             )}
           </th>
+          <th className="chev" aria-hidden="true" />
         </tr>
       </thead>
-      <tbody>
-        {rows.map((d) => (
-          <tr key={d.id}>
-            <td className="rank num">
-              <Place rank={d.rank} shared={d.shared} />
-            </td>
-            <td className="who">
-              <Link href={`/d/${d.slug}`}>{d.company}</Link>
-              <span>
-                {withRegion(kindWords(d.doc_type), d.applies_to)}
-                {withLeague && ` · ${AUDIENCE_WORDS[d.service_kind === "business" ? "business" : "consumer"]}`} · {d.industry}
-              </span>
-            </td>
-            <td className="sc">
-              <div className="scorecell">
-                <b className="num">{d.score.value.toFixed(1)}</b>
-                <div className="bar" role="img" aria-label={barLabel(d.score.value)}>
-                  <i style={{ width: `${d.score.value}%` }} />
-                  {d.median != null && <u style={{ left: `${d.median}%` }} />}
-                </div>
-              </div>
-            </td>
-            <td className="cl num">{d.clarity != null ? d.clarity.toFixed(1) : ""}</td>
-          </tr>
-        ))}
-      </tbody>
+      <BoardRows rows={rows.map((d) => boardRow(d, withLeague))} />
     </table>
   );
 }
