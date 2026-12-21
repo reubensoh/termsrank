@@ -352,3 +352,19 @@ export const ADMIN_TRIAL = {
   choose: (n: number) => `Choose up to ${n} at a time. Mix kinds and industries.`,
   confirm: "Read these documents with the new instructions? Each is a new AI reading, which we pay for. Nothing on the site changes.",
 } as const;
+
+// PENDING the PO's signature. Documents we did not read: admins only until it is cleared to go public.
+export const NOT_READ = {
+  title: "Documents we did not read",
+  intro: ["We read only pages whose sites allow automated reading.", "These sites ask automated readers not to read them.", "We do not publish readings of them."],
+  reasons: {
+    robots_all: "This site asks robots not to read that page.",
+    robots_ours: "This site asks our reader not to read that page.",
+    tdm: "This site reserves its text from machine reading.",
+  },
+  checked: (month: string) => `Last checked ${month}`,
+  cols: { site: "Site", document: "Document", reason: "Why", checked: "Checked" },
+  empty: "No site asks us not to read its documents.",
+  admin: "Not shown to the public yet.",
+  link: "Documents we did not read",
+} as const;
