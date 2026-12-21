@@ -189,7 +189,7 @@ export const PASTE_HOW = {
 } as const;
 export type PasteHow = keyof typeof PASTE_HOW.ways;
 export const isPasteHow = (v: unknown): v is PasteHow => typeof v === "string" && Object.hasOwn(PASTE_HOW.ways, v);
-// PENDING the PO's signature (21 Dec 2026): admins only. A link to a document we hold already, not read again.
+// Signed by the PO, 21 Dec 2026: admins only. A link to a document we hold already, not read again.
 export const ADMIN_REPEAT = {
   state: "Repeat",
   note: (name: string) => `The same document as ${name}. Not read again.`,
