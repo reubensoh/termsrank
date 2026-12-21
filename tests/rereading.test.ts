@@ -85,7 +85,9 @@ const { runReading } = await import("@/lib/run-reading");
 type Save = { p_doc: Record<string, unknown>; p_points: { n: number; raised_by_rule: boolean }[] };
 const saves = () => state.calls.filter((c) => c.op === "rpc" && c.table === "save_reading").map((c) => c.value as Save);
 const saved = () => saves()[0].p_doc;
-const updates = () => state.calls.filter((c) => c.table === "documents" && c.op === "update").map((c) => c.value as Record<string, unknown>);
+const allUpdates = () => state.calls.filter((c) => c.table === "documents" && c.op === "update").map((c) => c.value as Record<string, unknown>);
+// Every update but the last, which clears the admin page's "Reading now" mark (tested on its own below).
+const updates = () => allUpdates().filter((u) => !("reading_started_at" in u));
 const read = () => runReading("doc-1", "https://shop.test/terms", "pasted text");
 
 beforeEach(() => {
@@ -100,6 +102,20 @@ describe("saving a reading", () => {
     expect((saves()[0] as unknown as { p_body: string }).p_body).toBe("pasted text");
     expect(state.calls.filter((c) => c.table === "document_texts")).toEqual([]);
     expect(saved()).toMatchObject({ company: "Sample", effective_on: "2027-01-01", industry: "Other", prompt_version: expect.any(String) });
+  });
+});
+
+describe("the admin page's reading mark", () => {
+  it("is cleared when a reading ends, whether it worked, failed, or was a reading again that failed (21 Dec 2026)", async () => {
+    await read();
+    expect(allUpdates().at(-1)).toEqual({ reading_started_at: null });
+    state.calls = [];
+    state.fail = true;
+    await read();
+    expect(allUpdates().at(-1)).toEqual({ reading_started_at: null });
+    state.calls = [];
+    await runReading("doc-1", "https://shop.test/terms", "pasted text", { again: true }).catch(() => null);
+    expect(allUpdates()).toEqual([{ reading_started_at: null }]);
   });
 });
 

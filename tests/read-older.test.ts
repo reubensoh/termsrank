@@ -15,7 +15,7 @@ const state = vi.hoisted(() => ({
   jobs: [] as (() => Promise<unknown>)[],
   runs: [] as unknown[][],
   failFor: "" as string,
-  updates: [] as [Record<string, unknown>, string][],
+  updates: [] as [Record<string, unknown>, string | string[]][],
 }));
 vi.mock("next/navigation", () => ({ redirect: (to: string) => { throw new Redirect(to); } }));
 vi.mock("next/server", () => ({ after: (f: () => Promise<unknown>) => state.jobs.push(f) }));
@@ -39,7 +39,10 @@ vi.mock("@/lib/supabase/server", () => ({
           }),
         };
       },
-      update: (value: Record<string, unknown>) => ({ eq: async (_c: string, id: string) => (state.updates.push([value, id]), { error: null }) }),
+      update: (value: Record<string, unknown>) => ({
+        eq: async (_c: string, id: string) => (state.updates.push([value, id]), { error: null }),
+        in: async (_c: string, ids: string[]) => (state.updates.push([value, ids]), { error: null }),
+      }),
     }),
   }),
 }));
@@ -61,8 +64,10 @@ describe("which documents are read again after the questions change", () => {
       row("d", { awaiting_check: true }),
       { ...row("e"), url: "https://telegram.org/tos" },
       row("f", { prompt_version: null }),
+      row("g", { reading_started_at: new Date().toISOString() }),
+      row("h", { reading_started_at: "2026-01-01T00:00:00Z" }),
     ];
-    expect(olderReadings(docs, "event-5").map((d) => d.id)).toEqual(["a", "f"]);
+    expect(olderReadings(docs, "event-5").map((d) => d.id)).toEqual(["a", "f", "h"]);
   });
 });
 
@@ -82,6 +87,8 @@ describe("reading older documents again", () => {
     expect(await landing(readOlder())).toBe("/admin?queued=6");
     await state.jobs[0]();
     expect(state.runs).toEqual(["b", "c", "d", "e", "f", "g"].map((id) => [id, `https://${id}.test/terms`, `Text of ${id}.`, { again: true }]));
+    // Marked before the reading starts, so the page says so and a second press skips them.
+    expect(state.updates[0]).toEqual([{ reading_started_at: expect.any(String) }, ["b", "c", "d", "e", "f", "g"]]);
   });
 
   it("notes a failure beside the document and carries on with the rest", async () => {
@@ -91,7 +98,7 @@ describe("reading older documents again", () => {
     await landing(readOlder());
     await state.jobs[0]();
     expect(state.runs.map((r) => r[0])).toEqual(["a", "b"]);
-    expect(state.updates).toEqual([[{ error: "Read again failed. Try again later." }, "a"]]);
+    expect(state.updates.filter(([u]) => "error" in u)).toEqual([[{ error: "Read again failed. Try again later." }, "a"]]);
   });
 
   it("says when there is nothing left to read", async () => {

@@ -7,6 +7,7 @@ import { checkedUrl, countWords, Refused } from "@/lib/fetch-doc";
 import { ADMIN_INDUSTRIES } from "@/lib/industries";
 import { PASTE_TRIES, SITE_DAILY } from "@/lib/questions";
 import { freeReadingsOf } from "@/lib/allowance";
+import { busyNow } from "@/lib/busy";
 import { leftOut } from "@/lib/left-out";
 import { olderReadings, READ_OLDER_AT_ONCE } from "@/lib/older";
 import { PROMPT_VERSION } from "@/lib/versions";
@@ -181,9 +182,9 @@ export async function readAgain(form: FormData) {
   if (!viewer?.isAdmin) redirect("/");
   if (!readingsOn()) redirect("/admin?problem=off");
   const db = serverClient();
-  const { data: doc } = await db.from("documents").select("id, url, status, paste_count").eq("id", String(form.get("id"))).maybeSingle();
-  // Never while another reading of it is running.
-  if (!doc || !["done", "failed"].includes(doc.status)) redirect("/admin?problem=busy");
+  const { data: doc } = await db.from("documents").select("id, url, status, paste_count, reading_started_at").eq("id", String(form.get("id"))).maybeSingle();
+  // Never while another reading of it is running, a first one or a reading again.
+  if (!doc || !["done", "failed"].includes(doc.status) || busyNow(doc)) redirect("/admin?problem=busy");
   if (leftOut(doc.url)) redirect("/admin?problem=left-out");
   // Its page now holds the newer version's text. Reading it here would write over the old version.
   if (await replacementOf(db, doc.id)) redirect("/admin?problem=replaced");
@@ -191,6 +192,7 @@ export async function readAgain(form: FormData) {
   // Pasted text is read again from the text we hold: its page refused us, or the person chose to paste it.
   const { data: held } = doc.paste_count > 0 ? await db.from("document_texts").select("body").eq("document_id", doc.id).maybeSingle() : { data: null };
   const text = (held?.body as string | undefined) || undefined;
+  await db.from("documents").update({ reading_started_at: new Date().toISOString() }).eq("id", doc.id);
   after(async () => {
     try {
       await runReading(doc.id, doc.url, text, { again });
@@ -209,7 +211,7 @@ export async function readOlder() {
   if (!viewer?.isAdmin) redirect("/");
   if (!readingsOn()) redirect("/admin?problem=off");
   const db = serverClient();
-  const { data: docs } = await db.from("documents").select("id, url, status, prompt_version, awaiting_check");
+  const { data: docs } = await db.from("documents").select("id, url, status, prompt_version, awaiting_check, reading_started_at");
   const older = olderReadings(docs ?? [], PROMPT_VERSION);
   const { data: held } = older.length ? await db.from("document_texts").select("document_id").in("document_id", older.map((d) => d.id)) : { data: [] };
   const withText = new Set((held ?? []).map((t) => t.document_id));
@@ -217,6 +219,7 @@ export async function readOlder() {
   if (!jobs.length) redirect("/admin?queued=0");
   const { data: texts } = await db.from("document_texts").select("document_id, body").in("document_id", jobs.map((j) => j.id));
   const body = new Map((texts ?? []).map((t) => [t.document_id, t.body as string]));
+  await db.from("documents").update({ reading_started_at: new Date().toISOString() }).in("id", jobs.filter((j) => body.has(j.id)).map((j) => j.id));
   after(async () => {
     const one = (j: { id: string; url: string }) =>
       runReading(j.id, j.url, body.get(j.id), { again: true }).catch(async (e) => {
@@ -234,15 +237,19 @@ export async function findRegions() {
   if (!viewer?.isAdmin) redirect("/");
   if (!readingsOn()) redirect("/admin?problem=off");
   const db = serverClient();
-  const { data: docs } = await db.from("documents").select("id, url, status, region_checked_at, region_by");
+  const { data: docs } = await db.from("documents").select("id, url, status, region_checked_at, region_by, reading_started_at");
   const jobs = regionsToFind(docs ?? []).slice(0, FIND_REGIONS_AT_ONCE);
   if (!jobs.length) redirect("/admin?queued=0");
   const { data: texts } = await db.from("document_texts").select("document_id, body").in("document_id", jobs.map((j) => j.id));
   const body = new Map((texts ?? []).map((t) => [t.document_id, t.body as string]));
+  const ready = jobs.filter((j) => body.has(j.id));
+  await db.from("documents").update({ reading_started_at: new Date().toISOString() }).in("id", ready.map((j) => j.id));
   after(async () => {
-    const ready = jobs.filter((j) => body.has(j.id));
-    for (let i = 0; i < ready.length; i += 3)
-      await Promise.all(ready.slice(i, i + 3).map((j) => findRegion(j.id, j.url, body.get(j.id)!).catch((e) => console.error("region failed", j.url, e))));
+    const one = (j: { id: string; url: string }) =>
+      findRegion(j.id, j.url, body.get(j.id)!)
+        .catch((e) => console.error("region failed", j.url, e))
+        .finally(() => db.from("documents").update({ reading_started_at: null }).eq("id", j.id));
+    for (let i = 0; i < ready.length; i += 3) await Promise.all(ready.slice(i, i + 3).map(one));
   });
   redirect(`/admin?queued=${jobs.length}`);
 }

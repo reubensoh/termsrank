@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Public_Sans, Source_Serif_4 } from "next/font/google";
-import { BANNER, DESCRIPTION, HOME_HEADLINE, LEGAL_LINKS, MADE_BY, MAKER, SITE, TAB_TITLE } from "@/lib/copy";
+import { BANNER, BUSY, DESCRIPTION, HOME_HEADLINE, LEGAL_LINKS, MADE_BY, MAKER, SITE, TAB_TITLE } from "@/lib/copy";
 import { legalReady } from "@/lib/legal";
 import { CARD } from "@/lib/share";
 import { siteUrl } from "@/lib/site-url";
 import { getViewer } from "@/lib/supabase/server";
 import { LogoMark } from "./_ui/logo-mark";
 import { NavLink } from "./_ui/nav-link";
+import { PendingButton } from "./_ui/pending-button";
 import { signOut } from "./sign-in/actions";
 import "./globals.css";
 
@@ -44,7 +45,7 @@ export default async function Layout({ children }: LayoutProps<"/">) {
                     {viewer.email.split("@")[0]}
                   </NavLink>
                   <form action={signOut}>
-                    <button className="link">Sign out</button>
+                    <PendingButton className="link" label="Sign out" busy={BUSY.signOut} />
                   </form>
                 </>
               ) : (

@@ -46,7 +46,13 @@ export const BUSY = {
   signUp: "Creating your account…",
   send: "Sending…",
   save: "Saving…",
+  // PENDING the PO's signature (21 Dec 2026): what a button says while it works.
+  publish: "Publishing…",
+  signOut: "Signing out…",
+  read: "Starting the reading…",
 } as const;
+// PENDING the PO's signature (21 Dec 2026): admins only, a document being read again or having its facts found.
+export const READING_NOW = "Reading now…";
 export const RESET = {
   title: "Reset your password",
   how: "Enter your email. We will send you a link.",

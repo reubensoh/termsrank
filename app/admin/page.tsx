@@ -3,12 +3,14 @@ import { redirect } from "next/navigation";
 import { findRegions, publishDoc, readAgain, readMany, readOlder, setAllowance, readPasted, removeDoc, setFacts, setIndustry } from "../actions";
 import { ADMIN_INDUSTRIES, isHidden } from "@/lib/industries";
 import { FIND_REGIONS_AT_ONCE, regionsToFind } from "@/lib/find-region";
-import { ADMIN_APPLIES_TO, ADMIN_CONFIRM, ADMIN_REGIONS, BATCH_WAITING, RECOURSE_MARKER } from "@/lib/copy";
+import { ADMIN_APPLIES_TO, ADMIN_CONFIRM, ADMIN_REGIONS, BUSY, READING_NOW, BATCH_WAITING, RECOURSE_MARKER } from "@/lib/copy";
 import { getViewer, serverClient } from "@/lib/supabase/server";
 import { FREE_READINGS } from "@/lib/questions";
 import { olderReadings, READ_OLDER_AT_ONCE } from "@/lib/older";
 import { PROMPT_VERSION } from "@/lib/versions";
 import { PendingButton } from "@/app/_ui/pending-button";
+import { RefreshWhile } from "@/app/_ui/refresh-while";
+import { busyNow } from "@/lib/busy";
 import { ConfirmButton } from "@/app/_ui/confirm-button";
 import { ReloadAfter } from "@/app/_ui/reload-after";
 
@@ -46,7 +48,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
   // The server key: the public key cannot read a link's error or tries (the page checked this is an admin).
   const { data: docs, error } = await serverClient()
     .from("documents")
-    .select("id, slug, company, url, status, error, industry, parent, applies_to, region_by, region_flag, region_checked_at, effective_on, awaiting_check, paste_count, read_at, doc_type, replaces, prompt_version, points(n, raised_by_rule)")
+    .select("id, slug, company, url, status, error, industry, parent, applies_to, region_by, region_flag, region_checked_at, reading_started_at, effective_on, awaiting_check, paste_count, read_at, doc_type, replaces, prompt_version, points(n, raised_by_rule)")
     .order("created_at", { ascending: false });
   // Never an empty list that looks real: a failed query (a migration not yet run, say) stops the page.
   if (error) throw new Error(`Admin list failed: ${error.message}`);
@@ -61,6 +63,8 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
   const waiting = (docs ?? []).filter((d) => d.awaiting_check && d.status === "done");
   const older = olderReadings(docs ?? [], PROMPT_VERSION);
   const regions = regionsToFind(docs ?? []);
+  // While anything is being read, the list refreshes itself, so each row shows when it is done.
+  const working = (docs ?? []).some((d) => busyNow(d) || ["reading", "queued"].includes(d.status));
   const { data: allowances } = await serverClient().rpc("list_allowances");
 
   return (
@@ -75,6 +79,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
       {queued === "0" && <p className="problem">Nothing to read. Every link was read before, or cannot be read.</p>}
       {running && <p className="problem">{queued} started. Each one updates in the list below when it is done.</p>}
       {running && <ReloadAfter seconds={BATCH_WAIT_SECONDS} to="/admin" />}
+      {working && <RefreshWhile />}
       {typeof problem === "string" && <p className="problem">{ADMIN_PROBLEMS[problem] ?? "Something went wrong. Try again."}</p>}
       <ul className="admin-counts">
         <li>
@@ -124,7 +129,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
           {saved === "allowance" && <p className="problem">Saved.</p>}
           <input name="email" type="email" placeholder="Their email" required aria-label="Their email" />{" "}
           <input name="readings" type="number" min={0} max={1000} defaultValue={10} required aria-label="Free readings" />{" "}
-          <button className="btn">Save</button>
+          <PendingButton label="Save" busy={BUSY.save} />
         </form>
         {(allowances ?? []).length > 0 && (
           <ul>
@@ -198,12 +203,12 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                       <input type="hidden" name="id" value={d.id} />
                       <input type="hidden" name="read_at" value={d.read_at} />
                       <span className="note">{d.paste_count > 0 ? "Pasted text. Compare it with the page first." : "A site nobody has published. Check the name and the page first."}</span>
-                      <button className="btn">Publish</button>
+                      <PendingButton label="Publish" busy={BUSY.publish} />
                     </form>
                   )}
                 </td>
                 <td>
-                  {STATES[d.status] ?? d.status}
+                  {busyNow(d) ? <b>{READING_NOW}</b> : (STATES[d.status] ?? d.status)}
                   {waiting.includes(d) && <span className="quiet">Not published</span>}
                   {d.error ? <span className="quiet">{d.error}</span> : null}
                 </td>
@@ -221,31 +226,31 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                           </option>
                         ))}
                       </select>
-                      <button className="link">Save</button>
+                      <PendingButton className="link" label="Save" busy={BUSY.save} />
                     </form>
                     <form action={setFacts}>
                       <input type="hidden" name="id" value={d.id} />
                       <label htmlFor={`company-${d.id}`}>Name</label>
                       <input id={`company-${d.id}`} name="company" defaultValue={d.company} required maxLength={60} />
-                      <button className="link">Save</button>
+                      <PendingButton className="link" label="Save" busy={BUSY.save} />
                     </form>
                     <form action={setFacts}>
                       <input type="hidden" name="id" value={d.id} />
                       <label htmlFor={`parent-${d.id}`}>Parent</label>
                       <input id={`parent-${d.id}`} name="parent" defaultValue={d.parent ?? ""} placeholder="None" maxLength={80} />
-                      <button className="link">Save</button>
+                      <PendingButton className="link" label="Save" busy={BUSY.save} />
                     </form>
                     <form action={setFacts}>
                       <input type="hidden" name="id" value={d.id} />
                       <label htmlFor={`applies-${d.id}`}>{ADMIN_APPLIES_TO.label}</label>
                       <input id={`applies-${d.id}`} name="applies_to" defaultValue={d.applies_to ?? ""} placeholder={ADMIN_APPLIES_TO.empty} maxLength={40} />
-                      <button className="link">Save</button>
+                      <PendingButton className="link" label="Save" busy={BUSY.save} />
                     </form>
                     <form action={setFacts}>
                       <input type="hidden" name="id" value={d.id} />
                       <label htmlFor={`effective-${d.id}`}>In force from</label>
                       <input id={`effective-${d.id}`} name="effective_on" type="date" defaultValue={d.effective_on ?? ""} />
-                      <button className="link">Save</button>
+                      <PendingButton className="link" label="Save" busy={BUSY.save} />
                     </form>
                     {d.status === "done" && sameKind(d).length > 0 && (
                       <form action={setFacts}>
@@ -259,16 +264,18 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                             </option>
                           ))}
                         </select>
-                        <button className="link">Save</button>
+                        <PendingButton className="link" label="Save" busy={BUSY.save} />
                       </form>
                     )}
                   </div>
                 </td>
                 <td>
-                  <form action={readAgain}>
-                    <input type="hidden" name="id" value={d.id} />
-                    <ConfirmButton label="Read again" busy="Starting…" question={ADMIN_CONFIRM.readAgain(d.company)} />
-                  </form>
+                  {!busyNow(d) && (
+                    <form action={readAgain}>
+                      <input type="hidden" name="id" value={d.id} />
+                      <ConfirmButton label="Read again" busy="Starting…" question={ADMIN_CONFIRM.readAgain(d.company)} />
+                    </form>
+                  )}
                   <form action={removeDoc}>
                     <input type="hidden" name="id" value={d.id} />
                     <ConfirmButton label="Remove" busy="Removing…" question={ADMIN_CONFIRM.remove(d.company)} />
