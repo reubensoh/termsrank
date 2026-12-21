@@ -3,7 +3,7 @@ export const SITE = "TermsRank";
 export const DESCRIPTION = "Discover companies that promise you more.";
 // Signed by the PO, 21 Dec 2026: the headline when the home page is shared.
 export const SHARE_TITLE = "TermsRank: Know what you agree to.";
-// PENDING the PO's signature (21 Dec 2026): what the AI line says, now a person may check a reading (counsel's words).
+// Signed by the PO, 21 Dec 2026: what the AI line says, now a person may check a reading (counsel's words).
 export const BANNER = "Readings are made by AI. Each says if a person checked it.";
 export const SITE_AI_LINE = "Readings are made by AI.";
 export const checkLine = (on: string | null) =>
@@ -214,7 +214,7 @@ export const ADMIN_HELD_KIND = {
 } as const;
 // Signed by the PO, 21 Dec 2026 ("merge if no issues"): the method page, what we rank.
 export const METHOD_SCOPE = ["We rank each service's main terms and privacy policy.", "Other documents it has are not ranked."] as const;
-// PENDING the PO's signature (21 Dec 2026): admins only. A person's check of one reading (counsel's attestation).
+// Signed by the PO, 21 Dec 2026: admins only. A person's check of one reading (counsel's attestation).
 export const ADMIN_CHECK = {
   attest: "I compared every finding, and each Not found, with the document.",
   mark: "Mark as checked",
