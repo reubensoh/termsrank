@@ -146,6 +146,12 @@ describe("the admin page's words", () => {
     expect(html).toContain(`<span class="decide">${accept("link")}${reject("btn small")}</span>`);
     expect(html).toContain(`<span class="lean">${ADMIN_SUGGESTED.lean.accept}</span>`);
     expect(html).toContain(`<span class="lean">${ADMIN_SUGGESTED.lean.reject}</span>`);
+    // A region the text names no place for leans to empty: its Save is the main button, with its line.
+    docs.push({ ...g, id: "h", slug: "h", company: "Shop H", url: "https://h.test/terms", parent_flag: null, parent_suggested: null, region_flag: REGION_FLAGS.addressOnly("Testland") } as never);
+    const empty = await open();
+    docs.pop();
+    expect(empty).toContain(`<span class="lean">${ADMIN_SUGGESTED.lean.empty}</span>`);
+    expect(empty).toMatch(/name="applies_to" value=""\/><button class="btn small" aria-busy="false">Save<\/button>/);
     // A field with no suggestion keeps its plain Save.
     expect(html).toContain('<input id="parent-a" placeholder="None" maxLength="80" name="parent" value=""/><button class="link" aria-busy="false">Save</button>');
     expect((await import("node:fs")).readFileSync("supabase/migrations/20261221090000_suggestions.sql", "utf8")).toContain("raise exception 'a suggestion is open to the public'");

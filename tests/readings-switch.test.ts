@@ -168,6 +168,13 @@ describe("with readings on", () => {
     expect(state.writes).toEqual([]);
   });
 
+  it("an admin's paste marks the document as being read before its page opens (21 Dec 2026)", async () => {
+    state.viewer = { id: "u1", email: "", isAdmin: true };
+    state.existing = { id: "doc-9", slug: "a-terms" };
+    expect(await landing(readPasted(form({ url: "https://a.com/terms", text: LONG_TEXT })))).toBe("/d/a-terms");
+    expect(state.writes).toEqual([{ table: "documents", op: "update" }]);
+  });
+
   it("a link we leave out adds nothing, from the search box or the admin list", async () => {
     state.viewer = { id: "a", email: "a@b.c", isAdmin: true };
     expect(await landing(search(form({ q: "https://telegram.org/tos?x=1" })))).toBe("/?problem=address");

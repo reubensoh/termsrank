@@ -123,6 +123,8 @@ export async function readPasted(form: FormData) {
   }
   if (!row) redirect("/admin?problem=save");
   const { id, slug } = row;
+  // Marked as being read before the page opens, so a failed reading's old note never shows over the new one.
+  await db.from("documents").update({ status: "reading", error: null }).eq("id", id);
   after(() => runReading(id, url.toString(), text));
   redirect(`/d/${slug}`);
 }

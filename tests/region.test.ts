@@ -229,6 +229,8 @@ describe("the parent company", () => {
     expect(parentLean(null, null)).toBeNull();
     expect(regionLean(REGION_FLAGS.differs("Singapore", "United Kingdom"), "Singapore")).toBe("accept");
     expect(regionLean(REGION_FLAGS.mayExclude("Singapore"), null)).toBeNull();
+    // The address names a place the text does not: it leans to saving the field empty (21 Dec 2026).
+    expect(regionLean(REGION_FLAGS.addressOnly("Singapore"), null)).toBe("empty");
   });
 
   it("is asked for in the same call, with how the quote names it, and never for another reason", () => {

@@ -598,7 +598,9 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
 // The AI's suggestion fills the field, marked, for a person to accept as it is, change, or reject. The way it leans is
 // the main button; the other stays a plain link. With no suggestion, Save.
 function Decide({ lean }: { lean: LeanWay | null }) {
-  if (!lean) return <PendingButton className="link" label="Save" busy={BUSY.save} />;
+  // A field the text names no place for leans to saving it empty: Save is the main button.
+  if (!lean || lean === "empty")
+    return <PendingButton className={lean ? "btn small" : "link"} label="Save" busy={BUSY.save} />;
   const look = (way: LeanWay) => (way === lean ? "btn small" : "link");
   return (
     <span className="decide">
