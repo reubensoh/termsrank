@@ -106,9 +106,13 @@ describe("a document with more to say", () => {
     expect(await open(reading("ct1", "terms", "consumer"))).not.toContain("Parent company");
   });
 
-  it("names its region, when a person has set one (21 Dec 2026)", async () => {
-    expect(await open({ ...reading("ct1", "terms", "consumer"), applies_to: "Singapore" })).toContain("Region: Singapore.");
-    expect(await open(reading("ct1", "terms", "consumer"))).not.toContain("Region:");
+  it("says who the document is for, with the quote it rests on, when it names a place (21 Dec 2026)", async () => {
+    const quote = "These Terms apply to you if you live in Singapore.";
+    const html = await open({ ...reading("ct1", "terms", "consumer"), applies_to: "Singapore", region_quote: quote });
+    expect(html).toContain("For people in Singapore.");
+    expect(html).toContain(`<mark>${quote}</mark>`);
+    expect(await open({ ...reading("ct1", "terms", "consumer"), applies_to: "United Kingdom, Ireland" })).toContain("For people in the United Kingdom and Ireland.");
+    expect(await open(reading("ct1", "terms", "consumer"))).not.toContain("For people in");
   });
 
   it("says when it takes effect, and shows no place until then", async () => {

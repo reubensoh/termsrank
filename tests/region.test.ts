@@ -54,24 +54,54 @@ describe("deciding the region", () => {
     });
   });
 
-  it("never takes a place from the address alone, and leaves a note when the two disagree", () => {
+  it("never takes a place from the address alone, and holds the place for a person when the two disagree", () => {
     expect(decideRegion(none, "Singapore", text)).toEqual({ applies_to: null, region_quote: null, region_flag: REGION_FLAGS.addressOnly("Singapore") });
     expect(decideRegion(none, null, text)).toEqual({ applies_to: null, region_quote: null, region_flag: null });
-    expect(decideRegion(some(["Singapore"]), "United Kingdom", text)).toEqual({ applies_to: "Singapore", region_quote: quote, region_flag: REGION_FLAGS.differs("United Kingdom") });
+    expect(decideRegion(some(["Singapore"]), "United Kingdom", text)).toEqual({ applies_to: null, region_quote: quote, region_flag: REGION_FLAGS.differs("Singapore", "United Kingdom") });
   });
 
-  it("joins up to three places, and leaves a note when they do not fit", () => {
-    expect(decideRegion(some(["Singapore", "Malaysia", "Singapore"]), null, text).applies_to).toBe("Singapore, Malaysia");
-    const long = decideRegion(some(["United Arab Emirates", "United Kingdom", "United States"]), null, text);
-    expect(long.applies_to).toBeNull();
-    expect(long.region_flag).toBe(REGION_FLAGS.tooLong("United Arab Emirates, United Kingdom, United States"));
+  it("joins up to three places, and holds more for a person", () => {
+    const three = "This Agreement applies to users in Singapore, Malaysia and Thailand.";
+    expect(decideRegion(some(["Singapore", "Malaysia", "Singapore"], three), null, three).applies_to).toBe("Singapore, Malaysia");
+    const four = "This Agreement applies to users in Singapore, Malaysia, Thailand and Vietnam.";
+    const held = decideRegion(some(["Singapore", "Malaysia", "Thailand", "Vietnam"], four), null, four);
+    expect(held.applies_to).toBeNull();
+    expect(held.region_flag).toBe(REGION_FLAGS.tooLong("Singapore, Malaysia, Thailand, Vietnam"));
+  });
+
+  it("holds a place the quote does not name, so the EEA is never shown as the European Union", () => {
+    const eea = "These Terms apply to you if you live in the EEA.";
+    const held = decideRegion(some(["European Union"], eea), null, eea);
+    expect(held).toEqual({ applies_to: null, region_quote: eea, region_flag: REGION_FLAGS.notInQuote("European Union") });
+    expect(decideRegion(some(["European Economic Area"], eea), null, eea).applies_to).toBe("European Economic Area");
+    const us = "These terms apply only if you live in the US.";
+    expect(decideRegion(some(["United States"], us), null, us).applies_to).toBe("United States");
+    const word = "These terms apply to us and to every person who visits.";
+    expect(decideRegion(some(["United States"], word), null, word).applies_to).toBeNull();
+  });
+
+  it("holds a quote that leaves a place out or sends its people elsewhere, never naming that place", () => {
+    for (const q of [
+      "These Terms do not apply if you live in the EEA.",
+      "If you live in the EEA, other terms apply to you.",
+      "These Terms don't apply to people in the United Kingdom.",
+      "Everyone except people in Singapore agrees to these terms.",
+    ]) {
+      const place = q.includes("EEA") ? "European Economic Area" : q.includes("Kingdom") ? "United Kingdom" : "Singapore";
+      const held = decideRegion(some([place], q), null, q);
+      expect(held.applies_to, q).toBeNull();
+      expect(held.region_flag, q).toBe(REGION_FLAGS.mayExclude(place));
+    }
   });
 });
 
 describe("the region finder's instructions", () => {
   it("decide only from the document's own words, never from the law, courts, address or language", () => {
     expect(REGION_SYSTEM).toContain("Answer some_places only when the document says so in words, and copy that sentence exactly as quote, at most 60 words.");
-    expect(REGION_SYSTEM).toContain("Never decide from the governing law, the courts named for disputes, the company's address or place of registration, the currency, the language, the phone numbers or the web address.");
+    expect(REGION_SYSTEM).toContain("Never decide from: the governing law; the courts named for disputes; the company's address or place of registration; the company that serves people in a place; rights or law notices for residents of a place, such as GDPR, CCPA or \"California residents\"; regulators named; lists of countries where the service is available; prices, taxes or age limits by country; sanctions or export lines; the currency; the language; spelling or date style; the phone numbers; the web address.");
+    expect(REGION_SYSTEM).toContain("never makes the document for those places.");
+    expect(REGION_SYSTEM).toContain("If the document uses any other term, such as \"the European Region\", \"EMEA\" or \"the Americas\", answer everywhere_or_unstated.");
+    expect(REGION_SYSTEM).toContain("If it names more than three places, answer everywhere_or_unstated.");
     expect(REGION_SYSTEM).toContain("A document that applies everywhere but adds sections for some places is everywhere_or_unstated, and so is one that names no place.");
   });
 
@@ -109,6 +139,8 @@ describe("which documents get a region", () => {
   it("keep the quote, the note and who set it from the public", () => {
     const sql = readFileSync("supabase/migrations/20261221040000_region_finder.sql", "utf8");
     expect(sql).not.toMatch(/grant select/);
+    const shown = readFileSync("supabase/migrations/20261221050000_region_quote.sql", "utf8");
+    expect(shown).toContain("raise exception 'a region note is open to the public'");
     expect(sql).toContain("raise exception 'a region column is open to the public'");
   });
 });

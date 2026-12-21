@@ -118,6 +118,18 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
           {source}
         </a>
         {doc.applies_to && <p className="dates">{appliesLine(doc.applies_to)}</p>}
+        {doc.applies_to && doc.region_quote && (
+          <div className="quotes others">
+            <blockquote>
+              <mark>{doc.region_quote}</mark>
+              <cite>
+                <a href={fragment(source, doc.region_quote)} target="_blank" rel="noopener nofollow">
+                  See it in the document
+                </a>
+              </cite>
+            </blockquote>
+          </div>
+        )}
         {doc.parent && <p className="dates">{parentLine(doc.parent)}</p>}
         {upcoming && (
           <p className="dates">

@@ -263,7 +263,7 @@ export async function setAllowance(form: FormData) {
 export async function setFacts(form: FormData) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
-  const change: { company?: string; parent?: string | null; applies_to?: string | null; region_by?: string; region_flag?: null; effective_on?: string | null; replaces?: string | null } = {};
+  const change: { company?: string; parent?: string | null; applies_to?: string | null; region_by?: string; region_flag?: null; region_quote?: null; effective_on?: string | null; replaces?: string | null } = {};
   if (form.has("effective_on")) {
     const date = String(form.get("effective_on")).trim();
     if (date && !isoDate(date)) redirect("/admin?problem=date");
@@ -274,7 +274,7 @@ export async function setFacts(form: FormData) {
   // A person's region always stands: the AI never replaces it.
   if (form.has("applies_to")) {
     change.applies_to = String(form.get("applies_to")).replace(/\s+/g, " ").trim().slice(0, 40) || null;
-    Object.assign(change, { region_by: "person", region_flag: null });
+    Object.assign(change, { region_by: "person", region_flag: null, region_quote: null });
   }
   // The company's name, which every later reading from its site takes (lib/sites.ts). Never empty.
   if (form.has("company")) {

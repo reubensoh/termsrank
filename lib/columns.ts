@@ -1,5 +1,5 @@
 // What the public key may read. The database grants exactly these columns
-// (supabase/migrations/20261220150000_inner_columns.sql, then 20261221030000_applies_to.sql), so a page that asks for any other column fails loudly.
+// (supabase/migrations/20261220150000_inner_columns.sql, then 20261221030000_applies_to.sql and 20261221050000_region_quote.sql), so a page that asks for any other column fails loudly.
 // Who added a link, its error, its paste tries, whether the AI was used, and the inner answers stay behind the
 // server key, for admins and the server only.
 export const PUBLIC_DOCUMENT_COLUMNS = [
@@ -24,11 +24,12 @@ export const PUBLIC_DOCUMENT_COLUMNS = [
   "parent",
   "awaiting_check",
   "applies_to",
+  "region_quote",
 ] as const;
 export const PUBLIC_POINT_COLUMNS = ["id", "document_id", "n", "label", "finding", "quotes"] as const;
 
 // A document page, as the public key reads it. Written out so the database client knows each column's type.
 export const DOC_COLUMNS =
-  "id, slug, company, title, url, doc_type, service_kind, industry, own_date, status, model, prompt_version, word_count, read_at, other_docs, replaces, clarity_measures, effective_on, parent, awaiting_check, applies_to, points(n, label, finding, quotes)";
+  "id, slug, company, title, url, doc_type, service_kind, industry, own_date, status, model, prompt_version, word_count, read_at, other_docs, replaces, clarity_measures, effective_on, parent, awaiting_check, applies_to, region_quote, points(n, label, finding, quotes)";
 // What the server key reads for one page the public key cannot see: a held, unfinished or failed link.
 export const HELD_COLUMNS = "id, url, status, error, industry, awaiting_check, created_by, paste_count";
