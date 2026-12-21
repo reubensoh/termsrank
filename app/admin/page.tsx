@@ -147,7 +147,8 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
   const why = (d: Doc): string[] =>
     [
       waiting.includes(d) && ADMIN_LIST.why.publish,
-      ((d.status === "failed" && !d.same_as) || !!d.error) && ADMIN_LIST.why.failed,
+      // A site that refused our reader needs no one: we never read it another way.
+      ((d.status === "failed" && !d.same_as) || !!d.error) && !d.site_refused && ADMIN_LIST.why.failed,
       !!d.region_flag && ADMIN_LIST.why.region,
       !!d.parent_flag && ADMIN_LIST.why.parent,
       raised.includes(d) && ADMIN_LIST.why.recourse,
@@ -530,20 +531,24 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                     </form>
                   )}
                   {d.status === "done" && !d.checked_at && (
-                    <form action={markChecked} className="admin-check">
-                      <input type="hidden" name="id" value={d.id} />
-                      <label className="attest">
-                        <input type="checkbox" name="attest" value="yes" required />
-                        <span>{ADMIN_CHECK.attest}</span>
-                      </label>
-                      <label className="someone">
-                        {ADMIN_CHECK.someone}
-                        <input type="text" name="name" maxLength={80} />
-                      </label>
-                      <button type="submit" className="link">
-                        {ADMIN_CHECK.mark}
-                      </button>
-                    </form>
+                    // Closed until someone has checked the reading and opens it to say so.
+                    <details className="admin-check">
+                      <summary>{ADMIN_CHECK.mark}</summary>
+                      <form action={markChecked}>
+                        <input type="hidden" name="id" value={d.id} />
+                        <label className="attest">
+                          <input type="checkbox" name="attest" value="yes" required />
+                          <span>{ADMIN_CHECK.attest}</span>
+                        </label>
+                        <label className="someone">
+                          {ADMIN_CHECK.someone}
+                          <input type="text" name="name" maxLength={80} />
+                        </label>
+                        <button type="submit" className="btn">
+                          {ADMIN_CHECK.mark}
+                        </button>
+                      </form>
+                    </details>
                   )}
                   {d.error ? <span className="note">{d.error}</span> : null}
                   {d.same_as && (
