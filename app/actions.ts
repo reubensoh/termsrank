@@ -14,6 +14,7 @@ import { replacementOf } from "@/lib/replacement-of";
 import { circles } from "@/lib/replaces";
 import { runReading } from "@/lib/run-reading";
 import { findFacts } from "@/lib/find-facts";
+import { same } from "@/lib/region";
 import { CATCH_UP_AT_ONCE, catchUpList } from "@/lib/catch-up";
 import { readDocument } from "@/lib/reading";
 import { NEXT_VERSION } from "@/lib/reading-next";
@@ -254,7 +255,30 @@ export async function setAllowance(form: FormData) {
 export async function setFacts(form: FormData) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
-  const change: { company?: string; parent?: string | null; applies_to?: string | null; region_by?: string; region_flag?: null; region_quote?: null; parent_by?: string; parent_flag?: null; parent_quote?: null; parent_kind?: null; effective_on?: string | null; replaces?: string | null } = {};
+  const change: {
+    company?: string;
+    parent?: string | null;
+    applies_to?: string | null;
+    region_by?: string;
+    region_flag?: null;
+    region_quote?: string | null;
+    region_suggested?: null;
+    parent_by?: string;
+    parent_flag?: null;
+    parent_quote?: string | null;
+    parent_kind?: string | null;
+    parent_suggested?: null;
+    effective_on?: string | null;
+    replaces?: string | null;
+  } = {};
+  const db = serverClient();
+  // What the AI suggested for a held region or parent. Accepted as it is, it keeps its quote, so the page says what the
+  // quote says ("Provided by"). Changed or typed, it is a person's own, with no quote. "Reject" saves none.
+  const held =
+    form.has("parent") || form.has("applies_to")
+      ? (await db.from("documents").select("region_suggested, region_quote, parent_suggested, parent_quote, parent_kind").eq("id", String(form.get("id"))).maybeSingle()).data
+      : null;
+  const rejected = form.get("reject") === "1";
   if (form.has("effective_on")) {
     const date = String(form.get("effective_on")).trim();
     if (date && !isoDate(date)) redirect("/admin?problem=date");
@@ -262,14 +286,22 @@ export async function setFacts(form: FormData) {
   }
   // A person's parent always stands: the AI never replaces it.
   if (form.has("parent")) {
-    change.parent = String(form.get("parent")).trim().slice(0, 80) || null;
-    Object.assign(change, { parent_by: "person", parent_flag: null, parent_quote: null, parent_kind: null });
+    change.parent = rejected ? null : String(form.get("parent")).trim().slice(0, 80) || null;
+    const accepted = !!change.parent && !!held?.parent_suggested && same(change.parent, held.parent_suggested);
+    Object.assign(change, {
+      parent_by: "person",
+      parent_flag: null,
+      parent_suggested: null,
+      parent_quote: accepted ? held!.parent_quote : null,
+      parent_kind: accepted ? held!.parent_kind : null,
+    });
   }
   // Where the document applies, when it says it is for one place only. Only a person sets it. Empty means none.
   // A person's region always stands: the AI never replaces it.
   if (form.has("applies_to")) {
-    change.applies_to = String(form.get("applies_to")).replace(/\s+/g, " ").trim().slice(0, 40) || null;
-    Object.assign(change, { region_by: "person", region_flag: null, region_quote: null });
+    change.applies_to = rejected ? null : String(form.get("applies_to")).replace(/\s+/g, " ").trim().slice(0, 40) || null;
+    const accepted = !!change.applies_to && !!held?.region_suggested && same(change.applies_to, held.region_suggested);
+    Object.assign(change, { region_by: "person", region_flag: null, region_suggested: null, region_quote: accepted ? held!.region_quote : null });
   }
   // The company's name, which every later reading from its site takes (lib/sites.ts). Never empty.
   if (form.has("company")) {
@@ -277,7 +309,6 @@ export async function setFacts(form: FormData) {
     if (!company) redirect("/admin?problem=name");
     change.company = company;
   }
-  const db = serverClient();
   if (form.has("replaces")) {
     const id = String(form.get("id"));
     const to = String(form.get("replaces"));

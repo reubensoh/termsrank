@@ -93,7 +93,7 @@ export function addressHint(url: string): string | null {
 const flat = (s: string) =>
   s.toLowerCase().replace(/[‘’‚′]/g, "'").replace(/[“”„″]/g, '"').replace(/[–—]/g, "-").replace(/\s+/g, " ").trim();
 const bare = (s: string) => flat(s).replace(/^the /, "");
-const same = (a: string, b: string) => bare(a) === bare(b);
+export const same = (a: string, b: string) => bare(a) === bare(b);
 
 // Other ways a quote may name a place. Short forms are matched in capitals only, so "us" the word never counts.
 const SHORT: Record<string, RegExp[]> = {
@@ -113,7 +113,8 @@ export const namedIn = (place: string, quote: string) => {
 // Words that may mean the quote leaves a place out, or sends its people elsewhere: never shown without a person.
 const EXCLUDES = /\b(not|never|other|different|separate|instead|except|excluding|excludes?|outside)\b|n['’]t\b/i;
 
-export type RegionResult = { applies_to: string | null; region_quote: string | null; region_flag: string | null };
+// A held answer can keep what the AI said, as region_suggested or parent_suggested, so a person accepts it in one click.
+export type RegionResult = { applies_to: string | null; region_quote: string | null; region_flag: string | null; region_suggested: string | null };
 
 // The AI's places stand only when the quote is in the text, names each place, and leaves none out. The address only
 // raises a note. Anything with a note is not shown: it waits for a person, who sets the region in /admin.
@@ -121,21 +122,23 @@ export function decideRegion(answer: Pick<RegionAnswer, "scope" | "places" | "qu
   const places = [...new Set(answer.places.map((p) => p.replace(/\s+/g, " ").trim()).filter(Boolean))];
   const quote = answer.quote.trim();
   const found = quote.split(/\s+/).length <= 60 && flat(quote).length > 12 && flat(text).includes(flat(quote));
-  const wait = (region_flag: string) => ({ applies_to: null, region_quote: found ? quote : null, region_flag });
-  if (answer.scope !== "some_places" || !places.length)
-    return { applies_to: null, region_quote: null, region_flag: hint ? REGION_FLAGS.addressOnly(hint) : null };
   const where = places.join(", ");
+  // Offered to accept in one click only when the quote supports it and only the address disagrees. A quote that may
+  // leave a place out, or does not name it, is never offered: a person types the region.
+  const wait = (region_flag: string, offer = false) => ({ applies_to: null, region_quote: found ? quote : null, region_flag, region_suggested: offer ? where : null });
+  if (answer.scope !== "some_places" || !places.length)
+    return { applies_to: null, region_quote: null, region_flag: hint ? REGION_FLAGS.addressOnly(hint) : null, region_suggested: null };
   if (!found) return wait(REGION_FLAGS.unquoted(where));
   if (places.length > 3 || where.length > 40) return wait(REGION_FLAGS.tooLong(where));
   const missing = places.filter((p) => !namedIn(p, quote));
   if (missing.length) return wait(REGION_FLAGS.notInQuote(missing.join(", ")));
   if (EXCLUDES.test(quote)) return wait(REGION_FLAGS.mayExclude(where));
-  if (hint && !places.some((p) => same(p, hint))) return wait(REGION_FLAGS.differs(where, hint));
-  return { applies_to: where, region_quote: quote, region_flag: null };
+  if (hint && !places.some((p) => same(p, hint))) return wait(REGION_FLAGS.differs(where, hint), true);
+  return { applies_to: where, region_quote: quote, region_flag: null, region_suggested: null };
 }
 
 export type ParentKind = "provides" | "owns";
-export type ParentResult = { parent: string | null; parent_quote: string | null; parent_kind: ParentKind | null; parent_flag: string | null };
+export type ParentResult = { parent: string | null; parent_quote: string | null; parent_kind: ParentKind | null; parent_flag: string | null; parent_suggested: string | null };
 
 // Words that mark a company named for some other reason: a representative, a supplier, a past owner, an investor.
 // Such a quote never gives a parent without a person.
@@ -155,17 +158,20 @@ export function decideParent(
 ): ParentResult {
   const parent = answer.parent.replace(/\s+/g, " ").trim().slice(0, 80);
   const quote = answer.parent_quote.trim();
-  const none = { parent: null, parent_quote: null, parent_kind: null };
+  const none = { parent: null, parent_quote: null, parent_kind: null, parent_suggested: null };
   if (!parent || same(parent, company)) return { ...none, parent_flag: null };
   const found = quote.split(/\s+/).length <= 60 && flat(quote).length > 12 && flat(text).includes(flat(quote));
   if (!found) return { ...none, parent_flag: PARENT_FLAGS.unquoted(parent) };
-  const wait = (parent_flag: string) => ({ ...none, parent_quote: quote, parent_flag });
+  const kind: ParentKind = answer.parent_kind === "owns" && OWNS.test(quote) ? "owns" : "provides";
+  // Held with its quote. The name and kind are offered to accept in one click only when the quote names it and denies
+  // nothing: a new name, or a quote that may name it for another reason.
+  const wait = (parent_flag: string, offer = false) => ({ ...none, parent_quote: quote, parent_kind: offer ? kind : null, parent_suggested: offer ? parent : null, parent_flag });
   if (!flat(quote).includes(flat(parent))) return wait(PARENT_FLAGS.notInQuote(parent));
   if (EXCLUDES.test(quote)) return wait(PARENT_FLAGS.mayDeny(parent));
-  if (NOT_A_PARENT.test(quote)) return wait(PARENT_FLAGS.otherRole(parent));
+  if (NOT_A_PARENT.test(quote)) return wait(PARENT_FLAGS.otherRole(parent), true);
   const name = known.find((k) => same(k, parent));
-  if (!name) return wait(PARENT_FLAGS.newName(parent));
-  return { parent: name, parent_quote: quote, parent_kind: answer.parent_kind === "owns" && OWNS.test(quote) ? "owns" : "provides", parent_flag: null };
+  if (!name) return wait(PARENT_FLAGS.newName(parent), true);
+  return { ...none, parent: name, parent_quote: quote, parent_kind: kind, parent_flag: null };
 }
 
 // Signed by the PO, 21 Dec 2026: admins only, a note beside a parent company to check.

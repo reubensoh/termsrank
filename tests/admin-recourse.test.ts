@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { ADMIN_CATCH_UP, ADMIN_CONFIRM, ADMIN_LIST, READING_NOW, RECOURSE_MARKER } from "@/lib/copy";
+import { ADMIN_CATCH_UP, ADMIN_CONFIRM, ADMIN_LIST, ADMIN_SUGGESTED, READING_NOW, RECOURSE_MARKER } from "@/lib/copy";
 
 // Made up documents only.
 vi.mock("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); }, useRouter: () => ({ replace: () => {} }) }));
@@ -126,6 +126,19 @@ describe("the admin page's words", () => {
     docs.pop();
     expect(html).toContain(`<span class="note">${parent.parent_flag}<q>${parent.parent_quote}</q></span>`);
     expect(html).toContain(`<span class="note">${region.region_flag}<q>${region.region_quote}</q></span>`);
+  });
+
+  it("fill in the AI's held suggestion, marked, to accept or reject in one click (21 Dec 2026)", async () => {
+    const f = { id: "f", slug: "f", company: "Shop F", url: "https://f.test/terms", status: "done", error: null, industry: "Shopping", points: [] };
+    docs.push({ ...f, parent_flag: "New parent company: Group F. Check it before it groups.", parent_suggested: "Group F", region_suggested: "Testland" } as never);
+    const html = await open();
+    docs.pop();
+    expect(html).toContain('<input id="parent-f" placeholder="None" maxLength="80" class="suggested" name="parent" value="Group F"/>');
+    expect(html).toContain('class="suggested" name="applies_to" value="Testland"/>');
+    expect(html).toContain(`<span class="decide"><button class="link" aria-busy="false">${ADMIN_SUGGESTED.accept}</button><button class="link" aria-busy="false" value="1" name="reject">${ADMIN_SUGGESTED.reject}</button></span>`);
+    // A field with no suggestion keeps its plain Save.
+    expect(html).toContain('<input id="parent-a" placeholder="None" maxLength="80" name="parent" value=""/><button class="link" aria-busy="false">Save</button>');
+    expect((await import("node:fs")).readFileSync("supabase/migrations/20261221090000_suggestions.sql", "utf8")).toContain("raise exception 'a suggestion is open to the public'");
   });
 
   it("find a document by its company or address", async () => {

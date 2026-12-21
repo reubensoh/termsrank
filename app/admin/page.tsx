@@ -18,6 +18,7 @@ import {
   ADMIN_CATCH_UP,
   ADMIN_CONFIRM,
   ADMIN_LIST,
+  ADMIN_SUGGESTED,
   BUSY,
   READING_NOW,
   BATCH_WAITING,
@@ -73,7 +74,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
   const { data: docs, error } = await serverClient()
     .from("documents")
     .select(
-      "id, slug, company, url, status, error, industry, parent, applies_to, region_by, region_flag, region_quote, parent_quote, region_checked_at, parent_by, parent_flag, parent_checked_at, reading_started_at, effective_on, awaiting_check, paste_count, read_at, doc_type, replaces, prompt_version, points(n, raised_by_rule)",
+      "id, slug, company, url, status, error, industry, parent, applies_to, region_by, region_flag, region_quote, parent_quote, region_suggested, parent_suggested, region_checked_at, parent_by, parent_flag, parent_checked_at, reading_started_at, effective_on, awaiting_check, paste_count, read_at, doc_type, replaces, prompt_version, points(n, raised_by_rule)",
     )
     .order("created_at", { ascending: false });
   // Never an empty list that looks real: a failed query (a migration not yet run, say) stops the page.
@@ -508,15 +509,12 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                     <input
                       id={`parent-${d.id}`}
                       name="parent"
-                      defaultValue={d.parent ?? ""}
+                      defaultValue={d.parent ?? d.parent_suggested ?? ""}
                       placeholder="None"
                       maxLength={80}
+                      className={d.parent_suggested ? "suggested" : undefined}
                     />
-                    <PendingButton
-                      className="link"
-                      label="Save"
-                      busy={BUSY.save}
-                    />
+                    <Decide offered={!!d.parent_suggested} />
                   </form>
                   <form action={setFacts}>
                     <input type="hidden" name="id" value={d.id} />
@@ -526,15 +524,12 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                     <input
                       id={`applies-${d.id}`}
                       name="applies_to"
-                      defaultValue={d.applies_to ?? ""}
+                      defaultValue={d.applies_to ?? d.region_suggested ?? ""}
                       placeholder={ADMIN_APPLIES_TO.empty}
                       maxLength={40}
+                      className={d.region_suggested ? "suggested" : undefined}
                     />
-                    <PendingButton
-                      className="link"
-                      label="Save"
-                      busy={BUSY.save}
-                    />
+                    <Decide offered={!!d.region_suggested} />
                   </form>
                   <form action={setFacts}>
                     <input type="hidden" name="id" value={d.id} />
@@ -582,6 +577,28 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
       </div>
     );
   }
+}
+
+// The AI's suggestion fills the field, marked, for a person to accept as it is, change, or reject. Otherwise Save.
+function Decide({ offered }: { offered: boolean }) {
+  if (!offered)
+    return <PendingButton className="link" label="Save" busy={BUSY.save} />;
+  return (
+    <span className="decide">
+      <PendingButton
+        className="link"
+        label={ADMIN_SUGGESTED.accept}
+        busy={BUSY.save}
+      />
+      <PendingButton
+        className="link"
+        label={ADMIN_SUGGESTED.reject}
+        busy={BUSY.save}
+        name="reject"
+        value="1"
+      />
+    </span>
+  );
 }
 
 // The site's own name, without "www.", for the closed line.

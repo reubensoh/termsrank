@@ -42,8 +42,8 @@ describe("the address, as a hint only", () => {
 
 describe("deciding the region", () => {
   it("names the place the document's own quoted words give", () => {
-    expect(decideRegion(some(["Singapore"]), null, text)).toEqual({ applies_to: "Singapore", region_quote: quote, region_flag: null });
-    expect(decideRegion(some(["Singapore"]), "Singapore", text)).toEqual({ applies_to: "Singapore", region_quote: quote, region_flag: null });
+    expect(decideRegion(some(["Singapore"]), null, text)).toEqual({ applies_to: "Singapore", region_quote: quote, region_flag: null, region_suggested: null });
+    expect(decideRegion(some(["Singapore"]), "Singapore", text)).toEqual({ applies_to: "Singapore", region_quote: quote, region_flag: null, region_suggested: null });
   });
 
   it("names no place when the quote is not in the text, and leaves a note", () => {
@@ -51,13 +51,14 @@ describe("deciding the region", () => {
       applies_to: null,
       region_quote: null,
       region_flag: REGION_FLAGS.unquoted("Singapore"),
+      region_suggested: null,
     });
   });
 
   it("never takes a place from the address alone, and holds the place for a person when the two disagree", () => {
-    expect(decideRegion(none, "Singapore", text)).toEqual({ applies_to: null, region_quote: null, region_flag: REGION_FLAGS.addressOnly("Singapore") });
-    expect(decideRegion(none, null, text)).toEqual({ applies_to: null, region_quote: null, region_flag: null });
-    expect(decideRegion(some(["Singapore"]), "United Kingdom", text)).toEqual({ applies_to: null, region_quote: quote, region_flag: REGION_FLAGS.differs("Singapore", "United Kingdom") });
+    expect(decideRegion(none, "Singapore", text)).toEqual({ applies_to: null, region_quote: null, region_flag: REGION_FLAGS.addressOnly("Singapore"), region_suggested: null });
+    expect(decideRegion(none, null, text)).toEqual({ applies_to: null, region_quote: null, region_flag: null, region_suggested: null });
+    expect(decideRegion(some(["Singapore"]), "United Kingdom", text)).toEqual({ applies_to: null, region_quote: quote, region_flag: REGION_FLAGS.differs("Singapore", "United Kingdom"), region_suggested: "Singapore" });
   });
 
   it("joins up to three places, and holds more for a person", () => {
@@ -72,7 +73,7 @@ describe("deciding the region", () => {
   it("holds a place the quote does not name, so the EEA is never shown as the European Union", () => {
     const eea = "These Terms apply to you if you live in the EEA.";
     const held = decideRegion(some(["European Union"], eea), null, eea);
-    expect(held).toEqual({ applies_to: null, region_quote: eea, region_flag: REGION_FLAGS.notInQuote("European Union") });
+    expect(held).toEqual({ applies_to: null, region_quote: eea, region_flag: REGION_FLAGS.notInQuote("European Union"), region_suggested: null });
     expect(decideRegion(some(["European Economic Area"], eea), null, eea).applies_to).toBe("European Economic Area");
     const us = "These terms apply only if you live in the US.";
     expect(decideRegion(some(["United States"], us), null, us).applies_to).toBe("United States");
@@ -168,20 +169,26 @@ describe("the parent company", () => {
   const given = "The Instagram Service is provided to you by Meta Platforms, Inc.";
   const p = (parent: string, parent_quote: string, parent_kind: "provides" | "owns" = "provides") => ({ parent, parent_quote, parent_kind });
   const known = ["Meta", "Google"];
-  const none = { parent: null, parent_quote: null, parent_kind: null };
+  const none = { parent: null, parent_quote: null, parent_kind: null, parent_suggested: null };
 
   it("is named under a name a person set, with how its quote names it (21 Dec 2026)", () => {
-    expect(decideParent(p("Meta", given), "Instagram", terms, known)).toEqual({ parent: "Meta", parent_quote: given, parent_kind: "provides", parent_flag: null });
+    expect(decideParent(p("Meta", given), "Instagram", terms, known)).toEqual({ ...none, parent: "Meta", parent_quote: given, parent_kind: "provides", parent_flag: null });
     const owned = "Instagram is a subsidiary of Meta Platforms, Inc.";
-    expect(decideParent(p("meta", owned, "owns"), "Instagram", terms, known)).toEqual({ parent: "Meta", parent_quote: owned, parent_kind: "owns", parent_flag: null });
+    expect(decideParent(p("meta", owned, "owns"), "Instagram", terms, known)).toEqual({ ...none, parent: "Meta", parent_quote: owned, parent_kind: "owns", parent_flag: null });
   });
 
   it("says owned only when the quote itself says so, and provided otherwise", () => {
     expect(decideParent(p("Meta", given, "owns"), "Instagram", terms, known).parent_kind).toBe("provides");
   });
 
-  it("never groups a new name until a person checks it", () => {
-    expect(decideParent(p("Meta", given), "Instagram", terms, ["Google"])).toEqual({ ...none, parent_quote: given, parent_flag: PARENT_FLAGS.newName("Meta") });
+  it("never groups a new name until a person checks it, and offers it to accept in one click (21 Dec 2026)", () => {
+    expect(decideParent(p("Meta", given), "Instagram", terms, ["Google"])).toEqual({
+      ...none,
+      parent_quote: given,
+      parent_kind: "provides",
+      parent_suggested: "Meta",
+      parent_flag: PARENT_FLAGS.newName("Meta"),
+    });
   });
 
   it("is never the service's own company, and is empty when the document names none", () => {
@@ -189,7 +196,7 @@ describe("the parent company", () => {
     expect(decideParent(p("", ""), "Instagram", terms, known)).toEqual({ ...none, parent_flag: null });
   });
 
-  it("waits for a person when the quote is missing, does not name it, or may deny it", () => {
+  it("waits for a person when the quote is missing, does not name it, or may deny it, and never offers those to accept", () => {
     expect(decideParent(p("Meta", "Instagram is a Meta company."), "Instagram", terms, known)).toEqual({ ...none, parent_flag: PARENT_FLAGS.unquoted("Meta") });
     expect(decideParent(p("Alphabet", given), "Instagram", terms, ["Alphabet"])).toEqual({ ...none, parent_quote: given, parent_flag: PARENT_FLAGS.notInQuote("Alphabet") });
     const denied = "Instagram is not affiliated with Snap Inc.";
@@ -198,9 +205,9 @@ describe("the parent company", () => {
 
   it("is never an EU representative or a company the service is powered by", () => {
     const rep = "Our EU representative is Rep Firm Ltd.";
-    expect(decideParent(p("Rep Firm", rep), "Instagram", terms, ["Rep Firm"])).toEqual({ ...none, parent_quote: rep, parent_flag: PARENT_FLAGS.otherRole("Rep Firm") });
+    expect(decideParent(p("Rep Firm", rep), "Instagram", terms, ["Rep Firm"])).toEqual({ ...none, parent_quote: rep, parent_kind: "provides", parent_suggested: "Rep Firm", parent_flag: PARENT_FLAGS.otherRole("Rep Firm") });
     const powered = "The assistant is powered by Model Labs Inc.";
-    expect(decideParent(p("Model Labs", powered), "Instagram", terms, ["Model Labs"])).toEqual({ ...none, parent_quote: powered, parent_flag: PARENT_FLAGS.otherRole("Model Labs") });
+    expect(decideParent(p("Model Labs", powered), "Instagram", terms, ["Model Labs"])).toEqual({ ...none, parent_quote: powered, parent_kind: "provides", parent_suggested: "Model Labs", parent_flag: PARENT_FLAGS.otherRole("Model Labs") });
   });
 
   it("is asked for in the same call, with how the quote names it, and never for another reason", () => {
