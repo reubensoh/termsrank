@@ -197,11 +197,10 @@ describe("with readings on", () => {
     }
   });
 
-  it("an admin never pastes a page whose site refused our reader (21 Dec 2026)", async () => {
+  it("an admin may paste a page whose site refused our reader (22 Dec 2026)", async () => {
     state.viewer = { id: "u1", email: "", isAdmin: true };
     state.existing = { id: "doc-9", slug: "a-terms", site_refused: true } as never;
-    expect(await landing(readPasted(form({ url: "https://a.com/terms", text: LONG_TEXT, how: "reader" })))).toBe("/admin?problem=refused");
-    expect(state.writes).toEqual([]);
+    expect(await landing(readPasted(form({ url: "https://a.com/terms", text: LONG_TEXT, how: "reader" })))).toBe("/d/a-terms");
   });
 
   it("a page we hold already, at a slightly different address, is not read again (21 Dec 2026)", async () => {
