@@ -60,6 +60,8 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 vi.mock("@/app/_ui/live", () => ({ Live: () => null }));
+const subs: { slug: string; title: string; doc_type: string }[] = [];
+vi.mock("@/lib/sub-shown", async (real) => ({ ...(await real<typeof import("@/lib/sub-shown")>()), subDocumentsOf: async () => subs, shownSub: async () => null }));
 vi.mock("@/app/_ui/open-all", () => ({ OpenAll: () => null }));
 vi.mock("@/lib/league", async (real) => {
   const league = await real<typeof import("@/lib/league")>();
@@ -328,5 +330,20 @@ describe("a reading that finishes while its page is opening (21 Dec 2026)", () =
     } finally {
       current.behind = null;
     }
+  });
+});
+
+describe("a company's documents held as not main ones (21 Dec 2026)", () => {
+  it("are listed under its main document, linked, never ranked", async () => {
+    const { SUB_DOCS } = await import("@/lib/copy");
+    subs.push({ slug: "ct1-dev", title: "Developer Terms", doc_type: "terms" });
+    try {
+      const html = await render(reading("ct1", "terms", "consumer"));
+      expect(html).toContain(`<h2>${SUB_DOCS.heading("Sample ct1")}</h2><p class="small">${SUB_DOCS.intro}</p>`);
+      expect(html).toContain('<a href="/d/ct1-dev">Developer Terms</a>');
+    } finally {
+      subs.length = 0;
+    }
+    expect(await render(reading("ct1", "terms", "consumer"))).not.toContain("Other documents from");
   });
 });

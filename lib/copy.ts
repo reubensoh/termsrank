@@ -368,3 +368,11 @@ export const NOT_READ = {
   admin: "Not shown to the public yet.",
   link: "Documents we did not read",
 } as const;
+
+// Signed by the PO, 21 Dec 2026. Documents held as not a main document, shown under the company's main document.
+export const SUB_DOCS = {
+  heading: (company: string) => `Other documents from ${company}`,
+  intro: "We read these, but do not rank them.",
+  line: ["We do not rank this document.", "We rank only main terms and privacy policies."],
+  points: "What it says",
+} as const;
