@@ -1,4 +1,4 @@
-import { HOME_HEADLINE, shareDescription, shareText, SITE } from "./copy";
+import { SHARE_TITLE, shareDescription, shareText, SITE } from "./copy";
 import { isUpcoming } from "./dates";
 import { isHidden, isSignedInOnly } from "./industries";
 import { score, type DocType, type Label } from "./questions";
@@ -7,7 +7,9 @@ import { siteUrl } from "./site-url";
 export const CARD = { width: 1200, height: 630 };
 
 // What a link preview shows for any page: the site's name and its card. The home page adds its own headline.
-export const OPEN_GRAPH = { siteName: SITE, type: "website" as const, locale: "en_GB", images: [{ url: "/card", ...CARD, alt: `${SITE}: ${HOME_HEADLINE}` }] };
+// "v" names the picture: a changed picture gets a new address, so apps that keep old previews fetch it fresh.
+export const SITE_CARD = "/card?v=2";
+export const OPEN_GRAPH = { siteName: SITE, type: "website" as const, locale: "en_GB", images: [{ url: SITE_CARD, ...CARD, alt: SHARE_TITLE }] };
 
 type Doc = {
   slug: string;

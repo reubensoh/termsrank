@@ -479,3 +479,5 @@ main.wrap > .problem { margin-left: 0; }
 .admin-check label { display: block; }
 .admin-check input[type="text"] { margin-left: 6px; }
 .admin-check button { align-self: flex-start; }
+.held-kinds .admin-links { display: block; margin-top: 6px; }
+.held-kinds form { margin-top: 8px; }
