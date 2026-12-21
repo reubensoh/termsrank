@@ -13,6 +13,7 @@ import { PROMPT_VERSION } from "@/lib/versions";
 import { replacementOf } from "@/lib/replacement-of";
 import { circles } from "@/lib/replaces";
 import { runReading } from "@/lib/run-reading";
+import { findRegion, FIND_REGIONS_AT_ONCE, regionsToFind } from "@/lib/find-region";
 import { readDocument } from "@/lib/reading";
 import { NEXT_VERSION } from "@/lib/reading-next";
 import { TRIAL_AT_ONCE } from "@/lib/trial";
@@ -227,6 +228,25 @@ export async function readOlder() {
   redirect(`/admin?queued=${jobs.length}`);
 }
 
+// Admin: find where finished documents apply, from the text we hold, a few at a time. Each is a small AI call.
+export async function findRegions() {
+  const viewer = await getViewer();
+  if (!viewer?.isAdmin) redirect("/");
+  if (!readingsOn()) redirect("/admin?problem=off");
+  const db = serverClient();
+  const { data: docs } = await db.from("documents").select("id, url, status, region_checked_at, region_by");
+  const jobs = regionsToFind(docs ?? []).slice(0, FIND_REGIONS_AT_ONCE);
+  if (!jobs.length) redirect("/admin?queued=0");
+  const { data: texts } = await db.from("document_texts").select("document_id, body").in("document_id", jobs.map((j) => j.id));
+  const body = new Map((texts ?? []).map((t) => [t.document_id, t.body as string]));
+  after(async () => {
+    const ready = jobs.filter((j) => body.has(j.id));
+    for (let i = 0; i < ready.length; i += 3)
+      await Promise.all(ready.slice(i, i + 3).map((j) => findRegion(j.id, j.url, body.get(j.id)!).catch((e) => console.error("region failed", j.url, e))));
+  });
+  redirect(`/admin?queued=${jobs.length}`);
+}
+
 // Admin: one person's free readings, by their email. Testers get more than everyone's three; 0 stops new readings.
 export async function setAllowance(form: FormData) {
   const viewer = await getViewer();
@@ -243,13 +263,19 @@ export async function setAllowance(form: FormData) {
 export async function setFacts(form: FormData) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
-  const change: { company?: string; parent?: string | null; effective_on?: string | null; replaces?: string | null } = {};
+  const change: { company?: string; parent?: string | null; applies_to?: string | null; region_by?: string; region_flag?: null; region_quote?: null; effective_on?: string | null; replaces?: string | null } = {};
   if (form.has("effective_on")) {
     const date = String(form.get("effective_on")).trim();
     if (date && !isoDate(date)) redirect("/admin?problem=date");
     change.effective_on = date || null;
   }
   if (form.has("parent")) change.parent = String(form.get("parent")).trim().slice(0, 80) || null;
+  // Where the document applies, when it says it is for one place only. Only a person sets it. Empty means none.
+  // A person's region always stands: the AI never replaces it.
+  if (form.has("applies_to")) {
+    change.applies_to = String(form.get("applies_to")).replace(/\s+/g, " ").trim().slice(0, 40) || null;
+    Object.assign(change, { region_by: "person", region_flag: null, region_quote: null });
+  }
   // The company's name, which every later reading from its site takes (lib/sites.ts). Never empty.
   if (form.has("company")) {
     const company = String(form.get("company")).trim().slice(0, 60);

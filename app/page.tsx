@@ -56,6 +56,7 @@ import {
   CLARITY_COLUMN,
   TOO_MANY_LINKS,
   UNDER_TABLE,
+  withRegion,
 } from "@/lib/copy";
 
 export const maxDuration = 300;
@@ -111,7 +112,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const { rows, more } = visibleRows({ key, rows: inIndustry, median }, view);
 
   // Search looks across every league. Each result keeps its own league's place and median.
-  const matches = (d: { company: string; title: string | null; industry: string | null }) => `${d.company} ${d.title} ${d.industry}`.toLowerCase().includes(term);
+  const matches = (d: { company: string; title: string | null; industry: string | null; applies_to?: string | null }) =>
+    `${d.company} ${d.title} ${d.industry} ${d.applies_to ?? ""}`.toLowerCase().includes(term);
   const found: Row[] = term
     ? Object.values(leagues)
         .flatMap((l) => l.rows.map((d) => ({ ...d, median: l.median })))
@@ -153,7 +155,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             {docs.slice(0, RECENT).map((d) => (
               <Link key={d.id} href={`/d/${d.slug}`}>
                 <b>{d.company}</b>
-                <i>{kindWords(d.doc_type)}</i>
+                <i>{withRegion(kindWords(d.doc_type), d.applies_to)}</i>
                 <strong className="num">{d.score.value.toFixed(1)}</strong>
               </Link>
             ))}
@@ -233,7 +235,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             {soon.map((d) => (
               <Link key={d.id} href={`/d/${d.slug}`}>
                 <b>{d.company}</b>
-                <i>{kindWords(d.doc_type)}</i>
+                <i>{withRegion(kindWords(d.doc_type), d.applies_to)}</i>
                 <span className="from">{startsOn(longDate(d.effective_on!))}</span>
                 <strong className="num">{d.score.value.toFixed(1)}</strong>
               </Link>
@@ -274,7 +276,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                       </i>
                       <Link href={`/d/${d.slug}`}>
                         {d.company}
-                        <small>{kindWords(d.doc_type)}</small>
+                        <small>{withRegion(kindWords(d.doc_type), d.applies_to)}</small>
                       </Link>
                       <b className="num">{d.score.value.toFixed(1)}</b>
                     </li>
@@ -385,7 +387,7 @@ function Board({
             <td className="who">
               <Link href={`/d/${d.slug}`}>{d.company}</Link>
               <span>
-                {kindWords(d.doc_type)}
+                {withRegion(kindWords(d.doc_type), d.applies_to)}
                 {withLeague && ` · ${AUDIENCE_WORDS[d.service_kind === "business" ? "business" : "consumer"]}`} · {d.industry}
               </span>
             </td>

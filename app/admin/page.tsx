@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { publishDoc, readAgain, readMany, readOlder, setAllowance, readPasted, removeDoc, setFacts, setIndustry } from "../actions";
+import { findRegions, publishDoc, readAgain, readMany, readOlder, setAllowance, readPasted, removeDoc, setFacts, setIndustry } from "../actions";
 import { ADMIN_INDUSTRIES, isHidden } from "@/lib/industries";
-import { ADMIN_CONFIRM, BATCH_WAITING, RECOURSE_MARKER } from "@/lib/copy";
+import { FIND_REGIONS_AT_ONCE, regionsToFind } from "@/lib/find-region";
+import { ADMIN_APPLIES_TO, ADMIN_CONFIRM, ADMIN_REGIONS, BATCH_WAITING, RECOURSE_MARKER } from "@/lib/copy";
 import { getViewer, serverClient } from "@/lib/supabase/server";
 import { FREE_READINGS } from "@/lib/questions";
 import { olderReadings, READ_OLDER_AT_ONCE } from "@/lib/older";
@@ -45,7 +46,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
   // The server key: the public key cannot read a link's error or tries (the page checked this is an admin).
   const { data: docs, error } = await serverClient()
     .from("documents")
-    .select("id, slug, company, url, status, error, industry, parent, effective_on, awaiting_check, paste_count, read_at, doc_type, replaces, prompt_version, points(n, raised_by_rule)")
+    .select("id, slug, company, url, status, error, industry, parent, applies_to, region_by, region_flag, region_checked_at, effective_on, awaiting_check, paste_count, read_at, doc_type, replaces, prompt_version, points(n, raised_by_rule)")
     .order("created_at", { ascending: false });
   // Never an empty list that looks real: a failed query (a migration not yet run, say) stops the page.
   if (error) throw new Error(`Admin list failed: ${error.message}`);
@@ -59,6 +60,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
 
   const waiting = (docs ?? []).filter((d) => d.awaiting_check && d.status === "done");
   const older = olderReadings(docs ?? [], PROMPT_VERSION);
+  const regions = regionsToFind(docs ?? []);
   const { data: allowances } = await serverClient().rpc("list_allowances");
 
   return (
@@ -95,6 +97,21 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
             ) : (
               <p>
                 <PendingButton label={`Update ${Math.min(READ_OLDER_AT_ONCE, older.length)}`} busy="Starting…" />
+              </p>
+            )}
+          </form>
+        </section>
+      )}
+      {regions.length > 0 && (
+        <section className="sec" id="regions">
+          <h2>{ADMIN_REGIONS.heading(regions.length)}</h2>
+          <form action={findRegions}>
+            <p>{ADMIN_REGIONS.how}</p>
+            {running ? (
+              <p>{BATCH_WAITING}</p>
+            ) : (
+              <p>
+                <PendingButton label={ADMIN_REGIONS.button(Math.min(FIND_REGIONS_AT_ONCE, regions.length))} busy="Starting…" />
               </p>
             )}
           </form>
@@ -175,6 +192,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                     </span>
                   )}
                   {raised.includes(d) && <span className="note">{RECOURSE_MARKER}</span>}
+                  {d.region_flag && <span className="note">{d.region_flag}</span>}
                   {waiting.includes(d) && (
                     <form action={publishDoc} className="publish">
                       <input type="hidden" name="id" value={d.id} />
@@ -215,6 +233,12 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                       <input type="hidden" name="id" value={d.id} />
                       <label htmlFor={`parent-${d.id}`}>Parent</label>
                       <input id={`parent-${d.id}`} name="parent" defaultValue={d.parent ?? ""} placeholder="None" maxLength={80} />
+                      <button className="link">Save</button>
+                    </form>
+                    <form action={setFacts}>
+                      <input type="hidden" name="id" value={d.id} />
+                      <label htmlFor={`applies-${d.id}`}>{ADMIN_APPLIES_TO.label}</label>
+                      <input id={`applies-${d.id}`} name="applies_to" defaultValue={d.applies_to ?? ""} placeholder={ADMIN_APPLIES_TO.empty} maxLength={40} />
                       <button className="link">Save</button>
                     </form>
                     <form action={setFacts}>

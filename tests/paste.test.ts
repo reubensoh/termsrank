@@ -179,6 +179,18 @@ describe("the admin controls", () => {
     expect(state.updates.map((u) => u.value)).toEqual([{ replaces: "old" }, { replaces: null }]);
   });
 
+  it("let an admin set a document's region, tidied and at most 40 characters, or clear it, and keep it from the AI (21 Dec 2026)", async () => {
+    state.viewer = { id: "admin", isAdmin: true };
+    for (const applies_to of ["  Singapore  ", "United   States", "", "x".repeat(50)]) expect(await landing(setFacts(form({ applies_to })))).toBe("/admin");
+    const person = { region_by: "person", region_flag: null, region_quote: null };
+    expect(state.updates.map((u) => u.value)).toEqual([
+      { applies_to: "Singapore", ...person },
+      { applies_to: "United States", ...person },
+      { applies_to: null, ...person },
+      { applies_to: "x".repeat(40), ...person },
+    ]);
+  });
+
   it("never start a second reading while one is running", async () => {
     state.viewer = { id: "admin", isAdmin: true };
     for (const status of ["reading", "queued"]) {
