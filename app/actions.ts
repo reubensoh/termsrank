@@ -24,12 +24,8 @@ import { NEXT_VERSION } from "@/lib/reading-next";
 import { TRIAL_AT_ONCE } from "@/lib/trial";
 import { readingsOn } from "@/lib/readings-switch";
 import { getViewer, serverClient } from "@/lib/supabase/server";
+import { slugFor } from "@/lib/slug";
 
-function slugFor(url: URL) {
-  const host = url.hostname.replace(/^www\./, "");
-  const tail = url.pathname.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").slice(-40);
-  return `${host}-${tail || "home"}`.toLowerCase().slice(0, 80) + "-" + Math.random().toString(36).slice(2, 6);
-}
 
 // The one search box: a name searches, an address starts a reading.
 export async function search(form: FormData) {

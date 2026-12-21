@@ -376,3 +376,9 @@ export const SUB_DOCS = {
   line: ["We do not rank this document.", "We rank only main terms and privacy policies."],
   points: "What it says",
 } as const;
+
+// PENDING the PO's signature. A link to a page that is not terms or a privacy policy (22 Dec 2026).
+export const FIND_TERMS = {
+  notLegal: "That page is not a terms or privacy page.",
+  none: "We could not find its terms. Paste the link to them.",
+} as const;

@@ -37,7 +37,7 @@ beforeEach(() => {
   signals.length = 0;
 });
 
-const { fetchDocument, globMatch, Refused, robotsAllows, SiteRefused, tdmReserved } = await import("@/lib/fetch-doc");
+const { fetchDocument, globMatch, HomePage, Refused, robotsAllows, SiteRefused, tdmReserved } = await import("@/lib/fetch-doc");
 
 const page = `<html><title>Terms</title><body><p>${"These made up terms say very little. ".repeat(40)}</p></body></html>`;
 const html = (body = page): Answer => ({ status: 200, headers: { "content-type": "text/html" }, body });
@@ -229,5 +229,20 @@ describe("redirects", () => {
     await fetchDocument("https://shop.example/terms");
     expect(signals.length).toBeGreaterThan(0);
     for (const s of signals) expect(s).toBeInstanceOf(AbortSignal);
+  });
+});
+
+describe("a page that is not terms or a privacy policy (22 Dec 2026)", () => {
+  const filler = "Welcome to our made up shop. We sell made up things. ".repeat(40);
+  it("names the site's own legal pages instead of reading it", async () => {
+    routes["https://shop.example/"] = html(`<html><title>Shop</title><body><p>${filler}</p><footer><a href="/terms">Terms</a><a href="/privacy">Privacy</a></footer></body></html>`);
+    const e = await fetchDocument("https://shop.example/").then(() => null, (x) => x);
+    expect(e).toBeInstanceOf(HomePage);
+    expect(e.found).toEqual({ terms: "https://shop.example/terms", privacy: "https://shop.example/privacy" });
+  });
+
+  it("says so when it links to none, before any reading", async () => {
+    routes["https://shop.example/"] = html(`<html><title>Shop</title><body><p>${filler}</p></body></html>`);
+    await refused(fetchDocument("https://shop.example/"), /could not find its terms/);
   });
 });

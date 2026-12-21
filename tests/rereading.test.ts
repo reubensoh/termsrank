@@ -11,6 +11,7 @@ const state = vi.hoisted(() => ({
   raised: false,
   fail: false,
   refuse: false,
+  home: false,
   saveFails: false,
   published: [] as Record<string, unknown>[],
   calls: [] as { table: string; op: string; value?: unknown }[],
@@ -24,12 +25,25 @@ vi.mock("@/lib/repeats", async (real) => ({
   findByAddress: async () => state.moved,
 }));
 
-const { SiteRefused } = vi.hoisted(() => ({ SiteRefused: class SiteRefused extends Error {} }));
+const { SiteRefused, HomePage } = vi.hoisted(() => ({
+  SiteRefused: class SiteRefused extends Error {},
+  HomePage: class HomePage extends Error {
+    found = { terms: "https://shop.test/terms", privacy: null };
+  },
+}));
+const follow = vi.hoisted(() => ({ calls: [] as unknown[][], result: true }));
+vi.mock("@/lib/follow-links", () => ({
+  followLinks: async (...args: unknown[]) => {
+    follow.calls.push(args);
+    return follow.result;
+  },
+}));
 vi.mock("@/lib/readings-switch", () => ({ readingsOn: () => true, READINGS_OFF: "off" }));
 vi.mock("@/lib/fetch-doc", () => ({ fetchDocument: async () => {
     if (state.refuse) throw new SiteRefused("The site refused our reader.");
+    if (state.home) throw new HomePage("That page is not a terms or privacy page.");
     return state.page;
-  }, countWords: () => 1000, Refused: class extends Error {}, SiteRefused }));
+  }, countWords: () => 1000, Refused: class extends Error {}, SiteRefused, HomePage }));
 vi.mock("@/lib/reading", () => ({
   readDocument: async () => {
     if (state.fail) throw new Error("the model did not answer");
@@ -100,7 +114,8 @@ const updates = () => allUpdates().filter((u) => !("reading_started_at" in u));
 const read = () => runReading("doc-1", "https://shop.test/terms", "pasted text");
 
 beforeEach(() => {
-  Object.assign(state, { before: null, answer: "Other", publicBody: false, raised: false, fail: false, refuse: false, saveFails: false, published: [], calls: [], sameText: null, moved: null, page: {} });
+  Object.assign(follow, { calls: [], result: true });
+  Object.assign(state, { before: null, answer: "Other", publicBody: false, raised: false, fail: false, refuse: false, home: false, saveFails: false, published: [], calls: [], sameText: null, moved: null, page: {} });
 });
 
 describe("saving a reading", () => {
@@ -308,5 +323,30 @@ describe("the repeat check (21 Dec 2026)", () => {
     await runReading("doc-1", "https://shop.test/terms", "pasted text", { again: true });
     expect(saves()).toHaveLength(1);
     expect(updates()).toContainEqual(expect.objectContaining({ text_hash: textHash("pasted text") }));
+  });
+});
+
+describe("a link to a home page (22 Dec 2026)", () => {
+  it("reads the site's legal pages instead, and never asks the AI about the home page", async () => {
+    state.home = true;
+    await runReading("doc-1", "https://shop.test/", undefined, { named: true });
+    expect(follow.calls).toHaveLength(1);
+    expect(follow.calls[0].slice(1, 3)).toEqual(["doc-1", { terms: "https://shop.test/terms", privacy: null }]);
+    expect(saves()).toEqual([]);
+    expect(updates().find((u) => u.status === "failed")).toBeUndefined();
+  });
+
+  it("never follows a found page's own links in turn, and says why it stopped", async () => {
+    state.home = true;
+    await runReading("doc-1", "https://shop.test/terms", undefined, { followed: true });
+    expect(follow.calls).toEqual([]);
+    expect(updates().find((u) => u.status === "failed")).toMatchObject({ status: "failed" });
+  });
+
+  it("fails as before when nothing could be followed", async () => {
+    state.home = true;
+    follow.result = false;
+    await runReading("doc-1", "https://shop.test/");
+    expect(updates().find((u) => u.status === "failed")).toMatchObject({ status: "failed" });
   });
 });

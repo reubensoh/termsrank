@@ -1,4 +1,5 @@
-import { countWords, fetchDocument, Refused, SiteRefused } from "./fetch-doc";
+import { countWords, fetchDocument, HomePage, Refused, SiteRefused } from "./fetch-doc";
+import { followLinks } from "./follow-links";
 import { clarity, measure } from "./clarity";
 import { cleanText } from "./html";
 import { leftOut } from "./left-out";
@@ -17,11 +18,12 @@ import { addressKey, findByAddress, findSameText, textHash } from "./repeats";
 // "awaiting" marks a tester's pasted text, which waits for an admin. Once a site refuses us, that stays recorded.
 // "named" is for a link a person who is not an admin added: the company's name comes from its site, and a reading from a
 // site nobody has published before waits for an admin (lib/sites.ts).
+// "followed" is for a legal page found from a home page's links: its own links are never followed in turn.
 export async function runReading(
   documentId: string,
   url: string,
   pasted?: string,
-  opts: { again?: boolean; awaiting?: boolean; named?: boolean } = {},
+  opts: { again?: boolean; awaiting?: boolean; named?: boolean; followed?: boolean } = {},
 ) {
   const db = serverClient();
   try {
@@ -102,6 +104,11 @@ export async function runReading(
     // Where the document applies and who provides the service, found from the same text. A failure here is no failed reading.
     await findFacts(documentId, url, page.text).catch((e) => console.error("facts failed", url, e));
   } catch (e) {
+    // A home page: its terms and privacy policy are read instead, for the reading already used.
+    if (e instanceof HomePage && !opts.again && !opts.followed) {
+      const read = (id: string, link: string) => runReading(id, link, undefined, { named: opts.named, awaiting: opts.awaiting, followed: true });
+      if (await followLinks(db, documentId, e.found, read).catch(() => false)) return;
+    }
     console.error("reading failed", url, e);
     if (opts.again) throw e;
     const message = e instanceof Refused ? e.message : "The reading did not finish. Try again later.";
