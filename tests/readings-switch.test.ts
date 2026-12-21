@@ -25,6 +25,7 @@ const state = vi.hoisted(() => ({
   newer: null as null | { slug: string },
   viewer: null as null | { id: string; email: string; isAdmin: boolean },
   writes: [] as { table: string; op: string }[],
+  payloads: [] as unknown[],
   calls: [] as { fn: string; args: Record<string, unknown> }[],
   made: "doc-1" as string | null,
 }));
@@ -50,8 +51,9 @@ vi.mock("@/lib/supabase/server", () => {
         get(_t, prop: string) {
           if (prop === "then") return undefined;
           if (["insert", "upsert", "update", "delete"].includes(prop)) {
-            return () => {
+            return (values?: unknown) => {
               state.writes.push({ table, op: prop });
+              state.payloads.push(values);
               return chain(table);
             };
           }
@@ -143,14 +145,14 @@ describe("with readings off", () => {
 
   it("the admin paste writes nothing", async () => {
     state.viewer = { id: "u1", email: "", isAdmin: true };
-    expect(await landing(readPasted(form({ url: "https://a.com/terms", text: LONG_TEXT })))).toBe("/admin?problem=off");
+    expect(await landing(readPasted(form({ url: "https://a.com/terms", text: LONG_TEXT, how: "reader" })))).toBe("/admin?problem=off");
     expect(state.writes).toEqual([]);
   });
 
   it("a non-admin still cannot reach the admin actions", async () => {
     state.viewer = { id: "u2", email: "", isAdmin: false };
     expect(await landing(readMany(form({ links: "https://a.com/terms" })))).toBe("/");
-    expect(await landing(readPasted(form({ url: "https://a.com/terms", text: LONG_TEXT })))).toBe("/");
+    expect(await landing(readPasted(form({ url: "https://a.com/terms", text: LONG_TEXT, how: "reader" })))).toBe("/");
   });
 });
 
@@ -171,14 +173,32 @@ describe("with readings on", () => {
   it("an admin's paste marks the document as being read before its page opens (21 Dec 2026)", async () => {
     state.viewer = { id: "u1", email: "", isAdmin: true };
     state.existing = { id: "doc-9", slug: "a-terms" };
-    expect(await landing(readPasted(form({ url: "https://a.com/terms", text: LONG_TEXT })))).toBe("/d/a-terms");
+    expect(await landing(readPasted(form({ url: "https://a.com/terms", text: LONG_TEXT, how: "reader" })))).toBe("/d/a-terms");
     expect(state.writes).toEqual([{ table: "documents", op: "update" }]);
+  });
+
+  it("an admin says how they got a pasted text, and it is kept with the document (21 Dec 2026)", async () => {
+    state.viewer = { id: "u1", email: "", isAdmin: true };
+    state.existing = { id: "doc-9", slug: "a-terms" };
+    state.payloads = [];
+    for (const how of [undefined, "", "scraped"]) {
+      const fields: Record<string, string> = { url: "https://a.com/terms", text: LONG_TEXT };
+      if (how !== undefined) fields.how = how;
+      state.writes = [];
+      expect(await landing(readPasted(form(fields)))).toBe("/admin?problem=how");
+      expect(state.writes).toEqual([]);
+    }
+    for (const how of ["page", "reader", "pdf", "other"]) {
+      state.payloads = [];
+      expect(await landing(readPasted(form({ url: "https://a.com/terms", text: LONG_TEXT, how })))).toBe("/d/a-terms");
+      expect(state.payloads).toEqual([{ status: "reading", error: null, paste_how: how }]);
+    }
   });
 
   it("an admin never pastes a page whose site refused our reader (21 Dec 2026)", async () => {
     state.viewer = { id: "u1", email: "", isAdmin: true };
     state.existing = { id: "doc-9", slug: "a-terms", site_refused: true } as never;
-    expect(await landing(readPasted(form({ url: "https://a.com/terms", text: LONG_TEXT })))).toBe("/admin?problem=refused");
+    expect(await landing(readPasted(form({ url: "https://a.com/terms", text: LONG_TEXT, how: "reader" })))).toBe("/admin?problem=refused");
     expect(state.writes).toEqual([]);
   });
 

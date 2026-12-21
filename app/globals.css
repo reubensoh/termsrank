@@ -460,3 +460,7 @@ main.wrap > .problem { margin-left: 0; }
   .det-points .key { flex-direction: column; gap: 6px; }
 }
 @media (max-width: 340px) { .det-points .strip { grid-template-columns: minmax(0, 1fr); } }
+
+/* How a pasted text was got: one required choice under the paste box (the PO, 21 Dec 2026). */
+.admin-tool .paste-how { display: grid; gap: 6px; margin-top: 12px; font-size: 15px; color: var(--ink-2); }
+.admin-tool .paste-how select { max-width: 280px; }

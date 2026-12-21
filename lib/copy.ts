@@ -173,6 +173,15 @@ export const ADMIN_PASTE = {
   // A tester may paste a refused site for themself; it is never published until the lawyer answers (the PO, 21 Dec).
   private: "That site refused our reader. It stays private until the lawyer answers.",
 } as const;
+// PENDING the PO's signature (21 Dec 2026): admins only. How a pasted text was got, kept as the record of the method.
+export const PASTE_HOW = {
+  label: "How you got the text",
+  choose: "Choose one",
+  ways: { page: "Copied from the page", reader: "Reader view", pdf: "Saved as PDF", other: "Other" },
+  missing: "Say how you got the text.",
+} as const;
+export type PasteHow = keyof typeof PASTE_HOW.ways;
+export const isPasteHow = (v: unknown): v is PasteHow => typeof v === "string" && Object.hasOwn(PASTE_HOW.ways, v);
 // Signed by the PO, 21 Dec 2026: admins only, when an older version of a document applies.
 export const ADMIN_VERSIONS = { until: (date: string) => `Until ${date}`, replaced: "Replaced" } as const;
 // The arrows show no words. Screen readers hear these.
