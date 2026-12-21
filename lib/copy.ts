@@ -1,8 +1,9 @@
 export const SITE = "TermsRank";
 // Signed by the PO, 21 Dec 2026: the share and search text for the site.
 export const DESCRIPTION = "Discover companies that promise you more.";
-// Signed by the PO, 21 Dec 2026: the headline when the home page is shared.
-export const SHARE_TITLE = "TermsRank: Know what you agree to.";
+// Signed by the PO, 21 Dec 2026: the headline when the home page is shared, and on the site's share picture.
+export const SHARE_HEADLINE = "Know what you agree to.";
+export const SHARE_TITLE = `${SITE}: ${SHARE_HEADLINE}`;
 export const BANNER = "Readings are made by AI. No person has checked them yet.";
 
 // Signed by the PO on the page, 11 Dec 2026.

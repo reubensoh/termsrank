@@ -373,6 +373,21 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                   <span className="when">
                     {d.kind_checked_at ? shortDate(d.kind_checked_at) : ""} · {d.kind_version}
                   </span>
+                  <span className="admin-links">
+                    <Link href={`/d/${d.slug}`} target="_blank">
+                      Our reading
+                    </Link>
+                    <span aria-hidden="true">·</span>
+                    <Link href={`/admin/text/${d.id}`} target="_blank">
+                      Text we read
+                    </Link>
+                  </span>
+                  {heldBySystem(d) && d.held_from && (
+                    <form action={showAnyway}>
+                      <input type="hidden" name="id" value={d.id} />
+                      <button type="submit">{ADMIN_HELD_KIND.show}</button>
+                    </form>
+                  )}
                 </li>
               ))}
             </ul>

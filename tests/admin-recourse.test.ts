@@ -115,6 +115,10 @@ describe("the admin page", () => {
       expect(list).toContain(ADMIN_HELD_KIND.list(2));
       expect(list).toContain(`${ADMIN_HELD_KIND.kinds.extra_agreement} ${ADMIN_HELD_KIND.shown}`);
       expect(list).toContain("kind-1");
+      // Each opens its reading and its text, and one still held can be shown from the list.
+      expect(list).toContain('href="/d/s"');
+      expect(list).toContain('href="/admin/text/t"');
+      expect(list.match(new RegExp(`>${ADMIN_HELD_KIND.show}</button>`, "g"))).toHaveLength(1);
       // Never under Needs you: a hold needs no one.
       expect(html.slice(0, html.indexOf('id="held-kinds"'))).not.toContain("https://s.test/aup");
     } finally {
