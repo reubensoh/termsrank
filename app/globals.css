@@ -350,6 +350,8 @@ main.wrap > .problem { margin-left: 0; }
 .admin-body .url:hover { text-decoration: underline; color: var(--ink); }
 .admin-body .admin-links { margin-top: 0; }
 .admin-body .note { display: block; color: var(--ink-2); border-left: 2px solid var(--ink); padding-left: 10px; overflow-wrap: anywhere; }
+/* The AI's own words under a note, so a person can check it without opening the text. */
+.admin-body .note q { display: block; margin-top: 6px; font-family: var(--serif), Georgia, serif; font-size: 16px; line-height: 1.45; color: var(--ink); }
 .admin-body .publish { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .admin-body .publish .btn { padding: 7px 16px; }
 .admin-body .acts { display: flex; gap: 20px; margin-top: 6px; }
