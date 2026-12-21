@@ -14,7 +14,7 @@ vi.mock("@anthropic-ai/sdk", () => ({
   },
 }));
 
-const { addressHint, askFacts, decideParent, decideRegion, FACTS_SYSTEM, PARENT_FLAGS, PARENT_RULES, parentLean, REGION_FLAGS, regionLean, REGION_SYSTEM } = await import("@/lib/region");
+const { addressHint, askFacts, decideParent, decideRegion, kindFor, FACTS_SYSTEM, PARENT_FLAGS, PARENT_RULES, parentLean, REGION_FLAGS, regionLean, REGION_SYSTEM } = await import("@/lib/region");
 const { factsToFind } = await import("@/lib/find-facts");
 
 beforeEach(() => Object.assign(sent, { request: null, answer: null }));
@@ -179,6 +179,18 @@ describe("the parent company", () => {
 
   it("says owned only when the quote itself says so, and provided otherwise", () => {
     expect(decideParent(p("Meta", given, "owns"), "Instagram", terms, known).parent_kind).toBe("provides");
+  });
+
+  it("gives no kind when the quote calls it the parent company, so it shows as the quote says (21 Dec 2026)", () => {
+    const text = "All marks are the property of Shop Co LLC or its parent company, Group Co, Inc.";
+    const held = decideParent(p("Group Co", text), "Shop Co", text, []);
+    expect(held).toMatchObject({ parent_suggested: "Group Co", parent_quote: text, parent_kind: null });
+    expect(decideParent(p("Group Co", text), "Shop Co", text, ["Group Co"]).parent_kind).toBeNull();
+    // A kind held from before is put right when it is accepted; owns and other quotes keep theirs.
+    expect(kindFor("provides", text)).toBeNull();
+    expect(kindFor("provides", given)).toBe("provides");
+    expect(kindFor("owns", "Shop Co is a subsidiary of its parent company, Group Co.")).toBe("owns");
+    expect(kindFor(null, text)).toBeNull();
   });
 
   it("never groups a new name until a person checks it, and offers it to accept in one click (21 Dec 2026)", () => {

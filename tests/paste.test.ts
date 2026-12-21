@@ -233,6 +233,12 @@ describe("the admin controls", () => {
       { applies_to: "Testland", ...region, region_quote: "These terms are for people in Testland." },
       { applies_to: null, ...region, region_quote: null },
     ]);
+    // A held quote that calls it the parent company keeps no kind, so it shows "Parent company: Alpha Group".
+    const parentCo = "All marks belong to Shop Ltd or its parent company, Alpha Group Ltd.";
+    state.updates = [];
+    state.doc = { ...state.doc, parent_quote: parentCo, parent_kind: "provides" };
+    expect(await landing(setFacts(form({ parent: "Alpha Group" })))).toBe("/admin");
+    expect(state.updates.map((u) => u.value)).toEqual([{ parent: "Alpha Group", ...person, parent_quote: parentCo, parent_kind: null }]);
   });
 
   it("save a parent or a real date, change only the one sent, and clear it when left empty; a person's parent is theirs", async () => {

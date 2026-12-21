@@ -147,6 +147,12 @@ const NOT_A_PARENT = /\b(representatives?|data protection officer|DPO|powered by
 // "Owned by" only when the quote itself says so. Otherwise "Provided by", which is true of either kind of quote.
 const OWNS = /\b(owns|owned|subsidiary|part of|a member of)\b/i;
 
+// A quote that calls it the parent company says neither "owned by" nor "provided by" in those words. It shows as
+// "Parent company: X.", as the quote says, with no kind. This holds for a kind held from before, when it is accepted.
+const PARENT_COMPANY = /\bparent company\b/i;
+export const kindFor = (kind: string | null | undefined, quote: string | null | undefined): ParentKind | null =>
+  kind !== "owns" && kind !== "provides" ? null : kind === "provides" && quote && PARENT_COMPANY.test(quote) ? null : kind;
+
 // The AI's parent stands only when its quote is in the text, names it, does not deny it, and names it for the right
 // reason. The service's own company is no parent. A parent groups services into one public average, so a new name
 // waits for a person: only a name a person has already set is used. Anything with a note waits for a person.
@@ -162,7 +168,7 @@ export function decideParent(
   if (!parent || same(parent, company)) return { ...none, parent_flag: null };
   const found = quote.split(/\s+/).length <= 60 && flat(quote).length > 12 && flat(text).includes(flat(quote));
   if (!found) return { ...none, parent_flag: PARENT_FLAGS.unquoted(parent) };
-  const kind: ParentKind = answer.parent_kind === "owns" && OWNS.test(quote) ? "owns" : "provides";
+  const kind = kindFor(answer.parent_kind === "owns" && OWNS.test(quote) ? "owns" : "provides", quote);
   // Held with its quote. The name and kind are offered to accept in one click only when the quote names it and denies
   // nothing: a new name, or a quote that may name it for another reason.
   const wait = (parent_flag: string, offer = false) => ({ ...none, parent_quote: quote, parent_kind: offer ? kind : null, parent_suggested: offer ? parent : null, parent_flag });
