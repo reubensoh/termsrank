@@ -139,7 +139,7 @@ export const ADMIN_CATCH_UP = {
   button: (n: number) => `Update ${n}`,
   noText: (n: number) => `${n} have no text we hold. Use Read again on each.`,
 } as const;
-// PENDING the PO's signature (21 Dec 2026): admins only. The other documents show the most recent few until asked.
+// Signed by the PO, 21 Dec 2026: admins only. The other documents show the most recent few until asked.
 export const ADMIN_RECENT = {
   shown: 12,
   line: (n: number) => `The ${n} added most recently.`,
