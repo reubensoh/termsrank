@@ -130,7 +130,7 @@ export const appliesLine = (where: string) => {
 export const withRegion = (kind: string, where?: string | null) => (where ? `${kind}, ${where}` : kind);
 // Signed by the PO, 21 Dec 2026: admins only, the field for it.
 export const ADMIN_APPLIES_TO = { label: "Region", empty: "Not one place" } as const;
-// PENDING the PO's signature (21 Dec 2026): admins only, one section to bring documents up to date.
+// Signed by the PO, 21 Dec 2026: admins only, one section to bring documents up to date.
 export const ADMIN_CATCH_UP = {
   heading: (n: number) => `Documents to update: ${n}`,
   how: "Some need a new reading. Others need only their region and parent. We use the text we hold. Each batch takes about two minutes.",
