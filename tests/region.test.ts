@@ -176,6 +176,10 @@ describe("the parent company", () => {
     expect(decideParent(p("meta", owned, "owns"), "Instagram", terms, known)).toEqual({ parent: "Meta", parent_quote: owned, parent_kind: "owns", parent_flag: null });
   });
 
+  it("says owned only when the quote itself says so, and provided otherwise", () => {
+    expect(decideParent(p("Meta", given, "owns"), "Instagram", terms, known).parent_kind).toBe("provides");
+  });
+
   it("never groups a new name until a person checks it", () => {
     expect(decideParent(p("Meta", given), "Instagram", terms, ["Google"])).toEqual({ ...none, parent_quote: given, parent_flag: PARENT_FLAGS.newName("Meta") });
   });

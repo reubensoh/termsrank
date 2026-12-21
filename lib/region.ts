@@ -141,6 +141,9 @@ export type ParentResult = { parent: string | null; parent_quote: string | null;
 // Such a quote never gives a parent without a person.
 const NOT_A_PARENT = /\b(representatives?|data protection officer|DPO|powered by|built on|hosted by|formerly|backed by|resellers?|distributors?|agents?|acquired|acquisition)\b/i;
 
+// "Owned by" only when the quote itself says so. Otherwise "Provided by", which is true of either kind of quote.
+const OWNS = /\b(owns|owned|subsidiary|part of|a member of)\b/i;
+
 // The AI's parent stands only when its quote is in the text, names it, does not deny it, and names it for the right
 // reason. The service's own company is no parent. A parent groups services into one public average, so a new name
 // waits for a person: only a name a person has already set is used. Anything with a note waits for a person.
@@ -162,7 +165,7 @@ export function decideParent(
   if (NOT_A_PARENT.test(quote)) return wait(PARENT_FLAGS.otherRole(parent));
   const name = known.find((k) => same(k, parent));
   if (!name) return wait(PARENT_FLAGS.newName(parent));
-  return { parent: name, parent_quote: quote, parent_kind: answer.parent_kind, parent_flag: null };
+  return { parent: name, parent_quote: quote, parent_kind: answer.parent_kind === "owns" && OWNS.test(quote) ? "owns" : "provides", parent_flag: null };
 }
 
 // PENDING the PO's signature (21 Dec 2026): admins only, a note beside a parent company to check.
