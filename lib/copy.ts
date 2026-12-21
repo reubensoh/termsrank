@@ -1,7 +1,7 @@
 export const SITE = "TermsRank";
-// The PO's words, 21 Dec 2026, PENDING the PO's signature: the share and search text for the site.
+// Signed by the PO, 21 Dec 2026: the share and search text for the site.
 export const DESCRIPTION = "Discover companies that promise you more.";
-// The PO's words, 21 Dec 2026, PENDING the PO's signature: the headline when the home page is shared.
+// Signed by the PO, 21 Dec 2026: the headline when the home page is shared.
 export const SHARE_TITLE = "TermsRank: Know what you agree to.";
 export const BANNER = "Readings are made by AI. No person has checked them yet.";
 
