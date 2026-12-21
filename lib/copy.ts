@@ -156,7 +156,7 @@ export const ADMIN_LIST = {
 export const ADMIN_SUGGESTED = {
   accept: "Accept",
   reject: "Reject",
-  // PENDING the PO's signature (21 Dec 2026): admins only, which way a suggestion leans.
+  // Signed by the PO, 21 Dec 2026: admins only, which way a suggestion leans.
   lean: { accept: "Likely right. Accept if the quote names it.", reject: "Likely another role. Reject unless it names the provider." },
 } as const;
 // The arrows show no words. Screen readers hear these.
