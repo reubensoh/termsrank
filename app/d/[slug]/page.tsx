@@ -486,7 +486,9 @@ const SUMS: [ClarityPart, string, (m: ClarityMeasures) => string][] = [
 async function progress(doc: { id: string; url: string; status: string; error: string | null; created_by: string | null; paste_count: number; site_refused?: boolean | null }, problem: unknown) {
   const failed = doc.status === "failed";
   const admin = failed ? await getViewer() : null;
-  const own = failed && !!admin && !admin.isAdmin && admin.id === doc.created_by && doc.paste_count < PASTE_TRIES && readingsOn();
+  // Anyone signed in may paste a page whose site blocks our reader: the block is on our reader, not on people (the PO,
+  // 22 Dec 2026). Any other failed link is pasted only by the person who added it.
+  const own = failed && !!admin && !admin.isAdmin && (admin.id === doc.created_by || !!doc.site_refused) && doc.paste_count < PASTE_TRIES && readingsOn();
     return (
       <div className="waiting">
         {!failed && <Live id={doc.id} />}
