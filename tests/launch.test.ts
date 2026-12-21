@@ -233,6 +233,16 @@ describe("our own privacy notice and terms", () => {
     expect(legalReady(filled)).toBe(true);
   });
 
+  it("say where Supabase may handle data, dated with the change (21 Dec 2026)", () => {
+    const handlers = privacyNotice(filled).find((s) => s.heading === "Who handles data for us")!.lines;
+    expect(handlers.slice(handlers.indexOf("Our database is in Singapore."), handlers.indexOf("Our database is in Singapore.") + 3)).toEqual([
+      "Our database is in Singapore.",
+      "Supabase may handle its logs in other countries.",
+      "Supabase lists the companies it uses.",
+    ]);
+    expect(LEGAL_FACTS.signed).toBe("21 December 2026");
+  });
+
   it("never carry a blank or a drafting note once filled", () => {
     for (const s of [...privacyNotice(filled), ...termsOfUse(filled)]) {
       expect(s.lines.every((l) => l.trim().length > 0)).toBe(true);
