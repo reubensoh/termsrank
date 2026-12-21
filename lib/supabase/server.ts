@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { cache } from "react";
 
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const PUB = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
@@ -34,7 +35,8 @@ export function serverClient() {
   });
 }
 
-export async function getViewer() {
+// Who is asking, once per request: every part of a page that asks shares the one answer.
+export const getViewer = cache(async () => {
   const supabase = await visitorClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) return null;
@@ -44,4 +46,4 @@ export async function getViewer() {
     .eq("user_id", data.user.id)
     .maybeSingle();
   return { id: data.user.id, email: data.user.email ?? "", isAdmin: !!row };
-}
+});

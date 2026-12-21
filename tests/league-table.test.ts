@@ -38,6 +38,8 @@ const docs = [
 ];
 const table = consumerTerms.slice(0, 3);
 
+// The search box uses the router; these tests render the page outside Next, so it is faked.
+vi.mock("next/navigation", async (real) => ({ ...(await real<typeof import("next/navigation")>()), useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/app/actions", () => ({ search: vi.fn() }));
 vi.mock("@/lib/readings-switch", async (real) => ({ ...(await real<typeof import("@/lib/readings-switch")>()), readingsOn: () => false }));
 vi.mock("@/lib/league", async (real) => {

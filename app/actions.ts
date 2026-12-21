@@ -15,6 +15,7 @@ import { circles } from "@/lib/replaces";
 import { runReading } from "@/lib/run-reading";
 import { findFacts } from "@/lib/find-facts";
 import { kindFor, same } from "@/lib/region";
+import { searchQuery } from "@/lib/search-query";
 import { CATCH_UP_AT_ONCE, catchUpList } from "@/lib/catch-up";
 import { readDocument } from "@/lib/reading";
 import { NEXT_VERSION } from "@/lib/reading-next";
@@ -30,11 +31,9 @@ function slugFor(url: URL) {
 
 // The one search box: a name searches, an address starts a reading.
 export async function search(form: FormData) {
-  let q = String(form.get("q") ?? "").trim();
-  if (!q) redirect("/");
-  // "example.com/terms" without https:// is still a link.
-  if (!/^https?:\/\//i.test(q) && /^[^\s/]+\.[a-z]{2,}(\/\S*)?$/i.test(q)) q = `https://${q}`;
-  if (!/^https?:\/\//i.test(q)) redirect(`/?q=${encodeURIComponent(q)}`);
+  const asked = searchQuery(String(form.get("q") ?? ""));
+  if (!("link" in asked)) redirect(asked.words ? `/?q=${encodeURIComponent(asked.words)}` : "/");
+  const q = asked.link;
 
   let url: URL;
   try {
