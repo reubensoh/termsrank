@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { PARENT_FLAGS, REGION_FLAGS } from "@/lib/region";
-import { ADMIN_CATCH_UP, ADMIN_CONFIRM, ADMIN_LIST, ADMIN_SUGGESTED, READING_NOW, RECOURSE_MARKER } from "@/lib/copy";
+import { ADMIN_PASTE, ADMIN_CATCH_UP, ADMIN_CONFIRM, ADMIN_LIST, ADMIN_SUGGESTED, READING_NOW, RECOURSE_MARKER } from "@/lib/copy";
 
 // Made up documents only.
 vi.mock("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); }, useRouter: () => ({ replace: () => {} }) }));
@@ -171,6 +171,16 @@ describe("the admin page's words", () => {
     expect(rest.indexOf('id="doc-z"')).toBeLessThan(rest.indexOf('id="doc-b"'));
     expect(html).toContain('<a href="/admin?url=https%3A%2F%2Fyyy.test%2Fterms#paste">Paste the text by hand instead</a>');
     expect(html.split("Paste the text by hand instead")).toHaveLength(2);
+  });
+
+  it("offer no Publish for a pasted reading of a site that refused our reader (21 Dec 2026)", async () => {
+    const w = { id: "w", slug: "w", company: "www.test", url: "https://www.test/terms", status: "done", error: null, industry: "Shopping", points: [], awaiting_check: true, paste_count: 1, read_at: "2026-12-21T03:00:00Z", site_refused: true };
+    docs.push(w as never);
+    const html = await open();
+    docs.pop();
+    const row = html.slice(html.indexOf('id="doc-w"'));
+    expect(row).toContain(`<span class="note">${ADMIN_PASTE.private}</span>`);
+    expect(row.slice(0, row.indexOf("</details>"))).not.toContain(">Publish<");
   });
 
   it("find a document by its company or address", async () => {

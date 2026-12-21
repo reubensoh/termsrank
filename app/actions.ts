@@ -170,11 +170,16 @@ export async function pasteOwn(form: FormData) {
 export async function publishDoc(form: FormData) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
-  const { data, error } = await serverClient()
+  const db = serverClient();
+  // A reading of a page whose site refused our reader stays private: we say we obey robots.txt.
+  const { data: doc } = await db.from("documents").select("site_refused").eq("id", String(form.get("id"))).maybeSingle();
+  if (doc?.site_refused) redirect("/admin?problem=private");
+  const { data, error } = await db
     .from("documents")
     .update({ awaiting_check: false })
     .eq("id", String(form.get("id")))
     .eq("status", "done")
+    .eq("site_refused", false)
     .eq("read_at", String(form.get("read_at")))
     .select("id");
   redirect(error ? "/admin?problem=save" : data?.length ? "/admin" : "/admin?problem=changed");

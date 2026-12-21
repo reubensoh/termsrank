@@ -54,6 +54,7 @@ const ADMIN_PROBLEMS: Record<string, string> = {
   save: "That was not saved. Try again.",
   short: "Paste at least 200 words.",
   refused: ADMIN_PASTE.refused,
+  private: ADMIN_PASTE.private,
 };
 const STATES: Record<string, string> = {
   done: "Read",
@@ -447,7 +448,8 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                       <Lean lean={parentLean(d.parent_flag, d.parent_suggested)} />
                     </span>
                   )}
-                  {waiting.includes(d) && (
+                  {waiting.includes(d) && d.site_refused && <span className="note">{ADMIN_PASTE.private}</span>}
+                  {waiting.includes(d) && !d.site_refused && (
                     <form action={publishDoc} className="publish">
                       <input type="hidden" name="id" value={d.id} />
                       <input type="hidden" name="read_at" value={d.read_at} />
