@@ -28,6 +28,7 @@ import { getViewer, serverClient } from "@/lib/supabase/server";
 import { FREE_READINGS } from "@/lib/questions";
 import { PROMPT_VERSION } from "@/lib/versions";
 import { kindWords } from "@/lib/league";
+import { parentLean, regionLean, type Lean as LeanWay } from "@/lib/region";
 import { PendingButton } from "@/app/_ui/pending-button";
 import { RefreshWhile } from "@/app/_ui/refresh-while";
 import { busyNow } from "@/lib/busy";
@@ -423,12 +424,14 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                     <span className="note">
                       {d.region_flag}
                       {d.region_quote && <q>{d.region_quote}</q>}
+                      <Lean lean={regionLean(d.region_flag, d.region_suggested)} />
                     </span>
                   )}
                   {d.parent_flag && (
                     <span className="note">
                       {d.parent_flag}
                       {d.parent_quote && <q>{d.parent_quote}</q>}
+                      <Lean lean={parentLean(d.parent_flag, d.parent_suggested)} />
                     </span>
                   )}
                   {waiting.includes(d) && (
@@ -514,7 +517,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                       maxLength={80}
                       className={d.parent_suggested ? "suggested" : undefined}
                     />
-                    <Decide offered={!!d.parent_suggested} />
+                    <Decide lean={parentLean(d.parent_flag, d.parent_suggested)} />
                   </form>
                   <form action={setFacts}>
                     <input type="hidden" name="id" value={d.id} />
@@ -529,7 +532,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                       maxLength={40}
                       className={d.region_suggested ? "suggested" : undefined}
                     />
-                    <Decide offered={!!d.region_suggested} />
+                    <Decide lean={regionLean(d.region_flag, d.region_suggested)} />
                   </form>
                   <form action={setFacts}>
                     <input type="hidden" name="id" value={d.id} />
@@ -579,26 +582,22 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
   }
 }
 
-// The AI's suggestion fills the field, marked, for a person to accept as it is, change, or reject. Otherwise Save.
-function Decide({ offered }: { offered: boolean }) {
-  if (!offered)
-    return <PendingButton className="link" label="Save" busy={BUSY.save} />;
+// The AI's suggestion fills the field, marked, for a person to accept as it is, change, or reject. The way it leans is
+// the main button; the other stays a plain link. With no suggestion, Save.
+function Decide({ lean }: { lean: LeanWay | null }) {
+  if (!lean) return <PendingButton className="link" label="Save" busy={BUSY.save} />;
+  const look = (way: LeanWay) => (way === lean ? "btn small" : "link");
   return (
     <span className="decide">
-      <PendingButton
-        className="link"
-        label={ADMIN_SUGGESTED.accept}
-        busy={BUSY.save}
-      />
-      <PendingButton
-        className="link"
-        label={ADMIN_SUGGESTED.reject}
-        busy={BUSY.save}
-        name="reject"
-        value="1"
-      />
+      <PendingButton className={look("accept")} label={ADMIN_SUGGESTED.accept} busy={BUSY.save} />
+      <PendingButton className={look("reject")} label={ADMIN_SUGGESTED.reject} busy={BUSY.save} name="reject" value="1" />
     </span>
   );
+}
+
+// One line under a held note: which way it leans, and what to look for in the quote.
+function Lean({ lean }: { lean: LeanWay | null }) {
+  return lean ? <span className="lean">{ADMIN_SUGGESTED.lean[lean]}</span> : null;
 }
 
 // The site's own name, without "www.", for the closed line.

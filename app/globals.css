@@ -300,7 +300,8 @@ main.wrap > .problem { margin-left: 0; }
    its Save on one line. */
 .admin-links { display: flex; gap: 8px; color: var(--ink-2); }
 .admin-links a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
-.facts-form form { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; gap: 16px; align-items: center; }
+.facts-form form { display: grid; grid-template-columns: 112px minmax(0, 1fr) 140px; gap: 16px; align-items: center; }
+.facts-form form > :last-child { justify-self: end; }
 .facts-form form + form { margin-top: 10px; }
 .facts-form label { color: var(--ink-2); }
 .admin-docs .facts-form input, .admin-docs .facts-form select { width: 100%; min-width: 0; border: 1px solid var(--rule); border-bottom-color: var(--ink-3); background: transparent; color: var(--ink); font: inherit; padding: 6px 8px; height: 36px; }
@@ -352,7 +353,10 @@ main.wrap > .problem { margin-left: 0; }
 .admin-body .note { display: block; color: var(--ink-2); border-left: 2px solid var(--ink); padding-left: 10px; overflow-wrap: anywhere; }
 /* A field the AI filled in, waiting for a person: a dashed edge until it is accepted, changed or rejected. */
 .admin-docs .facts-form input.suggested { border-style: dashed; border-color: var(--ink); }
-.facts-form .decide { display: flex; gap: 14px; }
+.facts-form .decide { display: flex; gap: 14px; align-items: center; }
+.facts-form .decide .btn.small { padding: 6px 14px; }
+/* Which way a held suggestion leans, under its quote. */
+.admin-body .note .lean { display: block; margin-top: 8px; font-weight: 600; color: var(--ink); }
 /* The AI's own words under a note, so a person can check it without opening the text. */
 .admin-body .note q { display: block; margin-top: 6px; font-family: var(--serif), Georgia, serif; font-size: 16px; line-height: 1.45; color: var(--ink); }
 .admin-body .publish { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
@@ -369,6 +373,8 @@ main.wrap > .problem { margin-left: 0; }
 @media (max-width: 820px) {
   .admin-tool, .admin-body { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .admin-body .facts-form { grid-column: 1; }
+  .facts-form form { grid-template-columns: 96px minmax(0, 1fr) auto; gap: 10px 12px; }
+  .facts-form .decide { grid-column: 2 / -1; grid-row: 2; justify-self: start; }
   .admin-heads { display: none; }
   .admin-row { grid-template-columns: minmax(0, 1fr) auto 16px; gap: 4px 16px; }
   .admin-docs summary .who { grid-column: 1 / 3; }
