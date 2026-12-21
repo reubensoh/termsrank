@@ -35,6 +35,7 @@ import {
 } from "@/lib/copy";
 import { heldBySystem, SUB_KINDS } from "@/lib/sub-documents";
 import { getViewer, serverClient } from "@/lib/supabase/server";
+import { NOT_READ } from "@/lib/copy";
 import { FREE_READINGS } from "@/lib/questions";
 import { PROMPT_VERSION } from "@/lib/versions";
 import { kindWords } from "@/lib/league";
@@ -191,6 +192,8 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
       </header>
       <p>
         <Link href="/admin/trial">Try the new instructions</Link>
+        {" · "}
+        <Link href="/not-read">{NOT_READ.link}</Link>
       </p>
       {queued === "0" && (
         <p className="problem">

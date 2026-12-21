@@ -110,14 +110,21 @@ function siteFile(url: URL, path: string, a: Attempt) {
 // As the robots standard says: no file (a 4xx answer) means allowed. A server error, too many requests (429), or no
 // answer means not allowed.
 export async function robotsAllows(url: URL, a: Attempt = attempt()) {
+  return (await robotsRule(url, a)).allowed;
+}
+
+// The robots.txt decision, with the rule that made it: whether the rule names our reader or every reader, and its line.
+// A refusal with no rule (a server error, too many requests, no answer) has no line: the site published no rule.
+export type RobotsRule = { allowed: boolean; for: "ours" | "all" | null; line: string | null };
+export async function robotsRule(url: URL, a: Attempt = attempt()): Promise<RobotsRule> {
   let text = "";
   try {
     const res = await siteFile(url, "/robots.txt", a);
-    if (res.status >= 500 || res.status === 429) return false;
-    if (res.status < 200 || res.status >= 300) return true;
+    if (res.status >= 500 || res.status === 429) return { allowed: false, for: null, line: null };
+    if (res.status < 200 || res.status >= 300) return { allowed: true, for: null, line: null };
     text = res.text;
   } catch {
-    return false;
+    return { allowed: false, for: null, line: null };
   }
   const groups: { agents: string[]; rules: { allow: boolean; path: string }[] }[] = [];
   let current: (typeof groups)[number] | null = null;
@@ -148,26 +155,34 @@ export async function robotsAllows(url: URL, a: Attempt = attempt()) {
   for (const rule of rules) {
     if (pathMatches(rule.path, path) && (!best || rule.path.length > best.path.length || (rule.path.length === best.path.length && rule.allow))) best = rule;
   }
-  return best ? best.allow : true;
+  if (!best) return { allowed: true, for: null, line: null };
+  const agent = named.length ? BOT : "*";
+  return { allowed: best.allow, for: named.length ? "ours" : "all", line: `User-agent: ${agent} / ${best.allow ? "Allow" : "Disallow"}: ${best.path}` };
 }
 
 // The site's text and data mining file (TDMRep, /.well-known/tdmrep.json). The first rule that matches decides, as its
 // standard says. No file, or one we cannot read, declares nothing; the header and the meta tag are still checked.
 export async function tdmReserved(url: URL, a: Attempt = attempt()) {
+  return (await tdmRule(url, a)) !== null;
+}
+
+// The rule in the site's text and data mining file that reserves this page, as its location, or null.
+export async function tdmRule(url: URL, a: Attempt = attempt()): Promise<string | null> {
   try {
     const res = await siteFile(url, "/.well-known/tdmrep.json", a);
-    if (res.status < 200 || res.status >= 300) return false;
+    if (res.status < 200 || res.status >= 300) return null;
     const rules: unknown = JSON.parse(res.text);
-    if (!Array.isArray(rules)) return false;
+    if (!Array.isArray(rules)) return null;
     const first = rules.find((r) => {
       const location = (r as { location?: unknown } | null)?.location;
       if (typeof location !== "string" || !location) return false;
       const pattern = /^[/*]/.test(location) ? location : `/${location}`;
       return pathMatches(pattern, url.pathname) || pathMatches(pattern, url.pathname + url.search);
     });
-    return Number((first as { "tdm-reservation"?: unknown } | undefined)?.["tdm-reservation"]) === 1;
+    const reserved = Number((first as { "tdm-reservation"?: unknown } | undefined)?.["tdm-reservation"]) === 1;
+    return reserved ? `tdmrep.json location: ${String((first as { location: string }).location)}, tdm-reservation: 1` : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
