@@ -117,6 +117,17 @@ describe("the admin page's words", () => {
     expect(html.split('id="doc-a"')).toHaveLength(2);
   });
 
+  it("show the AI's quote under a region or parent to check (21 Dec 2026)", async () => {
+    const e = { id: "e", slug: "e", company: "Shop E", url: "https://e.test/terms", status: "done", error: null, industry: "Shopping", points: [] };
+    const parent = { parent_flag: "New parent company: Group E. Check it before it groups.", parent_quote: "Shop E is provided by Group E Ltd." };
+    const region = { region_flag: "The quote may leave Testland out. Check the region.", region_quote: "These terms are for people outside Testland." };
+    docs.push({ ...e, ...parent, ...region } as never);
+    const html = await open();
+    docs.pop();
+    expect(html).toContain(`<span class="note">${parent.parent_flag}<q>${parent.parent_quote}</q></span>`);
+    expect(html).toContain(`<span class="note">${region.region_flag}<q>${region.region_quote}</q></span>`);
+  });
+
   it("find a document by its company or address", async () => {
     const html = await open({ q: "b.test" });
     expect(html).toContain('<details id="doc-b">');

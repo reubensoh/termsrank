@@ -73,7 +73,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
   const { data: docs, error } = await serverClient()
     .from("documents")
     .select(
-      "id, slug, company, url, status, error, industry, parent, applies_to, region_by, region_flag, region_checked_at, parent_by, parent_flag, parent_checked_at, reading_started_at, effective_on, awaiting_check, paste_count, read_at, doc_type, replaces, prompt_version, points(n, raised_by_rule)",
+      "id, slug, company, url, status, error, industry, parent, applies_to, region_by, region_flag, region_quote, parent_quote, region_checked_at, parent_by, parent_flag, parent_checked_at, reading_started_at, effective_on, awaiting_check, paste_count, read_at, doc_type, replaces, prompt_version, points(n, raised_by_rule)",
     )
     .order("created_at", { ascending: false });
   // Never an empty list that looks real: a failed query (a migration not yet run, say) stops the page.
@@ -419,10 +419,16 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                     <span className="note">{RECOURSE_MARKER}</span>
                   )}
                   {d.region_flag && (
-                    <span className="note">{d.region_flag}</span>
+                    <span className="note">
+                      {d.region_flag}
+                      {d.region_quote && <q>{d.region_quote}</q>}
+                    </span>
                   )}
                   {d.parent_flag && (
-                    <span className="note">{d.parent_flag}</span>
+                    <span className="note">
+                      {d.parent_flag}
+                      {d.parent_quote && <q>{d.parent_quote}</q>}
+                    </span>
                   )}
                   {waiting.includes(d) && (
                     <form action={publishDoc} className="publish">
