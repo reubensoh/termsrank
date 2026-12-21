@@ -134,8 +134,8 @@ describe("the admin page", () => {
     try {
       const html = renderToStaticMarkup(await Admin({ searchParams: Promise.resolve({}) } as never));
       const u = html.slice(html.indexOf("https://u.test/terms"), html.indexOf("https://u.test/terms") + 3000);
-      expect(u).toContain(`<input type="checkbox" required="" name="attest" value="yes"/> ${ADMIN_CHECK.attest}`);
-      expect(u).toContain(`>${ADMIN_CHECK.mark}</button>`);
+      expect(u).toContain(`<label class="attest"><input type="checkbox" required="" name="attest" value="yes"/><span>${ADMIN_CHECK.attest}</span></label>`);
+      expect(u).toContain(`<button type="submit" class="link">${ADMIN_CHECK.mark}</button>`);
       const v = html.slice(html.indexOf("https://v.test/terms"), html.indexOf("https://v.test/terms") + 3000);
       expect(v).toContain(`${ADMIN_CHECK.done("21 Dec 2026")} ${ADMIN_CHECK.by("Sam Sample")}`);
       expect(v).toContain(`>${ADMIN_CHECK.remove}</button>`);

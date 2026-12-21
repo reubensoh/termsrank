@@ -92,7 +92,7 @@ describe("a person's check of a reading (21 Dec 2026)", () => {
 
 describe("the words about checks (21 Dec 2026)", () => {
   it("say each reading's state, never who checked, and never the words counsel ruled out", () => {
-    expect(BANNER).toBe("Readings are made by AI. Each says if a person checked it.");
+    expect(BANNER).toBe("Readings are made by AI.");
     expect(SITE_AI_LINE).toBe("Readings are made by AI.");
     expect(checkLine(null)).toBe("Made by AI. No person has checked this reading.");
     expect(checkLine("21 December 2026")).toBe("Made by AI. A person checked its findings on 21 December 2026.");

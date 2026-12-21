@@ -475,9 +475,11 @@ main.wrap > .problem { margin-left: 0; }
 .held-kinds q { display: block; color: var(--ink-2); margin-top: 4px; }
 .held-kinds .when { display: block; color: var(--ink-3); font-size: 13px; margin-top: 4px; }
 /* Admin: a person's check of one reading. */
-.admin-check { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; font-size: 15px; }
-.admin-check label { display: block; }
-.admin-check input[type="text"] { margin-left: 6px; }
+.admin-check { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rule); font-size: 15px; }
+.admin-check label { display: block; margin: 0; }
+.admin-check label.attest { display: flex; gap: 10px; align-items: flex-start; }
+.admin-check label.attest input { width: auto; flex: none; margin: 3px 0 0; }
+.admin-check label.someone input { display: block; width: 100%; margin-top: 4px; }
 .admin-check button { align-self: flex-start; }
 .held-kinds .admin-links { display: block; margin-top: 6px; }
 .held-kinds form { margin-top: 8px; }
