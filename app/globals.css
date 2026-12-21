@@ -233,6 +233,8 @@ table.board { --bx: 84px; --gap: 18px; --pad: 12px; width: 100%; table-layout: f
 
 .back { margin: 24px 0 0; font-size: 14px; }
 .back a { text-decoration: none; color: var(--ink-3); }
+/* The arrow alone: larger, with room to tap. */
+.back a.arrow { display: inline-block; font-size: 24px; line-height: 1; padding: 8px 12px 8px 0; color: var(--ink-2); }
 .doc-head .kind { font-family: var(--serif), serif; font-size: 20px; color: var(--ink-2); margin: 0 0 8px; }
 .doc-head .dates { font-size: 15px; color: var(--ink-2); margin: 10px 0 0; }
 .band .big .bar { display: block; height: 12px; margin-top: 22px; min-width: 220px; max-width: 520px; }

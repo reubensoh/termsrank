@@ -77,7 +77,8 @@ describe("the document page", () => {
     expect(html).toContain("2nd of 5 in consumer terms of service.");
     expect(html).toContain("Median 70.0");
     expect(html).toContain("left:70%");
-    expect(html).toContain('href="/">← League table</a>');
+    expect(html).toContain('<a aria-label="Back" class="arrow" href="/">←</a>');
+    expect(html).not.toContain("League table");
   });
 
   it("leads back to its own league, and shows no median for a small one", async () => {
@@ -85,7 +86,7 @@ describe("the document page", () => {
     expect(html).toContain("2nd of 2 in business privacy policies.");
     expect(html).not.toContain("Median");
     expect(html).not.toContain("<u ");
-    expect(html).toContain('href="/?for=business&amp;kind=privacy">← League table</a>');
+    expect(html).toContain('<a aria-label="Back" class="arrow" href="/?for=business&amp;kind=privacy">←</a>');
   });
 
   it("heads the eight points with the signed line", async () => {

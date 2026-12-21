@@ -111,7 +111,10 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
   return (
     <>
       <p className="back">
-        <Link href={back}>← League table</Link>
+        {/* The arrow alone says back (the PO and Grace, 21 Dec 2026). Screen readers hear "Back". */}
+        <Link href={back} aria-label="Back" className="arrow">
+          ←
+        </Link>
       </p>
       {hidden && <p className="problem">{adminHidden(doc.industry)}</p>}
       {doc.awaiting_check && <p className="problem">{AWAITING_OWN}</p>}
@@ -423,7 +426,11 @@ function Notice({ line, signIn }: { line: string; signIn?: boolean }) {
           <Link href="/sign-in">Sign in</Link>
         </p>
       )}
-      <Link href="/">← League table</Link>
+      <p className="back">
+        <Link href="/" aria-label="Back" className="arrow">
+          ←
+        </Link>
+      </p>
     </div>
   );
 }
