@@ -160,11 +160,11 @@ export const ADMIN_SUGGESTED = {
   lean: {
     accept: "Likely right. Accept if the quote names it.",
     reject: "Likely another role. Reject unless it names the provider.",
-    // PENDING the PO's signature (21 Dec 2026): admins only, a region the text does not name.
+    // Signed by the PO, 21 Dec 2026: admins only, a region the text does not name.
     empty: "Likely for everywhere. Leave it empty and Save.",
   },
 } as const;
-// PENDING the PO's signature (21 Dec 2026): admins only. A page whose site refused our reader is never pasted by hand.
+// Signed by the PO, 21 Dec 2026: admins only. A page whose site refused our reader is never pasted by hand.
 export const ADMIN_PASTE = {
   how: "For pages our reader can't load, or PDFs. Add the page's address, then paste the text.",
   refused: "That site refused our reader. We do not paste it.",
