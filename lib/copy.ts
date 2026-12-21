@@ -124,10 +124,10 @@ export const appliesLine = (where: string) => {
 export const withRegion = (kind: string, where?: string | null) => (where ? `${kind}, ${where}` : kind);
 // PENDING the PO's signature (21 Dec 2026): admins only, the field for it.
 export const ADMIN_APPLIES_TO = { label: "Region", empty: "Not one place" } as const;
-// PENDING the PO's signature (21 Dec 2026): admins only, finding regions for documents read before the region finder.
-export const ADMIN_REGIONS = {
-  heading: (n: number) => `Regions to find: ${n}`,
-  how: "The AI looks for where each document applies, from the text we hold. Each is a small AI call.",
+// PENDING the PO's signature (21 Dec 2026): admins only, finding regions and parents for documents read before.
+export const ADMIN_FACTS = {
+  heading: (n: number) => `Regions and parents to find: ${n}`,
+  how: "The AI finds each document's region and parent. It reads the text we hold. Each is a small AI call.",
   button: (n: number) => `Find ${n}`,
 } as const;
 // The arrows show no words. Screen readers hear these.

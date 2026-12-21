@@ -132,6 +132,18 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
           </div>
         )}
         {doc.parent && <p className="dates">{parentLine(doc.parent)}</p>}
+        {doc.parent && doc.parent_quote && (
+          <div className="quotes others">
+            <blockquote>
+              <mark>{doc.parent_quote}</mark>
+              <cite>
+                <a href={fragment(source, doc.parent_quote)} target="_blank" rel="noopener nofollow">
+                  See it in the document
+                </a>
+              </cite>
+            </blockquote>
+          </div>
+        )}
         {upcoming && (
           <p className="dates">
             <b>{notYetInForce(longDate(doc.effective_on))}</b> {older && <Link href={`/d/${older.slug}`}>{SEE_NOW}</Link>}
