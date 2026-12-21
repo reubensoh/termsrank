@@ -150,3 +150,27 @@ describe("showing it anyway (21 Dec 2026)", () => {
     expect(state.updates).toEqual([]);
   });
 });
+
+describe("regions without a person (21 Dec 2026)", () => {
+  it("leave a region the quote does not prove empty, with no note and nothing to accept", async () => {
+    state.answer = answer({ scope: "everywhere_or_unstated", places: [] });
+    await findFacts("d1", "https://sample.test/en_GB/terms", TEXT);
+    const region = state.updates.find((u) => "applies_to" in u.value)!.value;
+    expect(region).toMatchObject({ applies_to: null, region_quote: null, region_flag: null, region_suggested: null, region_by: null });
+  });
+
+  it("leave it empty too when the AI names a place its quote does not hold", async () => {
+    state.answer = answer({ scope: "some_places", places: ["Testland"], quote: "These rules apply when you use Sample." });
+    await findFacts("d1", "https://sample.test/terms", TEXT);
+    const region = state.updates.find((u) => "applies_to" in u.value)!.value;
+    expect(region).toMatchObject({ applies_to: null, region_quote: null, region_flag: null, region_suggested: null });
+  });
+
+  it("set a region its quote proves", async () => {
+    const text = `${TEXT} These Terms apply to you if you live in Testland.`;
+    state.answer = answer({ scope: "some_places", places: ["Testland"], quote: "These Terms apply to you if you live in Testland." });
+    await findFacts("d1", "https://sample.test/terms", text);
+    const region = state.updates.find((u) => "applies_to" in u.value)!.value;
+    expect(region).toMatchObject({ applies_to: "Testland", region_quote: "These Terms apply to you if you live in Testland.", region_flag: null, region_by: "reader" });
+  });
+});
