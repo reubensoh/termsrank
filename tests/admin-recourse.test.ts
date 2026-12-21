@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { PARENT_FLAGS, REGION_FLAGS } from "@/lib/region";
-import { ADMIN_PASTE, ADMIN_RECENT, ADMIN_CATCH_UP, ADMIN_CONFIRM, ADMIN_LIST, ADMIN_SUGGESTED, READING_NOW, RECOURSE_MARKER } from "@/lib/copy";
+import { ADMIN_PASTE, ADMIN_RECENT, PASTE_HOW, ADMIN_CATCH_UP, ADMIN_CONFIRM, ADMIN_LIST, ADMIN_SUGGESTED, READING_NOW, RECOURSE_MARKER } from "@/lib/copy";
 
 // Made up documents only.
 vi.mock("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); }, useRouter: () => ({ replace: () => {} }) }));
@@ -86,6 +86,16 @@ describe("the admin page", () => {
     } finally {
       docs.splice(0, extra.length);
     }
+  });
+
+  it("asks how a pasted text was got, with no choice made for the admin (21 Dec 2026)", async () => {
+    const html = renderToStaticMarkup(await Admin({ searchParams: Promise.resolve({}) } as never));
+    const form = html.slice(html.indexOf('id="paste"'), html.indexOf("</form>", html.indexOf('id="paste"')));
+    expect(form).toContain(`<label class="paste-how">${PASTE_HOW.label}<select name="how" required="">`);
+    expect(form).toContain(`<option value="" disabled="" selected="">${PASTE_HOW.choose}</option>`);
+    for (const [v, words] of Object.entries(PASTE_HOW.ways)) expect(form).toContain(`<option value="${v}">${words}</option>`);
+    const missing = renderToStaticMarkup(await Admin({ searchParams: Promise.resolve({ problem: "how" }) } as never));
+    expect(missing).toContain(PASTE_HOW.missing);
   });
 
   it("lists the people given their own number of free readings", async () => {

@@ -25,6 +25,7 @@ import {
   RECOURSE_MARKER,
   ADMIN_PASTE,
   ADMIN_RECENT,
+  PASTE_HOW,
 } from "@/lib/copy";
 import { getViewer, serverClient } from "@/lib/supabase/server";
 import { FREE_READINGS } from "@/lib/questions";
@@ -56,6 +57,7 @@ const ADMIN_PROBLEMS: Record<string, string> = {
   short: "Paste at least 200 words.",
   refused: ADMIN_PASTE.refused,
   private: ADMIN_PASTE.private,
+  how: PASTE_HOW.missing,
 };
 const STATES: Record<string, string> = {
   done: "Read",
@@ -285,6 +287,19 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
               required
               aria-label="The document's text"
             />
+            <label className="paste-how">
+              {PASTE_HOW.label}
+              <select name="how" required defaultValue="">
+                <option value="" disabled>
+                  {PASTE_HOW.choose}
+                </option>
+                {Object.entries(PASTE_HOW.ways).map(([v, words]) => (
+                  <option key={v} value={v}>
+                    {words}
+                  </option>
+                ))}
+              </select>
+            </label>
             <p>
               <PendingButton label="Read it" busy="Starting…" />
             </p>

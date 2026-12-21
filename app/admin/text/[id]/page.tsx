@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { isPasteHow, PASTE_HOW } from "@/lib/copy";
 import { getViewer, serverClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Admin" };
@@ -11,7 +12,7 @@ export default async function Page({ params }: PageProps<"/admin/text/[id]">) {
   if (!viewer?.isAdmin) redirect("/");
   const { id } = await params;
   const db = serverClient();
-  const { data: doc } = await db.from("documents").select("id, slug, company, url, paste_count").eq("id", id).maybeSingle();
+  const { data: doc } = await db.from("documents").select("id, slug, company, url, paste_count, paste_how").eq("id", id).maybeSingle();
   if (!doc) notFound();
   const { data: text } = await db.from("document_texts").select("body").eq("document_id", doc.id).maybeSingle();
   return (
@@ -20,7 +21,10 @@ export default async function Page({ params }: PageProps<"/admin/text/[id]">) {
         <Link href="/admin">← Admin</Link>
       </p>
       <header className="doc-head">
-        <div className="co">{doc.paste_count > 0 ? "Pasted text" : "Text we read"}</div>
+        <div className="co">
+          {doc.paste_count > 0 || doc.paste_how ? "Pasted text" : "Text we read"}
+          {isPasteHow(doc.paste_how) && ` · ${PASTE_HOW.ways[doc.paste_how]}`}
+        </div>
         <h1>{doc.company}</h1>
       </header>
       <p>
