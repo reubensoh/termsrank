@@ -4,8 +4,8 @@ export const DESCRIPTION = "Discover companies that promise you more.";
 // Signed by the PO, 21 Dec 2026: the headline when the home page is shared, and on the site's share picture.
 export const SHARE_HEADLINE = "Know what you agree to.";
 export const SHARE_TITLE = `${SITE}: ${SHARE_HEADLINE}`;
-// Signed by the PO, 21 Dec 2026: what the AI line says, now a person may check a reading (counsel's words).
-export const BANNER = "Readings are made by AI. Each says if a person checked it.";
+// Signed by the PO, 21 Dec 2026: the banner on every page. Each reading says for itself whether a person checked it.
+export const BANNER = "Readings are made by AI.";
 export const SITE_AI_LINE = "Readings are made by AI.";
 export const checkLine = (on: string | null) =>
   on ? `Made by AI. A person checked its findings on ${on}.` : "Made by AI. No person has checked this reading.";

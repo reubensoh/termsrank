@@ -317,3 +317,15 @@ describe("whether a person checked the reading (21 Dec 2026)", () => {
     expect(checked).toContain("<dt>Checked by a person</dt><dd>21 December 2026</dd>");
   });
 });
+
+describe("a reading that finishes while its page is opening (21 Dec 2026)", () => {
+  it("opens the page again, never shows not found", async () => {
+    current.behind = { ...reading("rc1", "terms", "consumer"), status: "done", same_as: null, created_by: null, paste_count: 0, site_refused: false, error: null };
+    try {
+      const went = await open({ ...reading("rc1", "terms", "consumer"), status: "reading" }).then(() => "rendered", (e: { digest?: string }) => e.digest ?? String(e));
+      expect(went).toMatch(/^NEXT_REDIRECT;[a-z]+;\/d\/x;/);
+    } finally {
+      current.behind = null;
+    }
+  });
+});
