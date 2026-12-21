@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import type { ReactNode } from "react";
-import { BANNER, SITE } from "./copy";
+import { SITE, SITE_AI_LINE } from "./copy";
 import { CARD } from "./share";
 
 // The picture a shared link shows. The site's own paper, ink and type.
@@ -14,7 +14,7 @@ const TRACK = "#e1ded5";
 // Short, so a corrected score or a hidden document does not linger.
 const CACHE = "public, max-age=0, s-maxage=600";
 
-async function render(body: ReactNode) {
+async function render(body: ReactNode, footer: string) {
   const [serif, sans, bold] = await Promise.all([font("source-serif-4", 600), font("public-sans", 400), font("public-sans", 600)]);
   return new ImageResponse(
     (
@@ -29,7 +29,7 @@ async function render(body: ReactNode) {
           <div style={{ marginLeft: 18, fontFamily: "Serif", fontSize: 40 }}>{SITE}</div>
         </div>
         {body}
-        <div style={{ display: "flex", borderTop: `3px solid ${INK}`, paddingTop: 20, fontSize: 24, color: INK_2 }}>{BANNER}</div>
+        <div style={{ display: "flex", borderTop: `3px solid ${INK}`, paddingTop: 20, fontSize: 24, color: INK_2 }}>{footer}</div>
       </div>
     ),
     {
@@ -50,9 +50,11 @@ export const siteCard = (headline: string, line: string) =>
       <div style={{ fontFamily: "Serif", fontSize: 96, lineHeight: 1.1, letterSpacing: -2 }}>{headline}</div>
       <div style={{ marginTop: 26, fontSize: 34, color: INK_2 }}>{line}</div>
     </div>,
+    SITE_AI_LINE,
   );
 
-type DocCard = { company: string; kind: string; value: string; readOn: string; from: string | null };
+// "check" is the line that says whether a person checked this reading, as it stands when the card is made.
+type DocCard = { company: string; kind: string; value: string; readOn: string; from: string | null; check: string };
 export const docCard = (d: DocCard) =>
   render(
     <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, justifyContent: "center" }}>
@@ -72,4 +74,5 @@ export const docCard = (d: DocCard) =>
         <div style={{ width: `${d.value}%`, height: 16, background: INK }} />
       </div>
     </div>,
+    d.check,
   );

@@ -21,9 +21,10 @@ type Doc = {
   doc_type: string | null;
   read_at: string | null;
   effective_on: string | null;
+  checked_at?: string | null;
   points: { n: number; label: string }[];
 };
-export const CARD_COLUMNS = "id, slug, company, title, status, industry, awaiting_check, doc_type, read_at, effective_on, points(n, label)";
+export const CARD_COLUMNS = "id, slug, company, title, status, industry, awaiting_check, doc_type, read_at, effective_on, checked_at, points(n, label)";
 
 // What a shared link may show of a document. Nothing for one that is hidden, shown to signed-in people only,
 // waiting for an admin, or not read: those links get the site's own card.
@@ -32,8 +33,8 @@ export function shareOf(doc: Doc | null) {
   const value = score(doc.doc_type as DocType, doc.points as { n: number; label: Label }[]).value.toFixed(1);
   const name = `${doc.company} ${doc.title ?? ""}`.trim();
   const url = `${siteUrl()}/d/${doc.slug}`;
-  // The score and the day are in the card's address, so a changed score is a new picture.
-  const card = `${url}/card?v=${value}-${doc.read_at.slice(0, 10)}`;
+  // The score, the day and a person's check are in the card's address, so a changed score or check is a new picture.
+  const card = `${url}/card?v=${value}-${doc.read_at.slice(0, 10)}${doc.checked_at ? `-c${doc.checked_at.slice(0, 10)}` : ""}`;
   const text = shareText(name, value);
   return {
     value,

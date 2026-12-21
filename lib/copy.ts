@@ -4,7 +4,12 @@ export const DESCRIPTION = "Discover companies that promise you more.";
 // Signed by the PO, 21 Dec 2026: the headline when the home page is shared, and on the site's share picture.
 export const SHARE_HEADLINE = "Know what you agree to.";
 export const SHARE_TITLE = `${SITE}: ${SHARE_HEADLINE}`;
-export const BANNER = "Readings are made by AI. No person has checked them yet.";
+// Signed by the PO, 21 Dec 2026: what the AI line says, now a person may check a reading (counsel's words).
+export const BANNER = "Readings are made by AI. Each says if a person checked it.";
+export const SITE_AI_LINE = "Readings are made by AI.";
+export const checkLine = (on: string | null) =>
+  on ? `Made by AI. A person checked its findings on ${on}.` : "Made by AI. No person has checked this reading.";
+export const METHOD_CHECK = ["A person compares every finding with the document.", "A check covers the findings, not the marks."] as const;
 
 // Signed by the PO on the page, 11 Dec 2026.
 export const ORIGIN_LINE = "Built at Supabase Builder Day, Singapore, 10 December 2026.";
@@ -210,6 +215,16 @@ export const ADMIN_HELD_KIND = {
 } as const;
 // Signed by the PO, 21 Dec 2026 ("merge if no issues"): the method page, what we rank.
 export const METHOD_SCOPE = ["We rank each service's main terms and privacy policy.", "Other documents it has are not ranked."] as const;
+// Signed by the PO, 21 Dec 2026: admins only. A person's check of one reading (counsel's attestation).
+export const ADMIN_CHECK = {
+  attest: "I compared every finding, and each Not found, with the document.",
+  mark: "Mark as checked",
+  someone: "Checked by someone else? Their name.",
+  done: (on: string) => `Checked on ${on}.`,
+  by: (name: string) => `Checked by ${name}.`,
+  remove: "Remove the check",
+  tick: "Tick the line first. Then mark it as checked.",
+} as const;
 // Signed by the PO, 21 Dec 2026: admins only, when an older version of a document applies.
 export const ADMIN_VERSIONS = { until: (date: string) => `Until ${date}`, replaced: "Replaced" } as const;
 // The arrows show no words. Screen readers hear these.

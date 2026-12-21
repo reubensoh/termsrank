@@ -45,7 +45,12 @@ beforeEach(() => Object.assign(state, { doc: null, cards: [], asked: 0 }));
 
 describe("what a shared link shows", () => {
   it("is the name, the score and the day we read it", async () => {
-    expect(await card(doc)).toEqual(["doc", { company: "Shop & Co", kind: "Terms of service", value: "35.0", readOn: "Read on 14 December 2026", from: null }]);
+    expect(await card(doc)).toEqual(["doc", { company: "Shop & Co", kind: "Terms of service", value: "35.0", readOn: "Read on 14 December 2026", from: null, check: "Made by AI. No person has checked this reading." }]);
+  });
+
+  it("says a person checked its findings, and when, only while the check stands (21 Dec 2026)", async () => {
+    expect((await card({ ...doc, checked_at: "2026-12-21T13:00:00Z" }))[1]).toMatchObject({ check: "Made by AI. A person checked its findings on 21 December 2026." });
+    expect((await card({ ...doc, checked_at: null }))[1]).toMatchObject({ check: "Made by AI. No person has checked this reading." });
   });
 
   it("says when a later version starts", async () => {

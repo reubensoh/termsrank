@@ -1,7 +1,7 @@
 import { EXPECTED, labelWords, MIN_TO_RANK, POINTS, VALUE, type Label } from "@/lib/questions";
 import { Fragment } from "react";
 import { CLARITY_CURVES, CLARITY_WEIGHTS, WORDS_PER_MINUTE } from "@/lib/clarity";
-import { METHOD_SCOPE, METHOD_STRICT, METHOD_STANDARD, METHOD_STANDARD_HEADING, METHOD_BUSINESS, METHOD_ENDS, EQUAL_SCORES, HEADINGS_FOUND, CLARITY_METHOD_AVERAGE, CLARITY_METHOD_CURVE, CLARITY_METHOD_INTRO, CLARITY_NOT_RANKED, clarityMeasureLines, clarityWeightsLine, ORIGIN_LINE } from "@/lib/copy";
+import { METHOD_CHECK, METHOD_SCOPE, METHOD_STRICT, METHOD_STANDARD, METHOD_STANDARD_HEADING, METHOD_BUSINESS, METHOD_ENDS, EQUAL_SCORES, HEADINGS_FOUND, CLARITY_METHOD_AVERAGE, CLARITY_METHOD_CURVE, CLARITY_METHOD_INTRO, CLARITY_NOT_RANKED, clarityMeasureLines, clarityWeightsLine, ORIGIN_LINE } from "@/lib/copy";
 import { MODEL, PROMPT_VERSION } from "@/lib/versions";
 
 export const metadata = { title: "How we score" };
@@ -96,7 +96,9 @@ export default function Page() {
         <h2>What a reading is</h2>
         <div>
           <p>Our readings are made with Anthropic&apos;s Claude.</p>
-          <p>No person has checked these readings yet.</p>
+          {METHOD_CHECK.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
           <p>A reading is not legal advice.</p>
           <p>{ORIGIN_LINE}</p>
           <p>

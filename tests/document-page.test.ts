@@ -306,3 +306,14 @@ describe("a link to a document we hold already (21 Dec 2026)", () => {
     }
   });
 });
+
+describe("whether a person checked the reading (21 Dec 2026)", () => {
+  it("says so under the source, and in the facts at the foot, never who checked", async () => {
+    const plain = (await open(reading("ck1", "terms", "consumer"))).replace(/&#x27;/g, "'");
+    expect(plain).toContain('<p class="dates">Made by AI. No person has checked this reading.</p>');
+    expect(plain).toContain("<dt>Checked by a person</dt><dd>No</dd>");
+    const checked = (await open({ ...reading("ck2", "terms", "consumer"), checked_at: "2026-12-21T13:00:00Z" })).replace(/&#x27;/g, "'");
+    expect(checked).toContain('<p class="dates">Made by AI. A person checked its findings on 21 December 2026.</p>');
+    expect(checked).toContain("<dt>Checked by a person</dt><dd>21 December 2026</dd>");
+  });
+});
