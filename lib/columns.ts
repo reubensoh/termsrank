@@ -34,4 +34,4 @@ export const PUBLIC_POINT_COLUMNS = ["id", "document_id", "n", "label", "finding
 export const DOC_COLUMNS =
   "id, slug, company, title, url, doc_type, service_kind, industry, own_date, status, model, prompt_version, word_count, read_at, other_docs, replaces, clarity_measures, effective_on, parent, awaiting_check, applies_to, region_quote, parent_quote, parent_kind, points(n, label, finding, quotes)";
 // What the server key reads for one page the public key cannot see: a held, unfinished or failed link.
-export const HELD_COLUMNS = "id, url, status, error, industry, awaiting_check, created_by, paste_count, site_refused";
+export const HELD_COLUMNS = "id, url, status, error, industry, awaiting_check, created_by, paste_count, site_refused, same_as";

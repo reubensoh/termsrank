@@ -16,6 +16,7 @@ import { runReading } from "@/lib/run-reading";
 import { findFacts } from "@/lib/find-facts";
 import { kindFor, same } from "@/lib/region";
 import { searchQuery } from "@/lib/search-query";
+import { cleanAddress, findByAddress } from "@/lib/repeats";
 import { isPasteHow } from "@/lib/copy";
 import { CATCH_UP_AT_ONCE, catchUpList } from "@/lib/catch-up";
 import { readDocument } from "@/lib/reading";
@@ -38,12 +39,13 @@ export async function search(form: FormData) {
 
   let url: URL;
   try {
-    url = await checkedUrl(q);
+    url = new URL(cleanAddress((await checkedUrl(q)).toString()));
   } catch {
     redirect("/?problem=address");
   }
   const db = serverClient();
-  const { data: existing } = await db.from("documents").select("id, slug").eq("url", url.toString()).maybeSingle();
+  // The same page at a slightly different address is the document we hold (the repeat check).
+  const existing = await findByAddress(db, url.toString());
   // A link to the plain page opens the version in force.
   if (existing) redirect(`/d/${((await replacementOf(db, existing.id)) ?? existing).slug}`);
   if (leftOut(url.toString())) redirect("/?problem=address");
@@ -78,8 +80,10 @@ export async function readMany(form: FormData) {
   const jobs: { id: string; url: string }[] = [];
   for (const line of lines) {
     try {
-      const url = await checkedUrl(line);
+      const url = new URL(cleanAddress((await checkedUrl(line)).toString()));
       if (leftOut(url.toString())) continue;
+      // A page we hold already, at this or a slightly different address, is not read again.
+      if (await findByAddress(db, url.toString())) continue;
       const { data: row } = await db
         .from("documents")
         .upsert({ slug: slugFor(url), url: url.toString(), company: url.hostname.replace(/^www\./, ""), created_by: viewer.id, status: "queued" }, { onConflict: "url", ignoreDuplicates: true })
@@ -102,7 +106,7 @@ export async function readPasted(form: FormData) {
   const text = String(form.get("text") ?? "").trim();
   let url: URL;
   try {
-    url = await checkedUrl(String(form.get("url") ?? ""));
+    url = new URL(cleanAddress((await checkedUrl(String(form.get("url") ?? ""))).toString()));
   } catch {
     redirect("/admin?problem=address");
   }
@@ -113,7 +117,8 @@ export async function readPasted(form: FormData) {
   if (!isPasteHow(how)) redirect("/admin?problem=how");
   const db = serverClient();
   // A failed or earlier reading at this address is read again from the pasted text.
-  const { data: old } = await db.from("documents").select("id, slug, site_refused").eq("url", url.toString()).maybeSingle();
+  const held = await findByAddress(db, url.toString());
+  const { data: old } = held ? await db.from("documents").select("id, slug, site_refused").eq("id", held.id).maybeSingle() : { data: null };
   // A page whose site refused our reader is never copied by hand: we say we obey robots.txt.
   if (old?.site_refused) redirect("/admin?problem=refused");
   if (old && (await replacementOf(db, old.id))) redirect("/admin?problem=replaced");

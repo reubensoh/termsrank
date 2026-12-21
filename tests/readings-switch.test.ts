@@ -38,6 +38,8 @@ vi.mock("next/navigation", () => ({
 vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("@/lib/replacement-of", () => ({ replacementOf: async () => state.newer }));
 vi.mock("@/lib/run-reading", () => ({ runReading: vi.fn() }));
+// The address we hold is the one the test sets (the repeat check's own rules are tested in repeats.test.ts).
+vi.mock("@/lib/repeats", async (real) => ({ ...(await real<typeof import("@/lib/repeats")>()), findByAddress: async () => state.existing }));
 vi.mock("@/lib/fetch-doc", () => ({
   checkedUrl: async (raw: string) => new URL(raw),
   countWords: (t: string) => t.split(/\s+/).filter(Boolean).length,
@@ -199,6 +201,15 @@ describe("with readings on", () => {
     state.viewer = { id: "u1", email: "", isAdmin: true };
     state.existing = { id: "doc-9", slug: "a-terms", site_refused: true } as never;
     expect(await landing(readPasted(form({ url: "https://a.com/terms", text: LONG_TEXT, how: "reader" })))).toBe("/admin?problem=refused");
+    expect(state.writes).toEqual([]);
+  });
+
+  it("a page we hold already, at a slightly different address, is not read again (21 Dec 2026)", async () => {
+    state.viewer = { id: "a", email: "a@b.c", isAdmin: true };
+    state.existing = { id: "doc-9", slug: "a-terms" };
+    state.writes = [];
+    expect(await landing(readMany(form({ links: "https://www.a.com/terms/?utm_source=x" })))).toBe("/admin?queued=0");
+    expect(await landing(search(form({ q: "https://www.a.com/terms/?utm_source=x" })))).toBe("/d/a-terms");
     expect(state.writes).toEqual([]);
   });
 

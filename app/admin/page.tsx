@@ -25,6 +25,7 @@ import {
   RECOURSE_MARKER,
   ADMIN_PASTE,
   ADMIN_RECENT,
+  ADMIN_REPEAT,
   PASTE_HOW,
 } from "@/lib/copy";
 import { getViewer, serverClient } from "@/lib/supabase/server";
@@ -82,7 +83,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
   const { data: docs, error } = await serverClient()
     .from("documents")
     .select(
-      "id, slug, company, url, status, error, industry, parent, applies_to, region_by, region_flag, region_quote, parent_quote, region_suggested, parent_suggested, site_refused, region_checked_at, parent_by, parent_flag, parent_checked_at, reading_started_at, effective_on, awaiting_check, paste_count, read_at, doc_type, replaces, prompt_version, points(n, raised_by_rule)",
+      "id, slug, company, url, status, error, industry, parent, applies_to, region_by, region_flag, region_quote, parent_quote, region_suggested, parent_suggested, site_refused, same_as, region_checked_at, parent_by, parent_flag, parent_checked_at, reading_started_at, effective_on, awaiting_check, paste_count, read_at, doc_type, replaces, prompt_version, points(n, raised_by_rule)",
     )
     .order("created_at", { ascending: false });
   // Never an empty list that looks real: a failed query (a migration not yet run, say) stops the page.
@@ -137,7 +138,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
   const why = (d: Doc): string[] =>
     [
       waiting.includes(d) && ADMIN_LIST.why.publish,
-      (d.status === "failed" || !!d.error) && ADMIN_LIST.why.failed,
+      ((d.status === "failed" && !d.same_as) || !!d.error) && ADMIN_LIST.why.failed,
       !!d.region_flag && ADMIN_LIST.why.region,
       !!d.parent_flag && ADMIN_LIST.why.parent,
       raised.includes(d) && ADMIN_LIST.why.recourse,
@@ -419,6 +420,8 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                     <b>{READING_NOW}</b>
                   ) : waiting.includes(d) ? (
                     "Not published"
+                  ) : d.same_as ? (
+                    ADMIN_REPEAT.state
                   ) : (
                     (STATES[d.status] ?? d.status)
                   )}
@@ -464,7 +467,12 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                     </span>
                   )}
                   {d.error ? <span className="note">{d.error}</span> : null}
-                  {d.status === "failed" && !d.site_refused && (
+                  {d.same_as && (
+                    <span className="note">
+                      {ADMIN_REPEAT.note((docs ?? []).find((o) => o.id === d.same_as)?.company ?? "another")}
+                    </span>
+                  )}
+                  {d.status === "failed" && !d.site_refused && !d.same_as && (
                     <Link href={`/admin?url=${encodeURIComponent(d.url)}#paste`}>
                       Paste the text by hand instead
                     </Link>

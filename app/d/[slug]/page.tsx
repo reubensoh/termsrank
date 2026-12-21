@@ -8,7 +8,7 @@ import { isUpcoming, longDate, tidyDate } from "@/lib/dates";
 import { pasteOwn } from "@/app/actions";
 import { readingsOn } from "@/lib/readings-switch";
 import { isHidden, isSignedInOnly } from "@/lib/industries";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Live } from "@/app/_ui/live";
 import { CopyLink } from "@/app/_ui/copy-link";
 import { PendingButton } from "@/app/_ui/pending-button";
@@ -64,6 +64,11 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
     // An unfinished or failed link is read here, for this one page, never listed.
     const { data: held } = await serverClient().from("documents").select(HELD_COLUMNS).eq("slug", slug).maybeSingle();
     if (!held) notFound();
+    // A repeat of a document we hold opens that one (the repeat check).
+    if (held.same_as) {
+      const { data: first } = await serverClient().from("documents").select("slug").eq("id", held.same_as).maybeSingle();
+      if (first) redirect(`/d/${first.slug}`);
+    }
     if (!doc) {
       if (isHidden(held.industry)) return <Notice line={HELD_LINE} />;
       if (isSignedInOnly(held.industry) && !(await getViewer())) return <Notice line={SIGN_IN_TO_SEE} signIn />;

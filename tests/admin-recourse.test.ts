@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { PARENT_FLAGS, REGION_FLAGS } from "@/lib/region";
-import { ADMIN_PASTE, ADMIN_RECENT, PASTE_HOW, ADMIN_CATCH_UP, ADMIN_CONFIRM, ADMIN_LIST, ADMIN_SUGGESTED, READING_NOW, RECOURSE_MARKER } from "@/lib/copy";
+import { ADMIN_PASTE, ADMIN_RECENT, ADMIN_REPEAT, PASTE_HOW, ADMIN_CATCH_UP, ADMIN_CONFIRM, ADMIN_LIST, ADMIN_SUGGESTED, READING_NOW, RECOURSE_MARKER } from "@/lib/copy";
 
 // Made up documents only.
 vi.mock("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); }, useRouter: () => ({ replace: () => {} }) }));
@@ -96,6 +96,21 @@ describe("the admin page", () => {
     for (const [v, words] of Object.entries(PASTE_HOW.ways)) expect(form).toContain(`<option value="${v}">${words}</option>`);
     const missing = renderToStaticMarkup(await Admin({ searchParams: Promise.resolve({ problem: "how" }) } as never));
     expect(missing).toContain(PASTE_HOW.missing);
+  });
+
+  it("lists a link to a document we hold as a repeat, never as a failed reading that needs someone (21 Dec 2026)", async () => {
+    docs.unshift({ id: "r", slug: "r", company: "shop-b.test", url: "https://www.b.test/terms/", status: "failed", error: null, industry: null, points: [], same_as: "b" } as never);
+    try {
+      const html = renderToStaticMarkup(await Admin({ searchParams: Promise.resolve({}) } as never));
+      const needs = html.slice(0, html.indexOf('id="documents"'));
+      expect(needs).not.toContain("https://www.b.test/terms/");
+      const row = html.slice(html.indexOf("https://www.b.test/terms/") - 2000, html.indexOf("https://www.b.test/terms/") + 2000);
+      expect(row).toContain(`<span class="st">${ADMIN_REPEAT.state}</span>`);
+      expect(row).toContain(`<span class="note">${ADMIN_REPEAT.note("Shop B")}</span>`);
+      expect(row).not.toContain("Paste the text by hand instead");
+    } finally {
+      docs.splice(0, 1);
+    }
   });
 
   it("lists the people given their own number of free readings", async () => {
