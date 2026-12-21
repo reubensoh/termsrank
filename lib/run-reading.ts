@@ -4,6 +4,7 @@ import { cleanText } from "./html";
 import { leftOut } from "./left-out";
 import { knownName } from "./sites";
 import { readDocument } from "./reading";
+import { findRegion } from "./find-region";
 import { serverClient } from "./supabase/server";
 import { MODEL, PROMPT_VERSION } from "./versions";
 import { READINGS_OFF, readingsOn } from "./readings-switch";
@@ -85,6 +86,8 @@ export async function runReading(
     if (error) throw error;
     // The sums behind the score, for its page. Shown only, never ranked, so a failure here is no failed reading.
     await db.from("documents").update({ clarity_measures: measures }).eq("id", documentId);
+    // Where the document applies, found from the same text. A failure here is no failed reading.
+    await findRegion(documentId, url, page.text).catch((e) => console.error("region failed", url, e));
   } catch (e) {
     console.error("reading failed", url, e);
     if (opts.again) throw e;

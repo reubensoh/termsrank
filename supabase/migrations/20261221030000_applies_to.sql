@@ -1,6 +1,6 @@
 -- Run in the Supabase SQL editor before the code that uses it is merged.
 -- Where a document applies, when it says it is for one place only, such as a Singapore version of a company's terms.
--- Only a person sets it, on the admin page. Empty means the document names no one place. The public key may read it.
+-- Empty means the document names no one place. The public key may read it. Who sets it: 20261221040000_region_finder.sql.
 -- The same column list is in lib/columns.ts.
 begin;
 
