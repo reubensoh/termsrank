@@ -152,6 +152,8 @@ export const ADMIN_LIST = {
   heads: { doc: "Document", industry: "Industry", state: "State", read: "Read on" },
   why: { publish: "Waiting to publish", failed: "Reading failed", region: "Region to check", parent: "Parent to check", recourse: "Recourse rule label" },
 } as const;
+// PENDING the PO's signature (21 Dec 2026): admins only, a region or parent the AI suggested, to accept or reject.
+export const ADMIN_SUGGESTED = { accept: "Accept", reject: "Reject" } as const;
 // The arrows show no words. Screen readers hear these.
 export const NEXT_INDUSTRIES = "Next industries";
 export const PREVIOUS_INDUSTRIES = "Previous industries";

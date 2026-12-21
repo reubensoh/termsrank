@@ -191,7 +191,7 @@ describe("the admin controls", () => {
   it("let an admin set a document's region, tidied and at most 40 characters, or clear it, and keep it from the AI (21 Dec 2026)", async () => {
     state.viewer = { id: "admin", isAdmin: true };
     for (const applies_to of ["  Singapore  ", "United   States", "", "x".repeat(50)]) expect(await landing(setFacts(form({ applies_to })))).toBe("/admin");
-    const person = { region_by: "person", region_flag: null, region_quote: null };
+    const person = { region_by: "person", region_flag: null, region_suggested: null, region_quote: null };
     expect(state.updates.map((u) => u.value)).toEqual([
       { applies_to: "Singapore", ...person },
       { applies_to: "United States", ...person },
@@ -217,14 +217,32 @@ describe("the admin controls", () => {
     expect(state.updates.map((u) => u.value)).toEqual([{ company: "Shop Ltd" }]);
   });
 
+  it("accept the AI's held parent in one click, keeping its quote; a changed name or Reject keeps none (21 Dec 2026)", async () => {
+    state.viewer = { id: "admin", isAdmin: true };
+    const quote = "The Service is provided to you by Alpha Group Ltd.";
+    state.doc = { ...failed, parent_suggested: "Alpha Group", parent_quote: quote, parent_kind: "provides", region_suggested: "Testland", region_quote: "These terms are for people in Testland." };
+    const reject = (f: Record<string, string>) => form({ ...f, reject: "1" });
+    for (const f of [form({ parent: "alpha group" }), form({ parent: "Beta" }), reject({ parent: "Alpha Group" }), form({ applies_to: "Testland" }), reject({ applies_to: "Testland" })])
+      expect(await landing(setFacts(f))).toBe("/admin");
+    const person = { parent_by: "person", parent_flag: null, parent_suggested: null };
+    const region = { region_by: "person", region_flag: null, region_suggested: null };
+    expect(state.updates.map((u) => u.value)).toEqual([
+      { parent: "alpha group", ...person, parent_quote: quote, parent_kind: "provides" },
+      { parent: "Beta", ...person, parent_quote: null, parent_kind: null },
+      { parent: null, ...person, parent_quote: null, parent_kind: null },
+      { applies_to: "Testland", ...region, region_quote: "These terms are for people in Testland." },
+      { applies_to: null, ...region, region_quote: null },
+    ]);
+  });
+
   it("save a parent or a real date, change only the one sent, and clear it when left empty; a person's parent is theirs", async () => {
     state.viewer = { id: "admin", isAdmin: true };
     for (const f of [{ parent: " Alpha " }, { effective_on: "2027-01-01" }, { parent: "" }, { effective_on: "" }]) expect(await landing(setFacts(form(f as never)))).toBe("/admin");
     expect(await landing(setFacts(form({ effective_on: "2027-02-30" })))).toBe("/admin?problem=date");
     expect(state.updates.map((u) => u.value)).toEqual([
-      { parent: "Alpha", parent_by: "person", parent_flag: null, parent_quote: null, parent_kind: null },
+      { parent: "Alpha", parent_by: "person", parent_flag: null, parent_suggested: null, parent_quote: null, parent_kind: null },
       { effective_on: "2027-01-01" },
-      { parent: null, parent_by: "person", parent_flag: null, parent_quote: null, parent_kind: null },
+      { parent: null, parent_by: "person", parent_flag: null, parent_suggested: null, parent_quote: null, parent_kind: null },
       { effective_on: null },
     ]);
   });
