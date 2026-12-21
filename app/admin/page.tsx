@@ -1,12 +1,32 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { catchUp as catchUpAction, publishDoc, readAgain, readMany, setAllowance, readPasted, removeDoc, setFacts, setIndustry } from "../actions";
+import {
+  catchUp as catchUpAction,
+  publishDoc,
+  readAgain,
+  readMany,
+  setAllowance,
+  readPasted,
+  removeDoc,
+  setFacts,
+  setIndustry,
+} from "../actions";
 import { ADMIN_INDUSTRIES, isHidden } from "@/lib/industries";
 import { CATCH_UP_AT_ONCE, catchUpList } from "@/lib/catch-up";
-import { ADMIN_APPLIES_TO, ADMIN_CATCH_UP, ADMIN_CONFIRM, BUSY, READING_NOW, BATCH_WAITING, RECOURSE_MARKER } from "@/lib/copy";
+import {
+  ADMIN_APPLIES_TO,
+  ADMIN_CATCH_UP,
+  ADMIN_CONFIRM,
+  ADMIN_LIST,
+  BUSY,
+  READING_NOW,
+  BATCH_WAITING,
+  RECOURSE_MARKER,
+} from "@/lib/copy";
 import { getViewer, serverClient } from "@/lib/supabase/server";
 import { FREE_READINGS } from "@/lib/questions";
 import { PROMPT_VERSION } from "@/lib/versions";
+import { kindWords } from "@/lib/league";
 import { PendingButton } from "@/app/_ui/pending-button";
 import { RefreshWhile } from "@/app/_ui/refresh-while";
 import { busyNow } from "@/lib/busy";
@@ -30,7 +50,12 @@ const ADMIN_PROBLEMS: Record<string, string> = {
   save: "That was not saved. Try again.",
   short: "Paste at least 200 words.",
 };
-const STATES: Record<string, string> = { done: "Read", failed: "Failed", reading: "Reading", queued: "Waiting" };
+const STATES: Record<string, string> = {
+  done: "Read",
+  failed: "Failed",
+  reading: "Reading",
+  queued: "Waiting",
+};
 
 // A batch just started: no new one for this long, so batches never pile up (one heavy run at a time).
 export const BATCH_WAIT_SECONDS = 120;
@@ -41,34 +66,87 @@ export const maxDuration = 300;
 export default async function Page({ searchParams }: PageProps<"/admin">) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
-  const { queued, problem, url, saved } = await searchParams;
+  const { queued, problem, url, saved, q } = await searchParams;
   // A batch was just started. The page holds the batch buttons back for a while, then opens itself again.
   const running = typeof queued === "string" && Number(queued) > 0;
   // The server key: the public key cannot read a link's error or tries (the page checked this is an admin).
   const { data: docs, error } = await serverClient()
     .from("documents")
-    .select("id, slug, company, url, status, error, industry, parent, applies_to, region_by, region_flag, region_checked_at, parent_by, parent_flag, parent_checked_at, reading_started_at, effective_on, awaiting_check, paste_count, read_at, doc_type, replaces, prompt_version, points(n, raised_by_rule)")
+    .select(
+      "id, slug, company, url, status, error, industry, parent, applies_to, region_by, region_flag, region_checked_at, parent_by, parent_flag, parent_checked_at, reading_started_at, effective_on, awaiting_check, paste_count, read_at, doc_type, replaces, prompt_version, points(n, raised_by_rule)",
+    )
     .order("created_at", { ascending: false });
   // Never an empty list that looks real: a failed query (a migration not yet run, say) stops the page.
   if (error) throw new Error(`Admin list failed: ${error.message}`);
 
   // Point 7 labels the recourse rule set, for a person to check against the quote.
-  const raised = (docs ?? []).filter((d) => (d.points as { n: number; raised_by_rule: boolean }[] | null)?.some((p) => p.n === 7 && p.raised_by_rule));
+  const raised = (docs ?? []).filter((d) =>
+    (d.points as { n: number; raised_by_rule: boolean }[] | null)?.some(
+      (p) => p.n === 7 && p.raised_by_rule,
+    ),
+  );
 
   // Other readings of the same company and kind: what a document could replace.
-  const sameKind = (d: { id: string; company: string; doc_type: string | null }) =>
-    (docs ?? []).filter((o) => o.id !== d.id && o.status === "done" && o.doc_type === d.doc_type && o.company.trim().toLowerCase() === d.company.trim().toLowerCase());
+  const sameKind = (d: {
+    id: string;
+    company: string;
+    doc_type: string | null;
+  }) =>
+    (docs ?? []).filter(
+      (o) =>
+        o.id !== d.id &&
+        o.status === "done" &&
+        o.doc_type === d.doc_type &&
+        o.company.trim().toLowerCase() === d.company.trim().toLowerCase(),
+    );
 
-  const waiting = (docs ?? []).filter((d) => d.awaiting_check && d.status === "done");
+  const waiting = (docs ?? []).filter(
+    (d) => d.awaiting_check && d.status === "done",
+  );
   // One list of documents to bring up to date. Only those whose text we hold can be done in a batch.
   const pending = catchUpList(docs ?? [], PROMPT_VERSION);
-  const { data: held } = pending.length ? await serverClient().from("document_texts").select("document_id").in("document_id", pending.map((j) => j.doc.id)) : { data: [] };
+  const { data: held } = pending.length
+    ? await serverClient()
+        .from("document_texts")
+        .select("document_id")
+        .in(
+          "document_id",
+          pending.map((j) => j.doc.id),
+        )
+    : { data: [] };
   const withText = new Set((held ?? []).map((t) => t.document_id));
   const catchUp = pending.filter((j) => withText.has(j.doc.id));
   const noText = pending.length - catchUp.length;
   // While anything is being read, the list refreshes itself, so each row shows when it is done.
-  const working = (docs ?? []).some((d) => busyNow(d) || ["reading", "queued"].includes(d.status));
+  const working = (docs ?? []).some(
+    (d) => busyNow(d) || ["reading", "queued"].includes(d.status),
+  );
   const { data: allowances } = await serverClient().rpc("list_allowances");
+
+  // What needs a person, in words, document by document. Those come first and open; the rest sit closed, by name.
+  type Doc = NonNullable<typeof docs>[number];
+  const why = (d: Doc): string[] =>
+    [
+      waiting.includes(d) && ADMIN_LIST.why.publish,
+      (d.status === "failed" || !!d.error) && ADMIN_LIST.why.failed,
+      !!d.region_flag && ADMIN_LIST.why.region,
+      !!d.parent_flag && ADMIN_LIST.why.parent,
+      raised.includes(d) && ADMIN_LIST.why.recourse,
+    ].filter((w) => typeof w === "string");
+  const find = typeof q === "string" ? q.trim().toLowerCase() : "";
+  const shown = (docs ?? []).filter(
+    (d) =>
+      !find ||
+      d.company.toLowerCase().includes(find) ||
+      d.url.toLowerCase().includes(find),
+  );
+  const needsYou = shown.filter((d) => why(d).length > 0);
+  const byName = (a: Doc, b: Doc) =>
+    a.company.localeCompare(b.company, "en-GB") ||
+    Number(a.doc_type !== "terms") - Number(b.doc_type !== "terms");
+  const others = shown.filter((d) => why(d).length === 0).sort(byName);
+  const count = (w: string) =>
+    (docs ?? []).filter((d) => why(d).includes(w)).length;
 
   return (
     <div className="wide">
@@ -79,97 +157,250 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
       <p>
         <Link href="/admin/trial">Try the new instructions</Link>
       </p>
-      {queued === "0" && <p className="problem">Nothing to read. Every link was read before, or cannot be read.</p>}
-      {running && <p className="problem">{queued} started. Each one updates in the list below when it is done.</p>}
+      {queued === "0" && (
+        <p className="problem">
+          Nothing to read. Every link was read before, or cannot be read.
+        </p>
+      )}
+      {running && (
+        <p className="problem">
+          {queued} started. Each one updates in the list below when it is done.
+        </p>
+      )}
       {running && <ReloadAfter seconds={BATCH_WAIT_SECONDS} to="/admin" />}
       {working && <RefreshWhile />}
-      {typeof problem === "string" && <p className="problem">{ADMIN_PROBLEMS[problem] ?? "Something went wrong. Try again."}</p>}
-      <ul className="admin-counts">
-        <li>
-          Waiting for you to publish: <b>{waiting.length}</b>
-        </li>
-        <li>
-          {RECOURSE_MARKER}: <b>{raised.length}</b>
-        </li>
-      </ul>
+      {typeof problem === "string" && (
+        <p className="problem">
+          {ADMIN_PROBLEMS[problem] ?? "Something went wrong. Try again."}
+        </p>
+      )}
+      {(needsYou.length > 0 || find) && (
+        <section className="sec" id="needs-you">
+          <h2>{ADMIN_LIST.needsYou(needsYou.length)}</h2>
+          <ul className="admin-counts">
+            {[
+              ["Waiting for you to publish", waiting.length],
+              [RECOURSE_MARKER, raised.length],
+              [ADMIN_LIST.why.failed, count(ADMIN_LIST.why.failed)],
+              [ADMIN_LIST.why.region, count(ADMIN_LIST.why.region)],
+              [ADMIN_LIST.why.parent, count(ADMIN_LIST.why.parent)],
+            ].map(([w, n]) =>
+              n ? (
+                <li key={w}>
+                  {w}: <b>{n}</b>
+                </li>
+              ) : null,
+            )}
+          </ul>
+          {needsYou.length > 0 && <List docs={needsYou} />}
+        </section>
+      )}
       {(catchUp.length > 0 || noText > 0) && (
         <section className="sec" id="update">
           <h2>{ADMIN_CATCH_UP.heading(catchUp.length)}</h2>
-          <form action={catchUpAction}>
+          <form action={catchUpAction} className="admin-tool">
             <p>{ADMIN_CATCH_UP.how}</p>
-            {noText > 0 && <p className="quiet">{ADMIN_CATCH_UP.noText(noText)}</p>}
-            {catchUp.length > 0 &&
-              (running ? (
-                <p>{BATCH_WAITING}</p>
-              ) : (
-                <p>
-                  <PendingButton label={ADMIN_CATCH_UP.button(Math.min(CATCH_UP_AT_ONCE, catchUp.length))} busy="Starting…" />
-                </p>
-              ))}
+            <div>
+              {noText > 0 && (
+                <p className="quiet">{ADMIN_CATCH_UP.noText(noText)}</p>
+              )}
+              {catchUp.length > 0 &&
+                (running ? (
+                  <p>{BATCH_WAITING}</p>
+                ) : (
+                  <PendingButton
+                    label={ADMIN_CATCH_UP.button(
+                      Math.min(CATCH_UP_AT_ONCE, catchUp.length),
+                    )}
+                    busy="Starting…"
+                  />
+                ))}
+            </div>
           </form>
         </section>
       )}
-      <section className="sec" id="allowances">
-        <h2>Free readings for one person</h2>
-        <form action={setAllowance}>
-          <p>Everyone gets {FREE_READINGS}. They need an account first. Set 0 to stop their readings.</p>
-          {saved === "allowance" && <p className="problem">Saved.</p>}
-          <input name="email" type="email" placeholder="Their email" required aria-label="Their email" />{" "}
-          <input name="readings" type="number" min={0} max={1000} defaultValue={10} required aria-label="Free readings" />{" "}
-          <PendingButton label="Save" busy={BUSY.save} />
+      <section className="sec" id="add">
+        <h2>{ADMIN_LIST.add}</h2>
+        <form action={readMany} className="admin-tool">
+          <div>
+            <h3>Read many links</h3>
+            <p>One link per line, up to 12.</p>
+          </div>
+          <div>
+            <textarea
+              name="links"
+              rows={4}
+              required
+              aria-label="Links to read"
+            />
+            <p>
+              {running ? (
+                BATCH_WAITING
+              ) : (
+                <PendingButton label="Read them" busy="Starting…" />
+              )}
+            </p>
+          </div>
         </form>
-        {(allowances ?? []).length > 0 && (
-          <ul>
-            {(allowances as { email: string; free_readings: number }[]).map((a) => (
-              <li key={a.email}>
-                {a.email}: {a.free_readings}
-              </li>
-            ))}
-          </ul>
+        <form action={readPasted} className="admin-tool" id="paste">
+          <div>
+            <h3>{"Paste a document's text"}</h3>
+            <p>
+              {
+                "For sites that block our reader, or PDFs. Add the page's address, then paste the text."
+              }
+            </p>
+          </div>
+          <div>
+            <input
+              name="url"
+              placeholder="https://"
+              defaultValue={typeof url === "string" ? url : ""}
+              required
+              aria-label="The page's address"
+            />
+            <textarea
+              name="text"
+              rows={5}
+              required
+              aria-label="The document's text"
+            />
+            <p>
+              <PendingButton label="Read it" busy="Starting…" />
+            </p>
+          </div>
+        </form>
+        <form action={setAllowance} className="admin-tool" id="allowances">
+          <div>
+            <h3>Free readings for one person</h3>
+            <p>
+              Everyone gets {FREE_READINGS}. They need an account first. Set 0
+              to stop their readings.
+            </p>
+          </div>
+          <div>
+            {saved === "allowance" && <p className="problem">Saved.</p>}
+            <div className="admin-inline">
+              <input
+                name="email"
+                type="email"
+                placeholder="Their email"
+                required
+                aria-label="Their email"
+              />
+              <input
+                name="readings"
+                type="number"
+                min={0}
+                max={1000}
+                defaultValue={10}
+                required
+                aria-label="Free readings"
+              />
+              <PendingButton label="Save" busy={BUSY.save} />
+            </div>
+            {(allowances ?? []).length > 0 && (
+              <ul className="admin-people">
+                {(allowances as { email: string; free_readings: number }[]).map(
+                  (a) => (
+                    <li key={a.email}>
+                      {a.email}: {a.free_readings}
+                    </li>
+                  ),
+                )}
+              </ul>
+            )}
+          </div>
+        </form>
+      </section>
+      <section className="sec" id="documents">
+        <h2>{ADMIN_LIST.others(others.length)}</h2>
+        <form className="admin-find" action="/admin#documents">
+          <label htmlFor="admin-q">{ADMIN_LIST.find}</label>
+          <input
+            id="admin-q"
+            name="q"
+            type="search"
+            defaultValue={find}
+            placeholder={ADMIN_LIST.findHint}
+          />
+          <button className="btn ghost">{ADMIN_LIST.findButton}</button>
+          {find && <Link href="/admin#documents">{ADMIN_LIST.showAll}</Link>}
+        </form>
+        {others.length > 0 ? (
+          <List docs={others} />
+        ) : (
+          <p className="quiet">{ADMIN_LIST.none}</p>
         )}
       </section>
-      <section className="sec">
-        <h2>Read many links</h2>
-        <form action={readMany}>
-          <p>One link per line, up to 12.</p>
-          <textarea name="links" rows={6} required />
-          <p>{running ? BATCH_WAITING : <PendingButton label="Read them" busy="Starting…" />}</p>
-        </form>
-      </section>
-      <section className="sec" id="paste">
-        <h2>{"Paste a document's text"}</h2>
-        <form action={readPasted}>
-          <p>{"For sites that block our reader, or PDFs. Add the page's address, then paste the text."}</p>
-          <input name="url" placeholder="https://" defaultValue={typeof url === "string" ? url : ""} required aria-label="The page's address" />
-          <p>
-            <textarea name="text" rows={8} required aria-label="The document's text" />
-          </p>
-          <PendingButton label="Read it" busy="Starting…" />
-        </form>
-      </section>
-      <section className="sec">
-        <h2>All documents</h2>
-        <table className="admin-list">
-          <colgroup>
-            <col className="c-doc" />
-            <col className="c-state" />
-            <col className="c-details" />
-            <col className="c-actions" />
-          </colgroup>
-          <thead>
-            <tr>
-              <th>Document</th>
-              <th>State</th>
-              <th>Details</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(docs ?? []).map((d) => (
-              <tr key={d.id}>
-                <td>
+    </div>
+  );
+
+  // One line per document: its name, kind and site, industry, state and date read. Opened, the links, the notes, its
+  // actions on the left, and each detail to change on the right.
+  function List({ docs: list }: { docs: Doc[] }) {
+    return (
+      <div className="admin-docs">
+        <div className="admin-row admin-heads" aria-hidden="true">
+          <span>{ADMIN_LIST.heads.doc}</span>
+          <span>{ADMIN_LIST.heads.industry}</span>
+          <span>{ADMIN_LIST.heads.state}</span>
+          <span>{ADMIN_LIST.heads.read}</span>
+        </div>
+        {list.map((d) => {
+          const reasons = why(d);
+          return (
+            <details key={d.id} id={`doc-${d.id}`} open={reasons.length > 0}>
+              <summary className="admin-row">
+                <span className="who">
                   <b className="name">{d.company}</b>
-                  <a className="url" href={d.url} title={d.url} target="_blank" rel="noopener noreferrer">
+                  <span className="kind">
+                    {d.doc_type ? kindWords(d.doc_type) : ADMIN_LIST.notSorted}{" "}
+                    · {host(d.url)}
+                  </span>
+                  {reasons.length > 0 && (
+                    <span className="why">{reasons.join(" · ")}</span>
+                  )}
+                </span>
+                <span className="ind">
+                  {d.industry ?? ADMIN_LIST.noIndustry}
+                </span>
+                <span className="st">
+                  {busyNow(d) ? (
+                    <b>{READING_NOW}</b>
+                  ) : waiting.includes(d) ? (
+                    "Not published"
+                  ) : (
+                    (STATES[d.status] ?? d.status)
+                  )}
+                </span>
+                <span className="when">
+                  {d.read_at ? shortDate(d.read_at) : ""}
+                </span>
+                <svg
+                  className="chev"
+                  viewBox="0 0 16 16"
+                  width="16"
+                  height="16"
+                  aria-hidden="true"
+                >
+                  <polyline
+                    points="3,6 8,11 13,6"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                  />
+                </svg>
+              </summary>
+              <div className="admin-body">
+                <div className="side">
+                  <a
+                    className="url"
+                    href={d.url}
+                    title={d.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
                     {d.url}
                   </a>
                   {d.status === "done" && (
@@ -183,97 +414,182 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                       </Link>
                     </span>
                   )}
-                  {raised.includes(d) && <span className="note">{RECOURSE_MARKER}</span>}
-                  {d.region_flag && <span className="note">{d.region_flag}</span>}
-                  {d.parent_flag && <span className="note">{d.parent_flag}</span>}
+                  {d.error ? <span className="note">{d.error}</span> : null}
+                  {raised.includes(d) && (
+                    <span className="note">{RECOURSE_MARKER}</span>
+                  )}
+                  {d.region_flag && (
+                    <span className="note">{d.region_flag}</span>
+                  )}
+                  {d.parent_flag && (
+                    <span className="note">{d.parent_flag}</span>
+                  )}
                   {waiting.includes(d) && (
                     <form action={publishDoc} className="publish">
                       <input type="hidden" name="id" value={d.id} />
                       <input type="hidden" name="read_at" value={d.read_at} />
-                      <span className="note">{d.paste_count > 0 ? "Pasted text. Compare it with the page first." : "A site nobody has published. Check the name and the page first."}</span>
+                      <span className="note">
+                        {d.paste_count > 0
+                          ? "Pasted text. Compare it with the page first."
+                          : "A site nobody has published. Check the name and the page first."}
+                      </span>
                       <PendingButton label="Publish" busy={BUSY.publish} />
                     </form>
                   )}
-                </td>
-                <td>
-                  {busyNow(d) ? <b>{READING_NOW}</b> : (STATES[d.status] ?? d.status)}
-                  {waiting.includes(d) && <span className="quiet">Not published</span>}
-                  {d.error ? <span className="quiet">{d.error}</span> : null}
-                </td>
-                <td>
-                  <div className="facts-form">
-                    <form action={setIndustry}>
+                  <div className="acts">
+                    {!busyNow(d) && (
+                      <form action={readAgain}>
+                        <input type="hidden" name="id" value={d.id} />
+                        <ConfirmButton
+                          label="Read again"
+                          busy="Starting…"
+                          question={ADMIN_CONFIRM.readAgain(d.company)}
+                        />
+                      </form>
+                    )}
+                    <form action={removeDoc}>
                       <input type="hidden" name="id" value={d.id} />
-                      <label htmlFor={`industry-${d.id}`}>Industry</label>
-                      <select id={`industry-${d.id}`} name="industry" defaultValue={d.industry ?? ""}>
-                        {!d.industry && <option value="">Not set</option>}
-                        {ADMIN_INDUSTRIES.map((i) => (
-                          <option key={i} value={i}>
-                            {i}
-                            {isHidden(i) ? " (hidden)" : ""}
+                      <ConfirmButton
+                        label="Remove"
+                        busy="Removing…"
+                        question={ADMIN_CONFIRM.remove(d.company)}
+                      />
+                    </form>
+                  </div>
+                </div>
+                <div className="facts-form">
+                  <form action={setIndustry}>
+                    <input type="hidden" name="id" value={d.id} />
+                    <label htmlFor={`industry-${d.id}`}>Industry</label>
+                    <select
+                      id={`industry-${d.id}`}
+                      name="industry"
+                      defaultValue={d.industry ?? ""}
+                    >
+                      {!d.industry && <option value="">Not set</option>}
+                      {ADMIN_INDUSTRIES.map((i) => (
+                        <option key={i} value={i}>
+                          {i}
+                          {isHidden(i) ? " (hidden)" : ""}
+                        </option>
+                      ))}
+                    </select>
+                    <PendingButton
+                      className="link"
+                      label="Save"
+                      busy={BUSY.save}
+                    />
+                  </form>
+                  <form action={setFacts}>
+                    <input type="hidden" name="id" value={d.id} />
+                    <label htmlFor={`company-${d.id}`}>Name</label>
+                    <input
+                      id={`company-${d.id}`}
+                      name="company"
+                      defaultValue={d.company}
+                      required
+                      maxLength={60}
+                    />
+                    <PendingButton
+                      className="link"
+                      label="Save"
+                      busy={BUSY.save}
+                    />
+                  </form>
+                  <form action={setFacts}>
+                    <input type="hidden" name="id" value={d.id} />
+                    <label htmlFor={`parent-${d.id}`}>Parent</label>
+                    <input
+                      id={`parent-${d.id}`}
+                      name="parent"
+                      defaultValue={d.parent ?? ""}
+                      placeholder="None"
+                      maxLength={80}
+                    />
+                    <PendingButton
+                      className="link"
+                      label="Save"
+                      busy={BUSY.save}
+                    />
+                  </form>
+                  <form action={setFacts}>
+                    <input type="hidden" name="id" value={d.id} />
+                    <label htmlFor={`applies-${d.id}`}>
+                      {ADMIN_APPLIES_TO.label}
+                    </label>
+                    <input
+                      id={`applies-${d.id}`}
+                      name="applies_to"
+                      defaultValue={d.applies_to ?? ""}
+                      placeholder={ADMIN_APPLIES_TO.empty}
+                      maxLength={40}
+                    />
+                    <PendingButton
+                      className="link"
+                      label="Save"
+                      busy={BUSY.save}
+                    />
+                  </form>
+                  <form action={setFacts}>
+                    <input type="hidden" name="id" value={d.id} />
+                    <label htmlFor={`effective-${d.id}`}>In force from</label>
+                    <input
+                      id={`effective-${d.id}`}
+                      name="effective_on"
+                      type="date"
+                      defaultValue={d.effective_on ?? ""}
+                    />
+                    <PendingButton
+                      className="link"
+                      label="Save"
+                      busy={BUSY.save}
+                    />
+                  </form>
+                  {d.status === "done" && sameKind(d).length > 0 && (
+                    <form action={setFacts}>
+                      <input type="hidden" name="id" value={d.id} />
+                      <label htmlFor={`replaces-${d.id}`}>Replaces</label>
+                      <select
+                        id={`replaces-${d.id}`}
+                        name="replaces"
+                        defaultValue={d.replaces ?? ""}
+                      >
+                        <option value="">Nothing</option>
+                        {sameKind(d).map((o) => (
+                          <option key={o.id} value={o.id}>
+                            {o.url}
                           </option>
                         ))}
                       </select>
-                      <PendingButton className="link" label="Save" busy={BUSY.save} />
-                    </form>
-                    <form action={setFacts}>
-                      <input type="hidden" name="id" value={d.id} />
-                      <label htmlFor={`company-${d.id}`}>Name</label>
-                      <input id={`company-${d.id}`} name="company" defaultValue={d.company} required maxLength={60} />
-                      <PendingButton className="link" label="Save" busy={BUSY.save} />
-                    </form>
-                    <form action={setFacts}>
-                      <input type="hidden" name="id" value={d.id} />
-                      <label htmlFor={`parent-${d.id}`}>Parent</label>
-                      <input id={`parent-${d.id}`} name="parent" defaultValue={d.parent ?? ""} placeholder="None" maxLength={80} />
-                      <PendingButton className="link" label="Save" busy={BUSY.save} />
-                    </form>
-                    <form action={setFacts}>
-                      <input type="hidden" name="id" value={d.id} />
-                      <label htmlFor={`applies-${d.id}`}>{ADMIN_APPLIES_TO.label}</label>
-                      <input id={`applies-${d.id}`} name="applies_to" defaultValue={d.applies_to ?? ""} placeholder={ADMIN_APPLIES_TO.empty} maxLength={40} />
-                      <PendingButton className="link" label="Save" busy={BUSY.save} />
-                    </form>
-                    <form action={setFacts}>
-                      <input type="hidden" name="id" value={d.id} />
-                      <label htmlFor={`effective-${d.id}`}>In force from</label>
-                      <input id={`effective-${d.id}`} name="effective_on" type="date" defaultValue={d.effective_on ?? ""} />
-                      <PendingButton className="link" label="Save" busy={BUSY.save} />
-                    </form>
-                    {d.status === "done" && sameKind(d).length > 0 && (
-                      <form action={setFacts}>
-                        <input type="hidden" name="id" value={d.id} />
-                        <label htmlFor={`replaces-${d.id}`}>Replaces</label>
-                        <select id={`replaces-${d.id}`} name="replaces" defaultValue={d.replaces ?? ""}>
-                          <option value="">Nothing</option>
-                          {sameKind(d).map((o) => (
-                            <option key={o.id} value={o.id}>
-                              {o.url}
-                            </option>
-                          ))}
-                        </select>
-                        <PendingButton className="link" label="Save" busy={BUSY.save} />
-                      </form>
-                    )}
-                  </div>
-                </td>
-                <td>
-                  {!busyNow(d) && (
-                    <form action={readAgain}>
-                      <input type="hidden" name="id" value={d.id} />
-                      <ConfirmButton label="Read again" busy="Starting…" question={ADMIN_CONFIRM.readAgain(d.company)} />
+                      <PendingButton
+                        className="link"
+                        label="Save"
+                        busy={BUSY.save}
+                      />
                     </form>
                   )}
-                  <form action={removeDoc}>
-                    <input type="hidden" name="id" value={d.id} />
-                    <ConfirmButton label="Remove" busy="Removing…" question={ADMIN_CONFIRM.remove(d.company)} />
-                  </form>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-    </div>
-  );
+                </div>
+              </div>
+            </details>
+          );
+        })}
+      </div>
+    );
+  }
 }
+
+// The site's own name, without "www.", for the closed line.
+const host = (url: string) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+};
+const shortDate = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Singapore",
+  });

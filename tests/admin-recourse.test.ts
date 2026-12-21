@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { ADMIN_CATCH_UP, ADMIN_CONFIRM, READING_NOW, RECOURSE_MARKER } from "@/lib/copy";
+import { ADMIN_CATCH_UP, ADMIN_CONFIRM, ADMIN_LIST, READING_NOW, RECOURSE_MARKER } from "@/lib/copy";
 
 // Made up documents only.
 vi.mock("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); }, useRouter: () => ({ replace: () => {} }) }));
@@ -101,6 +101,28 @@ describe("the admin page's words", () => {
   });
 
   it("name each document's state in words", async () => {
-    expect(await open()).toContain("<th>State</th>");
+    expect(await open()).toContain(`<span>${ADMIN_LIST.heads.state}</span>`);
+  });
+
+  it("put the documents that need a person first, open, each with its reason (21 Dec 2026)", async () => {
+    const html = await open();
+    const [needs, rest] = html.split('id="documents"');
+    expect(needs).toContain(`<h2>${ADMIN_LIST.needsYou(2)}</h2>`);
+    expect(needs).toContain('<details id="doc-a" open="">');
+    expect(needs).toContain(`<span class="why">${ADMIN_LIST.why.recourse}</span>`);
+    expect(needs).not.toContain('id="doc-b"');
+    // The rest are closed, one line each, and each document is listed once.
+    expect(rest).toContain(`<h2>${ADMIN_LIST.others(1)}</h2>`);
+    expect(rest).toContain('<details id="doc-b">');
+    expect(html.split('id="doc-a"')).toHaveLength(2);
+  });
+
+  it("find a document by its company or address", async () => {
+    const html = await open({ q: "b.test" });
+    expect(html).toContain('<details id="doc-b">');
+    expect(html).not.toContain('id="doc-a"');
+    expect(html).toContain(`<h2>${ADMIN_LIST.needsYou(0)}</h2>`);
+    expect(html).toContain(ADMIN_LIST.showAll);
+    expect(await open({ q: "nothing here" })).toContain(ADMIN_LIST.none);
   });
 });
