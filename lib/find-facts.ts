@@ -35,7 +35,10 @@ export async function findFacts(documentId: string, url: string, text: string, o
       .or("kind_by.is.null,kind_by.neq.person");
   }
   if (regionFree) {
-    const region = decideRegion(answer, addressHint(url), text);
+    // A region is set only when the document's own quote proves it. Anything less leaves it empty, which says
+    // nothing on the page, so no person is needed (the PO, 21 Dec 2026): no note, nothing to accept.
+    const decided = decideRegion(answer, addressHint(url), text);
+    const region = { ...decided, region_quote: decided.applies_to ? decided.region_quote : null, region_flag: null, region_suggested: null };
     await db
       .from("documents")
       .update({ ...region, region_by: region.applies_to ? "reader" : null, region_checked_at: now })
