@@ -137,6 +137,21 @@ export const ADMIN_CATCH_UP = {
   button: (n: number) => `Update ${n}`,
   noText: (n: number) => `${n} have no text we hold. Use Read again on each.`,
 } as const;
+// PENDING the PO's signature (21 Dec 2026): admins only, the tidied list of documents.
+export const ADMIN_LIST = {
+  needsYou: (n: number) => `Needs you: ${n}`,
+  others: (n: number) => `Other documents: ${n}`,
+  add: "Add documents",
+  find: "Find a document",
+  findHint: "Company or address",
+  findButton: "Find",
+  showAll: "Show all",
+  none: "No documents match.",
+  noIndustry: "No industry",
+  notSorted: "Not sorted",
+  heads: { doc: "Document", industry: "Industry", state: "State", read: "Read on" },
+  why: { publish: "Waiting to publish", failed: "Reading failed", region: "Region to check", parent: "Parent to check", recourse: "Recourse rule label" },
+} as const;
 // The arrows show no words. Screen readers hear these.
 export const NEXT_INDUSTRIES = "Next industries";
 export const PREVIOUS_INDUSTRIES = "Previous industries";
