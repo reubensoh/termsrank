@@ -1,19 +1,39 @@
-import { addressHint, askFacts, decideParent, decideRegion } from "./region";
+import { addressHint, askFacts, decideParent, decideRegion, KIND_VERSION } from "./region";
+import { decideKind } from "./sub-documents";
 import { busyNow } from "./busy";
 import { leftOut } from "./left-out";
 import { serverClient } from "./supabase/server";
 
-// Find and save where a document applies and who provides the service, from the text we hold, in one small AI call.
-// Never replaces a region or a parent a person set. A failure here is no failed reading: the document waits in the
-// admin page's list of facts to find.
-export async function findFacts(documentId: string, url: string, text: string) {
+// Find and save where a document applies, who provides the service and what kind of document it is, from the text we
+// hold, in one small AI call. Never replaces a region, a parent or a kind a person set. "missingOnly" finds only what
+// was never looked for, so a catch-up changes nothing already found. A failure here is no failed reading: the document
+// waits in the admin page's list of facts to find.
+export async function findFacts(documentId: string, url: string, text: string, opts: { missingOnly?: boolean } = {}) {
   const db = serverClient();
-  const { data: doc } = await db.from("documents").select("company, region_by, parent_by").eq("id", documentId).maybeSingle();
-  const regionFree = doc?.region_by !== "person";
-  const parentFree = doc?.parent_by !== "person";
-  if (!regionFree && !parentFree) return;
+  const { data: doc } = await db
+    .from("documents")
+    .select("company, doc_type, industry, region_by, parent_by, kind_by, held_from, region_checked_at, parent_checked_at, kind_checked_at")
+    .eq("id", documentId)
+    .maybeSingle();
+  const regionFree = doc?.region_by !== "person" && !(opts.missingOnly && doc?.region_checked_at);
+  const parentFree = doc?.parent_by !== "person" && !(opts.missingOnly && doc?.parent_checked_at);
+  const kindFree = doc?.kind_by !== "person" && !(opts.missingOnly && doc?.kind_checked_at);
+  if (!regionFree && !parentFree && !kindFree) return;
   const answer = await askFacts(text);
   const now = new Date().toISOString();
+  if (kindFree) {
+    // A sub-document leaves every public list at once through the Held industry, and keeps the industry it had, so
+    // "Show it anyway" puts it back. A document a person had already put in Held keeps that hold as theirs.
+    const { kind, kind_quote } = decideKind(answer, doc?.doc_type ?? null, text);
+    const systemHeld = doc?.held_from != null;
+    const hold = kind !== "main" && doc?.industry !== "Held" ? { industry: "Held", held_from: doc?.industry ?? "Other" } : {};
+    const release = kind === "main" && systemHeld && doc?.industry === "Held" ? { industry: doc!.held_from, held_from: null } : {};
+    await db
+      .from("documents")
+      .update({ kind, kind_quote, kind_by: "reader", kind_checked_at: now, kind_version: KIND_VERSION, ...hold, ...release })
+      .eq("id", documentId)
+      .or("kind_by.is.null,kind_by.neq.person");
+  }
   if (regionFree) {
     const region = decideRegion(answer, addressHint(url), text);
     await db
@@ -45,13 +65,17 @@ export type FactsRow = {
   region_by: string | null;
   parent_checked_at: string | null;
   parent_by: string | null;
+  kind_checked_at?: string | null;
+  kind_by?: string | null;
   reading_started_at?: string | null;
 };
 export const factsToFind = <T extends FactsRow>(docs: T[]) =>
   docs.filter(
     (d) =>
       d.status === "done" &&
-      ((!d.region_checked_at && d.region_by !== "person") || (!d.parent_checked_at && d.parent_by !== "person")) &&
+      ((!d.region_checked_at && d.region_by !== "person") ||
+        (!d.parent_checked_at && d.parent_by !== "person") ||
+        (!d.kind_checked_at && d.kind_by !== "person")) &&
       !leftOut(d.url) &&
       !busyNow(d),
   );

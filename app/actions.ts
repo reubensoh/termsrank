@@ -232,7 +232,7 @@ export async function catchUp() {
   const db = serverClient();
   const { data: docs } = await db
     .from("documents")
-    .select("id, url, status, prompt_version, awaiting_check, region_checked_at, region_by, parent_checked_at, parent_by, reading_started_at");
+    .select("id, url, status, prompt_version, awaiting_check, region_checked_at, region_by, parent_checked_at, parent_by, kind_checked_at, kind_by, reading_started_at");
   const list = catchUpList(docs ?? [], PROMPT_VERSION);
   const { data: held } = list.length ? await db.from("document_texts").select("document_id").in("document_id", list.map((j) => j.doc.id)) : { data: [] };
   const withText = new Set((held ?? []).map((t) => t.document_id));
@@ -248,7 +248,7 @@ export async function catchUp() {
         ? runReading(doc.id, doc.url, body.get(doc.id), { again: true }).catch(async (e) => {
             await db.from("documents").update({ error: `Read again failed. ${e instanceof Refused ? e.message : "Try again later."}` }).eq("id", doc.id);
           })
-        : findFacts(doc.id, doc.url, body.get(doc.id)!)
+        : findFacts(doc.id, doc.url, body.get(doc.id)!, { missingOnly: true })
             .catch((e) => console.error("facts failed", doc.url, e))
             .finally(() => db.from("documents").update({ reading_started_at: null }).eq("id", doc.id));
     for (let i = 0; i < ready.length; i += 3) await Promise.all(ready.slice(i, i + 3).map(one));
@@ -356,7 +356,27 @@ export async function setIndustry(form: FormData) {
   if (!viewer?.isAdmin) redirect("/");
   const industry = String(form.get("industry") ?? "");
   if (!(ADMIN_INDUSTRIES as readonly string[]).includes(industry)) redirect("/admin?problem=industry");
-  const { error } = await serverClient().from("documents").update({ industry }).eq("id", String(form.get("id")));
+  const db = serverClient();
+  const id = String(form.get("id"));
+  // Moving a document the system held out of Held is a person's choice: no later finding holds it again.
+  const { data: doc } = await db.from("documents").select("held_from").eq("id", id).maybeSingle();
+  const released = doc?.held_from != null && industry !== "Held" ? { held_from: null, kind_by: "person" } : {};
+  const { error } = await db.from("documents").update({ industry, ...released }).eq("id", id);
+  if (error) redirect("/admin?problem=save");
+  redirect("/admin");
+}
+
+// Admin: show a document the system held as not a main terms or policy. It goes back to the industry it had, and a
+// person's choice stands: no later finding or reading holds it again.
+export async function showAnyway(form: FormData) {
+  const viewer = await getViewer();
+  if (!viewer?.isAdmin) redirect("/");
+  const db = serverClient();
+  const id = String(form.get("id"));
+  const { data: doc } = await db.from("documents").select("industry, held_from").eq("id", id).maybeSingle();
+  if (!doc) redirect("/admin?problem=save");
+  const back = doc.industry === "Held" && doc.held_from ? { industry: doc.held_from } : {};
+  const { error } = await db.from("documents").update({ ...back, held_from: null, kind_by: "person" }).eq("id", id);
   if (error) redirect("/admin?problem=save");
   redirect("/admin");
 }

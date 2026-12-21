@@ -19,7 +19,7 @@ const columnsOf = (select: string) => {
   const split = (s: string) => s.split(",").map((c) => c.trim()).filter(Boolean);
   return { own: split(own), points: split(inner) };
 };
-const INNER = ["created_by", "error", "paste_count", "ai_used", "recourse", "created_at", "site_refused", "same_as", "text_hash"];
+const INNER = ["created_by", "error", "paste_count", "ai_used", "recourse", "created_at", "site_refused", "same_as", "text_hash", "kind", "kind_quote", "kind_by", "kind_checked_at", "kind_version", "held_from"];
 
 describe("the columns the public key may read", () => {
   it("let the public read a document's region, revoking the rest first (21 Dec 2026)", () => {

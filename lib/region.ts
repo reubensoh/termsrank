@@ -25,10 +25,27 @@ Answer parent_kind owns only when the quote says that company owns the service o
 Never take it from: a payment provider; a partner; an advertiser; a licensor; a company the data is shared with; a list of affiliates; an EU or UK representative, or a data protection officer or their firm; a hosting, cloud or processing company; a company whose technology or AI model the service uses, such as "powered by" or "built on"; an app store, a platform it is sold through, or a sign-in provider; a reseller, distributor, local agent or billing agent; a former owner or former name, such as "formerly", or a buyer named in a merger clause; investors, such as "backed by"; the person's own employer or organisation.
 If the document names no such company, or only the service's own company, leave parent and parent_quote empty.`;
 
-// One small call finds both facts, so the document is sent once.
+// What kind of document this is (the PO, 21 Dec 2026): we rank only a service's main terms and privacy policy. Any
+// other kind is held from the public without a person, but only when its quote is in the text (lib/sub-documents.ts).
+export const KIND_VERSION = "kind-1";
+export const KIND_RULES = `Also answer kind: what this document is.
+main: the service's own terms of service or terms of use, or its own privacy policy or notice, for the people who use it.
+rules: an acceptable use policy, community guidelines, content rules or a code of conduct.
+extra_agreement: an agreement only for developers, creators, sellers, partners, publishers or advertisers, on top of the service's main terms.
+add_on: terms for one feature, product, programme or place only, that say they add to the service's main terms or privacy policy, such as "These AI Terms supplement the Terms of Service".
+website_only: terms whose own scope sentence covers only the use of the company's website, when they do not cover buying or using its products or services. A privacy policy is never website_only.
+A service made for developers, creators or businesses, whose main terms are written for those people, is main. GitHub's terms of service are main.
+A rewards or loyalty programme people join is main, unless it says it adds to the main terms of an app or service. Saying that website terms also apply does not make it add_on.
+Answer a kind other than main only when the document's own words say so. Copy them exactly as kind_quote, at most 60 words: its title, or the sentence that says it adds to other terms or covers one feature.
+For add_on and website_only, copy the sentence that says so. A title alone is not enough.
+If you are unsure, answer main.`;
+
+// One small call finds every fact, so the document is sent once.
 export const FACTS_SYSTEM = `${REGION_SYSTEM}
 
-${PARENT_RULES}`;
+${PARENT_RULES}
+
+${KIND_RULES}`;
 
 const Answer = z.object({
   scope: z.enum(["everywhere_or_unstated", "some_places"]),
@@ -37,6 +54,8 @@ const Answer = z.object({
   parent: z.string().describe("The short name of the company that provides or owns the service. Empty if none."),
   parent_quote: z.string().describe("The sentence that names it, copied exactly. Empty if none."),
   parent_kind: z.enum(["provides", "owns"]),
+  kind: z.enum(["main", "rules", "extra_agreement", "add_on", "website_only"]),
+  kind_quote: z.string().describe("The words that say what kind of document this is, copied exactly. Empty if main."),
 });
 export type RegionAnswer = z.infer<typeof Answer>;
 

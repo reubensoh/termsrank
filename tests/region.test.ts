@@ -125,15 +125,17 @@ describe("which documents get a region", () => {
     const row = (id: string, more = {}) => ({ id, url: `https://${id}.test/terms`, status: "done", region_checked_at: null, region_by: null, parent_checked_at: null, parent_by: null, ...more });
     const docs = [
       row("new"),
-      row("checked", { region_checked_at: done, parent_checked_at: done }),
+      row("checked", { region_checked_at: done, parent_checked_at: done, kind_checked_at: done }),
       row("no-parent-yet", { region_checked_at: done }),
-      row("person", { region_by: "person", parent_by: "person" }),
+      row("person", { region_by: "person", parent_by: "person", kind_by: "person" }),
       row("person-region", { region_by: "person" }),
       row("failed", { status: "failed" }),
       row("tg", { url: "https://telegram.org/tos" }),
       row("busy", { reading_started_at: new Date().toISOString() }),
+      // Found before kinds were asked for (21 Dec 2026): only its kind is left to find.
+      row("no-kind-yet", { region_checked_at: done, parent_checked_at: done }),
     ];
-    expect(factsToFind(docs).map((d) => d.id)).toEqual(["new", "no-parent-yet", "person-region"]);
+    expect(factsToFind(docs).map((d) => d.id)).toEqual(["new", "no-parent-yet", "person-region", "no-kind-yet"]);
   });
 
   it("are found after every reading, and a failure there is no failed reading", () => {
@@ -144,9 +146,11 @@ describe("which documents get a region", () => {
 
   it("never replace a region or a parent a person set", () => {
     const find = readFileSync("lib/find-facts.ts", "utf8");
-    expect(find).toContain('const regionFree = doc?.region_by !== "person";');
-    expect(find).toContain('const parentFree = doc?.parent_by !== "person";');
-    expect(find).toContain("if (!regionFree && !parentFree) return;");
+    expect(find).toContain('const regionFree = doc?.region_by !== "person" && !(opts.missingOnly && doc?.region_checked_at);');
+    expect(find).toContain('const parentFree = doc?.parent_by !== "person" && !(opts.missingOnly && doc?.parent_checked_at);');
+    expect(find).toContain('const kindFree = doc?.kind_by !== "person" && !(opts.missingOnly && doc?.kind_checked_at);');
+    expect(find).toContain("if (!regionFree && !parentFree && !kindFree) return;");
+    expect(find).toContain('.or("kind_by.is.null,kind_by.neq.person")');
     expect(find).toContain('.or("region_by.is.null,region_by.neq.person")');
     expect(find).toContain('.or("parent_by.is.null,parent_by.neq.person")');
     const sql = readFileSync("supabase/migrations/20261221070000_parent_finder.sql", "utf8");

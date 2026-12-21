@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   catchUp as catchUpAction,
+  showAnyway,
   publishDoc,
   readAgain,
   readMany,
@@ -26,8 +27,10 @@ import {
   ADMIN_PASTE,
   ADMIN_RECENT,
   ADMIN_REPEAT,
+  ADMIN_HELD_KIND,
   PASTE_HOW,
 } from "@/lib/copy";
+import { heldBySystem, SUB_KINDS } from "@/lib/sub-documents";
 import { getViewer, serverClient } from "@/lib/supabase/server";
 import { FREE_READINGS } from "@/lib/questions";
 import { PROMPT_VERSION } from "@/lib/versions";
@@ -83,7 +86,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
   const { data: docs, error } = await serverClient()
     .from("documents")
     .select(
-      "id, slug, company, url, status, error, industry, parent, applies_to, region_by, region_flag, region_quote, parent_quote, region_suggested, parent_suggested, site_refused, same_as, region_checked_at, parent_by, parent_flag, parent_checked_at, reading_started_at, effective_on, awaiting_check, paste_count, read_at, doc_type, replaces, prompt_version, points(n, raised_by_rule)",
+      "id, slug, company, url, status, error, industry, parent, applies_to, region_by, region_flag, region_quote, parent_quote, region_suggested, parent_suggested, site_refused, same_as, kind, kind_quote, kind_by, kind_checked_at, kind_version, held_from, region_checked_at, parent_by, parent_flag, parent_checked_at, reading_started_at, effective_on, awaiting_check, paste_count, read_at, doc_type, replaces, prompt_version, points(n, raised_by_rule)",
     )
     .order("created_at", { ascending: false });
   // Never an empty list that looks real: a failed query (a migration not yet run, say) stops the page.
@@ -110,6 +113,8 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
         o.company.trim().toLowerCase() === d.company.trim().toLowerCase(),
     );
 
+  // Every document the system judged a sub-document, held now or shown by a person since (counsel's record, not a gate).
+  const systemHeld = (docs ?? []).filter((d) => !!d.kind && d.kind !== "main" && !!d.kind_checked_at);
   const waiting = (docs ?? []).filter(
     (d) => d.awaiting_check && d.status === "done",
   );
@@ -349,6 +354,31 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
           </div>
         </form>
       </section>
+      {systemHeld.length > 0 && (
+        <section className="sec" id="held-kinds">
+          <details>
+            <summary>
+              <h2>{ADMIN_HELD_KIND.list(systemHeld.length)}</h2>
+            </summary>
+            <p>{ADMIN_HELD_KIND.note}</p>
+            <ul className="held-kinds">
+              {systemHeld.map((d) => (
+                <li key={d.id}>
+                  <b>
+                    {d.company} {d.doc_type === "privacy" ? "Privacy" : "Terms"}
+                  </b>{" "}
+                  {d.kind && d.kind !== "main" ? ADMIN_HELD_KIND.kinds[d.kind as (typeof SUB_KINDS)[number]] : null}
+                  {d.kind_by === "person" ? ` ${ADMIN_HELD_KIND.shown}` : ""}
+                  {d.kind_quote && <q>{d.kind_quote}</q>}
+                  <span className="when">
+                    {d.kind_checked_at ? shortDate(d.kind_checked_at) : ""} · {d.kind_version}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </section>
+      )}
       <section className="sec" id="documents">
         <h2>{ADMIN_LIST.others(others.length)}</h2>
         <form className="admin-find" action="/admin#documents">
@@ -471,6 +501,18 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                     <span className="note">
                       {ADMIN_REPEAT.note((docs ?? []).find((o) => o.id === d.same_as)?.company ?? "another")}
                     </span>
+                  )}
+                  {heldBySystem(d) && (
+                    <span className="note">
+                      {ADMIN_HELD_KIND.kinds[d.kind as (typeof SUB_KINDS)[number]]}
+                      {d.kind_quote && <q>{d.kind_quote}</q>}
+                    </span>
+                  )}
+                  {heldBySystem(d) && d.held_from && (
+                    <form action={showAnyway}>
+                      <input type="hidden" name="id" value={d.id} />
+                      <button type="submit">{ADMIN_HELD_KIND.show}</button>
+                    </form>
                   )}
                   {d.status === "failed" && !d.site_refused && !d.same_as && (
                     <Link href={`/admin?url=${encodeURIComponent(d.url)}#paste`}>
