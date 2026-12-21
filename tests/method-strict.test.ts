@@ -1,11 +1,17 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { METHOD_BUSINESS, METHOD_ENDS, METHOD_STANDARD, METHOD_STRICT } from "@/lib/copy";
+import { METHOD_BUSINESS, METHOD_ENDS, METHOD_SCOPE, METHOD_STANDARD, METHOD_STRICT } from "@/lib/copy";
 import { PROMPT_VERSION } from "@/lib/versions";
 
 const { default: Method } = await import("@/app/method/page");
 
 describe("the method page", () => {
+  it("says we rank only each service's main terms and privacy policy (21 Dec 2026)", () => {
+    const html = renderToStaticMarkup(Method()).replace(/&#x27;/g, "'");
+    const at = html.indexOf("<h2>Fair by document type</h2>");
+    expect(html.slice(at)).toContain(METHOD_SCOPE.map((l) => `<p>${l}</p>`).join(""));
+  });
+
   it("says the stricter rules, under the prompt that uses them", () => {
     const html = renderToStaticMarkup(Method());
     expect(html).toContain("<h2>Opt-outs and licences</h2>");

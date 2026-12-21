@@ -1,7 +1,7 @@
 import { EXPECTED, labelWords, MIN_TO_RANK, POINTS, VALUE, type Label } from "@/lib/questions";
 import { Fragment } from "react";
 import { CLARITY_CURVES, CLARITY_WEIGHTS, WORDS_PER_MINUTE } from "@/lib/clarity";
-import { METHOD_STRICT, METHOD_STANDARD, METHOD_STANDARD_HEADING, METHOD_BUSINESS, METHOD_ENDS, EQUAL_SCORES, HEADINGS_FOUND, CLARITY_METHOD_AVERAGE, CLARITY_METHOD_CURVE, CLARITY_METHOD_INTRO, CLARITY_NOT_RANKED, clarityMeasureLines, clarityWeightsLine, ORIGIN_LINE } from "@/lib/copy";
+import { METHOD_SCOPE, METHOD_STRICT, METHOD_STANDARD, METHOD_STANDARD_HEADING, METHOD_BUSINESS, METHOD_ENDS, EQUAL_SCORES, HEADINGS_FOUND, CLARITY_METHOD_AVERAGE, CLARITY_METHOD_CURVE, CLARITY_METHOD_INTRO, CLARITY_NOT_RANKED, clarityMeasureLines, clarityWeightsLine, ORIGIN_LINE } from "@/lib/copy";
 import { MODEL, PROMPT_VERSION } from "@/lib/versions";
 
 export const metadata = { title: "How we score" };
@@ -63,6 +63,9 @@ export default function Page() {
         </div>
         <h2>Fair by document type</h2>
         <div>
+          {METHOD_SCOPE.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
           <p>A privacy policy is marked on questions {EXPECTED.privacy.join(", ")}.</p>
           <p>Terms of service are marked on questions {EXPECTED.terms.join(", ")}.</p>
           <p>Extra answers count too. Silence elsewhere costs nothing.</p>

@@ -1,11 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { PARENT_FLAGS, REGION_FLAGS } from "@/lib/region";
-import { ADMIN_PASTE, ADMIN_RECENT, ADMIN_REPEAT, PASTE_HOW, ADMIN_CATCH_UP, ADMIN_CONFIRM, ADMIN_LIST, ADMIN_SUGGESTED, READING_NOW, RECOURSE_MARKER } from "@/lib/copy";
+import { ADMIN_HELD_KIND, ADMIN_PASTE, ADMIN_RECENT, ADMIN_REPEAT, PASTE_HOW, ADMIN_CATCH_UP, ADMIN_CONFIRM, ADMIN_LIST, ADMIN_SUGGESTED, READING_NOW, RECOURSE_MARKER } from "@/lib/copy";
 
 // Made up documents only.
 vi.mock("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); }, useRouter: () => ({ replace: () => {} }) }));
-vi.mock("@/app/actions", () => ({ catchUp: vi.fn(), readMany: vi.fn(), readPasted: vi.fn(), removeDoc: vi.fn(), setIndustry: vi.fn(), setFacts: vi.fn(), publishDoc: vi.fn(), readAgain: vi.fn(), setAllowance: vi.fn() }));
+vi.mock("@/app/actions", () => ({ catchUp: vi.fn(), readMany: vi.fn(), readPasted: vi.fn(), removeDoc: vi.fn(), setIndustry: vi.fn(), showAnyway: vi.fn(), setFacts: vi.fn(), publishDoc: vi.fn(), readAgain: vi.fn(), setAllowance: vi.fn() }));
 const result = vi.hoisted(() => ({ error: null as null | { message: string } }));
 const docs = [
   { id: "a", slug: "a", company: "Shop A", url: "https://a.test/terms", status: "done", error: null, industry: "Shopping", points: [{ n: 7, raised_by_rule: true }] },
@@ -96,6 +96,30 @@ describe("the admin page", () => {
     for (const [v, words] of Object.entries(PASTE_HOW.ways)) expect(form).toContain(`<option value="${v}">${words}</option>`);
     const missing = renderToStaticMarkup(await Admin({ searchParams: Promise.resolve({ problem: "how" }) } as never));
     expect(missing).toContain(PASTE_HOW.missing);
+  });
+
+  it("says why the system held a sub-document, with its quote and a way to show it, and lists every such hold (21 Dec 2026)", async () => {
+    docs.unshift(
+      { id: "s", slug: "s", company: "Shop S", url: "https://s.test/aup", status: "done", error: null, industry: "Held", doc_type: "terms", points: [], kind: "rules", kind_quote: "Acceptable Use Policy", kind_by: "reader", kind_checked_at: "2026-12-21T12:00:00Z", kind_version: "kind-1", held_from: "Games" } as never,
+      { id: "t", slug: "t", company: "Shop T", url: "https://t.test/dev", status: "done", error: null, industry: "Games", doc_type: "terms", points: [], kind: "extra_agreement", kind_quote: "Developer Agreement", kind_by: "person", kind_checked_at: "2026-12-21T12:00:00Z", kind_version: "kind-1", held_from: null } as never,
+    );
+    try {
+      const html = renderToStaticMarkup(await Admin({ searchParams: Promise.resolve({}) } as never));
+      const row = html.slice(html.indexOf("https://s.test/aup") - 2000, html.indexOf("https://s.test/aup") + 2000);
+      expect(row).toContain(`${ADMIN_HELD_KIND.kinds.rules}<q>Acceptable Use Policy</q>`);
+      expect(row).toContain(`>${ADMIN_HELD_KIND.show}</button>`);
+      // Shown by a person: no note, no button on its row, but still on the record.
+      const other = html.slice(html.indexOf("https://t.test/dev"), html.indexOf("https://t.test/dev") + 2000);
+      expect(other).not.toContain(ADMIN_HELD_KIND.show);
+      const list = html.slice(html.indexOf('id="held-kinds"'), html.indexOf('id="documents"'));
+      expect(list).toContain(ADMIN_HELD_KIND.list(2));
+      expect(list).toContain(`${ADMIN_HELD_KIND.kinds.extra_agreement} ${ADMIN_HELD_KIND.shown}`);
+      expect(list).toContain("kind-1");
+      // Never under Needs you: a hold needs no one.
+      expect(html.slice(0, html.indexOf('id="held-kinds"'))).not.toContain("https://s.test/aup");
+    } finally {
+      docs.splice(0, 2);
+    }
   });
 
   it("lists a link to a document we hold as a repeat, never as a failed reading that needs someone (21 Dec 2026)", async () => {

@@ -54,7 +54,7 @@ vi.mock("@/lib/supabase/server", () => ({
 
 const { catchUp } = await import("@/app/actions");
 const landing = async (p: Promise<unknown>) => p.then(() => "none", (e) => (e instanceof Redirect ? e.to : Promise.reject(e)));
-const row = (id: string, more: Record<string, unknown> = {}) => ({ id, url: `https://${id}.test/terms`, status: "done", prompt_version: "event-4", awaiting_check: false, region_checked_at: "2026-12-21T00:00:00Z", parent_checked_at: "2026-12-21T00:00:00Z", ...more });
+const row = (id: string, more: Record<string, unknown> = {}) => ({ id, url: `https://${id}.test/terms`, status: "done", prompt_version: "event-4", awaiting_check: false, region_checked_at: "2026-12-21T00:00:00Z", parent_checked_at: "2026-12-21T00:00:00Z", kind_checked_at: "2026-12-21T00:00:00Z", ...more });
 
 beforeEach(() => {
   Object.assign(state, { viewer: { id: "admin", isAdmin: true }, on: true, docs: [], texts: [], jobs: [], runs: [], facts: [], failFor: "", updates: [] });
@@ -118,7 +118,8 @@ describe("bringing documents up to date with one button", () => {
     await state.jobs[0]();
     // A new reading finds its region and parent too, so "both" is read once, not twice.
     expect(state.runs.map((r) => r[0])).toEqual(["old", "both"]);
-    expect(state.facts).toEqual([["needs", "https://needs.test/terms", "Text of needs."]]);
+    // Only what was never looked for: a catch-up changes nothing already found.
+    expect(state.facts).toEqual([["needs", "https://needs.test/terms", "Text of needs.", { missingOnly: true }]]);
     expect(state.updates.at(-1)).toEqual([{ reading_started_at: null }, "needs"]);
   });
 

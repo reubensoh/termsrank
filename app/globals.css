@@ -467,3 +467,10 @@ main.wrap > .problem { margin-left: 0; }
 /* How a pasted text was got: one required choice under the paste box (the PO, 21 Dec 2026). */
 .admin-tool .paste-how { display: grid; gap: 6px; margin-top: 12px; font-size: 15px; color: var(--ink-2); }
 .admin-tool .paste-how select { max-width: 280px; }
+/* Admin: every document the system held as not a main terms or policy. */
+#held-kinds summary { cursor: pointer; }
+#held-kinds summary h2 { display: inline; }
+.held-kinds { list-style: none; padding: 0; margin: 12px 0 0; }
+.held-kinds li { padding: 10px 0; border-top: 1px solid var(--rule); font-size: 15px; }
+.held-kinds q { display: block; color: var(--ink-2); margin-top: 4px; }
+.held-kinds .when { display: block; color: var(--ink-3); font-size: 13px; margin-top: 4px; }
