@@ -474,3 +474,5 @@ main.wrap > .problem { margin-left: 0; }
 .held-kinds li { padding: 10px 0; border-top: 1px solid var(--rule); font-size: 15px; }
 .held-kinds q { display: block; color: var(--ink-2); margin-top: 4px; }
 .held-kinds .when { display: block; color: var(--ink-3); font-size: 13px; margin-top: 4px; }
+.held-kinds .admin-links { display: block; margin-top: 6px; }
+.held-kinds form { margin-top: 8px; }
