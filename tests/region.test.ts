@@ -22,7 +22,7 @@ beforeEach(() => Object.assign(sent, { request: null, answer: null }));
 const text = "Terms of Use. These Terms apply to you if you live in Singapore. Disputes go to the courts of California.";
 const quote = "These Terms apply to you if you live in Singapore.";
 const some = (places: string[], q = quote) => ({ scope: "some_places" as const, places, quote: q });
-const none = { scope: "everywhere_or_unstated" as const, places: [], quote: "", parent: "", parent_quote: "" };
+const none = { scope: "everywhere_or_unstated" as const, places: [], quote: "", parent: "", parent_quote: "", parent_kind: "provides" as const };
 
 describe("the address, as a hint only", () => {
   it("reads a country from the domain, a language and country pair, or a country named in the address", () => {
@@ -163,29 +163,59 @@ describe("which documents get a region", () => {
 });
 
 describe("the parent company", () => {
-  const terms = "Terms of Use. The Instagram Service is provided to you by Meta Platforms, Inc. Instagram is not affiliated with Snap Inc.";
+  const terms =
+    "Terms of Use. The Instagram Service is provided to you by Meta Platforms, Inc. Instagram is a subsidiary of Meta Platforms, Inc. Instagram is not affiliated with Snap Inc. Our EU representative is Rep Firm Ltd. The assistant is powered by Model Labs Inc.";
   const given = "The Instagram Service is provided to you by Meta Platforms, Inc.";
-  const p = (parent: string, parent_quote: string) => ({ parent, parent_quote });
+  const p = (parent: string, parent_quote: string, parent_kind: "provides" | "owns" = "provides") => ({ parent, parent_quote, parent_kind });
+  const known = ["Meta", "Google"];
+  const none = { parent: null, parent_quote: null, parent_kind: null };
 
-  it("is named when its quote is in the text and names it (21 Dec 2026)", () => {
-    expect(decideParent(p("Meta", given), "Instagram", terms)).toEqual({ parent: "Meta", parent_quote: given, parent_flag: null });
+  it("is named under a name a person set, with how its quote names it (21 Dec 2026)", () => {
+    expect(decideParent(p("Meta", given), "Instagram", terms, known)).toEqual({ parent: "Meta", parent_quote: given, parent_kind: "provides", parent_flag: null });
+    const owned = "Instagram is a subsidiary of Meta Platforms, Inc.";
+    expect(decideParent(p("meta", owned, "owns"), "Instagram", terms, known)).toEqual({ parent: "Meta", parent_quote: owned, parent_kind: "owns", parent_flag: null });
+  });
+
+  it("never groups a new name until a person checks it", () => {
+    expect(decideParent(p("Meta", given), "Instagram", terms, ["Google"])).toEqual({ ...none, parent_quote: given, parent_flag: PARENT_FLAGS.newName("Meta") });
   });
 
   it("is never the service's own company, and is empty when the document names none", () => {
-    expect(decideParent(p("Instagram", given), "Instagram", terms)).toEqual({ parent: null, parent_quote: null, parent_flag: null });
-    expect(decideParent(p("", ""), "Instagram", terms)).toEqual({ parent: null, parent_quote: null, parent_flag: null });
+    expect(decideParent(p("Instagram", given), "Instagram", terms, known)).toEqual({ ...none, parent_flag: null });
+    expect(decideParent(p("", ""), "Instagram", terms, known)).toEqual({ ...none, parent_flag: null });
   });
 
   it("waits for a person when the quote is missing, does not name it, or may deny it", () => {
-    expect(decideParent(p("Meta", "Instagram is a Meta company."), "Instagram", terms)).toEqual({ parent: null, parent_quote: null, parent_flag: PARENT_FLAGS.unquoted("Meta") });
-    expect(decideParent(p("Alphabet", given), "Instagram", terms)).toEqual({ parent: null, parent_quote: given, parent_flag: PARENT_FLAGS.notInQuote("Alphabet") });
+    expect(decideParent(p("Meta", "Instagram is a Meta company."), "Instagram", terms, known)).toEqual({ ...none, parent_flag: PARENT_FLAGS.unquoted("Meta") });
+    expect(decideParent(p("Alphabet", given), "Instagram", terms, ["Alphabet"])).toEqual({ ...none, parent_quote: given, parent_flag: PARENT_FLAGS.notInQuote("Alphabet") });
     const denied = "Instagram is not affiliated with Snap Inc.";
-    expect(decideParent(p("Snap", denied), "Instagram", terms)).toEqual({ parent: null, parent_quote: denied, parent_flag: PARENT_FLAGS.mayDeny("Snap") });
+    expect(decideParent(p("Snap", denied), "Instagram", terms, ["Snap"])).toEqual({ ...none, parent_quote: denied, parent_flag: PARENT_FLAGS.mayDeny("Snap") });
   });
 
-  it("is asked for in the same call, never from a payment provider, partner, advertiser, licensor or affiliate list", () => {
+  it("is never an EU representative or a company the service is powered by", () => {
+    const rep = "Our EU representative is Rep Firm Ltd.";
+    expect(decideParent(p("Rep Firm", rep), "Instagram", terms, ["Rep Firm"])).toEqual({ ...none, parent_quote: rep, parent_flag: PARENT_FLAGS.otherRole("Rep Firm") });
+    const powered = "The assistant is powered by Model Labs Inc.";
+    expect(decideParent(p("Model Labs", powered), "Instagram", terms, ["Model Labs"])).toEqual({ ...none, parent_quote: powered, parent_flag: PARENT_FLAGS.otherRole("Model Labs") });
+  });
+
+  it("is asked for in the same call, with how the quote names it, and never for another reason", () => {
     expect(FACTS_SYSTEM).toContain(PARENT_RULES);
-    expect(PARENT_RULES).toContain("Never take it from a payment provider, a partner, an advertiser, a licensor, a company the data is shared with, or a list of affiliates.");
+    expect(PARENT_RULES).toContain('Answer parent_kind owns only when the quote says that company owns the service or its company, such as "a subsidiary of" or "part of". Otherwise answer provides.');
+    for (const never of [
+      "a payment provider; a partner; an advertiser; a licensor; a company the data is shared with; a list of affiliates;",
+      "an EU or UK representative, or a data protection officer or their firm;",
+      'a company whose technology or AI model the service uses, such as "powered by" or "built on";',
+      "an app store, a platform it is sold through, or a sign-in provider;",
+      "a reseller, distributor, local agent or billing agent;",
+      'a former owner or former name, such as "formerly", or a buyer named in a merger clause;',
+      'investors, such as "backed by"; the person\'s own employer or organisation.',
+    ])
+      expect(PARENT_RULES).toContain(never);
     expect(PARENT_RULES).toContain("If the document names no such company, or only the service's own company, leave parent and parent_quote empty.");
+  });
+
+  it("is shown as only its quote says: provided by, owned by, or a person's parent company", () => {
+    expect(readFileSync("supabase/migrations/20261221080000_parent_kind.sql", "utf8")).toContain("raise exception 'a parent note is open to the public'");
   });
 });

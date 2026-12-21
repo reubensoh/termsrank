@@ -222,9 +222,9 @@ describe("the admin controls", () => {
     for (const f of [{ parent: " Alpha " }, { effective_on: "2027-01-01" }, { parent: "" }, { effective_on: "" }]) expect(await landing(setFacts(form(f as never)))).toBe("/admin");
     expect(await landing(setFacts(form({ effective_on: "2027-02-30" })))).toBe("/admin?problem=date");
     expect(state.updates.map((u) => u.value)).toEqual([
-      { parent: "Alpha", parent_by: "person", parent_flag: null, parent_quote: null },
+      { parent: "Alpha", parent_by: "person", parent_flag: null, parent_quote: null, parent_kind: null },
       { effective_on: "2027-01-01" },
-      { parent: null, parent_by: "person", parent_flag: null, parent_quote: null },
+      { parent: null, parent_by: "person", parent_flag: null, parent_quote: null, parent_kind: null },
       { effective_on: null },
     ]);
   });

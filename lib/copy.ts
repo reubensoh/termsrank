@@ -112,6 +112,12 @@ export const COMING_SOON = "Coming soon";
 export const startsOn = (date: string) => `From ${date}`;
 export const notYetInForce = (date: string) => `This version takes effect on ${date}. It is not ranked yet.`;
 export const parentLine = (parent: string) => `Parent company: ${parent}.`;
+// PENDING the PO's signature (21 Dec 2026): a parent the reader found, saying only what its quote says.
+export const providedLine = (parent: string) => `Provided by ${parent}.`;
+export const ownedLine = (parent: string) => `Owned by ${parent}.`;
+// A person's parent says "Parent company". The reader's says what its quote shows: who provides it, or who owns it.
+export const companyLine = (parent: string, kind: string | null | undefined) =>
+  kind === "owns" ? ownedLine(parent) : kind === "provides" ? providedLine(parent) : parentLine(parent);
 // PENDING the PO's signature (21 Dec 2026): where a document says it applies, when it names one place or a few.
 // "For people in Singapore." "For people in the United Kingdom and Ireland."
 const WITH_THE = ["united kingdom", "united states", "european union", "european economic area", "netherlands", "philippines", "united arab emirates"];

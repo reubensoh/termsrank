@@ -270,7 +270,7 @@ export async function setAllowance(form: FormData) {
 export async function setFacts(form: FormData) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
-  const change: { company?: string; parent?: string | null; applies_to?: string | null; region_by?: string; region_flag?: null; region_quote?: null; parent_by?: string; parent_flag?: null; parent_quote?: null; effective_on?: string | null; replaces?: string | null } = {};
+  const change: { company?: string; parent?: string | null; applies_to?: string | null; region_by?: string; region_flag?: null; region_quote?: null; parent_by?: string; parent_flag?: null; parent_quote?: null; parent_kind?: null; effective_on?: string | null; replaces?: string | null } = {};
   if (form.has("effective_on")) {
     const date = String(form.get("effective_on")).trim();
     if (date && !isoDate(date)) redirect("/admin?problem=date");
@@ -279,7 +279,7 @@ export async function setFacts(form: FormData) {
   // A person's parent always stands: the AI never replaces it.
   if (form.has("parent")) {
     change.parent = String(form.get("parent")).trim().slice(0, 80) || null;
-    Object.assign(change, { parent_by: "person", parent_flag: null, parent_quote: null });
+    Object.assign(change, { parent_by: "person", parent_flag: null, parent_quote: null, parent_kind: null });
   }
   // Where the document applies, when it says it is for one place only. Only a person sets it. Empty means none.
   // A person's region always stands: the AI never replaces it.
