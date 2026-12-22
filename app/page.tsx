@@ -179,21 +179,6 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         </section>
       )}
 
-      {!term && !industry && mostRead.length > 0 && (
-        <section className="sec">
-          <h2>{MOST_READ}</h2>
-          <Carousel label={MOST_READ}>
-            {mostRead.map((d) => (
-              <Link key={d.id} href={`/d/${d.slug}`}>
-                <b>{d.company}</b>
-                <i>{withRegion(kindWords(d.doc_type), d.applies_to)}</i>
-                <strong className="num">{d.score.value.toFixed(1)}</strong>
-              </Link>
-            ))}
-          </Carousel>
-        </section>
-      )}
-
       {term && found.length === 0 && soon.length > 0 ? null : term ? (
         <section className="sec">
           <h2>{`Results for “${q}”`}</h2>
@@ -256,6 +241,21 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <p className="small">
             {UNDER_TABLE} <Link href="/method">{HOW_WE_SCORE}</Link>
           </p>
+        </section>
+      )}
+
+      {!term && !industry && mostRead.length > 0 && (
+        <section className="sec">
+          <h2>{MOST_READ}</h2>
+          <Carousel label={MOST_READ}>
+            {mostRead.map((d) => (
+              <Link key={d.id} href={`/d/${d.slug}`}>
+                <b>{d.company}</b>
+                <i>{withRegion(kindWords(d.doc_type), d.applies_to)}</i>
+                <strong className="num">{d.score.value.toFixed(1)}</strong>
+              </Link>
+            ))}
+          </Carousel>
         </section>
       )}
 

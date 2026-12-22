@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { MOST_READ, RECENTLY_READ } from "@/lib/copy";
+import { COMING_SOON, MOST_READ, RECENTLY_READ } from "@/lib/copy";
 
 // Made up documents and counts only.
 const mk = (company: string, value: number, industry = "Shopping") => ({
@@ -56,8 +56,8 @@ describe("most read this week (22 Dec 2026)", () => {
     expect(firstDay(new Date("2026-12-22T16:01:00Z"))).toBe("2026-12-17");
   });
 
-  // Pin moved, 22 Dec 2026: the PO put it under Recently read, and named it Trending.
-  it("shows on the home page as Trending, most read first, under the recent list", async () => {
+  // Pin moved, 22 Dec 2026: the PO named it Trending and put it under the leaderboard, above Coming soon.
+  it("shows on the home page as Trending, most read first, under the leaderboard", async () => {
     views.list = [
       { id: "shop-three", views: 12 },
       { id: "shop-one", views: 6 },
@@ -66,6 +66,10 @@ describe("most read this week (22 Dec 2026)", () => {
     const at = html.indexOf(`<h2>${MOST_READ}</h2>`);
     expect(MOST_READ).toBe("Trending");
     expect(at).toBeGreaterThan(html.indexOf(`<h2>${RECENTLY_READ}</h2>`));
+    expect(html.indexOf('<table class="board')).toBeGreaterThan(-1);
+    expect(at).toBeGreaterThan(html.indexOf('<table class="board'));
+    const soon = html.indexOf(`<h2>${COMING_SOON}</h2>`);
+    if (soon > -1) expect(at).toBeLessThan(soon);
     const list = html.slice(at, html.indexOf("</section>", at));
     expect(list.indexOf("Shop Three")).toBeLessThan(list.indexOf("Shop One"));
     expect(list).not.toContain("Shop Two");
