@@ -80,7 +80,7 @@ export const ACCOUNT = {
   match: "The two passwords do not match.",
   failed: "We could not change it. Try again.",
 } as const;
-// PENDING the PO's signature. The account page, in four parts (22 Dec 2026).
+// Signed by the PO, 22 Dec 2026. The account page, in four parts.
 export const ACCOUNT_PAGE = {
   nav: "Your account",
   readings: "Your readings",
