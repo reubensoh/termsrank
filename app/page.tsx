@@ -29,6 +29,7 @@ import { parentTable } from "@/lib/parents";
 import { READINGS_OFF, readingsOn } from "@/lib/readings-switch";
 import { freeReadingsLeft } from "@/lib/allowance";
 import { getViewer, serverClient } from "@/lib/supabase/server";
+import { trending, TRENDING_SHOWN } from "@/lib/trending";
 import { applies, POINTS, type Label } from "@/lib/questions";
 import {
   SHARE_TITLE,
@@ -54,6 +55,7 @@ import {
   NOT_READ_OFF,
   PREVIOUS_INDUSTRIES,
   RECENTLY_READ,
+  MOST_READ,
   SHOW_MORE,
   startsOn,
   TABLE_CAPTION,
@@ -92,10 +94,14 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const { q, problem, i } = params;
   const view = readView(params);
   // The table, and how many free readings a signed-in person has left under the box that spends them, at once.
-  const [{ docs, upcoming, leagues }, left] = await Promise.all([
+  // The most read list is a nicety: if its counts cannot be read, the page shows without it.
+  const [{ docs, upcoming, leagues }, left, viewed] = await Promise.all([
     loadLeague(),
     readingsOn() ? getViewer().then((viewer) => (viewer ? freeReadingsLeft(serverClient(), viewer) : null)) : null,
+    trending().catch(() => []),
   ]);
+  // Only documents this visitor may see in the table: published, ranked or not, and in force.
+  const mostRead = viewed.flatMap((v) => docs.filter((d) => d.id === v.id)).slice(0, TRENDING_SHOWN);
   const key: LeagueKey = `${view.audience}-${view.kind}`;
   const league = leagues[key];
   const term = typeof q === "string" ? q.trim().toLowerCase() : "";
@@ -157,6 +163,21 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         {typeof problem === "string" && Object.hasOwn(PROBLEMS, problem) && <p className="problem">{PROBLEMS[problem]}</p>}
         {left !== null && problem !== "limit" && <p className="small">{freeLeft(left)}</p>}
       </section>
+
+      {!term && !industry && mostRead.length > 0 && (
+        <section className="sec">
+          <h2>{MOST_READ}</h2>
+          <Carousel label={MOST_READ}>
+            {mostRead.map((d) => (
+              <Link key={d.id} href={`/d/${d.slug}`}>
+                <b>{d.company}</b>
+                <i>{withRegion(kindWords(d.doc_type), d.applies_to)}</i>
+                <strong className="num">{d.score.value.toFixed(1)}</strong>
+              </Link>
+            ))}
+          </Carousel>
+        </section>
+      )}
 
       {!term && !industry && docs.length > 0 && (
         <section className="sec">
