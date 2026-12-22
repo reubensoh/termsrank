@@ -172,12 +172,15 @@ describe("a reading that waits for an admin", () => {
 });
 
 describe("the lines under a document's title", () => {
-  it("give both dates in one short line, and do not repeat the banner", async () => {
+  // Pin moved, 22 Dec 2026: the PO cut the two date lines from under the title. About this reading gives both.
+  it("give no dates, since About this reading has them, and do not repeat the banner", async () => {
     const html = await open({ ...reading("ct1", "terms", "consumer"), own_date: "Effective: May 30, 2025", read_at: "2026-12-14T09:00:00Z" });
-    expect(html).toContain("Document dated: 30 May 2025<br/>Read on: 14 December 2026");
+    expect(html).not.toContain("Document dated:");
+    expect(html).not.toContain("Read on:");
+    expect(html).toContain("<dt>Read on</dt><dd>14 December 2026</dd><dt>Document dated</dt><dd>30 May 2025</dd>");
     expect(html).toContain("Think we got something wrong?");
     expect(html).not.toContain("Our AI can be wrong");
-    expect(await open({ ...reading("ct1", "terms", "consumer"), own_date: null })).toContain("Document gives no date<br/>Read on:");
+    expect(await open({ ...reading("ct1", "terms", "consumer"), own_date: null })).toContain("<dt>Document dated</dt><dd>No date given</dd>");
   });
 });
 
@@ -311,13 +314,20 @@ describe("a link to a document we hold already (21 Dec 2026)", () => {
 });
 
 describe("whether a person checked the reading (21 Dec 2026)", () => {
-  it("says so under the source, and in the facts at the foot, never who checked", async () => {
+  // Pin moved, 22 Dec 2026: the PO took the line out of the header. The banner says readings are made by AI, and the
+  // facts at the foot say who read it and whether a person checked it.
+  it("says so in the facts at the foot only, never who checked", async () => {
     const plain = (await open(reading("ck1", "terms", "consumer"))).replace(/&#x27;/g, "'");
-    expect(plain).toContain('<p class="dates">Made by AI. No person has checked this reading.</p>');
+    expect(plain).not.toContain("Made by AI.");
     expect(plain).toContain("<dt>Checked by a person</dt><dd>No</dd>");
     const checked = (await open({ ...reading("ck2", "terms", "consumer"), checked_at: "2026-12-21T13:00:00Z" })).replace(/&#x27;/g, "'");
-    expect(checked).toContain('<p class="dates">Made by AI. A person checked its findings on 21 December 2026.</p>');
+    expect(checked).not.toContain("Made by AI.");
     expect(checked).toContain("<dt>Checked by a person</dt><dd>21 December 2026</dd>");
+  });
+
+  it("gives the document's own date the British way in the facts too", async () => {
+    const html = await open({ ...reading("ck3", "terms", "consumer"), own_date: "November 12, 2026" });
+    expect(html).toContain("<dt>Document dated</dt><dd>12 November 2026</dd>");
   });
 });
 

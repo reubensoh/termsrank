@@ -49,7 +49,6 @@ describe("copy", () => {
     expect(copy.DESCRIPTION).toBe("Discover companies that promise you more.");
     expect(copy.SHARE_TITLE).toBe("TermsRank: Know what you agree to.");
     expect(copy.scoredOn(5)).toBe("Scored on 5/8 points");
-    expect([copy.datedLine("7 January 2025"), copy.readOnLine("17 December 2026")]).toEqual(["Document dated: 7 January 2025", "Read on: 17 December 2026"]);
   });
 
   it("holds the recourse marker, PENDING the PO's signature", () => {

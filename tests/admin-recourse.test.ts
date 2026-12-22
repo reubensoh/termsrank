@@ -210,6 +210,15 @@ describe("the admin page's words", () => {
     expect(await open({ problem: "busy" })).not.toContain("Problem:");
   });
 
+  it("shows what the free readings form sent back beside that form, where the page lands (22 Dec 2026)", async () => {
+    for (const [problem, words] of [["no-account", "No account has that email. They must sign up first."], ["allowance", "That number was not saved. Use 0 to 1000."], ["allowance-save", "That was not saved. Try again."]]) {
+      const html = await open({ problem });
+      const at = html.indexOf('id="allowances"');
+      expect(html.indexOf(words)).toBeGreaterThan(at);
+      expect(html.split(words)).toHaveLength(2);
+    }
+  });
+
   it("hold the batch buttons back while a batch runs, and say so", async () => {
     const html = await open({ queued: "6" });
     expect(html).toContain("6 started. Each one updates in the list below when it is done.");

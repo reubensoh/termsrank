@@ -258,7 +258,7 @@ export async function setAllowance(form: FormData) {
   const readings = Number(form.get("readings"));
   if (!email || !Number.isInteger(readings) || readings < 0 || readings > 1000) redirect("/admin?problem=allowance#allowances");
   const { data, error } = await serverClient().rpc("set_allowance", { p_email: email, p_readings: readings });
-  redirect(error ? "/admin?problem=save#allowances" : data ? "/admin?saved=allowance#allowances" : "/admin?problem=no-account#allowances");
+  redirect(error ? "/admin?problem=allowance-save#allowances" : data ? "/admin?saved=allowance#allowances" : "/admin?problem=no-account#allowances");
 }
 
 // Admin: the parent company, the date a document takes effect, or the older version it replaces. Each has its own form, and only the one sent is

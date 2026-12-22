@@ -58,6 +58,7 @@ const ADMIN_PROBLEMS: Record<string, string> = {
   "left-out": "We do not read that site.",
   name: "Give a company name.",
   "no-account": "No account has that email. They must sign up first.",
+  "allowance-save": "That was not saved. Try again.",
   off: "Readings are switched off.",
   replaced: "A newer version replaces that document.",
   replaces: "It can only replace an older version of the same kind.",
@@ -66,6 +67,8 @@ const ADMIN_PROBLEMS: Record<string, string> = {
   short: "Paste at least 200 words.",
   how: PASTE_HOW.missing,
 };
+// What the free readings form sends back is shown beside that form, where the page lands, not at the top.
+const ALLOWANCE_PROBLEMS = new Set(["allowance", "no-account", "allowance-save"]);
 const STATES: Record<string, string> = {
   done: "Read",
   failed: "Failed",
@@ -206,7 +209,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
       )}
       {running && <ReloadAfter seconds={BATCH_WAIT_SECONDS} to="/admin" />}
       {working && <RefreshWhile />}
-      {typeof problem === "string" && (
+      {typeof problem === "string" && !ALLOWANCE_PROBLEMS.has(problem) && (
         <p className="problem">
           {ADMIN_PROBLEMS[problem] ?? "Something went wrong. Try again."}
         </p>
@@ -328,6 +331,9 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
           </div>
           <div>
             {saved === "allowance" && <p className="problem">Saved.</p>}
+            {typeof problem === "string" && ALLOWANCE_PROBLEMS.has(problem) && (
+              <p className="problem" role="alert">{ADMIN_PROBLEMS[problem]}</p>
+            )}
             <div className="admin-inline">
               <input
                 name="email"
