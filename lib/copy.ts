@@ -181,8 +181,8 @@ export const ADMIN_SUGGESTED = {
 } as const;
 // Signed by the PO, 21 Dec 2026: admins only. A page whose site refused our reader may be pasted by hand and
 // published like any other (the PO, 22 Dec 2026).
-// PENDING the PO's signature. Admins only: a pasted text is checked against the page, copied again by an admin, and
-// published at once if they agree (22 Dec 2026).
+// Signed by the PO, 22 Dec 2026. Admins only: a pasted text is checked against the page, copied again by an admin,
+// and published at once if they agree.
 export const ADMIN_COMPARE = {
   note: "Pasted text. Copy the page yourself and paste it here.",
   label: "The page's text, copied by you",
