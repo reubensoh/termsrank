@@ -25,6 +25,7 @@ import { TRIAL_AT_ONCE } from "@/lib/trial";
 import { readingsOn } from "@/lib/readings-switch";
 import { getViewer, serverClient } from "@/lib/supabase/server";
 import { slugFor } from "@/lib/slug";
+import { checkPaste } from "@/lib/paste-check";
 
 
 // The one search box: a name searches, an address starts a reading.
@@ -185,6 +186,43 @@ export async function publishDoc(form: FormData) {
     .eq("read_at", String(form.get("read_at")))
     .select("id");
   redirect(error ? "/admin?problem=save" : data?.length ? "/admin" : "/admin?problem=changed");
+}
+
+// Admin: check a pasted reading against the page, copied again by the admin, and publish it at once if they agree
+// (the PO, 22 Dec 2026). Nothing is read again and no AI is used. See lib/paste-check.ts.
+export async function comparePasted(form: FormData) {
+  const viewer = await getViewer();
+  if (!viewer?.isAdmin) redirect("/");
+  const id = String(form.get("id"));
+  const readAt = String(form.get("read_at"));
+  const again = String(form.get("text") ?? "");
+  const back = (query: string) => `/admin?${query}&pid=${encodeURIComponent(id)}#doc-${id}`;
+  if (countWords(again) < MIN_WORDS) redirect(back("problem=short"));
+  const db = serverClient();
+  const { data: doc } = await db
+    .from("documents")
+    .select("id, status, awaiting_check, paste_count, read_at, parent_quote, region_quote, kind_quote, points(quotes)")
+    .eq("id", id)
+    .maybeSingle();
+  if (!doc || doc.status !== "done" || !doc.awaiting_check || doc.paste_count === 0) redirect(back("problem=changed"));
+  if (doc.read_at !== readAt) redirect(back("problem=changed"));
+  const { data: held } = await db.from("document_texts").select("body").eq("document_id", id).maybeSingle();
+  if (!held?.body) redirect(back("problem=save"));
+  const quotes = [
+    ...((doc.points ?? []) as { quotes: { text: string }[] }[]).flatMap((p) => (p.quotes ?? []).map((q) => q.text)),
+    ...[doc.parent_quote, doc.region_quote, doc.kind_quote].filter((q): q is string => !!q),
+  ];
+  const c = checkPaste(String(held.body), again, quotes);
+  const counts = `f=${c.found}&n=${c.sentences}&qf=${c.quotesFound}&qn=${c.quotes}`;
+  if (!c.pass) redirect(back(`compared=0&${counts}`));
+  const { data, error } = await db
+    .from("documents")
+    .update({ awaiting_check: false })
+    .eq("id", id)
+    .eq("status", "done")
+    .eq("read_at", readAt)
+    .select("id");
+  redirect(error ? back("problem=save") : data?.length ? `/admin?compared=1&${counts}` : back("problem=changed"));
 }
 
 // Admin: open the page again and read what it says now. The old reading stays on show meanwhile, and is kept as an

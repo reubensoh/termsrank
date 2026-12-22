@@ -1,11 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { PARENT_FLAGS, REGION_FLAGS } from "@/lib/region";
-import { ADMIN_CHECK, ADMIN_HELD_KIND, ADMIN_RECENT, ADMIN_REPEAT, PASTE_HOW, ADMIN_CATCH_UP, ADMIN_CONFIRM, ADMIN_LIST, ADMIN_SUGGESTED, READING_NOW, RECOURSE_MARKER } from "@/lib/copy";
+import { ADMIN_CHECK, ADMIN_COMPARE, ADMIN_HELD_KIND, ADMIN_RECENT, ADMIN_REPEAT, PASTE_HOW, ADMIN_CATCH_UP, ADMIN_CONFIRM, ADMIN_LIST, ADMIN_SUGGESTED, READING_NOW, RECOURSE_MARKER } from "@/lib/copy";
 
 // Made up documents only.
 vi.mock("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); }, useRouter: () => ({ replace: () => {} }) }));
-vi.mock("@/app/actions", () => ({ catchUp: vi.fn(), readMany: vi.fn(), readPasted: vi.fn(), removeDoc: vi.fn(), setIndustry: vi.fn(), showAnyway: vi.fn(), markChecked: vi.fn(), removeCheck: vi.fn(), setFacts: vi.fn(), publishDoc: vi.fn(), readAgain: vi.fn(), setAllowance: vi.fn() }));
+vi.mock("@/app/actions", () => ({ catchUp: vi.fn(), readMany: vi.fn(), readPasted: vi.fn(), removeDoc: vi.fn(), setIndustry: vi.fn(), showAnyway: vi.fn(), markChecked: vi.fn(), removeCheck: vi.fn(), setFacts: vi.fn(), publishDoc: vi.fn(), comparePasted: vi.fn(), readAgain: vi.fn(), setAllowance: vi.fn() }));
 const result = vi.hoisted(() => ({ error: null as null | { message: string } }));
 const docs = [
   { id: "a", slug: "a", company: "Shop A", url: "https://a.test/terms", status: "done", error: null, industry: "Shopping", points: [{ n: 7, raised_by_rule: true }] },
@@ -308,14 +308,41 @@ describe("the admin page's words", () => {
     expect(html).toContain('<a href="/admin?url=https%3A%2F%2Fxxx.test%2Fterms#paste">Paste the text by hand instead</a>');
   });
 
-  it("offer Publish for a pasted reading of a site that refused our reader (22 Dec 2026)", async () => {
+  // Pin moved, 22 Dec 2026: a pasted reading is no longer published by eye. The admin pastes the page again, the two
+  // are compared, and it publishes at once if they agree. A site nobody has published keeps its Publish button.
+  it("offer the compare box, not Publish, for a pasted reading of a site that refused our reader (22 Dec 2026)", async () => {
     const w = { id: "w", slug: "w", company: "www.test", url: "https://www.test/terms", status: "done", error: null, industry: "Shopping", points: [], awaiting_check: true, paste_count: 1, read_at: "2026-12-21T03:00:00Z", site_refused: true };
     docs.push(w as never);
     const html = await open();
     docs.pop();
     const row = html.slice(html.indexOf('id="doc-w"'));
-    expect(row).toContain("Pasted text. Compare it with the page first.");
-    expect(row.slice(0, row.indexOf("Read again"))).toContain(">Publish<");
+    const own = row.slice(0, row.indexOf("Read again"));
+    expect(own).toContain(ADMIN_COMPARE.note);
+    expect(own).toContain(`aria-label="${ADMIN_COMPARE.label.replace("'", "&#x27;")}"`);
+    expect(own).toContain(ADMIN_COMPARE.button);
+    expect(own).not.toContain(">Publish<");
+  });
+
+  it("show a failed comparison beside its document, opened, and a passed one at the top (22 Dec 2026)", async () => {
+    const w = { id: "w", slug: "w", company: "www.test", url: "https://www.test/terms", status: "done", error: null, industry: "Shopping", points: [], awaiting_check: true, paste_count: 1, read_at: "2026-12-21T03:00:00Z", site_refused: true };
+    docs.push(w as never);
+    const failed = await open({ compared: "0", f: "30", n: "41", qf: "1", qn: "2", pid: "w" });
+    const passed = await open({ compared: "1", f: "41", n: "41", qf: "2", qn: "2" });
+    docs.pop();
+    const words = ADMIN_COMPARE.failed(30, 41, 39, 1, 2).join(" ");
+    expect(failed.indexOf(words)).toBeGreaterThan(failed.indexOf('id="doc-w"'));
+    expect(failed).toContain('<details id="doc-w" open="">');
+    expect(passed).toContain(ADMIN_COMPARE.passed(41, 41, 2, 2).join(" "));
+  });
+
+  it("offer Publish, with no compare box, for a site nobody has published", async () => {
+    const w = { id: "w", slug: "w", company: "www.test", url: "https://www.test/terms", status: "done", error: null, industry: "Shopping", points: [], awaiting_check: true, paste_count: 0, read_at: "2026-12-21T03:00:00Z", site_refused: false };
+    docs.push(w as never);
+    const html = await open();
+    docs.pop();
+    const own = html.slice(html.indexOf('id="doc-w"')).split("Read again")[0];
+    expect(own).toContain(">Publish<");
+    expect(own).not.toContain(ADMIN_COMPARE.button);
   });
 
   it("find a document by its company or address", async () => {

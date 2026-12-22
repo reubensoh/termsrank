@@ -6,6 +6,7 @@ import {
   markChecked,
   removeCheck,
   publishDoc,
+  comparePasted,
   readAgain,
   readMany,
   setAllowance,
@@ -27,6 +28,7 @@ import {
   BATCH_WAITING,
   RECOURSE_MARKER,
   ADMIN_PASTE,
+  ADMIN_COMPARE,
   ADMIN_RECENT,
   ADMIN_REPEAT,
   ADMIN_HELD_KIND,
@@ -44,6 +46,7 @@ import { parentLean, regionLean, type Lean as LeanWay } from "@/lib/region";
 import { PendingButton } from "@/app/_ui/pending-button";
 import { RefreshWhile } from "@/app/_ui/refresh-while";
 import { busyNow } from "@/lib/busy";
+import { sentencesNeeded } from "@/lib/paste-check";
 import { ConfirmButton } from "@/app/_ui/confirm-button";
 import { ReloadAfter } from "@/app/_ui/reload-after";
 
@@ -85,7 +88,9 @@ export const maxDuration = 300;
 export default async function Page({ searchParams }: PageProps<"/admin">) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
-  const { queued, problem, url, saved, q, all } = await searchParams;
+  const { queued, problem, url, saved, q, all, compared, pid, f, n, qf, qn } = await searchParams;
+  const num = (v: string | string[] | undefined) => (typeof v === "string" && /^\d+$/.test(v) ? Number(v) : 0);
+  const counts = [num(f), num(n), num(qf), num(qn)] as const;
   // A batch was just started. The page holds the batch buttons back for a while, then opens itself again.
   const running = typeof queued === "string" && Number(queued) > 0;
   // The server key: the public key cannot read a link's error or tries (the page checked this is an admin).
@@ -209,7 +214,8 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
       )}
       {running && <ReloadAfter seconds={BATCH_WAIT_SECONDS} to="/admin" />}
       {working && <RefreshWhile />}
-      {typeof problem === "string" && !ALLOWANCE_PROBLEMS.has(problem) && (
+      {compared === "1" && <p className="problem">{ADMIN_COMPARE.passed(...counts).join(" ")}</p>}
+      {typeof problem === "string" && !ALLOWANCE_PROBLEMS.has(problem) && typeof pid !== "string" && (
         <p className="problem">
           {ADMIN_PROBLEMS[problem] ?? "Something went wrong. Try again."}
         </p>
@@ -459,7 +465,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
         {list.map((d) => {
           const reasons = why(d);
           return (
-            <details key={d.id} id={`doc-${d.id}`} open={reasons.length > 0}>
+            <details key={d.id} id={`doc-${d.id}`} open={reasons.length > 0 || pid === d.id}>
               <summary className="admin-row">
                 <span className="who">
                   <b className="name">{d.company}</b>
@@ -600,15 +606,28 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                       <Lean lean={parentLean(d.parent_flag, d.parent_suggested)} />
                     </span>
                   )}
-                  {waiting.includes(d) && (
+                  {waiting.includes(d) && d.paste_count > 0 && (
+                    <form action={comparePasted} className="publish compare">
+                      <input type="hidden" name="id" value={d.id} />
+                      <input type="hidden" name="read_at" value={d.read_at} />
+                      <span className="note">{ADMIN_COMPARE.note}</span>
+                      {pid === d.id && typeof problem === "string" && (
+                        <span className="problem" role="alert">{ADMIN_PROBLEMS[problem] ?? "Something went wrong. Try again."}</span>
+                      )}
+                      {pid === d.id && compared === "0" && (
+                        <span className="problem" role="alert">
+                          {ADMIN_COMPARE.failed(counts[0], counts[1], sentencesNeeded(counts[1]), counts[2], counts[3]).join(" ")}
+                        </span>
+                      )}
+                      <textarea name="text" rows={4} required aria-label={ADMIN_COMPARE.label} placeholder={ADMIN_COMPARE.label} />
+                      <PendingButton label={ADMIN_COMPARE.button} busy={ADMIN_COMPARE.busy} />
+                    </form>
+                  )}
+                  {waiting.includes(d) && d.paste_count === 0 && (
                     <form action={publishDoc} className="publish">
                       <input type="hidden" name="id" value={d.id} />
                       <input type="hidden" name="read_at" value={d.read_at} />
-                      <span className="note">
-                        {d.paste_count > 0
-                          ? "Pasted text. Compare it with the page first."
-                          : "A site nobody has published. Check the name and the page first."}
-                      </span>
+                      <span className="note">A site nobody has published. Check the name and the page first.</span>
                       <PendingButton label="Publish" busy={BUSY.publish} />
                     </form>
                   )}
