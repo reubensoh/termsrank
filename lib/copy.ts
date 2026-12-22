@@ -21,9 +21,9 @@ export const GAMBLING_SCOPE = "These points do not check licences or safer gambl
 export const HELD_LINE = "We do not show this type of document yet.";
 // Signed by the PO, 20 Dec 2026: a reading shown to signed-in people only, seen signed out.
 export const SIGN_IN_TO_SEE = "Sign in to see this reading.";
-// PENDING the PO's signature (22 Dec 2026): in the admin list of free readings, what each person has left.
+// Signed by the PO, 22 Dec 2026: in the admin list of free readings, what each person has left.
 export const ALLOWANCE_LEFT = (left: number, limit: number) => `${left} of ${limit} left`;
-// PENDING the PO's signature (22 Dec 2026): Gambling and Adult show only to those who tick 18 or over.
+// Signed by the PO, 22 Dec 2026: Gambling and Adult show only to those who tick 18 or over.
 export const OVER_18 = {
   heading: "What you see",
   label: "I am 18 or over. Show Gambling and Adult readings.",
@@ -102,7 +102,6 @@ export const ACCOUNT_PAGE = {
   noLimit: "Admins have no limit.",
   added: "What you added",
   none: "You have not added a document yet.",
-  // states.held is PENDING the PO's signature (22 Dec 2026). The rest are signed.
   states: { read: "Read", waiting: "Waiting for a check", reading: "Reading now", failed: "Could not read", repeat: "Read before", held: "Not shown yet" },
   paste: "Paste it",
   all: (n: number) => `Show all ${n}`,
