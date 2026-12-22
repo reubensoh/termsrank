@@ -181,6 +181,20 @@ export const ADMIN_SUGGESTED = {
 } as const;
 // Signed by the PO, 21 Dec 2026: admins only. A page whose site refused our reader may be pasted by hand and
 // published like any other (the PO, 22 Dec 2026).
+// Signed by the PO, 22 Dec 2026. Admins only: a pasted text is checked against the page, copied again by an admin,
+// and published at once if they agree.
+export const ADMIN_COMPARE = {
+  note: "Pasted text. Copy the page yourself and paste it here.",
+  label: "The page's text, copied by you",
+  button: "Compare and publish",
+  busy: "Comparing…",
+  passed: (f: number, n: number, qf: number, qn: number) => [`Published. ${f} of ${n} sentences matched.`, `${qf} of ${qn} quotes matched.`],
+  failed: (f: number, n: number, need: number, qf: number, qn: number) => [
+    "Not published. The two texts do not agree.",
+    `${f} of ${n} sentences matched. We need ${need}.`,
+    `${qf} of ${qn} quotes matched. We need all.`,
+  ],
+} as const;
 export const ADMIN_PASTE = {
   how: "For pages our reader can't load, or PDFs. Add the page's address, then paste the text.",
 } as const;

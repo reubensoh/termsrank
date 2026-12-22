@@ -423,6 +423,9 @@ main.wrap > .problem { margin-left: 0; }
 .admin-list .quiet { display: block; color: var(--ink-2); }
 .admin-list .note { display: block; color: var(--ink-2); border-left: 2px solid var(--ink); padding-left: 10px; margin-top: 12px; }
 .admin-list .publish .btn { margin-top: 12px; padding: 7px 16px; }
+.admin-list .compare { width: 100%; }
+.admin-list .compare textarea { width: 100%; margin-top: 10px; }
+.admin-list .compare .problem { display: block; margin-top: 8px; }
 .admin-list td .link { text-decoration: underline; text-underline-offset: 3px; }
 .admin-list td > form + form { margin-top: 8px; }
 @media (max-width: 900px) {
