@@ -179,12 +179,10 @@ export const ADMIN_SUGGESTED = {
     empty: "Likely for everywhere. Leave it empty and Save.",
   },
 } as const;
-// Signed by the PO, 21 Dec 2026: admins only. A page whose site refused our reader is never pasted by hand.
+// Signed by the PO, 21 Dec 2026: admins only. A page whose site refused our reader may be pasted by hand and
+// published like any other (the PO, 22 Dec 2026).
 export const ADMIN_PASTE = {
   how: "For pages our reader can't load, or PDFs. Add the page's address, then paste the text.",
-  refused: "That site refused our reader. We do not paste it.",
-  // A tester may paste a refused site for themself; it is never published until the lawyer answers (the PO, 21 Dec).
-  private: "That site refused our reader. It stays private until the lawyer answers.",
 } as const;
 // Signed by the PO, 21 Dec 2026: admins only. How a pasted text was got, kept as the record of the method.
 export const PASTE_HOW = {
@@ -353,20 +351,31 @@ export const ADMIN_TRIAL = {
   confirm: "Read these documents with the new instructions? Each is a new AI reading, which we pay for. Nothing on the site changes.",
 } as const;
 
-// PENDING the PO's signature. Documents we did not read: admins only until it is cleared to go public.
+// Signed by the PO, 22 Dec 2026. Sites that block our reader, in public. The block is on our
+// reader, not on people, so anyone may copy a page by hand and we read it.
 export const NOT_READ = {
-  title: "Documents we did not read",
-  intro: ["We read only pages whose sites allow automated reading.", "These sites ask automated readers not to read them.", "We do not publish readings of them."],
+  title: "Sites that block our reader",
+  intro: [
+    "These sites stop our reader from reading their terms.",
+    "We follow their rules and do not get round them.",
+    "A person can still copy their terms by hand.",
+    "Signed in? Paste the text, and we will read it.",
+  ],
   reasons: {
-    robots_all: "This site asks robots not to read that page.",
-    robots_ours: "This site asks our reader not to read that page.",
-    tdm: "This site reserves its text from machine reading.",
+    robots_all: "Its robots file shuts out every automated reader.",
+    robots_ours: "Its robots file names our reader and shuts it out.",
+    tdm: "It reserves its text from machine reading.",
+    server_401: "Its terms sit behind a sign in.",
+    server_403: "Its server turned our reader away twice.",
+    server_429: "Its server turned us away for asking too often.",
+    server_451: "Its server cited legal reasons for turning us away.",
   },
+  others: (n: number) => `It lets ${n} named readers in, but not ours.`,
+  paste: "Paste it",
   checked: (month: string) => `Last checked ${month}`,
-  cols: { site: "Site", document: "Document", reason: "Why", checked: "Checked" },
-  empty: "No site asks us not to read its documents.",
-  admin: "Not shown to the public yet.",
-  link: "Documents we did not read",
+  cols: { site: "Site", document: "Document", reason: "What blocks us", checked: "Checked" },
+  empty: "No site blocks our reader right now.",
+  link: "Sites that block our reader",
 } as const;
 
 // Signed by the PO, 21 Dec 2026. Documents held as not a main document, shown under the company's main document.
@@ -377,5 +386,11 @@ export const SUB_DOCS = {
   points: "What it says",
 } as const;
 
-// PENDING the PO's signature. The home page's list of the documents read most in the last seven days (22 Dec 2026).
+// Signed by the PO, 22 Dec 2026. The home page's list of the documents read most in the last seven days.
 export const MOST_READ = "Most read this week";
+
+// Signed by the PO, 22 Dec 2026. A link to a page that is not terms or a privacy policy.
+export const FIND_TERMS = {
+  notLegal: "That page is not a terms or privacy page.",
+  none: "We could not find its terms. Paste the link to them.",
+} as const;

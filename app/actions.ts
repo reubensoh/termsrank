@@ -24,12 +24,8 @@ import { NEXT_VERSION } from "@/lib/reading-next";
 import { TRIAL_AT_ONCE } from "@/lib/trial";
 import { readingsOn } from "@/lib/readings-switch";
 import { getViewer, serverClient } from "@/lib/supabase/server";
+import { slugFor } from "@/lib/slug";
 
-function slugFor(url: URL) {
-  const host = url.hostname.replace(/^www\./, "");
-  const tail = url.pathname.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").slice(-40);
-  return `${host}-${tail || "home"}`.toLowerCase().slice(0, 80) + "-" + Math.random().toString(36).slice(2, 6);
-}
 
 // The one search box: a name searches, an address starts a reading.
 export async function search(form: FormData) {
@@ -118,9 +114,9 @@ export async function readPasted(form: FormData) {
   const db = serverClient();
   // A failed or earlier reading at this address is read again from the pasted text.
   const held = await findByAddress(db, url.toString());
-  const { data: old } = held ? await db.from("documents").select("id, slug, site_refused").eq("id", held.id).maybeSingle() : { data: null };
-  // A page whose site refused our reader is never copied by hand: we say we obey robots.txt.
-  if (old?.site_refused) redirect("/admin?problem=refused");
+  const { data: old } = held ? await db.from("documents").select("id, slug").eq("id", held.id).maybeSingle() : { data: null };
+  // A page whose site refused our reader may be copied by hand: the block is on our reader, not on people (the PO,
+  // 22 Dec 2026). Our reader still obeys it.
   if (old && (await replacementOf(db, old.id))) redirect("/admin?problem=replaced");
   let row: { id: string; slug: string } | null = old;
   if (!row) {
@@ -152,11 +148,12 @@ export async function pasteOwn(form: FormData) {
   const db = serverClient();
   const { data: doc } = await db
     .from("documents")
-    .select("id, slug, url, created_by")
+    .select("id, slug, url, created_by, site_refused")
     .eq("id", String(form.get("id") ?? ""))
     .maybeSingle();
-  // An admin pastes in /admin instead.
-  if (!doc || viewer.isAdmin || doc.created_by !== viewer.id) redirect("/");
+  // An admin pastes in /admin instead. A page whose site blocks our reader may be pasted by anyone signed in, and becomes
+  // theirs (the PO, 22 Dec 2026).
+  if (!doc || viewer.isAdmin || (doc.created_by !== viewer.id && !doc.site_refused)) redirect("/");
   if (leftOut(doc.url)) redirect(`/d/${doc.slug}?problem=closed`);
   const text = String(form.get("text") ?? "").trim();
   if (countWords(text) < MIN_WORDS) redirect(`/d/${doc.slug}?problem=short`);
@@ -179,15 +176,12 @@ export async function publishDoc(form: FormData) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
   const db = serverClient();
-  // A reading of a page whose site refused our reader stays private: we say we obey robots.txt.
-  const { data: doc } = await db.from("documents").select("site_refused").eq("id", String(form.get("id"))).maybeSingle();
-  if (doc?.site_refused) redirect("/admin?problem=private");
+  // A pasted reading of a page whose site refused our reader is published like any other (the PO, 22 Dec 2026).
   const { data, error } = await db
     .from("documents")
     .update({ awaiting_check: false })
     .eq("id", String(form.get("id")))
     .eq("status", "done")
-    .eq("site_refused", false)
     .eq("read_at", String(form.get("read_at")))
     .select("id");
   redirect(error ? "/admin?problem=save" : data?.length ? "/admin" : "/admin?problem=changed");

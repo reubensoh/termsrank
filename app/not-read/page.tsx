@@ -1,39 +1,36 @@
-import { redirect } from "next/navigation";
+import Link from "next/link";
 import { NOT_READ } from "@/lib/copy";
 import { kindWords } from "@/lib/league";
-import { checkRefusal, isStale, mayList, type NotReadReason } from "@/lib/not-read";
+import { checkRefusal, isStale, mayList, SERVER_REFUSAL, serverDue, type NotReadReason } from "@/lib/not-read";
 import { siteOf } from "@/lib/sites";
-import { getViewer, serverClient } from "@/lib/supabase/server";
+import { serverClient } from "@/lib/supabase/server";
 
 export const metadata = { title: NOT_READ.title };
 export const maxDuration = 60;
 
 const month = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 
-// Admins only until the list is cleared to go public. Each entry is checked again before it is listed, and again once
-// its check is a week old; an entry whose site now allows reading leaves the list.
+// In public (the PO, 22 Dec 2026). Each entry is checked again before it is listed, and again once its check is a week
+// old; an entry whose site no longer blocks us leaves the list. A server that turned us away is asked again only a day
+// after, so a passing fault never lists a site.
 export default async function Page() {
-  const viewer = await getViewer();
-  if (!viewer?.isAdmin) redirect("/");
   const db = serverClient();
-  const [{ data: docs, error }, { data: adminRows }] = await Promise.all([
-    db
-      .from("documents")
-      .select("id, url, doc_type, status, site_refused, created_by, refusal_reason, refusal_rule, refusal_checked_at")
-      .eq("site_refused", true)
-      .eq("status", "failed"),
-    db.from("admins").select("user_id"),
-  ]);
+  const { data: docs, error } = await db
+    .from("documents")
+    .select("id, slug, url, doc_type, status, error, created_at, site_refused, refusal_reason, refusal_rule, refusal_others, refusal_checked_at")
+    .eq("site_refused", true)
+    .eq("status", "failed");
   if (error) throw new Error(`Not read list failed: ${error.message}`);
-  const admins = new Set((adminRows ?? []).map((a) => String(a.user_id)));
-  const listed = (docs ?? []).filter((d) => mayList(d, admins));
+  const listed = (docs ?? []).filter((d) => mayList(d));
 
   const rows = await Promise.all(
     listed.map(async (d) => {
       if (!isStale(d.refusal_checked_at)) return d;
-      const found = await checkRefusal(d.url);
+      const byServer = d.error === SERVER_REFUSAL;
+      if (byServer && !serverDue(d.created_at)) return d;
+      const found = await checkRefusal(d.url, { server: byServer });
       const now = new Date().toISOString();
-      const change = { refusal_reason: found?.reason ?? null, refusal_rule: found?.rule ?? null, refusal_checked_at: now };
+      const change = { refusal_reason: found?.reason ?? null, refusal_rule: found?.rule ?? null, refusal_others: found?.others ?? null, refusal_checked_at: now };
       await db.from("documents").update(change).eq("id", d.id);
       return { ...d, ...change };
     }),
@@ -45,7 +42,6 @@ export default async function Page() {
   return (
     <>
       <header className="doc-head">
-        <div className="co">{NOT_READ.admin}</div>
         <h1>{NOT_READ.title}</h1>
       </header>
       <div className="not-read">
@@ -70,10 +66,15 @@ export default async function Page() {
                   <td>{siteOf(d.url)}</td>
                   <td>{kindWords(d.doc_type)}</td>
                   <td>
-                    {NOT_READ.reasons[d.refusal_reason as NotReadReason]}
+                    {d.refusal_reason === "robots_all" && d.refusal_others ? NOT_READ.others(d.refusal_others) : NOT_READ.reasons[d.refusal_reason as NotReadReason]}
                     <small title={d.refusal_rule ?? undefined}>{d.refusal_rule}</small>
                   </td>
-                  <td>{NOT_READ.checked(month(d.refusal_checked_at!))}</td>
+                  <td>
+                    {NOT_READ.checked(month(d.refusal_checked_at!))}
+                    <small>
+                      <Link href={`/d/${d.slug}`}>{NOT_READ.paste}</Link>
+                    </small>
+                  </td>
                 </tr>
               ))}
             </tbody>

@@ -3,6 +3,8 @@ import { isIP } from "node:net";
 import { isPrivate } from "./address";
 import { cleanText, htmlToText, metaReserved, titleOf } from "./html";
 import { leftOut } from "./left-out";
+import { homePageLinks, type Found } from "./find-legal";
+import { FIND_TERMS } from "./copy";
 import { BOT, get, PrivateAddress, type Got } from "./net-get";
 
 const MAX_BYTES = 3_000_000;
@@ -18,6 +20,12 @@ const DNS_MS = 5_000;
 export class Refused extends Error {}
 // The site itself said no: robots.txt, a reservation, or a refusal. A tester may not paste such a page.
 export class SiteRefused extends Refused {}
+// Not terms or a privacy policy, but a page that links to them: those are read instead (the PO, 22 Dec 2026).
+export class HomePage extends Refused {
+  constructor(public found: Found) {
+    super(FIND_TERMS.notLegal);
+  }
+}
 
 export async function checkedUrl(raw: string) {
   let url: URL;
@@ -115,7 +123,8 @@ export async function robotsAllows(url: URL, a: Attempt = attempt()) {
 
 // The robots.txt decision, with the rule that made it: whether the rule names our reader or every reader, and its line.
 // A refusal with no rule (a server error, too many requests, no answer) has no line: the site published no rule.
-export type RobotsRule = { allowed: boolean; for: "ours" | "all" | null; line: string | null };
+// "others" counts the readers the file names and lets read the page, when a rule for every reader keeps ours out.
+export type RobotsRule = { allowed: boolean; for: "ours" | "all" | null; line: string | null; others?: number };
 export async function robotsRule(url: URL, a: Attempt = attempt()): Promise<RobotsRule> {
   let text = "";
   try {
@@ -151,13 +160,33 @@ export async function robotsRule(url: URL, a: Attempt = attempt()): Promise<Robo
   const named = groups.filter((g) => g.agents.includes(BOT.toLowerCase()));
   const rules = (named.length ? named : groups.filter((g) => g.agents.includes("*"))).flatMap((g) => g.rules);
   const path = url.pathname + url.search;
-  let best: { allow: boolean; path: string } | null = null;
-  for (const rule of rules) {
-    if (pathMatches(rule.path, path) && (!best || rule.path.length > best.path.length || (rule.path.length === best.path.length && rule.allow))) best = rule;
-  }
+  const decide = (list: { allow: boolean; path: string }[]) => {
+    let best: { allow: boolean; path: string } | null = null;
+    for (const rule of list) {
+      if (pathMatches(rule.path, path) && (!best || rule.path.length > best.path.length || (rule.path.length === best.path.length && rule.allow))) best = rule;
+    }
+    return best;
+  };
+  const best = decide(rules);
   if (!best) return { allowed: true, for: null, line: null };
   const agent = named.length ? BOT : "*";
-  return { allowed: best.allow, for: named.length ? "ours" : "all", line: `User-agent: ${agent} / ${best.allow ? "Allow" : "Disallow"}: ${best.path}` };
+  const line = `User-agent: ${agent} / ${best.allow ? "Allow" : "Disallow"}: ${best.path}`;
+  if (named.length || best.allow) return { allowed: best.allow, for: named.length ? "ours" : "all", line };
+  // The readers this file names and lets read the page, each counted once, with all its rules together.
+  const agents = new Set(groups.flatMap((g) => g.agents).filter((n) => n && n !== "*"));
+  let others = 0;
+  for (const name of agents) {
+    const own = decide(groups.filter((g) => g.agents.includes(name)).flatMap((g) => g.rules));
+    if (!own || own.allow) others++;
+  }
+  return { allowed: false, for: "all", line, others };
+}
+
+// The page's own answer to our reader, with no redirect followed: for the list of sites that block it.
+export async function pageStatus(url: URL, a: Attempt = attempt()) {
+  const res = await get(url, { accept: "text/html,text/plain", signal: within(a, PAGE_MS) });
+  res.discard();
+  return res.status;
 }
 
 // The site's text and data mining file (TDMRep, /.well-known/tdmrep.json). The first rule that matches decides, as its
@@ -226,6 +255,10 @@ export async function fetchDocument(raw: string) {
   if (metaReserved(html)) throw new SiteRefused("This site reserves its text from machine reading.");
   const title = titleOf(html);
   const text = type.includes("plain") ? cleanText(html) : htmlToText(html);
+  // A page that is not terms or a privacy policy is never read: its own legal pages are, or nothing is.
+  const legal = type.includes("plain") ? null : homePageLinks(url.toString(), title, text, html);
+  if (legal === "none") throw new Refused(FIND_TERMS.none);
+  if (legal) throw new HomePage(legal);
   const words = countWords(text);
   if (words < 200) throw new Refused("We found too little text on that page.");
   return { url: url.toString(), title, text, words };

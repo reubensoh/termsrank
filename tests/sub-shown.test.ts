@@ -60,7 +60,7 @@ describe("documents held as not main ones (21 Dec 2026)", () => {
     expect(isShownSub({ ...sub, kind: "main" }, false)).toBe(false);
     expect(isShownSub({ ...sub, industry: "Productivity" }, false)).toBe(false);
     expect(isShownSub({ ...sub, awaiting_check: true }, false)).toBe(false);
-    expect(isShownSub({ ...sub, site_refused: true }, false)).toBe(false);
+    expect(isShownSub({ ...sub, site_refused: true }, false)).toBe(true); // a pasted copy, published (22 Dec 2026)
     expect(isShownSub({ ...sub, same_as: "x" }, false)).toBe(false);
     expect(isShownSub({ ...sub, held_from: "Held" }, false)).toBe(false);
   });

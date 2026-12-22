@@ -87,6 +87,13 @@ describe("a tester pasting the text of their own failed link", () => {
     expect(state.jobs).toHaveLength(1);
   });
 
+  it("lets anyone signed in paste a page whose site blocks our reader (22 Dec 2026)", async () => {
+    state.doc = { ...failed, created_by: "other", site_refused: true };
+    expect(await landing(pasteOwn(form({ text: words(250) })))).toBe("/d/shop");
+    expect(state.rpcs).toEqual([["start_paste", { p_document_id: "doc-1", p_viewer: "tester", p_limit: 3, p_tries: 3 }]]);
+    expect(state.jobs).toHaveLength(1);
+  });
+
   it.each([
     ["someone else added the link", { created_by: "other" }, "/"],
     ["the document is left out until the lawyer answers", { url: "https://telegram.org/tos" }, "/d/shop?problem=closed"],
@@ -126,16 +133,16 @@ describe("the admin controls", () => {
   it("publish a finished reading only", async () => {
     state.viewer = { id: "admin", isAdmin: true };
     expect(await landing(publishDoc(form({ read_at: "T1" })))).toBe("/admin");
-    expect(state.updates[0]).toEqual({ value: { awaiting_check: false }, where: [["id", "doc-1"], ["status", "done"], ["site_refused", false], ["read_at", "T1"]] });
+    expect(state.updates[0]).toEqual({ value: { awaiting_check: false }, where: [["id", "doc-1"], ["status", "done"], ["read_at", "T1"]] });
     state.claim = false;
     expect(await landing(publishDoc(form({ read_at: "T1" })))).toBe("/admin?problem=changed");
   });
 
-  it("never publish a reading of a site that refused our reader: it stays private (21 Dec 2026)", async () => {
+  it("publish a pasted reading of a site that refused our reader like any other (22 Dec 2026)", async () => {
     state.viewer = { id: "admin", isAdmin: true };
     state.doc = { ...failed, status: "done", site_refused: true };
-    expect(await landing(publishDoc(form({ read_at: "T1" })))).toBe("/admin?problem=private");
-    expect(state.updates).toEqual([]);
+    expect(await landing(publishDoc(form({ read_at: "T1" })))).toBe("/admin");
+    expect(state.updates[0]).toEqual({ value: { awaiting_check: false }, where: [["id", "doc-1"], ["status", "done"], ["read_at", "T1"]] });
   });
 
   it("read a finished page again without taking it down, and note a failure beside it", async () => {
