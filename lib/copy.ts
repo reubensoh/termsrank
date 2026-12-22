@@ -106,7 +106,7 @@ export const ACCOUNT_PAGE = {
   paste: "Paste it",
   all: (n: number) => `Show all ${n}`,
   fewer: "Show fewer",
-  signIn: "Sign in",
+  signIn: "Email and password", // Signed by the PO, 22 Dec 2026
   email: "Email",
   data: "Your data",
   deleteLines: ["Deleting your account cannot be undone.", "The documents you added stay on the site.", "We no longer link them to you."],
