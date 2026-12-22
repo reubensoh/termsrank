@@ -53,7 +53,7 @@ export const privacyNotice = (f: LegalFacts): Section[] => [
       "Signing in sets cookies that keep you signed in.",
       "We record which documents you add, with the date.",
       "If you paste a document's text, we keep it.",
-      // PENDING the PO's signature (22 Dec 2026).
+      // Signed by the PO, 22 Dec 2026.
       "We keep whether you ticked 18 or over, and when.",
       `We delete an account after ${f.keepAccounts} without a sign in.`,
     ],
@@ -94,7 +94,7 @@ export const privacyNotice = (f: LegalFacts): Section[] => [
       "You can ask what personal data we hold about you.",
       "You can ask us to correct it.",
       "You can ask us to close your account.",
-      // PENDING the PO's signature (22 Dec 2026): the account page now deletes an account.
+      // Signed by the PO, 22 Dec 2026: the account page now deletes an account.
       "You can also delete it yourself in Your account.",
       "Write to privacy@regal-pines.com.",
       "We reply within 30 days.",
