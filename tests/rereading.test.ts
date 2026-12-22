@@ -173,6 +173,11 @@ describe("a link a visitor added", () => {
     expect(saved()).toMatchObject({ company: "Sample", awaiting_check: true });
   });
 
+  it("publishes a site nobody has published when the name is the site's own address (22 Dec 2026)", async () => {
+    await runReading("doc-1", "https://getsample.test/terms", "pasted text", { named: true });
+    expect(saved()).toMatchObject({ company: "Sample", awaiting_check: false });
+  });
+
   it("waits for a person on a host where anyone can publish, whoever else is published there", async () => {
     state.published = [live("https://docs.google.com/document/d/1", "Someone")];
     await runReading("doc-1", "https://docs.google.com/document/d/2", "pasted text", { named: true });
@@ -326,6 +331,7 @@ describe("the repeat check (21 Dec 2026)", () => {
   });
 });
 
+<<<<<<< HEAD
 describe("a link to a home page (22 Dec 2026)", () => {
   it("reads the site's legal pages instead, and never asks the AI about the home page", async () => {
     state.home = true;
@@ -348,5 +354,18 @@ describe("a link to a home page (22 Dec 2026)", () => {
     follow.result = false;
     await runReading("doc-1", "https://shop.test/");
     expect(updates().find((u) => u.status === "failed")).toMatchObject({ status: "failed" });
+=======
+describe("the reading log (22 Dec 2026)", () => {
+  it("keeps what each reading cost, and why it was made", async () => {
+    await read();
+    await runReading("doc-1", "https://shop.test/terms", "pasted text", { again: true });
+    await runReading("doc-1", "https://shop.test/terms", "pasted text", { again: true, changed: true });
+    const logs = state.calls.filter((c) => c.table === "reading_log").map((c) => c.value);
+    expect(logs).toEqual([
+      { document_id: "doc-1", why: "first", input_tokens: 0, output_tokens: 0 },
+      { document_id: "doc-1", why: "again", input_tokens: 0, output_tokens: 0 },
+      { document_id: "doc-1", why: "change", input_tokens: 0, output_tokens: 0 },
+    ]);
+>>>>>>> origin/main
   });
 });

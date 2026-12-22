@@ -44,6 +44,22 @@ export function siteOf(url: string): string | null {
   return getDomain(host, { allowPrivateDomains: true }) ?? null;
 }
 
+// Words a company's web address often adds around its name: getrezonate.com is Rezonate's.
+const ADDED_BEFORE = /^(get|try|use|join|go|my|the|hello|meet)(?=[a-z0-9]{3})/;
+const ADDED_AFTER = /(?<=[a-z0-9]{3})(app|hq|inc|official|online|global)$/;
+const squash = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]/g, "");
+
+// Whether a name is the site's own: its address, without the ending and the usual added words, spells the name and
+// nothing more (the PO, 22 Dec 2026, no person needed). "google-terms.com" never fits "Google".
+export function nameFitsSite(name: string, url: string): boolean {
+  const site = siteOf(url);
+  const wanted = squash(name);
+  if (!site || wanted.length < 3) return false;
+  const label = squash(site.slice(0, site.indexOf(".") < 0 ? undefined : site.indexOf(".")));
+  const forms = new Set([label, label.replace(ADDED_BEFORE, ""), label.replace(ADDED_AFTER, ""), label.replace(ADDED_BEFORE, "").replace(ADDED_AFTER, "")]);
+  return forms.has(wanted);
+}
+
 type Published = { url: string; company: string; status: string; awaiting_check: boolean; read_at?: string | null };
 
 // The name a person has already given this site: the latest published reading on the same site. None when nobody has

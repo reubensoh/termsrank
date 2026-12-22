@@ -3,7 +3,7 @@ import { followLinks } from "./follow-links";
 import { clarity, measure } from "./clarity";
 import { cleanText } from "./html";
 import { leftOut } from "./left-out";
-import { knownName } from "./sites";
+import { knownName, nameFitsSite } from "./sites";
 import { readDocument } from "./reading";
 import { findFacts } from "./find-facts";
 import { serverClient } from "./supabase/server";
@@ -12,10 +12,20 @@ import { READINGS_OFF, readingsOn } from "./readings-switch";
 import { PERSON_ONLY } from "./industries";
 import { addressKey, findByAddress, findSameText, textHash } from "./repeats";
 
+type Usage = { input_tokens?: number | null; output_tokens?: number | null };
+async function logReading(db: ReturnType<typeof serverClient>, documentId: string, why: "first" | "again" | "change", usage: Usage) {
+  try {
+    await db.from("reading_log").insert({ document_id: documentId, why, input_tokens: usage.input_tokens ?? 0, output_tokens: usage.output_tokens ?? 0 });
+  } catch (e) {
+    console.error("reading log failed", e);
+  }
+}
+
 // Fetch, read, check quotes, save. Runs on the server after the response is sent.
 // "again" re-reads a finished document, from text we hold or from its page: it stays on show while it is read, and a
 // failure leaves the old reading as it was (the failure is thrown to the caller instead).
 // "awaiting" marks a tester's pasted text, which waits for an admin. Once a site refuses us, that stays recorded.
+// "changed" is for a published document whose page changed, found by the weekly change check (lib/change-check.ts).
 // "named" is for a link a person who is not an admin added: the company's name comes from its site, and a reading from a
 // site nobody has published before waits for an admin (lib/sites.ts).
 // "followed" is for a legal page found from a home page's links: its own links are never followed in turn.
@@ -23,7 +33,11 @@ export async function runReading(
   documentId: string,
   url: string,
   pasted?: string,
+<<<<<<< HEAD
   opts: { again?: boolean; awaiting?: boolean; named?: boolean; followed?: boolean } = {},
+=======
+  opts: { again?: boolean; awaiting?: boolean; named?: boolean; changed?: boolean } = {},
+>>>>>>> origin/main
 ) {
   const db = serverClient();
   try {
@@ -49,6 +63,8 @@ export async function runReading(
     // The AI has answered: this reading counts as used, even if saving it fails.
     await db.from("documents").update({ ai_used: true }).eq("id", documentId);
     console.log("reading", url, reading.usage.input_tokens, reading.usage.output_tokens);
+    // What each reading costs, kept so the spend can be watched (the PO, 22 Dec 2026). A failure here is no failed reading.
+    await logReading(db, documentId, opts.changed ? "change" : opts.again ? "again" : "first", reading.usage);
 
     // A reading never moves a document out of an industry only a person sets (Government, Held). A person does that,
     // in /admin. A public body's own document is Held, and the reader's industry answer is not used (counsel,
@@ -69,7 +85,8 @@ export async function runReading(
       const { data: published } = await db.from("documents").select("url, company, status, awaiting_check, read_at").eq("status", "done").eq("awaiting_check", false);
       const known = knownName(url, published ?? []);
       if (known) company = known;
-      else awaiting = true;
+      // A site nobody has published waits for a person, unless the name is the site's own address (22 Dec 2026).
+      else if (!nameFitsSite(company, url)) awaiting = true;
     }
     let title = reading.title.trim() || page.title;
     if (company && title.toLowerCase().startsWith(company.toLowerCase())) title = title.slice(company.length).replace(/^[\s:|-]+/, "") || title;
