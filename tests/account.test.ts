@@ -230,6 +230,12 @@ describe("the account page in four parts (22 Dec 2026)", () => {
     expect(html).toContain(`${ACCOUNT_PAGE.email}: <b>tester@example.com</b>`);
   });
 
+  it("heads the email and password part 'Email and password', not 'Sign in'", async () => {
+    const html = await page();
+    expect(html).toContain("<h2>Email and password</h2>");
+    expect(html).not.toContain("<h2>Sign in</h2>");
+  });
+
   it("counts readings left against the person's own allowance, and says admins have none", async () => {
     state.allowance = 10;
     state.docs = [doc({}), doc({ id: "d2", status: "failed" })];
