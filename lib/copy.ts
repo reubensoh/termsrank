@@ -53,6 +53,18 @@ export const SIGNUP = {
   link: "That link has expired or was used. Try signing in.",
   forgot: "Forgot your password?",
 } as const;
+// The email Supabase sends to confirm a new account. The PO pastes supabase/templates/confirm-signup.html into
+// Authentication, Email Templates, Confirm signup, and the subject into its Subject box. Drafted by the CMO, signed by
+// the PO, 22 Dec 2026 (the closing line is the PO's own). tests/welcome-email.test.ts keeps the template in step.
+export const WELCOME_EMAIL = {
+  subject: "One click away from joining TermsRank",
+  preview: "Welcome to TermsRank! Confirm your email, then sign in to get started.",
+  heading: "Thank you for joining TermsRank",
+  body: ["Press the button below to confirm your email address.", "Then sign in and paste a link to a terms or privacy page."],
+  button: "Confirm my email",
+  closing: "We're delighted to have you on board.",
+  notYou: "Did not sign up? Then do not press the button. The link is the only way to open the account.",
+} as const;
 // Signed by the PO, 21 Dec 2026: a page of its own for creating an account, a hint for the password,
 // and what a button says while it works.
 export const SIGNUP_PAGE = {
