@@ -56,16 +56,17 @@ describe("most read this week (22 Dec 2026)", () => {
     expect(firstDay(new Date("2026-12-22T16:01:00Z"))).toBe("2026-12-17");
   });
 
-  it("shows on the home page, most read first, above the recent list", async () => {
+  // Pin moved, 22 Dec 2026: the PO put it under Recently read, and named it Trending.
+  it("shows on the home page as Trending, most read first, under the recent list", async () => {
     views.list = [
       { id: "shop-three", views: 12 },
       { id: "shop-one", views: 6 },
     ];
     const html = await page();
     const at = html.indexOf(`<h2>${MOST_READ}</h2>`);
-    expect(at).toBeGreaterThan(-1);
-    expect(at).toBeLessThan(html.indexOf(`<h2>${RECENTLY_READ}</h2>`));
-    const list = html.slice(at, html.indexOf(`<h2>${RECENTLY_READ}</h2>`));
+    expect(MOST_READ).toBe("Trending");
+    expect(at).toBeGreaterThan(html.indexOf(`<h2>${RECENTLY_READ}</h2>`));
+    const list = html.slice(at, html.indexOf("</section>", at));
     expect(list.indexOf("Shop Three")).toBeLessThan(list.indexOf("Shop One"));
     expect(list).not.toContain("Shop Two");
   });

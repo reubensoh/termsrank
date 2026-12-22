@@ -164,11 +164,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         {left !== null && problem !== "limit" && <p className="small">{freeLeft(left)}</p>}
       </section>
 
-      {!term && !industry && mostRead.length > 0 && (
+      {!term && !industry && docs.length > 0 && (
         <section className="sec">
-          <h2>{MOST_READ}</h2>
-          <Carousel label={MOST_READ}>
-            {mostRead.map((d) => (
+          <h2>{RECENTLY_READ}</h2>
+          <Carousel label={RECENTLY_READ}>
+            {docs.slice(0, RECENT).map((d) => (
               <Link key={d.id} href={`/d/${d.slug}`}>
                 <b>{d.company}</b>
                 <i>{withRegion(kindWords(d.doc_type), d.applies_to)}</i>
@@ -179,11 +179,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         </section>
       )}
 
-      {!term && !industry && docs.length > 0 && (
+      {!term && !industry && mostRead.length > 0 && (
         <section className="sec">
-          <h2>{RECENTLY_READ}</h2>
-          <Carousel label={RECENTLY_READ}>
-            {docs.slice(0, RECENT).map((d) => (
+          <h2>{MOST_READ}</h2>
+          <Carousel label={MOST_READ}>
+            {mostRead.map((d) => (
               <Link key={d.id} href={`/d/${d.slug}`}>
                 <b>{d.company}</b>
                 <i>{withRegion(kindWords(d.doc_type), d.applies_to)}</i>
