@@ -64,8 +64,6 @@ const ADMIN_PROBLEMS: Record<string, string> = {
   save: "That was not saved. Try again.",
   attest: ADMIN_CHECK.tick,
   short: "Paste at least 200 words.",
-  refused: ADMIN_PASTE.refused,
-  private: ADMIN_PASTE.private,
   how: PASTE_HOW.missing,
 };
 const STATES: Record<string, string> = {
@@ -573,7 +571,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                       </button>
                     </form>
                   )}
-                  {d.status === "failed" && !d.site_refused && !d.same_as && (
+                  {d.status === "failed" && !d.same_as && (
                     <Link href={`/admin?url=${encodeURIComponent(d.url)}#paste`}>
                       Paste the text by hand instead
                     </Link>
@@ -595,8 +593,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                       <Lean lean={parentLean(d.parent_flag, d.parent_suggested)} />
                     </span>
                   )}
-                  {waiting.includes(d) && d.site_refused && <span className="note">{ADMIN_PASTE.private}</span>}
-                  {waiting.includes(d) && !d.site_refused && (
+                  {waiting.includes(d) && (
                     <form action={publishDoc} className="publish">
                       <input type="hidden" name="id" value={d.id} />
                       <input type="hidden" name="read_at" value={d.read_at} />

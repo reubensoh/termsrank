@@ -118,9 +118,9 @@ export async function readPasted(form: FormData) {
   const db = serverClient();
   // A failed or earlier reading at this address is read again from the pasted text.
   const held = await findByAddress(db, url.toString());
-  const { data: old } = held ? await db.from("documents").select("id, slug, site_refused").eq("id", held.id).maybeSingle() : { data: null };
-  // A page whose site refused our reader is never copied by hand: we say we obey robots.txt.
-  if (old?.site_refused) redirect("/admin?problem=refused");
+  const { data: old } = held ? await db.from("documents").select("id, slug").eq("id", held.id).maybeSingle() : { data: null };
+  // A page whose site refused our reader may be copied by hand: the block is on our reader, not on people (the PO,
+  // 22 Dec 2026). Our reader still obeys it.
   if (old && (await replacementOf(db, old.id))) redirect("/admin?problem=replaced");
   let row: { id: string; slug: string } | null = old;
   if (!row) {
@@ -179,15 +179,12 @@ export async function publishDoc(form: FormData) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
   const db = serverClient();
-  // A reading of a page whose site refused our reader stays private: we say we obey robots.txt.
-  const { data: doc } = await db.from("documents").select("site_refused").eq("id", String(form.get("id"))).maybeSingle();
-  if (doc?.site_refused) redirect("/admin?problem=private");
+  // A pasted reading of a page whose site refused our reader is published like any other (the PO, 22 Dec 2026).
   const { data, error } = await db
     .from("documents")
     .update({ awaiting_check: false })
     .eq("id", String(form.get("id")))
     .eq("status", "done")
-    .eq("site_refused", false)
     .eq("read_at", String(form.get("read_at")))
     .select("id");
   redirect(error ? "/admin?problem=save" : data?.length ? "/admin" : "/admin?problem=changed");

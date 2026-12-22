@@ -495,7 +495,7 @@ async function progress(doc: { id: string; url: string; status: string; error: s
         <p>{failed ? doc.error : "This takes about half a minute. The page updates itself."}</p>
         <p className="small">{doc.url}</p>
         {failed && <p>Some sites block robots, or need a browser to load.</p>}
-        {failed && admin?.isAdmin && !doc.site_refused && (
+        {failed && admin?.isAdmin && (
           <p>
             <Link href={`/admin?url=${encodeURIComponent(doc.url)}#paste`}>Paste the text by hand instead</Link>
           </p>
