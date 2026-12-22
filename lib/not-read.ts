@@ -1,14 +1,23 @@
-import { checkedUrl, robotsRule, tdmRule } from "./fetch-doc";
+import { checkedUrl, pageStatus, robotsRule, tdmRule } from "./fetch-doc";
 import { siteOf } from "./sites";
 
-// Documents we did not read: only those whose site publishes a rule against automated reading, which anyone can check.
-// A site that only turned our reader away (401, 403, 429 or 451) is never listed: that comes from bot protection, rate
-// limits, sign-in walls or our network address, and is no rule the site published.
-export type NotReadReason = "robots_all" | "robots_ours" | "tdm";
-export type NotReadRule = { reason: NotReadReason; rule: string };
+// Sites that block our reader, shown in public with the block in the site's own words (the PO, 22 Dec 2026): a rule in
+// its robots file or its text and data mining file, or its server turning our reader away. A server's answer can be a
+// passing fault, so it is listed only when it holds a day or more after the first one.
+export const SERVER_CODES = [401, 403, 429, 451] as const;
+export type NotReadReason = "robots_all" | "robots_ours" | "tdm" | `server_${(typeof SERVER_CODES)[number]}`;
+export type NotReadRule = { reason: NotReadReason; rule: string; others: number | null };
 
-// Checks the site's published rules again, now. Null when it no longer asks us not to read the page, or never did.
-export async function checkRefusal(raw: string): Promise<NotReadRule | null> {
+const STATUS_WORDS: Record<number, string> = { 401: "Unauthorized", 403: "Forbidden", 429: "Too Many Requests", 451: "Unavailable For Legal Reasons" };
+
+// The error a reading leaves when a site's server turned our reader away (lib/fetch-doc.ts).
+export const SERVER_REFUSAL = "The site refused our reader.";
+const DAY = 86_400_000;
+// A server's refusal is asked again only once a day has passed since the first.
+export const serverDue = (firstAt: string | null, now = Date.now()) => !!firstAt && now - Date.parse(firstAt) >= DAY;
+
+// Checks the site's rules again, now, and its server's answer when `server` says so. Null when nothing blocks us.
+export async function checkRefusal(raw: string, opts: { server?: boolean } = {}): Promise<NotReadRule | null> {
   let url: URL;
   try {
     url = await checkedUrl(raw);
@@ -16,16 +25,26 @@ export async function checkRefusal(raw: string): Promise<NotReadRule | null> {
     return null;
   }
   const robots = await robotsRule(url);
-  if (!robots.allowed && robots.for && robots.line) return { reason: robots.for === "ours" ? "robots_ours" : "robots_all", rule: robots.line };
+  if (!robots.allowed && robots.for && robots.line) {
+    return { reason: robots.for === "ours" ? "robots_ours" : "robots_all", rule: robots.line, others: robots.others ?? null };
+  }
   const tdm = await tdmRule(url);
-  return tdm ? { reason: "tdm", rule: tdm } : null;
+  if (tdm) return { reason: "tdm", rule: tdm, others: null };
+  if (!opts.server) return null;
+  try {
+    const status = await pageStatus(url);
+    if ((SERVER_CODES as readonly number[]).includes(status)) {
+      return { reason: `server_${status}` as NotReadReason, rule: `Server answer: ${status} ${STATUS_WORDS[status]}`, others: null };
+    }
+  } catch {}
+  return null;
 }
 
 // Checked again when the last check is older than this.
 export const RECHECK_DAYS = 7;
-export const isStale = (checkedAt: string | null, now = Date.now()) => !checkedAt || now - Date.parse(checkedAt) > RECHECK_DAYS * 86_400_000;
+export const isStale = (checkedAt: string | null, now = Date.now()) => !checkedAt || now - Date.parse(checkedAt) > RECHECK_DAYS * DAY;
 
-type Candidate = { url: string; status: string; site_refused: boolean | null; created_by: string | null };
-// Only a link an admin added, so a stranger cannot get a site listed, and only a company's own site, never a shared host.
-export const mayList = (d: Candidate, admins: Set<string>) =>
-  d.status === "failed" && !!d.site_refused && !!d.created_by && admins.has(d.created_by) && !!siteOf(d.url);
+type Candidate = { url: string; status: string; site_refused: boolean | null };
+// Any link a reading was refused on, on a company's own site, never a shared host. A page someone has since pasted and
+// we read leaves the list, as its reading is no longer a failure.
+export const mayList = (d: Candidate) => d.status === "failed" && !!d.site_refused && !!siteOf(d.url);

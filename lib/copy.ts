@@ -351,20 +351,31 @@ export const ADMIN_TRIAL = {
   confirm: "Read these documents with the new instructions? Each is a new AI reading, which we pay for. Nothing on the site changes.",
 } as const;
 
-// PENDING the PO's signature. Documents we did not read: admins only until it is cleared to go public.
+// Signed by the PO, 22 Dec 2026. Sites that block our reader, in public. The block is on our
+// reader, not on people, so anyone may copy a page by hand and we read it.
 export const NOT_READ = {
-  title: "Documents we did not read",
-  intro: ["We read only pages whose sites allow automated reading.", "These sites ask automated readers not to read them.", "We do not publish readings of them."],
+  title: "Sites that block our reader",
+  intro: [
+    "These sites stop our reader from reading their terms.",
+    "We follow their rules and do not get round them.",
+    "A person can still copy their terms by hand.",
+    "Signed in? Paste the text, and we will read it.",
+  ],
   reasons: {
-    robots_all: "This site asks robots not to read that page.",
-    robots_ours: "This site asks our reader not to read that page.",
-    tdm: "This site reserves its text from machine reading.",
+    robots_all: "Its robots file shuts out every automated reader.",
+    robots_ours: "Its robots file names our reader and shuts it out.",
+    tdm: "It reserves its text from machine reading.",
+    server_401: "Its terms sit behind a sign in.",
+    server_403: "Its server turned our reader away twice.",
+    server_429: "Its server turned us away for asking too often.",
+    server_451: "Its server cited legal reasons for turning us away.",
   },
+  others: (n: number) => `It lets ${n} named readers in, but not ours.`,
+  paste: "Paste it",
   checked: (month: string) => `Last checked ${month}`,
-  cols: { site: "Site", document: "Document", reason: "Why", checked: "Checked" },
-  empty: "No site asks us not to read its documents.",
-  admin: "Not shown to the public yet.",
-  link: "Documents we did not read",
+  cols: { site: "Site", document: "Document", reason: "What blocks us", checked: "Checked" },
+  empty: "No site blocks our reader right now.",
+  link: "Sites that block our reader",
 } as const;
 
 // Signed by the PO, 21 Dec 2026. Documents held as not a main document, shown under the company's main document.

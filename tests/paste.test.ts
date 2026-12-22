@@ -87,6 +87,13 @@ describe("a tester pasting the text of their own failed link", () => {
     expect(state.jobs).toHaveLength(1);
   });
 
+  it("lets anyone signed in paste a page whose site blocks our reader (22 Dec 2026)", async () => {
+    state.doc = { ...failed, created_by: "other", site_refused: true };
+    expect(await landing(pasteOwn(form({ text: words(250) })))).toBe("/d/shop");
+    expect(state.rpcs).toEqual([["start_paste", { p_document_id: "doc-1", p_viewer: "tester", p_limit: 3, p_tries: 3 }]]);
+    expect(state.jobs).toHaveLength(1);
+  });
+
   it.each([
     ["someone else added the link", { created_by: "other" }, "/"],
     ["the document is left out until the lawyer answers", { url: "https://telegram.org/tos" }, "/d/shop?problem=closed"],
