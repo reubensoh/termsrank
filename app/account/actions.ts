@@ -4,6 +4,19 @@ import { redirect } from "next/navigation";
 import { MIN_PASSWORD } from "@/lib/passwords";
 import { getViewer, serverClient, visitorClient } from "@/lib/supabase/server";
 
+// Gambling and Adult show only to those who tick 18 or over (the PO, 22 Dec 2026). Ticking keeps the time, never a
+// date of birth; unticking deletes it. The answer shows beside the tick.
+export async function setOver18(form: FormData) {
+  const viewer = await getViewer();
+  if (!viewer) redirect("/sign-in");
+  const table = serverClient().from("over_18");
+  const { error } =
+    form.get("over18") === "on"
+      ? await table.upsert({ user_id: viewer.id }, { onConflict: "user_id", ignoreDuplicates: true })
+      : await table.delete().eq("user_id", viewer.id);
+  redirect(error ? "/account?problem=see#see" : "/account?saved=see#see");
+}
+
 // A signed-in person replaces their password. They must give the current one, so a live session alone
 // (an unattended browser, a copied cookie) cannot lock the owner out. Supabase Auth holds passwords;
 // we never log or store them.

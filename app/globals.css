@@ -185,6 +185,12 @@ table.board { --bx: 84px; --gap: 18px; --pad: 12px; width: 100%; table-layout: f
 .account .added .who b, .account .added .who a { display: block; font-weight: 650; }
 .account .added .who i { font-style: normal; color: var(--ink-2); font-size: 14.5px; }
 .account .added .state { color: var(--ink-2); text-align: right; white-space: nowrap; }
+.account .added .state > span, .account .added .state > i { display: block; }
+.account .added .state > i { font-style: normal; font-size: 14.5px; }
+.account .tick { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.account .tick .check { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 16.5px; color: var(--ink); cursor: pointer; }
+.account .tick .check input { width: 20px; height: 20px; accent-color: var(--ink); margin: 0; }
+.account .tick .problem { margin: 0; }
 .account .btn.quiet { background: transparent; color: var(--ink); border: 1px solid var(--ink); }
 @media (max-width: 640px) { .account .added li { flex-direction: column; gap: 4px; } .account .added .state { text-align: left; } }
 .form h1 { font-size: 32px; margin-bottom: 18px; }

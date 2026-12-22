@@ -33,9 +33,9 @@ export const PERSON_ONLY = ["Government", "Held"] as const;
 // (supabase/migrations).
 export const HIDDEN_INDUSTRIES = ["Held"] as const;
 
-// Shown to signed-in people only (the PO, 20 Dec 2026; Adult added the same day). A signed-out visitor sees none of these in any table,
-// search, page or share card, and they take no place in the tables that visitor sees. Never in an email.
-// The same name is in the database rule.
+// Shown only to signed-in people who ticked "I am 18 or over" in their account (the PO, 22 Dec 2026), and to admins.
+// Anyone else sees none of these in any table, search, page or share card, and they take no place in the tables that
+// person sees. Never in Recently read, Trending or an email. The same names are in the database rule.
 export const SIGNED_IN_INDUSTRIES = ["Gambling", "Adult"] as const;
 
 // What an admin may set by hand.
@@ -48,6 +48,9 @@ const signedInOnly = new Set<string>(SIGNED_IN_INDUSTRIES.map(norm));
 export const isHidden = (industry: string | null | undefined) => hidden.has(norm(industry));
 export const isSignedInOnly = (industry: string | null | undefined) => signedInOnly.has(norm(industry));
 
-// Leaves out what this viewer may not see. Run before any place or median is worked out. Signed out unless told.
-export const showable = <T extends { industry: string | null }>(docs: T[], signedIn = false) =>
-  docs.filter((d) => !isHidden(d.industry) && (signedIn || !isSignedInOnly(d.industry)));
+// Whether this viewer sees Gambling and Adult: an admin, or someone who ticked 18 or over.
+export const seesAdult = (viewer: { isAdmin: boolean; over18: boolean } | null | undefined) => !!viewer && (viewer.isAdmin || viewer.over18);
+
+// Leaves out what this viewer may not see. Run before any place or median is worked out. No Gambling or Adult unless told.
+export const showable = <T extends { industry: string | null }>(docs: T[], adult = false) =>
+  docs.filter((d) => !isHidden(d.industry) && (adult || !isSignedInOnly(d.industry)));

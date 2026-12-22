@@ -3,11 +3,11 @@ import { after } from "next/server";
 import { headers } from "next/headers";
 import { countsAsView, countView } from "@/lib/views";
 import { CLARITY_WEIGHTS, clarity, isMeasures, measure, type ClarityMeasures, type ClarityPart } from "@/lib/clarity";
-import { BUSY, CLARITY_HEADING, CLARITY_NOT_RANKED, CLARITY_TABLE, clarityWeightsLine, CLARITY_SCORE, scoredOn, FREE_USED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, SHARE, shareText, SITE, startsOn, adminHidden, AWAITING_OTHERS, AWAITING_OWN, DOC_POINTS_HEADING, HELD_LINE, SIGN_IN_TO_SEE, notYetInForce, companyLine, appliesLine, PASTE_OWN, rankLine } from "@/lib/copy";
+import { BUSY, CLARITY_HEADING, CLARITY_NOT_RANKED, CLARITY_TABLE, clarityWeightsLine, CLARITY_SCORE, scoredOn, FREE_USED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, SHARE, shareText, SITE, startsOn, adminHidden, AWAITING_OTHERS, AWAITING_OWN, DOC_POINTS_HEADING, HELD_LINE, SIGN_IN_TO_SEE, OVER_18, notYetInForce, companyLine, appliesLine, PASTE_OWN, rankLine } from "@/lib/copy";
 import { isUpcoming, longDate, tidyDate } from "@/lib/dates";
 import { pasteOwn } from "@/app/actions";
 import { readingsOn } from "@/lib/readings-switch";
-import { isHidden, isSignedInOnly } from "@/lib/industries";
+import { isHidden, isSignedInOnly, seesAdult } from "@/lib/industries";
 import { notFound, redirect } from "next/navigation";
 import { Live } from "@/app/_ui/live";
 import { CopyLink } from "@/app/_ui/copy-link";
@@ -74,11 +74,15 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
     if (!doc) {
       // A document held as not a main one shows without a score, a place or a median (subPage).
       if (isHidden(held.industry)) {
-        const sub = await shownSub(slug, !!(await getViewer()));
+        const sub = await shownSub(slug, seesAdult(await getViewer()));
         if (sub) return await subPage(sub);
         return <Notice line={HELD_LINE} />;
       }
-      if (isSignedInOnly(held.industry) && !(await getViewer())) return <Notice line={SIGN_IN_TO_SEE} signIn />;
+      if (isSignedInOnly(held.industry)) {
+        const viewer = await getViewer();
+        if (!viewer) return <Notice line={SIGN_IN_TO_SEE} signIn />;
+        if (!seesAdult(viewer)) return <Over18Notice />;
+      }
       if (held.awaiting_check) return <Notice line={AWAITING_OTHERS} />;
     }
     if (held.status !== "done") return await progress(held, problem);
@@ -92,6 +96,7 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
   const viewer = hidden || signedInOnly ? await getViewer() : null;
   if (hidden && !viewer?.isAdmin) return <Notice line={HELD_LINE} />;
   if (signedInOnly && !viewer) return <Notice line={SIGN_IN_TO_SEE} signIn />;
+  if (signedInOnly && !seesAdult(viewer)) return <Over18Notice />;
   // Counted after the page is sent. Only the document and the day are kept, never who viewed it.
   if (countsAsView(await headers(), viewer ?? (await getViewer()), doc)) after(() => countView(doc.id));
 
@@ -114,7 +119,7 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
   const readOn = new Date(doc.read_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   const place = league.rows.find((d) => d.id === doc.id)?.rank;
   // The same company's documents held as not main ones, linked by name only, never ranked.
-  const subs = await subDocumentsOf(doc.company, !!(viewer ?? (await getViewer())));
+  const subs = await subDocumentsOf(doc.company, seesAdult(viewer ?? (await getViewer())));
   const back = key === "consumer-terms" ? "/" : `/?${new URLSearchParams({ ...(key.startsWith("business") ? { for: "business" } : {}), ...(key.endsWith("privacy") ? { kind: "privacy" } : {}) })}`;
 
   return (
@@ -527,6 +532,24 @@ async function measuresOf(doc: { id: string; clarity_measures?: unknown }) {
 }
 
 // What the public sees for a document we do not show.
+// Gambling and Adult, for someone signed in who has not ticked 18 or over. The link opens the tick.
+function Over18Notice() {
+  return (
+    <div className="waiting">
+      <p>
+        {OVER_18.gate[0]}
+        <Link href="/account#see">{OVER_18.gate[1]}</Link>
+        {OVER_18.gate[2]}
+      </p>
+      <p className="back">
+        <Link href="/" aria-label="Back" className="arrow">
+          ←
+        </Link>
+      </p>
+    </div>
+  );
+}
+
 function Notice({ line, signIn }: { line: string; signIn?: boolean }) {
   return (
     <div className="waiting">

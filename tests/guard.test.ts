@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { HELD_LINE, SIGN_IN_TO_SEE } from "@/lib/copy";
+import { HELD_LINE, OVER_18, SIGN_IN_TO_SEE } from "@/lib/copy";
 import { ADMIN_INDUSTRIES, HIDDEN_INDUSTRIES, INDUSTRIES, isHidden, isSignedInOnly, PERSON_ONLY, showable, SIGNED_IN_INDUSTRIES } from "@/lib/industries";
 import { shareOf } from "@/lib/share";
 
@@ -22,7 +22,7 @@ class Redirect extends Error {
 class NotFound extends Error {}
 
 const state = vi.hoisted(() => ({
-  viewer: null as null | { id: string; isAdmin: boolean },
+  viewer: null as null | { id: string; isAdmin: boolean; over18?: boolean },
   visible: null as null | Record<string, unknown>, // what the visitor's key returns for the page
   behind: null as null | { industry: string }, // what the server key sees
   list: [] as Record<string, unknown>[],
@@ -111,7 +111,7 @@ describe("the hidden industries", () => {
   });
 
   it("are read from the newest migration that makes the rule", () => {
-    expect(newestRuleFile() >= "20261220160000_adult_signed_in.sql").toBe(true);
+    expect(newestRuleFile() >= "20261222120000_over_18.sql").toBe(true);
   });
 
   it("match the newest database rule word for word, which replaces the earlier rule", () => {
@@ -119,8 +119,11 @@ describe("the hidden industries", () => {
     const lists = [...sql.matchAll(/not in \(([^)]*)\)/g)].map((m) => m[1].split(",").map((s) => s.trim().replace(/'/g, "")));
     expect(lists[0]).toEqual(HIDDEN_INDUSTRIES.map((i) => i.toLowerCase()));
     expect(lists[1]).toEqual(SIGNED_IN_INDUSTRIES.map((i) => i.toLowerCase()));
-    // A signed-in industry shows to anyone with a session, and to no one without.
-    expect(sql).toContain(`not in (${SIGNED_IN_INDUSTRIES.map((i) => `'${i.toLowerCase()}'`).join(", ")}) or auth.uid() is not null)`);
+    // Gambling and Adult show only to someone who ticked 18 or over (the PO, 22 Dec 2026). A session alone is not enough.
+    expect(sql.replace(/\s+/g, " ")).toContain(
+      `not in (${SIGNED_IN_INDUSTRIES.map((i) => `'${i.toLowerCase()}'`).join(", ")}) or exists (select 1 from public.over_18 o where o.user_id = auth.uid()) )`,
+    );
+    expect(sql).not.toContain("auth.uid() is not null");
     expect(sql).toContain("and (status = 'done' or created_by = auth.uid())");
     expect(sql).toContain("and (not awaiting_check or created_by = auth.uid())");
     // Spaces of any kind are dropped before the names are compared, as isHidden does.
@@ -166,8 +169,16 @@ describe("the tables", () => {
     expect(leagues["consumer-terms"].rows.map((r) => r.company)).not.toContain("Casino");
   });
 
-  it("place Gambling and Government like any other for a signed-in person, and never a Held document", async () => {
-    state.viewer = { id: "someone", isAdmin: false };
+  it("leave Gambling out for a signed-in person who has not ticked 18 or over", async () => {
+    state.viewer = { id: "someone", isAdmin: false, over18: false };
+    state.list = [doc("Casino", "C", "Gambling"), ...["One", "Two", "Three"].map((c, i) => doc(c, ["N", "N", "R"][i], "Finance"))];
+    const { docs } = await loadLeague();
+    state.viewer = null;
+    expect(docs.map((d) => d.company)).toEqual(["One", "Two", "Three"]);
+  });
+
+  it("place Gambling and Government like any other for someone who ticked 18 or over, and never a Held document", async () => {
+    state.viewer = { id: "someone", isAdmin: false, over18: true };
     state.list = [doc("Casino", "C", "Gambling"), doc("Council", "CC", "Government"), doc("Pending", "C", "Held"), ...["One", "Two", "Three"].map((c, i) => doc(c, ["N", "N", "R"][i], "Finance"))];
     const { docs, leagues } = await loadLeague();
     state.viewer = null;
@@ -211,12 +222,27 @@ describe("a hidden document's page", () => {
     expect(html).not.toContain("It says this.");
   });
 
-  it("opens a Gambling reading for a signed-in person", async () => {
-    state.viewer = { id: "someone", isAdmin: false };
+  it("opens a Gambling reading for someone who ticked 18 or over", async () => {
+    state.viewer = { id: "someone", isAdmin: false, over18: true };
     state.visible = doc("Pending", "C", "Gambling");
     const html = await render();
     expect(html).not.toContain(SIGN_IN_TO_SEE);
     expect(html).toContain("Pending");
+  });
+
+  it("points a signed-in person who has not ticked 18 or over to the tick, and shows nothing of it", async () => {
+    state.viewer = { id: "someone", isAdmin: false, over18: false };
+    state.behind = { industry: "Gambling" };
+    let html = await render();
+    expect(html).toContain(`${OVER_18.gate[0]}<a href="/account#see">${OVER_18.gate[1]}</a>${OVER_18.gate[2]}`);
+    expect(html).not.toContain(SIGN_IN_TO_SEE);
+    expect(html).not.toContain("Pending");
+    // The same, even before the database rule is in place.
+    state.behind = null;
+    state.visible = doc("Pending", "C", "Adult");
+    html = await render();
+    expect(html).toContain('href="/account#see"');
+    expect(html).not.toContain("It says this.");
   });
 
   it("is not found when there is no such document", async () => {

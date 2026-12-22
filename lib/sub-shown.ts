@@ -23,8 +23,8 @@ export type SubRow = {
 };
 
 // Shown only when the system held it as a sub-document (never a hold a person set), it is finished and checked like any
-// reading, and the viewer may see its old industry: Gambling and Adult only when signed in.
-export const isShownSub = (d: SubRow, signedIn: boolean) =>
+// reading, and the viewer may see its old industry: Gambling and Adult only for those who ticked 18 or over.
+export const isShownSub = (d: SubRow, adult: boolean) =>
   d.status === "done" &&
   isHidden(d.industry) &&
   !!d.held_from &&
@@ -33,7 +33,7 @@ export const isShownSub = (d: SubRow, signedIn: boolean) =>
   d.kind_by !== "person" &&
   !d.awaiting_check &&
   !d.same_as &&
-  (signedIn || !isSignedInOnly(d.held_from));
+  (adult || !isSignedInOnly(d.held_from));
 
 const SUB_FIELDS = "slug, company, title, doc_type, status, industry, held_from, kind, kind_by, awaiting_check, site_refused, same_as";
 
@@ -41,19 +41,19 @@ const SUB_FIELDS = "slug, company, title, doc_type, status, industry, held_from,
 const ONE_FIELDS = [...new Set([SUB_FIELDS, DOC_COLUMNS].flatMap((s) => s.split(/,\s*(?![^()]*\))/)))].join(", ");
 
 // The same company's sub-documents, by name only: the same site never links documents on its own.
-export async function subDocumentsOf(company: string, signedIn: boolean): Promise<SubRow[]> {
+export async function subDocumentsOf(company: string, adult: boolean): Promise<SubRow[]> {
   const name = company.trim();
   if (!name) return [];
   const { data } = await serverClient().from("documents").select(SUB_FIELDS).eq("industry", "Held").eq("status", "done");
   return ((data ?? []) as SubRow[])
-    .filter((d) => same(d.company, name) && isShownSub(d, signedIn))
+    .filter((d) => same(d.company, name) && isShownSub(d, adult))
     .sort((a, b) => String(a.title).localeCompare(String(b.title), "en-GB"));
 }
 
 // One sub-document for its own page, with only the columns the public may read of any reading. Null unless shown.
-export async function shownSub(slug: string, signedIn: boolean) {
+export async function shownSub(slug: string, adult: boolean) {
   const { data } = await serverClient().from("documents").select(ONE_FIELDS).eq("slug", slug).maybeSingle();
-  return data && isShownSub(data as unknown as SubRow, signedIn) ? (data as unknown as SubRow & Record<string, unknown>) : null;
+  return data && isShownSub(data as unknown as SubRow, adult) ? (data as unknown as SubRow & Record<string, unknown>) : null;
 }
 
 // The company's main document the public may see, for the way back from a sub-document. Null when there is none.
