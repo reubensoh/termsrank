@@ -315,3 +315,17 @@ describe("the repeat check (21 Dec 2026)", () => {
     expect(updates()).toContainEqual(expect.objectContaining({ text_hash: textHash("pasted text") }));
   });
 });
+
+describe("the reading log (22 Dec 2026)", () => {
+  it("keeps what each reading cost, and why it was made", async () => {
+    await read();
+    await runReading("doc-1", "https://shop.test/terms", "pasted text", { again: true });
+    await runReading("doc-1", "https://shop.test/terms", "pasted text", { again: true, changed: true });
+    const logs = state.calls.filter((c) => c.table === "reading_log").map((c) => c.value);
+    expect(logs).toEqual([
+      { document_id: "doc-1", why: "first", input_tokens: 0, output_tokens: 0 },
+      { document_id: "doc-1", why: "again", input_tokens: 0, output_tokens: 0 },
+      { document_id: "doc-1", why: "change", input_tokens: 0, output_tokens: 0 },
+    ]);
+  });
+});
