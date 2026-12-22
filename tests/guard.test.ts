@@ -286,3 +286,17 @@ describe("the admin industry tag", () => {
     expect(state.updates).toEqual([{ industry: "Government" }, { industry: "Gambling" }]);
   });
 });
+
+describe("signed-out visitors can run the documents rule (22 Dec 2026)", () => {
+  // The rule reads every table it names as the visitor. A table the public key cannot select makes every
+  // document query fail for signed-out visitors, and the site shows no readings.
+  it("grants select on each table the newest documents rule reads to anon", () => {
+    const all = readdirSync("supabase/migrations").sort().map((f) => readFileSync(`supabase/migrations/${f}`, "utf8")).join("\n");
+    const rule = newestRule().split('create policy "anyone can see documents outside the guard"')[1].split(");")[0];
+    const tables = [...rule.matchAll(/from public\.(\w+)/g)].map((m) => m[1]).filter((t) => t !== "documents");
+    expect(tables).toEqual(expect.arrayContaining(["admins", "over_18"]));
+    for (const t of tables.filter((t) => t !== "admins")) {
+      expect(all).toMatch(new RegExp(`grant select on public\\.${t} to anon`));
+    }
+  });
+});
