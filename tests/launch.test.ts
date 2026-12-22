@@ -240,7 +240,16 @@ describe("our own privacy notice and terms", () => {
       "Supabase may handle its logs in other countries.",
       "Supabase lists the companies it uses.",
     ]);
-    expect(LEGAL_FACTS.signed).toBe("21 December 2026");
+  });
+
+  it("make only a change that cuts your rights wait 30 days, dated with the change (22 Dec 2026)", () => {
+    expect(termsOfUse(filled).find((s) => s.heading === "Changes to these terms")!.lines).toEqual([
+      "We post every change here first.",
+      "A change that cuts your rights applies 30 days later.",
+      "Other changes apply when we post them.",
+      "The date at the top shows the latest change.",
+    ]);
+    expect(LEGAL_FACTS.signed).toBe("22 December 2026");
   });
 
   it("never carry a blank or a drafting note once filled", () => {
