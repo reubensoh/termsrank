@@ -259,9 +259,6 @@ export const SHARE = { label: "Share", copy: "Copy link", copied: "Copied", link
 export const shareDescription = (score: string) => `Scored ${score} out of 100. See the exact words behind it.`;
 export const shareText = (name: string, score: string) => `${name}: ${score} out of 100.`;
 export const readOnCard = (date: string) => `Read on ${date}`;
-// The two date lines on a document's page. The PO's words, 17 Dec 2026; one under the other, 18 Dec.
-export const datedLine = (own: string | null) => (own ? `Document dated: ${own}` : "Document gives no date");
-export const readOnLine = (read: string) => `Read on: ${read}`;
 // The PO's words, 18 Dec 2026. The points that count: one we looked for and did not find counts too.
 // Signed by the PO, 21 Dec 2026: the open row on the league table, a link to the document's page.
 export const OPEN_ROW = { full: "Read the full reading" } as const;

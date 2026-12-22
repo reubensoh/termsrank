@@ -3,7 +3,7 @@ import { after } from "next/server";
 import { headers } from "next/headers";
 import { countsAsView, countView } from "@/lib/views";
 import { CLARITY_WEIGHTS, clarity, isMeasures, measure, type ClarityMeasures, type ClarityPart } from "@/lib/clarity";
-import { BUSY, CLARITY_HEADING, CLARITY_NOT_RANKED, CLARITY_TABLE, clarityWeightsLine, CLARITY_SCORE, datedLine, readOnLine, scoredOn, FREE_USED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, SHARE, shareText, SITE, startsOn, adminHidden, AWAITING_OTHERS, AWAITING_OWN, DOC_POINTS_HEADING, HELD_LINE, SIGN_IN_TO_SEE, notYetInForce, companyLine, appliesLine, PASTE_OWN, rankLine } from "@/lib/copy";
+import { BUSY, CLARITY_HEADING, CLARITY_NOT_RANKED, CLARITY_TABLE, clarityWeightsLine, CLARITY_SCORE, scoredOn, FREE_USED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, SHARE, shareText, SITE, startsOn, adminHidden, AWAITING_OTHERS, AWAITING_OWN, DOC_POINTS_HEADING, HELD_LINE, SIGN_IN_TO_SEE, notYetInForce, companyLine, appliesLine, PASTE_OWN, rankLine } from "@/lib/copy";
 import { isUpcoming, longDate, tidyDate } from "@/lib/dates";
 import { pasteOwn } from "@/app/actions";
 import { readingsOn } from "@/lib/readings-switch";
@@ -179,11 +179,6 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
             <Link href={`/d/${older.slug}`}>{SEE_OLD}</Link>
           </p>
         )}
-        <p className="dates">
-          {datedLine(doc.own_date ? tidyDate(doc.own_date) : null)}
-          <br />
-          {readOnLine(readOn)}
-        </p>
         <p className="dates">
           Think we got something wrong? Tell us at{" "}
           <a href="mailto:support@termsrank.com">support@termsrank.com</a>. Quote the section and we will check.
@@ -399,11 +394,6 @@ async function subPage(d: Record<string, unknown>) {
         </a>
         <p className="dates sub-line">
           {SUB_DOCS.line[0]} {SUB_DOCS.line[1]}
-        </p>
-        <p className="dates">
-          {datedLine(d.own_date ? tidyDate(String(d.own_date)) : null)}
-          <br />
-          {readOnLine(readOn)}
         </p>
         <p className="dates">
           Think we got something wrong? Tell us at{" "}

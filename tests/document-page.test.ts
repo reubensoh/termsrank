@@ -172,12 +172,15 @@ describe("a reading that waits for an admin", () => {
 });
 
 describe("the lines under a document's title", () => {
-  it("give both dates in one short line, and do not repeat the banner", async () => {
+  // Pin moved, 22 Dec 2026: the PO cut the two date lines from under the title. About this reading gives both.
+  it("give no dates, since About this reading has them, and do not repeat the banner", async () => {
     const html = await open({ ...reading("ct1", "terms", "consumer"), own_date: "Effective: May 30, 2025", read_at: "2026-12-14T09:00:00Z" });
-    expect(html).toContain("Document dated: 30 May 2025<br/>Read on: 14 December 2026");
+    expect(html).not.toContain("Document dated:");
+    expect(html).not.toContain("Read on:");
+    expect(html).toContain("<dt>Read on</dt><dd>14 December 2026</dd><dt>Document dated</dt><dd>30 May 2025</dd>");
     expect(html).toContain("Think we got something wrong?");
     expect(html).not.toContain("Our AI can be wrong");
-    expect(await open({ ...reading("ct1", "terms", "consumer"), own_date: null })).toContain("Document gives no date<br/>Read on:");
+    expect(await open({ ...reading("ct1", "terms", "consumer"), own_date: null })).toContain("<dt>Document dated</dt><dd>No date given</dd>");
   });
 });
 
