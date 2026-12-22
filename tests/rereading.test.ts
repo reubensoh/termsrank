@@ -331,7 +331,6 @@ describe("the repeat check (21 Dec 2026)", () => {
   });
 });
 
-<<<<<<< HEAD
 describe("a link to a home page (22 Dec 2026)", () => {
   it("reads the site's legal pages instead, and never asks the AI about the home page", async () => {
     state.home = true;
@@ -354,7 +353,9 @@ describe("a link to a home page (22 Dec 2026)", () => {
     follow.result = false;
     await runReading("doc-1", "https://shop.test/");
     expect(updates().find((u) => u.status === "failed")).toMatchObject({ status: "failed" });
-=======
+  });
+});
+
 describe("the reading log (22 Dec 2026)", () => {
   it("keeps what each reading cost, and why it was made", async () => {
     await read();
@@ -366,6 +367,5 @@ describe("the reading log (22 Dec 2026)", () => {
       { document_id: "doc-1", why: "again", input_tokens: 0, output_tokens: 0 },
       { document_id: "doc-1", why: "change", input_tokens: 0, output_tokens: 0 },
     ]);
->>>>>>> origin/main
   });
 });

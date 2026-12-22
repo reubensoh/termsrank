@@ -33,11 +33,7 @@ export async function runReading(
   documentId: string,
   url: string,
   pasted?: string,
-<<<<<<< HEAD
-  opts: { again?: boolean; awaiting?: boolean; named?: boolean; followed?: boolean } = {},
-=======
-  opts: { again?: boolean; awaiting?: boolean; named?: boolean; changed?: boolean } = {},
->>>>>>> origin/main
+  opts: { again?: boolean; awaiting?: boolean; named?: boolean; followed?: boolean; changed?: boolean } = {},
 ) {
   const db = serverClient();
   try {
