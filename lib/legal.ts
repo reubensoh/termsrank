@@ -4,8 +4,8 @@ import { SITE } from "./copy";
 // Read and signed by the PO on 17 Dec 2026; Damien reads them next. If a fact is ever emptied, both pages answer
 // "not found" and nothing links to them, so a blank can never show.
 export const LEGAL_FACTS = {
-  // Signed by the PO, 20 Dec 2026: the changes for open sign-up (accounts, rights, the terms' Accounts).
-  signed: "21 December 2026", // the latest change. Move it with every change to the words
+  // 22 Dec 2026: the terms' change rule, PENDING the PO's signature.
+  signed: "22 December 2026", // the latest change. Move it with every change to the words
   company: "Regal Pines Pte. Ltd., UEN 202603364D, Paya Lebar Square, 60 Paya Lebar Road, #06-028, Singapore 409051.",
   hostLogs: "one day", // Vercel Pro without Observability Plus, read in its docs on 17 Dec 2026
   keepEmails: "two years", // this and the next two are kept by hand: nothing deletes on a timer
@@ -165,7 +165,16 @@ export const termsOfUse = (f: LegalFacts): Section[] => [
       "Nor does it take away rights the law gives you.",
     ],
   },
-  { heading: "Changes to these terms", lines: ["We post each change here 30 days before it applies.", "The date at the top shows the latest change."] },
+  // PENDING the PO's signature (22 Dec 2026): only a change that cuts your rights waits 30 days.
+  {
+    heading: "Changes to these terms",
+    lines: [
+      "We post every change here first.",
+      "A change that cuts your rights applies 30 days later.",
+      "Other changes apply when we post them.",
+      "The date at the top shows the latest change.",
+    ],
+  },
   { heading: "Law and disputes", lines: ["Singapore law governs these terms.", "Singapore courts can hear any dispute.", "You may also bring a claim where you live."] },
   { heading: "Contact", lines: ["Questions about these terms: support@termsrank.com.", f.company] },
 ];
