@@ -3,7 +3,7 @@ import { after } from "next/server";
 import { headers } from "next/headers";
 import { countsAsView, countView } from "@/lib/views";
 import { CLARITY_WEIGHTS, clarity, isMeasures, measure, type ClarityMeasures, type ClarityPart } from "@/lib/clarity";
-import { BUSY, checkLine, CLARITY_HEADING, CLARITY_NOT_RANKED, CLARITY_TABLE, clarityWeightsLine, CLARITY_SCORE, datedLine, readOnLine, scoredOn, FREE_USED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, SHARE, shareText, SITE, startsOn, adminHidden, AWAITING_OTHERS, AWAITING_OWN, DOC_POINTS_HEADING, HELD_LINE, SIGN_IN_TO_SEE, notYetInForce, companyLine, appliesLine, PASTE_OWN, rankLine } from "@/lib/copy";
+import { BUSY, CLARITY_HEADING, CLARITY_NOT_RANKED, CLARITY_TABLE, clarityWeightsLine, CLARITY_SCORE, datedLine, readOnLine, scoredOn, FREE_USED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, SHARE, shareText, SITE, startsOn, adminHidden, AWAITING_OTHERS, AWAITING_OWN, DOC_POINTS_HEADING, HELD_LINE, SIGN_IN_TO_SEE, notYetInForce, companyLine, appliesLine, PASTE_OWN, rankLine } from "@/lib/copy";
 import { isUpcoming, longDate, tidyDate } from "@/lib/dates";
 import { pasteOwn } from "@/app/actions";
 import { readingsOn } from "@/lib/readings-switch";
@@ -138,7 +138,6 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
         <a className="src" href={source} rel="noopener nofollow" target="_blank">
           {source}
         </a>
-        <p className="dates">{checkLine(doc.checked_at ? longDate(doc.checked_at.slice(0, 10)) : null)}</p>
         {doc.applies_to && <p className="dates">{appliesLine(doc.applies_to)}</p>}
         {doc.applies_to && doc.region_quote && (
           <div className="quotes others">
@@ -358,7 +357,7 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
           <dt>Read on</dt>
           <dd>{readOn}</dd>
           <dt>Document dated</dt>
-          <dd>{doc.own_date || "No date given"}</dd>
+          <dd>{doc.own_date ? tidyDate(doc.own_date) : "No date given"}</dd>
           <dt>Length</dt>
           <dd>{Number(doc.word_count).toLocaleString("en-GB")} words</dd>
           <dt>Read by</dt>
@@ -398,7 +397,6 @@ async function subPage(d: Record<string, unknown>) {
         <a className="src" href={url} rel="noopener nofollow" target="_blank">
           {url}
         </a>
-        <p className="dates">{checkLine(checkedAt ? longDate(checkedAt.slice(0, 10)) : null)}</p>
         <p className="dates sub-line">
           {SUB_DOCS.line[0]} {SUB_DOCS.line[1]}
         </p>
@@ -453,7 +451,7 @@ async function subPage(d: Record<string, unknown>) {
           <dt>Read on</dt>
           <dd>{readOn}</dd>
           <dt>Document dated</dt>
-          <dd>{(d.own_date as string | null) || "No date given"}</dd>
+          <dd>{d.own_date ? tidyDate(String(d.own_date)) : "No date given"}</dd>
           <dt>Length</dt>
           <dd>{Number(d.word_count).toLocaleString("en-GB")} words</dd>
           <dt>Read by</dt>
