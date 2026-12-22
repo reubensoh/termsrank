@@ -4,7 +4,7 @@ import { SITE } from "./copy";
 // Read and signed by the PO on 17 Dec 2026; Damien reads them next. If a fact is ever emptied, both pages answer
 // "not found" and nothing links to them, so a blank can never show.
 export const LEGAL_FACTS = {
-  // 22 Dec 2026: the terms' change rule, PENDING the PO's signature.
+  // Signed by the PO, 22 Dec 2026: the terms' change rule.
   signed: "22 December 2026", // the latest change. Move it with every change to the words
   company: "Regal Pines Pte. Ltd., UEN 202603364D, Paya Lebar Square, 60 Paya Lebar Road, #06-028, Singapore 409051.",
   hostLogs: "one day", // Vercel Pro without Observability Plus, read in its docs on 17 Dec 2026
@@ -165,7 +165,7 @@ export const termsOfUse = (f: LegalFacts): Section[] => [
       "Nor does it take away rights the law gives you.",
     ],
   },
-  // PENDING the PO's signature (22 Dec 2026): only a change that cuts your rights waits 30 days.
+  // Signed by the PO, 22 Dec 2026: only a change that cuts your rights waits 30 days.
   {
     heading: "Changes to these terms",
     lines: [
