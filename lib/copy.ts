@@ -351,7 +351,7 @@ export const ADMIN_TRIAL = {
   confirm: "Read these documents with the new instructions? Each is a new AI reading, which we pay for. Nothing on the site changes.",
 } as const;
 
-// PENDING the PO's signature. Sites that block our reader, in public (the PO, 22 Dec 2026). The block is on our
+// Signed by the PO, 22 Dec 2026. Sites that block our reader, in public. The block is on our
 // reader, not on people, so anyone may copy a page by hand and we read it.
 export const NOT_READ = {
   title: "Sites that block our reader",
