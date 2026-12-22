@@ -383,8 +383,9 @@ export const SUB_DOCS = {
   points: "What it says",
 } as const;
 
-// Signed by the PO, 22 Dec 2026. The home page's list of the documents read most in the last seven days.
-export const MOST_READ = "Most read this week";
+// Signed by the PO, 22 Dec 2026: the home page's list of the documents read most in the last seven days, under
+// Recently read. Called Trending, as other spans (a day, a month) may come later.
+export const MOST_READ = "Trending";
 
 // Signed by the PO, 22 Dec 2026. A link to a page that is not terms or a privacy policy.
 export const FIND_TERMS = {
