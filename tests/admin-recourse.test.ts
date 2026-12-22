@@ -335,6 +335,16 @@ describe("the admin page's words", () => {
     expect(passed).toContain(ADMIN_COMPARE.passed(41, 41, 2, 2).join(" "));
   });
 
+  it("never list a held pasted reading under Needs you, though it keeps its compare box (22 Dec 2026)", async () => {
+    const w = { id: "w", slug: "w", company: "www.test", url: "https://www.test/terms", status: "done", error: null, industry: "Held", points: [], awaiting_check: true, paste_count: 1, read_at: "2026-12-21T03:00:00Z", site_refused: false };
+    docs.push(w as never);
+    const html = await open();
+    docs.pop();
+    expect(html).toContain('<details id="doc-w">');
+    expect(html).not.toContain('<details id="doc-w" open="">');
+    expect(html.slice(html.indexOf('id="doc-w"')).split("Read again")[0]).toContain(ADMIN_COMPARE.button);
+  });
+
   it("offer Publish, with no compare box, for a site nobody has published", async () => {
     const w = { id: "w", slug: "w", company: "www.test", url: "https://www.test/terms", status: "done", error: null, industry: "Shopping", points: [], awaiting_check: true, paste_count: 0, read_at: "2026-12-21T03:00:00Z", site_refused: false };
     docs.push(w as never);
