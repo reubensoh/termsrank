@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BUSY, SIGNUP, SIGNUP_CLOSED, SIGNUP_PAGE } from "@/lib/copy";
+import { ACCOUNT_PAGE, BUSY, SIGNUP, SIGNUP_CLOSED, SIGNUP_PAGE } from "@/lib/copy";
 import { PendingButton } from "@/app/_ui/pending-button";
 import { signIn } from "./actions";
 
@@ -10,6 +10,7 @@ const PROBLEMS: Record<string, string> = {
   confirmed: SIGNUP.confirmed,
   link: SIGNUP.link,
   needed: "Sign in to read a new link. It is free.",
+  deleted: ACCOUNT_PAGE.deleted,
 };
 
 export const metadata = { title: "Sign in" };

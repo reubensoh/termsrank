@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Public_Sans, Source_Serif_4 } from "next/font/google";
-import { BANNER, BUSY, DESCRIPTION, LEGAL_LINKS, MADE_BY, MAKER, SITE, TAB_TITLE } from "@/lib/copy";
+import { ACCOUNT_PAGE, BANNER, BUSY, DESCRIPTION, LEGAL_LINKS, MADE_BY, MAKER, SITE, TAB_TITLE } from "@/lib/copy";
 import { legalReady } from "@/lib/legal";
 import { OPEN_GRAPH } from "@/lib/share";
 import { siteUrl } from "@/lib/site-url";
@@ -42,7 +42,7 @@ export default async function Layout({ children }: LayoutProps<"/">) {
               {viewer ? (
                 <>
                   <NavLink href="/account" className="who-am-i" title={viewer.email}>
-                    {viewer.email.split("@")[0]}
+                    {ACCOUNT_PAGE.nav}
                   </NavLink>
                   <form action={signOut}>
                     <PendingButton className="link" label="Sign out" busy={BUSY.signOut} />

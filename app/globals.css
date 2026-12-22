@@ -172,6 +172,21 @@ table.board { --bx: 84px; --gap: 18px; --pad: 12px; width: 100%; table-layout: f
 @keyframes slide { from { left: -40%; } to { left: 100%; } }
 
 .form { max-width: 420px; margin: 56px auto; }
+/* The account page: one column, each part opened by a heavy rule (22 Dec 2026). */
+.account { max-width: 720px; margin: 56px auto 0; }
+.account h1 { font-size: 32px; }
+.account .sec { margin-top: 40px; }
+.account .sec > h2 { font-size: 24px; margin-bottom: 14px; }
+.account .big { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums lining-nums; }
+.account .form { margin: 18px 0 0; }
+.account .form .sub { font-size: 18px; }
+.account .added { list-style: none; padding: 0; margin: 0; }
+.account .added li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.account .added .who b, .account .added .who a { display: block; font-weight: 650; }
+.account .added .who i { font-style: normal; color: var(--ink-2); font-size: 14.5px; }
+.account .added .state { color: var(--ink-2); text-align: right; white-space: nowrap; }
+.account .btn.quiet { background: transparent; color: var(--ink); border: 1px solid var(--ink); }
+@media (max-width: 640px) { .account .added li { flex-direction: column; gap: 4px; } .account .added .state { text-align: left; } }
 .form h1 { font-size: 32px; margin-bottom: 18px; }
 .form .sub { font-size: 20px; margin-bottom: 4px; }
 .form label { display: block; font-size: 13px; color: var(--ink-3); margin: 14px 0 4px; }

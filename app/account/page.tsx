@@ -1,47 +1,152 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ACCOUNT, BUSY, ACCOUNT_CHECK } from "@/lib/copy";
+import { ACCOUNT, ACCOUNT_CHECK, ACCOUNT_PAGE, BUSY } from "@/lib/copy";
 import { MIN_PASSWORD } from "@/lib/passwords";
 import { PasswordPair } from "@/app/_ui/password-pair";
 import { PendingButton } from "@/app/_ui/pending-button";
-import { getViewer } from "@/lib/supabase/server";
-import { changePassword } from "./actions";
+import { ConfirmButton } from "@/app/_ui/confirm-button";
+import { freeReadingsLeft, freeReadingsOf } from "@/lib/allowance";
+import { kindWords } from "@/lib/league";
+import type { DocType } from "@/lib/questions";
+import { ADDED_SHOWN, addedState, type Added } from "@/lib/account";
+import { getViewer, serverClient } from "@/lib/supabase/server";
+import { changePassword, deleteAccount } from "./actions";
 
-const PROBLEMS: Record<string, string> = {
+// What each part's form sends back, shown beside that part (where the page lands), not at the top.
+const PASSWORD_PROBLEMS: Record<string, string> = {
   short: ACCOUNT.short,
   match: ACCOUNT.match,
   current: ACCOUNT_CHECK.wrong,
   failed: ACCOUNT.failed,
 };
-
+const DATA_PROBLEMS: Record<string, string> = {
+  admin: ACCOUNT_PAGE.admin,
+  "delete-current": ACCOUNT_CHECK.wrong,
+  "delete-failed": ACCOUNT_PAGE.failed,
+};
 export const metadata = { title: ACCOUNT.title };
 
 export default async function Page({ searchParams }: PageProps<"/account">) {
   const viewer = await getViewer();
   if (!viewer) redirect("/sign-in");
-  const { problem, done } = await searchParams;
-  const line = typeof problem === "string" && Object.hasOwn(PROBLEMS, problem) ? PROBLEMS[problem] : null;
+  const { problem, done, all } = await searchParams;
+  const said = (table: Record<string, string>) => (typeof problem === "string" && Object.hasOwn(table, problem) ? table[problem] : null);
+  const passwordLine = said(PASSWORD_PROBLEMS);
+  const dataLine = said(DATA_PROBLEMS);
+
+  const db = serverClient();
+  const [left, limit, { data: rows, count }] = await Promise.all([
+    freeReadingsLeft(db, viewer),
+    freeReadingsOf(db, viewer),
+    db
+      .from("documents")
+      .select("id, slug, company, doc_type, status, awaiting_check, same_as, reading_started_at", { count: "exact" })
+      .eq("created_by", viewer.id)
+      .order("created_at", { ascending: false })
+      .limit(all === "1" ? 500 : ADDED_SHOWN),
+  ]);
+  const added = (rows ?? []) as Added[];
+  const total = count ?? added.length;
+
   return (
-    <form className="form" action={changePassword}>
+    <div className="account">
       <h1>{ACCOUNT.title}</h1>
-      <h2 className="sub">{ACCOUNT.heading}</h2>
-      {done === "1" && !line && (
-        <p className="problem" role="status">
-          {ACCOUNT.done}
+
+      <section className="sec" id="readings">
+        <h2>{ACCOUNT_PAGE.readings}</h2>
+        {left === null || limit === null ? (
+          <p>{ACCOUNT_PAGE.noLimit}</p>
+        ) : (
+          <>
+            <p className="big">{ACCOUNT_PAGE.left(left, limit)}</p>
+            <p className="small">{ACCOUNT_PAGE.counts}</p>
+          </>
+        )}
+      </section>
+
+      <section className="sec" id="added">
+        <h2>{ACCOUNT_PAGE.added}</h2>
+        {added.length === 0 ? (
+          <p>{ACCOUNT_PAGE.none}</p>
+        ) : (
+          <ul className="added">
+            {added.map((d) => {
+              const state = addedState(d);
+              return (
+                <li key={d.id}>
+                  <span className="who">
+                    {state.link ? <Link href={`/d/${d.slug}`}>{d.company}</Link> : <b>{d.company}</b>}
+                    <i>{d.doc_type ? kindWords(d.doc_type as DocType) : ""}</i>
+                  </span>
+                  <span className="state">
+                    {state.words}
+                    {state.paste && (
+                      <>
+                        {" · "}
+                        <Link href={`/d/${d.slug}`}>{ACCOUNT_PAGE.paste}</Link>
+                      </>
+                    )}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {total > ADDED_SHOWN && (
+          <p className="small">
+            {all === "1" ? <Link href="/account#added">{ACCOUNT_PAGE.fewer}</Link> : <Link href="/account?all=1#added">{ACCOUNT_PAGE.all(total)}</Link>}
+          </p>
+        )}
+      </section>
+
+      <section className="sec" id="sign-in">
+        <h2>{ACCOUNT_PAGE.signIn}</h2>
+        <p>
+          {ACCOUNT_PAGE.email}: <b>{viewer.email}</b>
         </p>
-      )}
-      {line && (
-        <p className="problem" role="alert">
-          {line}
-        </p>
-      )}
-      {/* Lets password managers save the new password against the right account. */}
-      <input type="email" name="username" autoComplete="username" value={viewer.email} readOnly hidden />
-      <label htmlFor="current">{ACCOUNT_CHECK.current}</label>
-      <input id="current" name="current" type="password" required autoComplete="current-password" />
-      <PasswordPair min={MIN_PASSWORD} labels={{ password: ACCOUNT.newPassword, again: ACCOUNT.again, match: ACCOUNT.match }} />
-      <div className="row">
-        <PendingButton label={ACCOUNT.save} busy={BUSY.save} />
-      </div>
-    </form>
+        <form className="form" action={changePassword}>
+          <h3 className="sub">{ACCOUNT.heading}</h3>
+          {done === "1" && !passwordLine && (
+            <p className="problem" role="status">
+              {ACCOUNT.done}
+            </p>
+          )}
+          {passwordLine && (
+            <p className="problem" role="alert">
+              {passwordLine}
+            </p>
+          )}
+          {/* Lets password managers save the new password against the right account. */}
+          <input type="email" name="username" autoComplete="username" value={viewer.email} readOnly hidden />
+          <label htmlFor="current">{ACCOUNT_CHECK.current}</label>
+          <input id="current" name="current" type="password" required autoComplete="current-password" />
+          <PasswordPair min={MIN_PASSWORD} labels={{ password: ACCOUNT.newPassword, again: ACCOUNT.again, match: ACCOUNT.match }} />
+          <div className="row">
+            <PendingButton label={ACCOUNT.save} busy={BUSY.save} />
+          </div>
+        </form>
+      </section>
+
+      <section className="sec" id="data">
+        <h2>{ACCOUNT_PAGE.data}</h2>
+        {dataLine && (
+          <p className="problem" role="alert">
+            {dataLine}
+          </p>
+        )}
+        {viewer.isAdmin ? (
+          <p>{ACCOUNT_PAGE.admin}</p>
+        ) : (
+          <form className="form" action={deleteAccount}>
+            <p>{ACCOUNT_PAGE.deleteLines.join(" ")}</p>
+            <label htmlFor="delete-current">{ACCOUNT_PAGE.password}</label>
+            <input id="delete-current" name="current" type="password" required autoComplete="current-password" />
+            <div className="row">
+              <ConfirmButton label={ACCOUNT_PAGE.deleteButton} busy={ACCOUNT_PAGE.deleting} question={ACCOUNT_PAGE.deleteQuestion} className="btn quiet" />
+            </div>
+          </form>
+        )}
+      </section>
+    </div>
   );
 }

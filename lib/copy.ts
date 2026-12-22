@@ -80,6 +80,31 @@ export const ACCOUNT = {
   match: "The two passwords do not match.",
   failed: "We could not change it. Try again.",
 } as const;
+// Signed by the PO, 22 Dec 2026. The account page, in four parts.
+export const ACCOUNT_PAGE = {
+  nav: "Your account",
+  readings: "Your readings",
+  left: (left: number, limit: number) => `${left} of ${limit} free readings left.`,
+  counts: "A link we could not read does not count.",
+  noLimit: "Admins have no limit.",
+  added: "What you added",
+  none: "You have not added a document yet.",
+  states: { read: "Read", waiting: "Waiting for a check", reading: "Reading now", failed: "Could not read", repeat: "Read before" },
+  paste: "Paste it",
+  all: (n: number) => `Show all ${n}`,
+  fewer: "Show fewer",
+  signIn: "Sign in",
+  email: "Email",
+  data: "Your data",
+  deleteLines: ["Deleting your account cannot be undone.", "The documents you added stay on the site.", "We no longer link them to you."],
+  password: "Your password",
+  deleteButton: "Delete my account",
+  deleting: "Deleting…",
+  deleteQuestion: "Delete your account for good? This cannot be undone.",
+  admin: "Admins cannot delete their account here.",
+  deleted: "Your account is deleted.",
+  failed: "We could not delete it. Try again.",
+} as const;
 // Signed by the PO, 11 Dec 2026. Added after review, so a live session alone cannot change the password.
 export const ACCOUNT_CHECK = {
   current: "Current password",
