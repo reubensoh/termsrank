@@ -158,6 +158,22 @@ describe("the admin page", () => {
     }
   });
 
+  it("never lists a failed link under Needs you, only a published document whose fresh reading failed (22 Dec 2026)", async () => {
+    docs.unshift(
+      { id: "fl", slug: "fl", company: "fail.test", url: "https://fail.test/terms", status: "failed", error: "We found too little text on that page.", industry: null, points: [] } as never,
+      { id: "pf", slug: "pf", company: "Pub", url: "https://pub.test/terms", status: "done", error: "The page did not answer in time.", industry: "Shopping", points: [] } as never,
+    );
+    try {
+      const html = renderToStaticMarkup(await Admin({ searchParams: Promise.resolve({}) } as never));
+      const needs = html.slice(0, html.indexOf('id="documents"'));
+      expect(needs).not.toContain("https://fail.test/terms");
+      expect(needs).toContain("https://pub.test/terms");
+      expect(html.slice(html.indexOf('id="documents"'))).toContain("https://fail.test/terms");
+    } finally {
+      docs.splice(0, 2);
+    }
+  });
+
   it("lists a link to a document we hold as a repeat, never as a failed reading that needs someone (21 Dec 2026)", async () => {
     docs.unshift({ id: "r", slug: "r", company: "shop-b.test", url: "https://www.b.test/terms/", status: "failed", error: null, industry: null, points: [], same_as: "b" } as never);
     try {
