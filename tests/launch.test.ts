@@ -242,6 +242,13 @@ describe("our own privacy notice and terms", () => {
     ]);
   });
 
+  it("say we keep the 18 or over tick, and that you can delete your own account (22 Dec 2026)", () => {
+    const n = privacyNotice(filled);
+    expect(n.find((s) => s.heading === "If you make an account")!.lines).toContain("We keep whether you ticked 18 or over, and when.");
+    const rights = n.find((s) => s.heading === "Your rights")!.lines;
+    expect(rights[rights.indexOf("You can ask us to close your account.") + 1]).toBe("You can also delete it yourself in Your account.");
+  });
+
   it("make only a change that cuts your rights wait 30 days, dated with the change (22 Dec 2026)", () => {
     expect(termsOfUse(filled).find((s) => s.heading === "Changes to these terms")!.lines).toEqual([
       "We post every change here first.",

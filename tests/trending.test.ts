@@ -86,6 +86,30 @@ describe("most read this week (22 Dec 2026)", () => {
     expect(await page()).toContain(`<h2>${RECENTLY_READ}</h2>`);
   });
 
+  it("never holds Gambling or Adult, nor does Recently read, though the table may (22 Dec 2026)", async () => {
+    docs.unshift(mk("Night Club", 60, "Adult"), mk("Lucky Bet", 55, "Gambling"));
+    try {
+      views.list = [
+        { id: "night-club", views: 40 },
+        { id: "lucky-bet", views: 30 },
+        { id: "shop-one", views: 6 },
+      ];
+      const html = await page();
+      const at = html.indexOf(`<h2>${MOST_READ}</h2>`);
+      const trend = html.slice(at, html.indexOf("</section>", at));
+      const recentAt = html.indexOf(`<h2>${RECENTLY_READ}</h2>`);
+      const recent = html.slice(recentAt, html.indexOf("</section>", recentAt));
+      for (const list of [trend, recent]) {
+        expect(list).toContain("Shop One");
+        expect(list).not.toContain("Night Club");
+        expect(list).not.toContain("Lucky Bet");
+      }
+      expect(html.slice(html.indexOf('<table class="board'))).toContain("Night Club");
+    } finally {
+      docs.splice(0, 2);
+    }
+  });
+
   it("is left out of a search and an industry list", async () => {
     views.list = [{ id: "shop-one", views: 6 }];
     expect(await page({ q: "shop" })).not.toContain(`<h2>${MOST_READ}</h2>`);

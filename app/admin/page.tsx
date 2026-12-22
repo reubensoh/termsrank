@@ -37,7 +37,7 @@ import {
 } from "@/lib/copy";
 import { heldBySystem, SUB_KINDS } from "@/lib/sub-documents";
 import { getViewer, serverClient } from "@/lib/supabase/server";
-import { NOT_READ } from "@/lib/copy";
+import { ALLOWANCE_LEFT, NOT_READ } from "@/lib/copy";
 import { FREE_READINGS } from "@/lib/questions";
 import { PROMPT_VERSION } from "@/lib/versions";
 import { kindWords } from "@/lib/league";
@@ -363,10 +363,10 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
             </div>
             {(allowances ?? []).length > 0 && (
               <ul className="admin-people">
-                {(allowances as { email: string; free_readings: number }[]).map(
+                {(allowances as { email: string; free_readings: number; used?: number }[]).map(
                   (a) => (
                     <li key={a.email}>
-                      {a.email}: {a.free_readings}
+                      {a.email}: {typeof a.used === "number" ? ALLOWANCE_LEFT(Math.max(0, a.free_readings - a.used), a.free_readings) : a.free_readings}
                     </li>
                   ),
                 )}

@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { PARENT_FLAGS, REGION_FLAGS } from "@/lib/region";
-import { ADMIN_CHECK, ADMIN_COMPARE, ADMIN_HELD_KIND, ADMIN_RECENT, ADMIN_REPEAT, PASTE_HOW, ADMIN_CATCH_UP, ADMIN_CONFIRM, ADMIN_LIST, ADMIN_SUGGESTED, READING_NOW, RECOURSE_MARKER } from "@/lib/copy";
+import { ADMIN_CHECK, ADMIN_COMPARE, ADMIN_HELD_KIND, ADMIN_RECENT, ADMIN_REPEAT, PASTE_HOW, ADMIN_CATCH_UP, ADMIN_CONFIRM, ADMIN_LIST, ADMIN_SUGGESTED, READING_NOW, RECOURSE_MARKER, ALLOWANCE_LEFT } from "@/lib/copy";
 
 // Made up documents only.
 vi.mock("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); }, useRouter: () => ({ replace: () => {} }) }));
@@ -16,7 +16,7 @@ vi.mock("@/lib/supabase/server", () => ({
   getViewer: async () => ({ id: "admin", isAdmin: true }),
   // The admin list is read with the server key: the public key cannot read a link's error or tries.
   serverClient: () => ({
-    rpc: async () => ({ data: [{ email: "tester@shop.test", free_readings: 10 }], error: null }),
+    rpc: async () => ({ data: [{ email: "tester@shop.test", free_readings: 10, used: 4 }], error: null }),
     from: (table: string) =>
       table === "document_texts"
         ? // We hold the text of a and b, not c.
@@ -189,9 +189,11 @@ describe("the admin page", () => {
     }
   });
 
-  it("lists the people given their own number of free readings", async () => {
+  // Pin moved, 22 Dec 2026: the PO asked to see what each person has left, not only their number.
+  it("lists the people given their own number of free readings, with what each has left", async () => {
     const html = renderToStaticMarkup(await Admin({ searchParams: Promise.resolve({}) } as never));
-    expect(html).toContain("<li>tester@shop.test: 10</li>");
+    expect(html).toContain(`<li>tester@shop.test: ${ALLOWANCE_LEFT(6, 10)}</li>`);
+    expect(ALLOWANCE_LEFT(6, 10)).toBe("6 of 10 left");
   });
 
   it("stops, rather than show an empty list, when the query fails", async () => {

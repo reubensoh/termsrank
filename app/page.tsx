@@ -24,7 +24,7 @@ import {
   type View,
 } from "@/lib/league";
 import { longDate } from "@/lib/dates";
-import { ADMIN_INDUSTRIES } from "@/lib/industries";
+import { ADMIN_INDUSTRIES, isSignedInOnly } from "@/lib/industries";
 import { parentTable } from "@/lib/parents";
 import { READINGS_OFF, readingsOn } from "@/lib/readings-switch";
 import { freeReadingsLeft } from "@/lib/allowance";
@@ -101,7 +101,10 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     trending().catch(() => []),
   ]);
   // Only documents this visitor may see in the table: published, ranked or not, and in force.
-  const mostRead = viewed.flatMap((v) => docs.filter((d) => d.id === v.id)).slice(0, TRENDING_SHOWN);
+  // Gambling and Adult never sit in Recently read or Trending, even for those who see them (the PO, 22 Dec 2026):
+  // the top of the home page is the first thing anyone sees. They stay in the tables and in search.
+  const front = docs.filter((d) => !isSignedInOnly(d.industry));
+  const mostRead = viewed.flatMap((v) => front.filter((d) => d.id === v.id)).slice(0, TRENDING_SHOWN);
   const key: LeagueKey = `${view.audience}-${view.kind}`;
   const league = leagues[key];
   const term = typeof q === "string" ? q.trim().toLowerCase() : "";
@@ -164,11 +167,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         {left !== null && problem !== "limit" && <p className="small">{freeLeft(left)}</p>}
       </section>
 
-      {!term && !industry && docs.length > 0 && (
+      {!term && !industry && front.length > 0 && (
         <section className="sec">
           <h2>{RECENTLY_READ}</h2>
           <Carousel label={RECENTLY_READ}>
-            {docs.slice(0, RECENT).map((d) => (
+            {front.slice(0, RECENT).map((d) => (
               <Link key={d.id} href={`/d/${d.slug}`}>
                 <b>{d.company}</b>
                 <i>{withRegion(kindWords(d.doc_type), d.applies_to)}</i>

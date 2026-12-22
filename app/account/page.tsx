@@ -1,16 +1,18 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ACCOUNT, ACCOUNT_CHECK, ACCOUNT_PAGE, BUSY } from "@/lib/copy";
+import { ACCOUNT, ACCOUNT_CHECK, ACCOUNT_PAGE, BUSY, OVER_18 } from "@/lib/copy";
 import { MIN_PASSWORD } from "@/lib/passwords";
 import { PasswordPair } from "@/app/_ui/password-pair";
 import { PendingButton } from "@/app/_ui/pending-button";
 import { ConfirmButton } from "@/app/_ui/confirm-button";
+import { AutoCheck } from "@/app/_ui/auto-check";
 import { freeReadingsLeft, freeReadingsOf } from "@/lib/allowance";
 import { kindWords } from "@/lib/league";
 import type { DocType } from "@/lib/questions";
-import { ADDED_SHOWN, addedState, type Added } from "@/lib/account";
+import { ADDED_COLUMNS, ADDED_SHOWN, addedIndustry, addedOn, addedState, type Added } from "@/lib/account";
+import { seesAdult } from "@/lib/industries";
 import { getViewer, serverClient } from "@/lib/supabase/server";
-import { changePassword, deleteAccount } from "./actions";
+import { changePassword, deleteAccount, setOver18 } from "./actions";
 
 // What each part's form sends back, shown beside that part (where the page lands), not at the top.
 const PASSWORD_PROBLEMS: Record<string, string> = {
@@ -29,10 +31,11 @@ export const metadata = { title: ACCOUNT.title };
 export default async function Page({ searchParams }: PageProps<"/account">) {
   const viewer = await getViewer();
   if (!viewer) redirect("/sign-in");
-  const { problem, done, all } = await searchParams;
+  const { problem, done, all, saved } = await searchParams;
   const said = (table: Record<string, string>) => (typeof problem === "string" && Object.hasOwn(table, problem) ? table[problem] : null);
   const passwordLine = said(PASSWORD_PROBLEMS);
   const dataLine = said(DATA_PROBLEMS);
+  const adult = seesAdult(viewer);
 
   const db = serverClient();
   const [left, limit, { data: rows, count }] = await Promise.all([
@@ -40,7 +43,7 @@ export default async function Page({ searchParams }: PageProps<"/account">) {
     freeReadingsOf(db, viewer),
     db
       .from("documents")
-      .select("id, slug, company, doc_type, status, awaiting_check, same_as, reading_started_at", { count: "exact" })
+      .select(ADDED_COLUMNS, { count: "exact" })
       .eq("created_by", viewer.id)
       .order("created_at", { ascending: false })
       .limit(all === "1" ? 500 : ADDED_SHOWN),
@@ -71,21 +74,25 @@ export default async function Page({ searchParams }: PageProps<"/account">) {
         ) : (
           <ul className="added">
             {added.map((d) => {
-              const state = addedState(d);
+              const state = addedState(d, adult);
+              const what = [addedIndustry(d), d.doc_type ? kindWords(d.doc_type as DocType) : null].filter(Boolean).join(" · ");
               return (
                 <li key={d.id}>
                   <span className="who">
                     {state.link ? <Link href={`/d/${d.slug}`}>{d.company}</Link> : <b>{d.company}</b>}
-                    <i>{d.doc_type ? kindWords(d.doc_type as DocType) : ""}</i>
+                    <i>{what}</i>
                   </span>
                   <span className="state">
-                    {state.words}
-                    {state.paste && (
-                      <>
-                        {" · "}
-                        <Link href={`/d/${d.slug}`}>{ACCOUNT_PAGE.paste}</Link>
-                      </>
-                    )}
+                    <span>
+                      {state.words}
+                      {state.paste && (
+                        <>
+                          {" · "}
+                          <Link href={`/d/${d.slug}`}>{ACCOUNT_PAGE.paste}</Link>
+                        </>
+                      )}
+                    </span>
+                    <i>{addedOn(d.created_at)}</i>
                   </span>
                 </li>
               );
@@ -125,6 +132,27 @@ export default async function Page({ searchParams }: PageProps<"/account">) {
             <PendingButton label={ACCOUNT.save} busy={BUSY.save} />
           </div>
         </form>
+      </section>
+
+      <section className="sec" id="see">
+        <h2>{OVER_18.heading}</h2>
+        {viewer.isAdmin ? (
+          <p>{OVER_18.admin}</p>
+        ) : (
+          <form className="form tick" action={setOver18}>
+            <AutoCheck name="over18" label={OVER_18.label} checked={viewer.over18} save={OVER_18.save} />
+            {saved === "see" && problem !== "see" && (
+              <p className="problem" role="status">
+                {OVER_18.saved}
+              </p>
+            )}
+            {problem === "see" && (
+              <p className="problem" role="alert">
+                {OVER_18.failed}
+              </p>
+            )}
+          </form>
+        )}
       </section>
 
       <section className="sec" id="data">

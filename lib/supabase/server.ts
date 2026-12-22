@@ -40,10 +40,10 @@ export const getViewer = cache(async () => {
   const supabase = await visitorClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) return null;
-  const { data: row } = await supabase
-    .from("admins")
-    .select("user_id")
-    .eq("user_id", data.user.id)
-    .maybeSingle();
-  return { id: data.user.id, email: data.user.email ?? "", isAdmin: !!row };
+  // Whether they are an admin, and whether they ticked 18 or over, both at once.
+  const [{ data: row }, { data: tick }] = await Promise.all([
+    supabase.from("admins").select("user_id").eq("user_id", data.user.id).maybeSingle(),
+    supabase.from("over_18").select("user_id").eq("user_id", data.user.id).maybeSingle(),
+  ]);
+  return { id: data.user.id, email: data.user.email ?? "", isAdmin: !!row, over18: !!tick };
 });
