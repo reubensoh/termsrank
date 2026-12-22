@@ -179,12 +179,10 @@ export const ADMIN_SUGGESTED = {
     empty: "Likely for everywhere. Leave it empty and Save.",
   },
 } as const;
-// Signed by the PO, 21 Dec 2026: admins only. A page whose site refused our reader is never pasted by hand.
+// Signed by the PO, 21 Dec 2026: admins only. A page whose site refused our reader may be pasted by hand and
+// published like any other (the PO, 22 Dec 2026).
 export const ADMIN_PASTE = {
   how: "For pages our reader can't load, or PDFs. Add the page's address, then paste the text.",
-  refused: "That site refused our reader. We do not paste it.",
-  // A tester may paste a refused site for themself; it is never published until the lawyer answers (the PO, 21 Dec).
-  private: "That site refused our reader. It stays private until the lawyer answers.",
 } as const;
 // Signed by the PO, 21 Dec 2026: admins only. How a pasted text was got, kept as the record of the method.
 export const PASTE_HOW = {
@@ -386,4 +384,10 @@ export const SUB_DOCS = {
   intro: "We read these, but do not rank them.",
   line: ["We do not rank this document.", "We rank only main terms and privacy policies."],
   points: "What it says",
+} as const;
+
+// Signed by the PO, 22 Dec 2026. A link to a page that is not terms or a privacy policy.
+export const FIND_TERMS = {
+  notLegal: "That page is not a terms or privacy page.",
+  none: "We could not find its terms. Paste the link to them.",
 } as const;

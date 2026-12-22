@@ -3,6 +3,8 @@ import { isIP } from "node:net";
 import { isPrivate } from "./address";
 import { cleanText, htmlToText, metaReserved, titleOf } from "./html";
 import { leftOut } from "./left-out";
+import { homePageLinks, type Found } from "./find-legal";
+import { FIND_TERMS } from "./copy";
 import { BOT, get, PrivateAddress, type Got } from "./net-get";
 
 const MAX_BYTES = 3_000_000;
@@ -18,6 +20,12 @@ const DNS_MS = 5_000;
 export class Refused extends Error {}
 // The site itself said no: robots.txt, a reservation, or a refusal. A tester may not paste such a page.
 export class SiteRefused extends Refused {}
+// Not terms or a privacy policy, but a page that links to them: those are read instead (the PO, 22 Dec 2026).
+export class HomePage extends Refused {
+  constructor(public found: Found) {
+    super(FIND_TERMS.notLegal);
+  }
+}
 
 export async function checkedUrl(raw: string) {
   let url: URL;
@@ -247,6 +255,10 @@ export async function fetchDocument(raw: string) {
   if (metaReserved(html)) throw new SiteRefused("This site reserves its text from machine reading.");
   const title = titleOf(html);
   const text = type.includes("plain") ? cleanText(html) : htmlToText(html);
+  // A page that is not terms or a privacy policy is never read: its own legal pages are, or nothing is.
+  const legal = type.includes("plain") ? null : homePageLinks(url.toString(), title, text, html);
+  if (legal === "none") throw new Refused(FIND_TERMS.none);
+  if (legal) throw new HomePage(legal);
   const words = countWords(text);
   if (words < 200) throw new Refused("We found too little text on that page.");
   return { url: url.toString(), title, text, words };

@@ -1,0 +1,76 @@
+import { createHash } from "node:crypto";
+import { busyNow } from "./busy";
+import { fetchDocument } from "./fetch-doc";
+import { isHidden } from "./industries";
+import { leftOut } from "./left-out";
+import { replacementOf } from "./replacement-of";
+import { runReading } from "./run-reading";
+import { serverClient } from "./supabase/server";
+
+// The change check (the PO, 22 Dec 2026, no cap for now: the spend is watched instead). Once a day, a seventh of the
+// published documents have their page fetched again, so each is checked once a week. Fetching costs no AI. Only a page
+// whose text really changed is read again, and its old reading is kept as an earlier version. Pasted documents are
+// never fetched, and a site that refused our reader is never asked again here.
+export const CHECK_DAYS = 7;
+export const AT_ONCE = 3;
+// Fewer changed sentences than this is a date, a counter or a banner, not a new version.
+export const MEANINGFUL = 3;
+// Stop starting new checks after this, so the run ends inside the time a request may take.
+export const BUDGET_MS = 240_000;
+
+const day = (now: Date) => Math.floor((now.getTime() + 8 * 3_600_000) / 86_400_000) % CHECK_DAYS; // Singapore days
+export const dueOn = (id: string, now: Date) => parseInt(createHash("sha1").update(id).digest("hex").slice(0, 8), 16) % CHECK_DAYS === day(now);
+
+const sentences = (text: string) =>
+  new Set(
+    text
+      .split(/(?<=[.!?])\s+|\n+/)
+      .map((s) => s.toLowerCase().replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ").trim())
+      .filter((s) => s.split(" ").length >= 4),
+  );
+
+// How many sentences one text has that the other does not, both ways.
+export function changedSentences(before: string, after: string) {
+  const a = sentences(before);
+  const b = sentences(after);
+  let n = 0;
+  for (const s of a) if (!b.has(s)) n++;
+  for (const s of b) if (!a.has(s)) n++;
+  return n;
+}
+
+type Doc = { id: string; url: string; industry: string | null; paste_count: number; site_refused: boolean | null; reading_started_at: string | null };
+export const mayCheck = (d: Doc) => d.paste_count === 0 && !d.site_refused && !isHidden(d.industry) && !leftOut(d.url) && !busyNow(d);
+
+export type CheckResult = { due: number; checked: number; changed: number; failed: number };
+
+export async function runChangeCheck(now = new Date(), clock = () => Date.now()): Promise<CheckResult> {
+  const start = clock();
+  const db = serverClient();
+  const { data, error } = await db
+    .from("documents")
+    .select("id, url, industry, paste_count, site_refused, reading_started_at")
+    .eq("status", "done")
+    .eq("awaiting_check", false);
+  if (error) throw new Error(`Change check failed: ${error.message}`);
+  const due = (data ?? []).filter((d) => mayCheck(d) && dueOn(d.id, now));
+  const result: CheckResult = { due: due.length, checked: 0, changed: 0, failed: 0 };
+
+  const one = async (d: Doc) => {
+    try {
+      const page = await fetchDocument(d.url);
+      const { data: held } = await db.from("document_texts").select("body").eq("document_id", d.id).maybeSingle();
+      result.checked++;
+      if (!held?.body || changedSentences(String(held.body), page.text) < MEANINGFUL) return;
+      // A newer version replaces this one: its page holds that version now.
+      if (await replacementOf(db, d.id)) return;
+      result.changed++;
+      await runReading(d.id, d.url, page.text, { again: true, changed: true });
+    } catch (e) {
+      result.failed++;
+      console.error("change check", d.url, e);
+    }
+  };
+  for (let i = 0; i < due.length && clock() - start < BUDGET_MS; i += AT_ONCE) await Promise.all(due.slice(i, i + AT_ONCE).map(one));
+  return result;
+}

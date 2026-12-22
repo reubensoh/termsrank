@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { knownName, siteOf } from "@/lib/sites";
+import { knownName, nameFitsSite, siteOf } from "@/lib/sites";
 
 // Made up names and .test hosts, with a few real shared hosts, which are where the rule matters.
 describe("the site a page belongs to", () => {
@@ -39,5 +39,22 @@ describe("the name a person gave a site", () => {
 describe("where the rule applies", () => {
   it("to a link anyone but an admin adds", () => {
     expect(readFileSync("app/actions.ts", "utf8")).toContain("runReading(id, url.toString(), undefined, { named: !viewer.isAdmin })");
+  });
+});
+
+describe("a name that is the site's own (22 Dec 2026)", () => {
+  it("fits when the address spells the name, with or without the usual added words", () => {
+    expect(nameFitsSite("Shop", "https://www.shop.test/terms")).toBe(true);
+    expect(nameFitsSite("Shop Test", "https://shoptest.test/terms")).toBe(true);
+    expect(nameFitsSite("Rezonate", "https://getrezonate.test/privacy")).toBe(true);
+    expect(nameFitsSite("Notion", "https://notionhq.test/terms")).toBe(true);
+    expect(nameFitsSite("Shop", "https://legal.shop.co.uk/terms")).toBe(true);
+  });
+
+  it("never fits a name the address only contains, another site's name, a short name, or a shared host", () => {
+    expect(nameFitsSite("Shop", "https://shop-terms.test/terms")).toBe(false);
+    expect(nameFitsSite("Shop", "https://other.test/terms")).toBe(false);
+    expect(nameFitsSite("Go", "https://go.test/terms")).toBe(false);
+    expect(nameFitsSite("Someone", "https://docs.google.com/document/d/1")).toBe(false);
   });
 });

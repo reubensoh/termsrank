@@ -274,7 +274,7 @@ describe("a link someone else added", () => {
     expect(html).not.toContain("<textarea");
   });
 
-  it("offers an admin to paste it by hand, unless its site refused our reader (21 Dec 2026)", async () => {
+  it("offers an admin to paste it by hand, even when its site refused our reader (22 Dec 2026)", async () => {
     const admin = { id: "admin", isAdmin: true };
     current.behind = failed;
     const thin = await open(null, admin);
@@ -283,7 +283,7 @@ describe("a link someone else added", () => {
     current.behind = null;
     expect(thin).toContain("Paste the text by hand instead");
     expect(refused).toContain("We could not read this one");
-    expect(refused).not.toContain("Paste the text by hand instead");
+    expect(refused).toContain("Paste the text by hand instead");
   });
 
   it("still shows the reading under way", async () => {
