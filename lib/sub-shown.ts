@@ -32,7 +32,6 @@ export const isShownSub = (d: SubRow, signedIn: boolean) =>
   (SUB_KINDS as readonly string[]).includes(d.kind ?? "") &&
   d.kind_by !== "person" &&
   !d.awaiting_check &&
-  !d.site_refused &&
   !d.same_as &&
   (signedIn || !isSignedInOnly(d.held_from));
 

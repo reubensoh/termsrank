@@ -64,8 +64,6 @@ const ADMIN_PROBLEMS: Record<string, string> = {
   save: "That was not saved. Try again.",
   attest: ADMIN_CHECK.tick,
   short: "Paste at least 200 words.",
-  refused: ADMIN_PASTE.refused,
-  private: ADMIN_PASTE.private,
   how: PASTE_HOW.missing,
 };
 const STATES: Record<string, string> = {
@@ -148,8 +146,9 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
   const why = (d: Doc): string[] =>
     [
       waiting.includes(d) && ADMIN_LIST.why.publish,
-      // A site that refused our reader needs no one: we never read it another way.
-      ((d.status === "failed" && !d.same_as) || !!d.error) && !d.site_refused && ADMIN_LIST.why.failed,
+      // A failed link needs no one: the person who added it sees why, and may paste it (the PO, 22 Dec 2026). Only a
+      // published document whose fresh reading failed stays here, as its old reading is still on show.
+      d.status !== "failed" && !!d.error && ADMIN_LIST.why.failed,
       !!d.region_flag && ADMIN_LIST.why.region,
       !!d.parent_flag && ADMIN_LIST.why.parent,
       raised.includes(d) && ADMIN_LIST.why.recourse,
@@ -573,7 +572,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                       </button>
                     </form>
                   )}
-                  {d.status === "failed" && !d.site_refused && !d.same_as && (
+                  {d.status === "failed" && !d.same_as && (
                     <Link href={`/admin?url=${encodeURIComponent(d.url)}#paste`}>
                       Paste the text by hand instead
                     </Link>
@@ -595,8 +594,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                       <Lean lean={parentLean(d.parent_flag, d.parent_suggested)} />
                     </span>
                   )}
-                  {waiting.includes(d) && d.site_refused && <span className="note">{ADMIN_PASTE.private}</span>}
-                  {waiting.includes(d) && !d.site_refused && (
+                  {waiting.includes(d) && (
                     <form action={publishDoc} className="publish">
                       <input type="hidden" name="id" value={d.id} />
                       <input type="hidden" name="read_at" value={d.read_at} />

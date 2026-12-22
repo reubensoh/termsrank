@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { PARENT_FLAGS, REGION_FLAGS } from "@/lib/region";
-import { ADMIN_CHECK, ADMIN_HELD_KIND, ADMIN_PASTE, ADMIN_RECENT, ADMIN_REPEAT, PASTE_HOW, ADMIN_CATCH_UP, ADMIN_CONFIRM, ADMIN_LIST, ADMIN_SUGGESTED, READING_NOW, RECOURSE_MARKER } from "@/lib/copy";
+import { ADMIN_CHECK, ADMIN_HELD_KIND, ADMIN_RECENT, ADMIN_REPEAT, PASTE_HOW, ADMIN_CATCH_UP, ADMIN_CONFIRM, ADMIN_LIST, ADMIN_SUGGESTED, READING_NOW, RECOURSE_MARKER } from "@/lib/copy";
 
 // Made up documents only.
 vi.mock("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); }, useRouter: () => ({ replace: () => {} }) }));
@@ -158,6 +158,22 @@ describe("the admin page", () => {
     }
   });
 
+  it("never lists a failed link under Needs you, only a published document whose fresh reading failed (22 Dec 2026)", async () => {
+    docs.unshift(
+      { id: "fl", slug: "fl", company: "fail.test", url: "https://fail.test/terms", status: "failed", error: "We found too little text on that page.", industry: null, points: [] } as never,
+      { id: "pf", slug: "pf", company: "Pub", url: "https://pub.test/terms", status: "done", error: "The page did not answer in time.", industry: "Shopping", points: [] } as never,
+    );
+    try {
+      const html = renderToStaticMarkup(await Admin({ searchParams: Promise.resolve({}) } as never));
+      const needs = html.slice(0, html.indexOf('id="documents"'));
+      expect(needs).not.toContain("https://fail.test/terms");
+      expect(needs).toContain("https://pub.test/terms");
+      expect(html.slice(html.indexOf('id="documents"'))).toContain("https://fail.test/terms");
+    } finally {
+      docs.splice(0, 2);
+    }
+  });
+
   it("lists a link to a document we hold as a repeat, never as a failed reading that needs someone (21 Dec 2026)", async () => {
     docs.unshift({ id: "r", slug: "r", company: "shop-b.test", url: "https://www.b.test/terms/", status: "failed", error: null, industry: null, points: [], same_as: "b" } as never);
     try {
@@ -267,10 +283,10 @@ describe("the admin page's words", () => {
     expect((await import("node:fs")).readFileSync("supabase/migrations/20261221090000_suggestions.sql", "utf8")).toContain("raise exception 'a suggestion is open to the public'");
   });
 
-  it("put documents being read first, and offer to paste a failed page's text by hand (21 Dec 2026)", async () => {
+  it("put documents being read first, and offer to paste a failed page's text by hand (22 Dec 2026)", async () => {
     const z = { id: "z", slug: "z", company: "zzz.test", url: "https://zzz.test/terms", status: "queued", error: null, industry: null, points: [] };
     const y = { id: "y", slug: "y", company: "yyy.test", url: "https://yyy.test/terms", status: "failed", error: "We found too little text on that page.", industry: null, points: [] };
-    // A site that refused our reader is never pasted by hand, so it gets no link.
+    // A site that refused our reader may be pasted by hand too: the block is on our reader, not on people.
     const x = { ...y, id: "x", slug: "x", company: "xxx.test", url: "https://xxx.test/terms", error: "The site refused our reader.", site_refused: true };
     docs.push(z as never, y as never, x as never);
     const html = await open();
@@ -280,17 +296,17 @@ describe("the admin page's words", () => {
     const rest = html.split('id="documents"')[1];
     expect(rest.indexOf('id="doc-z"')).toBeLessThan(rest.indexOf('id="doc-b"'));
     expect(html).toContain('<a href="/admin?url=https%3A%2F%2Fyyy.test%2Fterms#paste">Paste the text by hand instead</a>');
-    expect(html.split("Paste the text by hand instead")).toHaveLength(2);
+    expect(html).toContain('<a href="/admin?url=https%3A%2F%2Fxxx.test%2Fterms#paste">Paste the text by hand instead</a>');
   });
 
-  it("offer no Publish for a pasted reading of a site that refused our reader (21 Dec 2026)", async () => {
+  it("offer Publish for a pasted reading of a site that refused our reader (22 Dec 2026)", async () => {
     const w = { id: "w", slug: "w", company: "www.test", url: "https://www.test/terms", status: "done", error: null, industry: "Shopping", points: [], awaiting_check: true, paste_count: 1, read_at: "2026-12-21T03:00:00Z", site_refused: true };
     docs.push(w as never);
     const html = await open();
     docs.pop();
     const row = html.slice(html.indexOf('id="doc-w"'));
-    expect(row).toContain(`<span class="note">${ADMIN_PASTE.private}</span>`);
-    expect(row.slice(0, row.indexOf("</details>"))).not.toContain(">Publish<");
+    expect(row).toContain("Pasted text. Compare it with the page first.");
+    expect(row.slice(0, row.indexOf("Read again"))).toContain(">Publish<");
   });
 
   it("find a document by its company or address", async () => {
