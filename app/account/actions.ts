@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { MIN_PASSWORD } from "@/lib/passwords";
-import { visitorClient } from "@/lib/supabase/server";
+import { getViewer, serverClient, visitorClient } from "@/lib/supabase/server";
 
 // A signed-in person replaces their password. They must give the current one, so a live session alone
 // (an unattended browser, a copied cookie) cannot lock the owner out. Supabase Auth holds passwords;
@@ -12,18 +12,34 @@ export async function changePassword(form: FormData) {
   const { data } = await supabase.auth.getUser();
   if (!data.user) redirect("/sign-in");
   const email = data.user.email;
-  if (!email) redirect("/account?problem=failed");
+  if (!email) redirect("/account?problem=failed#sign-in");
 
   const current = String(form.get("current") ?? "");
   const password = String(form.get("password") ?? "");
   const again = String(form.get("again") ?? "");
-  if (password.length < MIN_PASSWORD) redirect("/account?problem=short");
-  if (password !== again) redirect("/account?problem=match");
+  if (password.length < MIN_PASSWORD) redirect("/account?problem=short#sign-in");
+  if (password !== again) redirect("/account?problem=match#sign-in");
 
   const { error: wrong } = await supabase.auth.signInWithPassword({ email, password: current });
-  if (wrong) redirect("/account?problem=current");
+  if (wrong) redirect("/account?problem=current#sign-in");
 
   const { error } = await supabase.auth.updateUser({ password });
-  if (error) redirect("/account?problem=failed");
-  redirect("/account?done=1");
+  if (error) redirect("/account?problem=failed#sign-in");
+  redirect("/account?done=1#sign-in");
+}
+
+// A signed-in person deletes their own account (the PO, 22 Dec 2026). As with a new password, they must give their
+// current one, so a live session alone cannot do it. The documents they added stay on the site with no link to them
+// (documents.created_by is set null), and their own allowance goes with the account. Admins cannot do it here.
+export async function deleteAccount(form: FormData) {
+  const viewer = await getViewer();
+  if (!viewer) redirect("/sign-in");
+  if (viewer.isAdmin) redirect("/account?problem=admin#data");
+  const supabase = await visitorClient();
+  const { error: wrong } = await supabase.auth.signInWithPassword({ email: viewer.email, password: String(form.get("current") ?? "") });
+  if (wrong) redirect("/account?problem=delete-current#data");
+  const { error } = await serverClient().auth.admin.deleteUser(viewer.id);
+  if (error) redirect("/account?problem=delete-failed#data");
+  await supabase.auth.signOut();
+  redirect("/sign-in?problem=deleted");
 }
