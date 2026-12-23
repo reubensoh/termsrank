@@ -513,8 +513,9 @@ export const NOT_READ_HOME = {
   cost: "Each paste uses one of your free readings.",
   none: "No free readings left.",
   all: (n: number) => `See all ${n} sites`,
-  // Signed by the PO, 24 Dec 2026: each card's front says to tap it; its back opens the page and turns back.
-  card: { tap: "Tap to see why", open: "Open the page", back: "Turn back" },
+  // Signed by the PO, 24 Dec 2026: each card's front says to tap it; its back opens the page. No "Turn back": a tap on
+  // the back flips it (the PO, 24 Dec 2026).
+  card: { tap: "Tap to see why", open: "Open the page" },
   // Signed by the PO, 23 Dec 2026: why each site is listed, in the past tense, what the site did when we tried.
   why: {
     robots_all: "Blocked all robots",
