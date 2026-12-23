@@ -69,7 +69,7 @@ export function BoardRows({ rows }: { rows: BoardRow[] }) {
                 <button type="button" className="rowb" id={`rowb-${d.id}`} aria-expanded={shown} aria-controls={`det-${d.id}`}>
                   {d.company}
                 </button>
-                <RegionFlags flags={d.flags} />
+                <RegionFlags flags={d.flags} spoken />
                 <span>{d.line}</span>
               </td>
               <td className="sc">
