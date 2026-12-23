@@ -500,8 +500,7 @@ export const NOT_READ_HOME = {
   all: (n: number) => `See all ${n} sites`,
   // Signed by the PO, 23 Dec 2026: the table's heads.
   cols: { site: "Site", why: "Why", lookups: "Looked up" },
-  // Why each site is listed, in the past tense: what the site did when we tried (the PO, 23 Dec 2026, who gave the
-  // first two). The others PENDING the PO's signature.
+  // Signed by the PO, 23 Dec 2026: why each site is listed, in the past tense, what the site did when we tried.
   why: {
     robots_all: "Blocked all robots",
     robots_ours: "Blocked our reader",
