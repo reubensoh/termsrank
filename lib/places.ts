@@ -4,14 +4,16 @@ import { firstDay } from "./trending";
 
 // The places of the day (the PO, 23 Dec 2026): each ranked document's place in its league, kept once a day by the
 // nightly job, so a move in place can be shown later. A day that is missed cannot be filled in afterwards.
-// Places are kept as someone signed out sees them, so Gambling, Adult and anything held never enter the record.
+// Two sets are kept: "all", as an admin or a signed-in member who ticked 18 or over sees them, Gambling and Adult
+// included; and "public", as someone signed out sees them. A public post quotes the public places only.
 
-export type PlaceRow = { document_id: string; league: LeagueKey; place: number; shared: boolean; score: number };
+export type SeenBy = "public" | "all";
+export type PlaceRow = { seen_by: SeenBy; document_id: string; league: LeagueKey; place: number; shared: boolean; score: number };
 
 // One row per ranked document. A document that is not ranked has no place and no row.
-export function placesOf(leagues: Record<LeagueKey, League<Scored>>): PlaceRow[] {
+export function placesOf(leagues: Record<LeagueKey, League<Scored>>, seenBy: SeenBy): PlaceRow[] {
   return Object.values(leagues).flatMap((l) =>
-    l.rows.map((d) => ({ document_id: d.id, league: l.key, place: d.rank, shared: d.shared, score: d.score.value })),
+    l.rows.map((d) => ({ seen_by: seenBy, document_id: d.id, league: l.key, place: d.rank, shared: d.shared, score: d.score.value })),
   );
 }
 
@@ -19,11 +21,15 @@ export function placesOf(leagues: Record<LeagueKey, League<Scored>>): PlaceRow[]
 export const placesDay = (now: Date) => firstDay(now, 1);
 
 export async function recordPlaces(now = new Date()) {
-  const { data, error } = await queryLeague(publicClient());
+  // Signed out, the database itself leaves out Gambling and Adult. The server key sees them, and the same filters as
+  // the tables then leave out anything held or waiting for a check, as they do for an admin.
+  const [signedOut, everyone] = await Promise.all([queryLeague(publicClient()), queryLeague(serverClient())]);
+  const error = signedOut.error ?? everyone.error;
   if (error) throw new Error(`Places failed: ${error.message}`);
-  const rows = placesOf(leagueFrom(data ?? [], false).leagues);
-  // The day's rows are replaced in one statement, so a second run on the same day leaves one set.
-  const { error: saveError } = await serverClient().rpc("record_places", { p_day: placesDay(now), p_rows: rows });
+  const open = placesOf(leagueFrom(signedOut.data ?? [], false).leagues, "public");
+  const all = placesOf(leagueFrom(everyone.data ?? [], true).leagues, "all");
+  // The day's rows are replaced in one statement, so a second run on the same day leaves one set of each.
+  const { error: saveError } = await serverClient().rpc("record_places", { p_day: placesDay(now), p_rows: [...open, ...all] });
   if (saveError) throw new Error(`Places not saved: ${saveError.message}`);
-  return rows.length;
+  return { public: open.length, all: all.length };
 }
