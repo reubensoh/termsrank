@@ -426,7 +426,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <h2>{NOT_READ_HOME.heading}</h2>
           <p className="lede">{viewer ? NOT_READ_HOME.member : NOT_READ_HOME.visitor}</p>
           {!viewer && readingsOn() && (
-            <Link className="btn" href="/sign-up">
+            <Link className="btn join" href="/sign-up">
               {NOT_READ_HOME.join}
             </Link>
           )}

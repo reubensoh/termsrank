@@ -15,6 +15,8 @@
   --card-3: #bfc2c7;
   --card-quiet: #5e6168;
   --card-edge: #d6d7da;
+  /* The logo's pink, for the deny list's join button only (Grace and the PO, 24 Dec 2026). Dark type on it: 9.8 to 1. */
+  --brand: #efc6da;
 }
 :root { color-scheme: light; }
 * { box-sizing: border-box; }
@@ -552,6 +554,8 @@ form.admin-check { display: flex; flex-direction: column; gap: 8px; }
 .not-read-home > h2 { display: block; border-bottom: 0; padding-bottom: 0; font-size: 46px; line-height: 1.06; letter-spacing: -0.02em; }
 .not-read-home > .lede { max-width: 620px; margin: 16px auto 0; font-size: 18px; color: var(--ink-2); }
 .not-read-home > .btn { display: inline-block; margin-top: 24px; padding: 15px 26px; color: var(--paper); text-decoration: none; }
+.not-read-home > .btn.join { background: var(--brand); border-color: var(--brand); color: var(--ink); }
+.not-read-home > .btn.join:hover { border-color: var(--ink); }
 .not-read-home > .small { margin-top: 14px; }
 .not-read-home > .all { margin-top: 14px; font-size: 15px; }
 .deny-row { display: flex; gap: 20px; overflow-x: auto; scroll-snap-type: x proximity; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: var(--rule) transparent; padding: 4px 2px 18px; margin-top: 40px; text-align: left; cursor: grab; }
