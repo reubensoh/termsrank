@@ -3,7 +3,7 @@ import { replacedIds } from "./replaces";
 import { score, type DocType, type Label } from "./questions";
 import { isUpcoming } from "./dates";
 import { seesAdult, showable } from "./industries";
-import { getViewer, visitorClient } from "./supabase/server";
+import { getViewer, publicClient, visitorClient } from "./supabase/server";
 
 // Leagues (brief 4, approved by the PO on 13 Dec 2026): who the service is for, crossed with the kind of document.
 // Each league has its own places and its own median. Places always mean the score place.
@@ -113,15 +113,23 @@ export function visibleRows<T extends Scored>(league: League<T>, view: Pick<View
 // What the tables read, all of it open to the public key (lib/columns.ts).
 export const LEAGUE_COLUMNS = "id, slug, url, replaces, company, title, doc_type, industry, service_kind, read_at, effective_on, parent, applies_to, clarity_measures, points(n, label)";
 
+// The documents the tables are made from, as the given client may see them.
+export const queryLeague = (supabase: Pick<ReturnType<typeof publicClient>, "from">) =>
+  supabase.from("documents").select(LEAGUE_COLUMNS).eq("status", "done").eq("awaiting_check", false).order("read_at", { ascending: false });
+
+export type LeagueRow = NonNullable<Awaited<ReturnType<typeof queryLeague>>["data"]>[number];
+
 export async function loadLeague() {
   const supabase = await visitorClient();
   // The documents and who is asking, both at once.
-  const [viewer, { data }] = await Promise.all([
-    getViewer(),
-    supabase.from("documents").select(LEAGUE_COLUMNS).eq("status", "done").eq("awaiting_check", false).order("read_at", { ascending: false }),
-  ]);
+  const [viewer, { data }] = await Promise.all([getViewer(), queryLeague(supabase)]);
+  return leagueFrom(data ?? [], seesAdult(viewer));
+}
+
+// The tables from the documents. "adult" says whether Gambling and Adult may be shown.
+export function leagueFrom(data: LeagueRow[], adult: boolean) {
   // The public guard runs first, so a hidden document never takes a place or moves a median.
-  const all = showable(data ?? [], seesAdult(viewer)).map((d) => ({
+  const all = showable(data, adult).map((d) => ({
     ...d,
     doc_type: d.doc_type as DocType,
     score: score(d.doc_type as DocType, d.points as { n: number; label: Label }[]),
