@@ -155,6 +155,18 @@ describe("the paste box on a failed link", () => {
     expect(await open({ ...failed, site_refused: true }, tester)).toContain("<textarea");
   });
 
+  it("counts a lookup on a page whose site blocks our reader, never an admin's, and on no other failed page (23 Dec 2026)", async () => {
+    const { after } = await import("next/server");
+    const calls = () => vi.mocked(after).mock.calls.length;
+    let before = calls();
+    await open({ ...failed, site_refused: true });
+    expect(calls()).toBe(before + 1);
+    before = calls();
+    await open({ ...failed, site_refused: true }, { id: "admin", isAdmin: true });
+    await open(failed, tester);
+    expect(calls()).toBe(before);
+  });
+
   it("is not there when the site reserves its text from machine reading (23 Dec 2026)", async () => {
     const reserved = { ...failed, site_refused: true, error: "This site reserves its text from machine reading." };
     expect(await open(reserved, tester)).not.toContain("<textarea");

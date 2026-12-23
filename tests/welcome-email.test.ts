@@ -21,4 +21,12 @@ describe("the welcome email (22 Dec 2026)", () => {
   it("names no company, and stays an account email", () => {
     expect(html).not.toMatch(/gambling|adult|casino|betting|follow us|share/i);
   });
+
+  it("leads with warmth, and lets someone who did not sign up ignore it (23 Dec 2026)", () => {
+    const at = (line: string) => html.indexOf(`>${line}<`);
+    expect(at(WELCOME_EMAIL.heading)).toBeLessThan(at(WELCOME_EMAIL.closing));
+    expect(at(WELCOME_EMAIL.closing)).toBeLessThan(at(WELCOME_EMAIL.body[0]));
+    expect(at(WELCOME_EMAIL.body[1])).toBeLessThan(at(WELCOME_EMAIL.button));
+    expect(at(WELCOME_EMAIL.button)).toBeLessThan(at(WELCOME_EMAIL.notYou));
+  });
 });

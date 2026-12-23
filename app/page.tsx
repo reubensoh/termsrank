@@ -27,7 +27,7 @@ import {
 } from "@/lib/league";
 import { longDate } from "@/lib/dates";
 import { ADMIN_INDUSTRIES, seesAdult } from "@/lib/industries";
-import { forHome, loadNotRead, reservesText } from "@/lib/not-read";
+import { forHome, loadNotRead, reservesText, type NotReadReason } from "@/lib/not-read";
 import { siteOf } from "@/lib/sites";
 import { flagsOf } from "@/lib/region-address";
 import { parentTable } from "@/lib/parents";
@@ -110,7 +110,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     trending().catch(() => []),
     // Last on the page and a nicety: if it cannot be read, the page shows without it.
     Promise.resolve()
-      .then(() => loadNotRead(serverClient()))
+      .then(() => loadNotRead(serverClient(), { lookups: true }))
       .catch(() => []),
   ]);
   const left = readingsOn() && viewer ? await freeReadingsLeft(serverClient(), viewer) : null;
@@ -396,16 +396,36 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       {!term && notRead.rows.length > 0 && (
         <section className="sec not-read-home" id="not-read">
           <h2>{NOT_READ_HOME.heading}</h2>
-          <p>{NOT_READ_HOME.lines}</p>
-          <ul>
-            {notRead.rows.map((d) => (
-              <li key={d.id}>
-                <b>{siteOf(d.url)}</b>
-                <i>{kindWords(d.doc_type)}</i>
-                {canPaste && !reservesText(d) && <Link href={`/d/${d.slug}`}>{NOT_READ.paste}</Link>}
-              </li>
-            ))}
-          </ul>
+          <p>{viewer ? NOT_READ_HOME.member : NOT_READ_HOME.visitor}</p>
+          {/* Laid out like the leaderboard: most looked up first (the PO, 23 Dec 2026). */}
+          <table className="nr-table">
+            <thead>
+              <tr>
+                <th className="rk">
+                  <span className="sr">#</span>
+                </th>
+                <th>{NOT_READ_HOME.cols.site}</th>
+                <th className="why">{NOT_READ_HOME.cols.why}</th>
+                <th className="num">{NOT_READ_HOME.cols.lookups}</th>
+                {canPaste && <th className="go" />}
+              </tr>
+            </thead>
+            <tbody>
+              {notRead.rows.map((d, i) => (
+                <tr key={d.id}>
+                  <td className="rk">{i + 1}</td>
+                  <td className="who">
+                    <b>{siteOf(d.url)}</b>
+                    <span>{kindWords(d.doc_type)}</span>
+                    <span className="why-sm">{NOT_READ_HOME.why[d.refusal_reason as NotReadReason] ?? ""}</span>
+                  </td>
+                  <td className="why">{NOT_READ_HOME.why[d.refusal_reason as NotReadReason] ?? ""}</td>
+                  <td className="num">{d.lookups ?? 0}</td>
+                  {canPaste && <td className="go">{!reservesText(d) && <Link href={`/d/${d.slug}`}>{NOT_READ.paste}</Link>}</td>}
+                </tr>
+              ))}
+            </tbody>
+          </table>
           {pasteLine && <p className="small">{pasteLine}</p>}
           <p className="row">
             {!viewer && readingsOn() && (

@@ -60,10 +60,11 @@ export const WELCOME_EMAIL = {
   subject: "One click away from joining TermsRank",
   preview: "Welcome to TermsRank! Confirm your email, then sign in to get started.",
   heading: "Thank you for joining TermsRank",
-  body: ["Press the button below to confirm your email address.", "Then sign in and paste a link to a terms or privacy page."],
-  button: "Confirm my email",
+  // Warmth first, and the second line points to the sites our reader cannot reach (the PO, 23 Dec 2026).
   closing: "We're delighted to have you on board.",
-  notYou: "Did not sign up? Then do not press the button. The link is the only way to open the account.",
+  body: ["Press the button below to confirm your email address.", "Then sign in, and help read the sites our reader cannot reach."],
+  button: "Confirm my email",
+  notYou: "Didn't sign up? You can safely ignore this message. Your account won't open without this link.",
 } as const;
 // Drafted by the CMO, signed by the PO, 23 Dec 2026. The one email a person may ask for: when a reading they
 // added goes live after a check or a hold, both of which a person does. A Gambling or Adult reading is never named in
@@ -458,7 +459,7 @@ export const NOT_READ = {
     server_451: "Its server cited legal reasons for turning us away.",
   },
   others: (n: number) => `It lets ${n} named readers in, but not ours.`,
-  paste: "Paste it",
+  paste: "Paste the text", // signed by the PO, 23 Dec 2026 (was "Paste it")
   checked: (month: string) => `Last checked ${month}`,
   cols: { site: "Site", document: "Document", reason: "What blocks us", checked: "Checked" },
   empty: "No site blocks our reader right now.",
@@ -466,14 +467,27 @@ export const NOT_READ = {
 } as const;
 
 // Drafted by the CMO, signed by the PO, 23 Dec 2026: the short list of sites our reader cannot read, last on
-// the home page, and the call to join and paste them.
+// the home page, and the call to join and paste them. Heading, lines and the join button reworded by the lead after an
+// outside review, signed by the PO, 23 Dec 2026.
 export const NOT_READ_HOME = {
-  heading: "Nobody has read these yet",
-  lines: "Our reader cannot get in to these sites. Copy a document, paste it here, and everyone can see what it says.",
-  join: "Join and read one",
+  heading: "Waiting for a human reader",
+  visitor: "These sites block our reader. Make a free account, paste the text, and everyone can see what it says.",
+  member: "These sites block our reader. Paste the text, and everyone can see what it says.",
+  join: "Join free and read one",
   cost: "Each paste uses one of your free readings.",
   none: "No free readings left.",
   all: (n: number) => `See all ${n} sites`,
+  // PENDING the PO's signature: the table's heads, and why each site is listed, in a few words.
+  cols: { site: "Site", why: "Why", lookups: "Looked up" },
+  why: {
+    robots_all: "Blocks all robots",
+    robots_ours: "Blocks our reader",
+    tdm: "Reserves its text",
+    server_401: "Behind a sign in",
+    server_403: "Turns our reader away",
+    server_429: "Turns our reader away",
+    server_451: "Cites legal reasons",
+  },
 } as const;
 
 // Signed by the PO, 21 Dec 2026. Documents held as not a main document, shown under the company's main document.

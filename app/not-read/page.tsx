@@ -17,7 +17,7 @@ const month = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { month
 // entry tagged Gambling or Adult shows only to those who ticked 18 or over (the PO, 23 Dec 2026).
 export default async function Page() {
   const db = serverClient();
-  const [docs, viewer] = await Promise.all([loadNotRead(db), getViewer()]);
+  const [docs, viewer] = await Promise.all([loadNotRead(db, { lookups: true }), getViewer()]);
   const rows = await Promise.all(docs.filter((d) => mayList(d)).map((d) => recheck(db, d)));
   const shown = shownTo(rows, seesAdult(viewer));
 
