@@ -136,7 +136,7 @@ describe("the home page's short list (23 Dec 2026)", () => {
   it("shows each site as a card: the brand and document on the front, why and the page on the back", async () => {
     const html = section(await page());
     expect(html).toContain(`<b>Alpha</b><span>Terms of service</span><i>${NOT_READ_HOME.card.tap}</i>`);
-    expect(html).toMatch(/class="back" hidden=""/);
+    expect(html).toMatch(/class="deny-back" hidden=""/);
     expect(html).toContain(`>${NOT_READ_HOME.why.robots_all}<`);
     expect(html).toContain(`href="https://alpha.test/terms" target="_blank" rel="noopener nofollow">${NOT_READ_HOME.card.open}<`);
     expect(html).toContain(`>${NOT_READ_HOME.card.back}<`);
@@ -301,5 +301,16 @@ describe("a name search finds sites that blocked our reader (23 Dec 2026)", () =
     expect(found(await page({ q: "bet" }))).toBe("");
     state.viewer = { ...member, over18: true };
     expect(found(await page({ q: "bet" }))).toContain(">Bet<");
+  });
+});
+
+describe("the cards keep their own class names (24 Dec 2026)", () => {
+  // The site's .back and .paste rules centred the paste link and took the underlines off the card's back.
+  it("never borrows a class the rest of the site styles", async () => {
+    const { readFileSync } = await import("node:fs");
+    const source = readFileSync("app/_ui/deny-cards.tsx", "utf8");
+    expect(source).not.toMatch(/className="(back|front|paste)"/);
+    const html = section(await page());
+    expect(html).toContain('class="deny-paste"');
   });
 });
