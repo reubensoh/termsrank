@@ -44,19 +44,19 @@ export function DenyCards({ label, cards, words }: { label: string; cards: DenyC
     >
       {cards.map((c) => (
         <div key={c.id} className="deny-card">
-          <button type="button" id={`deny-${c.id}-front`} className="front" hidden={!!open[c.id]} onClick={() => turn(c.id, true)}>
+          <button type="button" id={`deny-${c.id}-front`} className="deny-front" hidden={!!open[c.id]} onClick={() => turn(c.id, true)}>
             <b>{c.brand}</b>
             <span>{c.kind}</span>
             <i>{words.tap}</i>
           </button>
-          <div id={`deny-${c.id}-back`} className="back" hidden={!open[c.id]} tabIndex={-1}>
+          <div id={`deny-${c.id}-back`} className="deny-back" hidden={!open[c.id]} tabIndex={-1}>
             <p className="who">
               {c.brand}, {c.kind}
             </p>
             <p className="why">{c.why}</p>
             <p className="acts">
               {c.paste && (
-                <Link href={c.paste} className="paste">
+                <Link href={c.paste} className="deny-paste">
                   {words.paste}
                 </Link>
               )}

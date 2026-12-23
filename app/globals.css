@@ -549,21 +549,21 @@ form.admin-check { display: flex; flex-direction: column; gap: 8px; }
 .not-read-home .deny-row { justify-content: safe center; }
 .deny-row[data-dragging] { scroll-snap-type: none; cursor: grabbing; user-select: none; }
 .deny-card { flex: none; width: 200px; aspect-ratio: 5 / 7; scroll-snap-align: start; }
-.deny-card .front, .deny-card .back { width: 100%; height: 100%; box-sizing: border-box; border-radius: 10px; padding: 20px 18px; display: flex; flex-direction: column; }
+.deny-card .deny-front, .deny-card .deny-back { width: 100%; height: 100%; box-sizing: border-box; border-radius: 10px; padding: 20px 18px; display: flex; flex-direction: column; }
 .deny-card [hidden] { display: none; }
-.deny-card .front { border: 0; background: var(--card); color: var(--card-face); text-align: left; font: inherit; cursor: pointer; gap: 8px; }
-.deny-card .front b { font-weight: 700; font-size: 20px; line-height: 1.15; overflow-wrap: anywhere; }
-.deny-card .front span { font-weight: 600; font-size: 15px; color: var(--card-2); }
-.deny-card .front i { margin-top: auto; font-style: normal; font-size: 13px; font-weight: 500; color: var(--card-3); }
-.deny-card .back { border: 2px solid var(--card); background: var(--card-face); color: var(--card); justify-content: space-between; }
-.deny-card .back p { margin: 0; }
-.deny-card .back .who { font-size: 13px; font-weight: 600; color: var(--card-quiet); }
-.deny-card .back .why { margin-top: 8px; font-weight: 700; font-size: 22px; line-height: 1.15; }
-.deny-card .back .acts { margin-top: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
-.deny-card .back a { color: var(--card); font-size: 14px; }
-.deny-card .back a.paste { font-weight: 600; font-size: 15px; }
-.deny-card .back button { border: 0; background: none; padding: 0; font: inherit; font-size: 13px; color: var(--card-quiet); text-decoration: underline; cursor: pointer; }
-.deny-card .front:focus-visible, .deny-card .back:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.deny-card .deny-front { border: 0; background: var(--card); color: var(--card-face); text-align: left; font: inherit; cursor: pointer; gap: 8px; }
+.deny-card .deny-front b { font-weight: 700; font-size: 20px; line-height: 1.15; overflow-wrap: anywhere; }
+.deny-card .deny-front span { font-weight: 600; font-size: 15px; color: var(--card-2); }
+.deny-card .deny-front i { margin-top: auto; font-style: normal; font-size: 13px; font-weight: 500; color: var(--card-3); }
+.deny-card .deny-back { border: 2px solid var(--card); background: var(--card-face); color: var(--card); justify-content: space-between; }
+.deny-card .deny-back p { margin: 0; }
+.deny-card .deny-back .who { font-size: 13px; font-weight: 600; color: var(--card-quiet); }
+.deny-card .deny-back .why { margin-top: 8px; font-weight: 700; font-size: 22px; line-height: 1.15; }
+.deny-card .deny-back .acts { margin-top: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.deny-card .deny-back a { color: var(--card); font-size: 14px; text-decoration: underline; }
+.deny-card .deny-back a.deny-paste { font-weight: 600; font-size: 15px; }
+.deny-card .deny-back button { border: 0; background: none; padding: 0; font: inherit; font-size: 13px; color: var(--card-quiet); text-decoration: underline; cursor: pointer; }
+.deny-card .deny-front:focus-visible, .deny-card .deny-back:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 @media (max-width: 640px) {
   .not-read-home > h2 { font-size: 31px; line-height: 1.1; }
   .not-read-home > .lede { font-size: 17px; }
