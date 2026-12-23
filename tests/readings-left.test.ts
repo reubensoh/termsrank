@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { freeLeft, FREE_USED } from "@/lib/copy";
+import { freeLeft, FREE_STILL, FREE_USED } from "@/lib/copy";
 
 // Made up people and documents only.
 const state = vi.hoisted(() => ({ viewer: null as null | { id: string; isAdmin: boolean }, allowance: null as null | number, used: 0, filters: [] as string[] }));
@@ -59,6 +59,8 @@ describe("the free readings left", () => {
     expect(await page()).toContain("You have 3 free readings left.");
     // The limit line already says it once.
     expect(await page({ problem: "limit" })).not.toContain(`<p class="small">${FREE_USED}</p>`);
+    // The PO, 23 Dec 2026: the limit line gives a way on.
+    expect(await page({ problem: "limit" })).toContain(`${FREE_USED} ${FREE_STILL}`);
     state.viewer = { id: "a1", isAdmin: true };
     expect(await page()).not.toContain("free reading");
     state.viewer = null;

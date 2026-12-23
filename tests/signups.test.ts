@@ -1,14 +1,25 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import * as copy from "@/lib/copy";
-import { safeNext, signUpProblem } from "@/lib/signup";
+import { safeNext, signUpProblem, withNext } from "@/lib/signup";
 
 const read = (f: string) => readFileSync(f, "utf8");
 const longest = (line: string) => Math.max(...line.split(/(?<=[.?!])\s+/).map((s) => s.split(/\s+/).length));
 
 describe("signing up", () => {
   it("sends the confirming link back to our own site", () => {
-    expect(read("app/sign-in/actions.ts")).toContain("emailRedirectTo: `${siteUrl()}/auth/callback`");
+    // Moved 23 Dec 2026: with the site chosen to paste, if any.
+    expect(read("app/sign-in/actions.ts")).toContain("emailRedirectTo: withNext(`${siteUrl()}/auth/callback`, next)");
+  });
+
+  it("brings someone back only to our own document pages, or the reset page (23 Dec 2026)", () => {
+    expect(safeNext("/d/shop.test-terms-ab12")).toBe("/d/shop.test-terms-ab12");
+    expect(safeNext("/account/reset")).toBe("/account/reset");
+    for (const bad of ["https://evil.test/d/x", "//evil.test/d/x", "/d/x?y=1", "/d/x#y", "/d/../admin", "/admin", "/d/", "/d/a/b", null, ""])
+      expect(safeNext(bad as string | null), String(bad)).toBeNull();
+    expect(withNext("/sign-up", "/d/shop-terms")).toBe("/sign-up?next=%2Fd%2Fshop-terms");
+    expect(withNext("/sign-in?problem=wrong", "/d/shop-terms")).toBe("/sign-in?problem=wrong&next=%2Fd%2Fshop-terms");
+    expect(withNext("/sign-up", "https://evil.test")).toBe("/sign-up");
   });
 
   it("says why Supabase turned a sign-up down, never whether the email has an account", () => {

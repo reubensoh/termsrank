@@ -29,6 +29,7 @@ import { longDate } from "@/lib/dates";
 import { ADMIN_INDUSTRIES, seesAdult } from "@/lib/industries";
 import { forHome, loadNotRead, reservesText, type NotReadReason } from "@/lib/not-read";
 import { siteOf } from "@/lib/sites";
+import { withNext } from "@/lib/signup";
 import { flagsOf } from "@/lib/region-address";
 import { parentTable } from "@/lib/parents";
 import { READINGS_OFF, readingsOn } from "@/lib/readings-switch";
@@ -46,6 +47,7 @@ import {
   BY_PARENT_NOTE,
   COMING_SOON,
   FREE_USED,
+  FREE_STILL,
   freeLeft,
   SITE_FULL,
   GAMBLING_SCOPE,
@@ -87,7 +89,7 @@ const INDUSTRIES = 6; // two rows of three, a page at a time
 
 const PROBLEMS: Record<string, string> = {
   address: "We could not use that address. Paste a full https link.",
-  limit: FREE_USED,
+  limit: `${FREE_USED} ${FREE_STILL}`,
   save: "We could not save that. Try again.",
   busy: TOO_MANY_LINKS,
   full: SITE_FULL,
@@ -178,6 +180,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const member = !!viewer && !viewer.isAdmin;
   const canPaste = readingsOn() && !!viewer && (viewer.isAdmin || (left ?? 0) > 0);
   const pasteLine = readingsOn() && member ? ((left ?? 0) > 0 ? NOT_READ_HOME.cost : NOT_READ_HOME.none) : null;
+  // A visitor gets each site's link too, through sign up. The lookups column waits until a site has been looked up.
+  const linked = canPaste || (!viewer && readingsOn());
+  const looked = notRead.rows.some((d) => (d.lookups ?? 0) > 0);
 
   const parents = parentTable(docs);
 
@@ -406,8 +411,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 </th>
                 <th>{NOT_READ_HOME.cols.site}</th>
                 <th className="why">{NOT_READ_HOME.cols.why}</th>
-                <th className="num">{NOT_READ_HOME.cols.lookups}</th>
-                {canPaste && <th className="go" />}
+                {looked && <th className="num">{NOT_READ_HOME.cols.lookups}</th>}
+                {linked && <th className="go" />}
               </tr>
             </thead>
             <tbody>
@@ -420,8 +425,15 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                     <span className="why-sm">{NOT_READ_HOME.why[d.refusal_reason as NotReadReason] ?? ""}</span>
                   </td>
                   <td className="why">{NOT_READ_HOME.why[d.refusal_reason as NotReadReason] ?? ""}</td>
-                  <td className="num">{d.lookups ?? 0}</td>
-                  {canPaste && <td className="go">{!reservesText(d) && <Link href={`/d/${d.slug}`}>{NOT_READ.paste}</Link>}</td>}
+                  {looked && <td className="num">{d.lookups ?? 0}</td>}
+                  {linked && (
+                    <td className="go">
+                      {!reservesText(d) && (
+                        // A visitor's link goes to sign up, which brings them back to this site's page (the PO, 23 Dec 2026).
+                        <Link href={canPaste ? `/d/${d.slug}` : withNext("/sign-up", `/d/${d.slug}`)}>{NOT_READ.paste}</Link>
+                      )}
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
