@@ -124,6 +124,11 @@ describe("a document with more to say", () => {
     expect(html).toContain("For people in Singapore.");
     expect(html).toContain(`<mark>${quote}</mark>`);
     expect(await open({ ...reading("ct1", "terms", "consumer"), applies_to: "United Kingdom, Ireland" })).toContain("For people in the United Kingdom and Ireland.");
+    // The PO, 23 Dec 2026: a flag for each place at the top of the page.
+    const flagged = await open({ ...reading("ct1", "terms", "consumer"), applies_to: "United Kingdom, Ireland" });
+    expect(flagged).toContain("🇬🇧</span> UK");
+    expect(flagged).toContain("🇮🇪</span> IE");
+    expect(await open(reading("ct1", "terms", "consumer"))).not.toContain('class="flags"');
     expect(await open(reading("ct1", "terms", "consumer"))).not.toContain("For people in");
   });
 

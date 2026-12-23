@@ -6,6 +6,8 @@ import { CLARITY_WEIGHTS, clarity, isMeasures, measure, type ClarityMeasures, ty
 import { BUSY, CLARITY_HEADING, CLARITY_NOT_RANKED, CLARITY_TABLE, clarityWeightsLine, CLARITY_SCORE, scoredOn, FREE_USED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, SHARE, shareText, SITE, startsOn, adminHidden, AWAITING_OTHERS, AWAITING_OWN, DOC_POINTS_HEADING, HELD_LINE, SIGN_IN_TO_SEE, OVER_18, notYetInForce, companyLine, appliesLine, PASTE_OWN, rankLine } from "@/lib/copy";
 import { isUpcoming, longDate, tidyDate } from "@/lib/dates";
 import { pasteOwn } from "@/app/actions";
+import { RegionFlags } from "@/app/_ui/region-flags";
+import { flagsOf } from "@/lib/region-address";
 import { reservesText } from "@/lib/not-read";
 import { readingsOn } from "@/lib/readings-switch";
 import { isHidden, isSignedInOnly, seesAdult } from "@/lib/industries";
@@ -144,7 +146,12 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
         <a className="src" href={source} rel="noopener nofollow" target="_blank">
           {source}
         </a>
-        {doc.applies_to && <p className="dates">{appliesLine(doc.applies_to)}</p>}
+        {doc.applies_to && (
+          <p className="dates region">
+            <RegionFlags flags={flagsOf(doc.applies_to)} />
+            {appliesLine(doc.applies_to)}
+          </p>
+        )}
         {doc.applies_to && doc.region_quote && (
           <div className="quotes others">
             <blockquote>

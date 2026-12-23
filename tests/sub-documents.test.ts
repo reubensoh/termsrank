@@ -183,3 +183,26 @@ describe("regions without a person (21 Dec 2026)", () => {
     expect(region).toMatchObject({ applies_to: "Testland", region_quote: "These Terms apply to you if you live in Testland.", region_flag: null, region_by: "reader" });
   });
 });
+
+describe("a region from the address and the text, when a reading's facts are found (23 Dec 2026)", () => {
+  const regionUpdate = () => state.updates.find((u) => "applies_to" in u.value)!;
+  const SG = "Ride Terms. These terms are made under the laws of Singapore. Fares are in Singapore dollars. Disputes go to a court in Singapore.";
+
+  it("tags terms under /sg/ written around Singapore, with no quote", async () => {
+    await findFacts("d1", "https://www.ride.test/sg/terms/", SG);
+    expect(regionUpdate().value).toMatchObject({ applies_to: "Singapore", region_by: "reader", region_quote: null, region_flag: null });
+    expect(regionUpdate().guard).toBe("region_by.is.null,region_by.neq.person");
+  });
+
+  it("leaves no region when only the text names the place", async () => {
+    await findFacts("d1", "https://www.ride.test/terms/", SG);
+    expect(regionUpdate().value).toMatchObject({ applies_to: null, region_by: null });
+  });
+
+  it("keeps the places the document's own words prove, over the address", async () => {
+    const text = `${SG} These Terms apply to you if you live in Malaysia.`;
+    state.answer = answer({ scope: "some_places", places: ["Malaysia"], quote: "These Terms apply to you if you live in Malaysia." });
+    await findFacts("d1", "https://www.ride.test/my/terms/", text);
+    expect(regionUpdate().value).toMatchObject({ applies_to: "Malaysia", region_quote: "These Terms apply to you if you live in Malaysia." });
+  });
+});
