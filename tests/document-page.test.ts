@@ -150,6 +150,11 @@ describe("the paste box on a failed link", () => {
     expect(await open({ ...failed, site_refused: true }, tester)).toContain("<textarea");
   });
 
+  it("is not there when the site reserves its text from machine reading (23 Dec 2026)", async () => {
+    const reserved = { ...failed, site_refused: true, error: "This site reserves its text from machine reading." };
+    expect(await open(reserved, tester)).not.toContain("<textarea");
+  });
+
   it("is not there for anyone else, after three tries, or with readings off", async () => {
     expect(await open(failed)).not.toContain("<textarea");
     expect(await open(failed, { id: "other", isAdmin: false })).not.toContain("<textarea");

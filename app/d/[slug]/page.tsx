@@ -6,6 +6,7 @@ import { CLARITY_WEIGHTS, clarity, isMeasures, measure, type ClarityMeasures, ty
 import { BUSY, CLARITY_HEADING, CLARITY_NOT_RANKED, CLARITY_TABLE, clarityWeightsLine, CLARITY_SCORE, scoredOn, FREE_USED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, SHARE, shareText, SITE, startsOn, adminHidden, AWAITING_OTHERS, AWAITING_OWN, DOC_POINTS_HEADING, HELD_LINE, SIGN_IN_TO_SEE, OVER_18, notYetInForce, companyLine, appliesLine, PASTE_OWN, rankLine } from "@/lib/copy";
 import { isUpcoming, longDate, tidyDate } from "@/lib/dates";
 import { pasteOwn } from "@/app/actions";
+import { reservesText } from "@/lib/not-read";
 import { readingsOn } from "@/lib/readings-switch";
 import { isHidden, isSignedInOnly, seesAdult } from "@/lib/industries";
 import { notFound, redirect } from "next/navigation";
@@ -481,7 +482,8 @@ async function progress(doc: { id: string; url: string; status: string; error: s
   const admin = failed ? await getViewer() : null;
   // Anyone signed in may paste a page whose site blocks our reader: the block is on our reader, not on people (the PO,
   // 22 Dec 2026). Any other failed link is pasted only by the person who added it.
-  const own = failed && !!admin && !admin.isAdmin && (admin.id === doc.created_by || !!doc.site_refused) && doc.paste_count < PASTE_TRIES && readingsOn();
+  // A site that reserves its text from machine reading is never pasted (the PO, 23 Dec 2026).
+  const own = failed && !!admin && !admin.isAdmin && (admin.id === doc.created_by || !!doc.site_refused) && !reservesText(doc) && doc.paste_count < PASTE_TRIES && readingsOn();
     return (
       <div className="waiting">
         {!failed && <Live id={doc.id} />}

@@ -20,6 +20,8 @@ const DNS_MS = 5_000;
 export class Refused extends Error {}
 // The site itself said no: robots.txt, a reservation, or a refusal. A tester may not paste such a page.
 export class SiteRefused extends Refused {}
+// What a reading records when a site reserves its text from machine reading. No one is invited to paste such a page.
+export const TDM_REFUSAL = "This site reserves its text from machine reading.";
 // Not terms or a privacy policy, but a page that links to them: those are read instead (the PO, 22 Dec 2026).
 export class HomePage extends Refused {
   constructor(public found: Found) {
@@ -227,7 +229,7 @@ export async function fetchDocument(raw: string) {
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     if (leftOut(url.toString())) throw new Refused("We cannot read that address.");
     if (!(await robotsAllows(url, a))) throw new SiteRefused("This site asks robots not to read that page.");
-    if (await tdmReserved(url, a)) throw new SiteRefused("This site reserves its text from machine reading.");
+    if (await tdmReserved(url, a)) throw new SiteRefused(TDM_REFUSAL);
     try {
       res = await get(url, { accept: "text/html,text/plain", signal: within(a, PAGE_MS) });
     } catch (e) {
@@ -243,7 +245,7 @@ export async function fetchDocument(raw: string) {
   if (!res) throw new Refused("We could not open that page.");
   if ([401, 403, 429, 451].includes(res.status)) throw new SiteRefused("The site refused our reader.");
   if (res.status < 200 || res.status >= 300) throw new Refused("We could not open that page.");
-  if (res.header("tdm-reservation")?.split(",").some((v) => v.trim() === "1")) throw new SiteRefused("This site reserves its text from machine reading.");
+  if (res.header("tdm-reservation")?.split(",").some((v) => v.trim() === "1")) throw new SiteRefused(TDM_REFUSAL);
   const type = res.header("content-type") ?? "";
   if (!/text\/(html|plain)/.test(type)) throw new Refused("That address is not a web page we can read.");
   let html: string;
@@ -252,7 +254,7 @@ export async function fetchDocument(raw: string) {
   } catch {
     throw new Refused("The page did not answer in time.");
   }
-  if (metaReserved(html)) throw new SiteRefused("This site reserves its text from machine reading.");
+  if (metaReserved(html)) throw new SiteRefused(TDM_REFUSAL);
   const title = titleOf(html);
   const text = type.includes("plain") ? cleanText(html) : htmlToText(html);
   // A page that is not terms or a privacy policy is never read: its own legal pages are, or nothing is.

@@ -99,6 +99,9 @@ describe("a tester pasting the text of their own failed link", () => {
   it.each([
     ["someone else added the link", { created_by: "other" }, "/"],
     ["the document is left out until the lawyer answers", { url: "https://telegram.org/tos" }, "/d/shop?problem=closed"],
+    // The PO, 23 Dec 2026: a site that reserves its text from machine reading is never pasted.
+    ["its site reserves its text, as the reading found", { created_by: "other", site_refused: true, error: "This site reserves its text from machine reading." }, "/d/shop?problem=closed"],
+    ["its site reserves its text, as the last check found", { site_refused: true, refusal_reason: "tdm" }, "/d/shop?problem=closed"],
   ])("is refused when %s", async (_why, change, to) => {
     state.doc = { ...failed, ...change };
     expect(await landing(pasteOwn(form({ text: words(250) })))).toBe(to);

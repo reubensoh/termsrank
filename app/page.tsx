@@ -26,7 +26,9 @@ import {
   type View,
 } from "@/lib/league";
 import { longDate } from "@/lib/dates";
-import { ADMIN_INDUSTRIES } from "@/lib/industries";
+import { ADMIN_INDUSTRIES, seesAdult } from "@/lib/industries";
+import { forHome, loadNotRead, reservesText } from "@/lib/not-read";
+import { siteOf } from "@/lib/sites";
 import { parentTable } from "@/lib/parents";
 import { READINGS_OFF, readingsOn } from "@/lib/readings-switch";
 import { freeReadingsLeft } from "@/lib/allowance";
@@ -67,6 +69,8 @@ import {
   TOO_MANY_LINKS,
   UNDER_TABLE,
   withRegion,
+  NOT_READ,
+  NOT_READ_HOME,
 } from "@/lib/copy";
 
 export const maxDuration = 300;
@@ -98,11 +102,18 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const iview = readIndustryView(params);
   // The table, and how many free readings a signed-in person has left under the box that spends them, at once.
   // The most read list is a nicety: if its counts cannot be read, the page shows without it.
-  const [{ docs, upcoming, leagues }, left, viewed] = await Promise.all([
+  const [{ docs, upcoming, leagues }, viewer, viewed, refused] = await Promise.all([
     loadLeague(),
-    readingsOn() ? getViewer().then((viewer) => (viewer ? freeReadingsLeft(serverClient(), viewer) : null)) : null,
+    // Read as signed out if it cannot be read: the safe default, which shows no 18+ reading and no paste link.
+    getViewer().catch(() => null),
     trending().catch(() => []),
+    // Last on the page and a nicety: if it cannot be read, the page shows without it.
+    Promise.resolve()
+      .then(() => loadNotRead(serverClient()))
+      .catch(() => []),
   ]);
+  const left = readingsOn() && viewer ? await freeReadingsLeft(serverClient(), viewer) : null;
+  const notRead = forHome(refused, seesAdult(viewer));
   // Only documents this visitor may see: published, ranked or not, and in force. Gambling and Adult are among them only
   // for someone who ticked 18 or over, and then everywhere, Recently read and Trending too (the PO, 23 Dec 2026).
   const mostRead = viewed.flatMap((v) => docs.filter((d) => d.id === v.id)).slice(0, TRENDING_SHOWN);
@@ -160,6 +171,12 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const pages = Math.max(1, Math.ceil(minis.length / INDUSTRIES));
   const page = Math.min(pages, Math.max(1, Math.trunc(Number(params.industries)) || 1));
   const turn = (to: number) => href({ order: view.order, show: view.show, i: industry || undefined, page: to });
+
+  // Who may paste from the short list: anyone signed in with a reading to spend, while readings are on. Admins have no
+  // limit. Someone with none left sees that instead of the links.
+  const member = !!viewer && !viewer.isAdmin;
+  const canPaste = readingsOn() && !!viewer && (viewer.isAdmin || (left ?? 0) > 0);
+  const pasteLine = readingsOn() && member ? ((left ?? 0) > 0 ? NOT_READ_HOME.cost : NOT_READ_HOME.none) : null;
 
   const parents = parentTable(docs);
 
@@ -372,6 +389,31 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               ))}
             </ol>
           </div>
+        </section>
+      )}
+
+      {!term && notRead.rows.length > 0 && (
+        <section className="sec not-read-home" id="not-read">
+          <h2>{NOT_READ_HOME.heading}</h2>
+          <p>{NOT_READ_HOME.lines}</p>
+          <ul>
+            {notRead.rows.map((d) => (
+              <li key={d.id}>
+                <b>{siteOf(d.url)}</b>
+                <i>{kindWords(d.doc_type)}</i>
+                {canPaste && !reservesText(d) && <Link href={`/d/${d.slug}`}>{NOT_READ.paste}</Link>}
+              </li>
+            ))}
+          </ul>
+          {pasteLine && <p className="small">{pasteLine}</p>}
+          <p className="row">
+            {!viewer && readingsOn() && (
+              <Link className="btn" href="/sign-up">
+                {NOT_READ_HOME.join}
+              </Link>
+            )}
+            {notRead.total > notRead.rows.length && <Link href="/not-read">{NOT_READ_HOME.all(notRead.total)}</Link>}
+          </p>
         </section>
       )}
     </>
