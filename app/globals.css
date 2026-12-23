@@ -14,6 +14,7 @@
   --card-2: #e9eaec;
   --card-3: #bfc2c7;
   --card-quiet: #5e6168;
+  --card-edge: #d6d7da;
 }
 :root { color-scheme: light; }
 * { box-sizing: border-box; }
@@ -556,22 +557,23 @@ form.admin-check { display: flex; flex-direction: column; gap: 8px; }
 .deny-row { display: flex; gap: 20px; overflow-x: auto; scroll-snap-type: x proximity; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: var(--rule) transparent; padding: 4px 2px 18px; margin-top: 40px; text-align: left; cursor: grab; }
 .not-read-home .deny-row { justify-content: safe center; }
 .deny-row[data-dragging] { scroll-snap-type: none; cursor: grabbing; user-select: none; }
-.deny-card { flex: none; width: 200px; aspect-ratio: 5 / 7; scroll-snap-align: start; }
-.deny-card .deny-front, .deny-card .deny-back { width: 100%; height: 100%; box-sizing: border-box; border-radius: 10px; padding: 20px 18px; display: flex; flex-direction: column; }
-.deny-card [hidden] { display: none; }
+.deny-card { flex: none; align-self: flex-start; width: 200px; aspect-ratio: 5 / 7; scroll-snap-align: start; perspective: 1200px; }
+/* One card of fixed shape holds both faces, so a flip never changes its size (the PO, 24 Dec 2026). */
+.deny-flip { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.55s cubic-bezier(0.3, 0.7, 0.3, 1); }
+.deny-card[data-open] .deny-flip { transform: rotateY(180deg); }
+.deny-card .deny-front, .deny-card .deny-back { position: absolute; inset: 0; box-sizing: border-box; border-radius: 10px; padding: 20px 18px; display: flex; flex-direction: column; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .deny-card .deny-front { border: 0; background: var(--card); color: var(--card-face); text-align: left; font: inherit; cursor: pointer; gap: 8px; }
 .deny-card .deny-front b { font-weight: 700; font-size: 20px; line-height: 1.15; overflow-wrap: anywhere; }
 .deny-card .deny-front span { font-weight: 600; font-size: 15px; color: var(--card-2); }
 .deny-card .deny-front i { margin-top: auto; font-style: normal; font-size: 13px; font-weight: 500; color: var(--card-3); }
-.deny-card .deny-back { border: 2px solid var(--card); background: var(--card-face); color: var(--card); justify-content: space-between; }
+/* The back as a light card from the same deck: a plain face, a fine edge, heavy dark type (the PO, 24 Dec 2026). */
+.deny-card .deny-back { transform: rotateY(180deg); border: 1px solid var(--card-edge); background: var(--card-face); color: var(--card); cursor: pointer; }
 .deny-card .deny-back p { margin: 0; }
 .deny-card .deny-back .who { font-size: 13px; font-weight: 600; color: var(--card-quiet); }
-.deny-card .deny-back .why { margin-top: 8px; font-weight: 700; font-size: 22px; line-height: 1.15; }
+.deny-card .deny-back .why { margin-top: 8px; font-weight: 700; font-size: 22px; line-height: 1.15; letter-spacing: -0.01em; }
 .deny-card .deny-back .acts { margin-top: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
-.deny-card .deny-back a { color: var(--card); font-size: 14px; text-decoration: underline; }
-.deny-card .deny-back a.deny-paste { font-weight: 600; font-size: 15px; }
-.deny-card .deny-back button { border: 0; background: none; padding: 0; font: inherit; font-size: 13px; color: var(--card-quiet); text-decoration: underline; cursor: pointer; }
-.deny-card .deny-front:focus-visible, .deny-card .deny-back:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.deny-card .deny-back a { color: var(--card); font-size: 15px; font-weight: 600; text-decoration: underline; }
+.deny-card .deny-front:focus-visible, .deny-card .deny-back a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 @media (max-width: 640px) {
   .not-read-home > h2 { font-size: 31px; line-height: 1.1; }
   .not-read-home > .lede { font-size: 17px; }

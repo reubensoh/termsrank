@@ -136,10 +136,12 @@ describe("the home page's short list (23 Dec 2026)", () => {
   it("shows each site as a card: the brand and document on the front, why and the page on the back", async () => {
     const html = section(await page());
     expect(html).toContain(`<b>Alpha</b><span>Terms of service</span><i>${NOT_READ_HOME.card.tap}</i>`);
-    expect(html).toMatch(/class="deny-back" hidden=""/);
+    // Pin moved 24 Dec 2026: the back is turned away (inert) rather than hidden, so the card can flip.
+    expect(html).toMatch(/class="deny-back" inert=""/);
     expect(html).toContain(`>${NOT_READ_HOME.why.robots_all}<`);
     expect(html).toContain(`href="https://alpha.test/terms" target="_blank" rel="noopener nofollow">${NOT_READ_HOME.card.open}<`);
-    expect(html).toContain(`>${NOT_READ_HOME.card.back}<`);
+    // Pin moved 24 Dec 2026: no "Turn back"; the back carries the paste link and the page only (the PO).
+    expect(html).not.toContain("Turn back");
     expect(html).not.toContain(">alpha.test<");
   });
 
@@ -312,5 +314,30 @@ describe("the cards keep their own class names (24 Dec 2026)", () => {
     expect(source).not.toMatch(/className="(back|front|paste)"/);
     const html = section(await page());
     expect(html).toContain('class="deny-paste"');
+  });
+});
+
+describe("the cards flip and keep their shape (the PO, 24 Dec 2026)", () => {
+  const css = () => import("node:fs").then((fs) => fs.readFileSync("app/globals.css", "utf8"));
+
+  it("turns the card over in place, both faces in one card of fixed shape", async () => {
+    const sheet = await css();
+    expect(sheet).toMatch(/\.deny-card \{[^}]*aspect-ratio: 5 \/ 7;[^}]*perspective:/);
+    expect(sheet).toMatch(/\.deny-flip \{[^}]*transition: transform/);
+    expect(sheet).toContain(".deny-card[data-open] .deny-flip { transform: rotateY(180deg); }");
+    expect(sheet).toMatch(/\.deny-card \.deny-front, \.deny-card \.deny-back \{ position: absolute; inset: 0;[^}]*backface-visibility: hidden;/);
+  });
+
+  it("draws the back as a white card with a fine edge, not a heavy frame", async () => {
+    const sheet = await css();
+    expect(sheet).toMatch(/\.deny-card \.deny-back \{[^}]*border: 1px solid var\(--card-edge\);[^}]*background: var\(--card-face\);/);
+  });
+
+  it("offers only the paste link and the page on the back", async () => {
+    state.viewer = member;
+    const html = section(await page());
+    const back = html.slice(html.indexOf('class="deny-back"'), html.indexOf("</div>", html.indexOf('class="deny-back"')));
+    expect([...back.matchAll(/<a [^>]*>([^<]+)<\/a>/g)].map((m) => m[1])).toEqual([NOT_READ.paste, NOT_READ_HOME.card.open]);
+    expect(back).not.toContain("<button");
   });
 });
