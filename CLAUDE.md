@@ -41,7 +41,9 @@ This repository is public. Write nothing here that you would not show a stranger
 - **New and changed words go in `lib/copy.ts`.** Some older lines still sit in the pages; they follow the same rules.
 - **A line marked "Signed by the PO" is fixed, word for word.** A new or changed line is a placeholder until the PO
   signs it. Mark it with a comment: "PENDING the PO's signature".
-- **British spelling, plain words.** At most 10 words a sentence; count them with a command, not by eye. No dashes
+- **British spelling, plain words.** Aim for 10 words a sentence or fewer, and count them with a command, not by eye.
+  It is a guide, not a rule (the PO, 23 Dec): a longer sentence the PO signs stands. `tests/copy.test.ts` still holds
+  top-level strings to 10, so a signed longer one needs that test changed, said in the pull request. No dashes
   (— or –). No reassurance lines.
 - **Never use:** worst, bad, dangerous, red flag, avoid, unsafe, safe, trust, badge, seal, certified, approved,
   verified, meets the standard. Never invite a company to display its score.
@@ -54,9 +56,14 @@ This repository is public. Write nothing here that you would not show a stranger
   PO's numbers, and change the method page (`app/method/page.tsx`) in the same pull request.
 - **New readings stay off** (`READINGS_ENABLED`) until the PO says otherwise. Readings cost money. Never run one
   unless your brief says so.
-- **Gambling and Government documents are public** (the PO, 14 Dec). The reader tags betting, casino and lottery
-  businesses as Gambling. Only a person sets Government. A document waiting for a person to sort it (Held) stays
-  hidden from the public and out of every count.
+- **Gambling and Adult documents show only to signed-in visitors who ticked 18 or over, and to admins** (the PO, 20
+  and 23 Dec; `seesAdult` and `showable` in `lib/industries.ts`). Signed out, they are left out of every table, count,
+  place and median. The reader tags betting, casino, lottery, sport betting and games for money as Gambling.
+- **For Gambling and Adult, never promote:** no offer, bonus or sign-up text; no logo, image or share image; link only
+  to the document itself; never an affiliate link or paid placement; never in an email. Ask the PO before changing any
+  of this.
+- **Government documents are public** (the PO, 14 Dec). Only a person sets Government. A document waiting for a person
+  to sort it (Held) stays hidden from the public and out of every count.
 
 ## Fetching
 - Before reading, `lib/fetch-doc.ts` checks robots.txt and the page's `tdm-reservation` signal. **When a site refuses
