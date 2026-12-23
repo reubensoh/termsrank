@@ -465,7 +465,7 @@ export const NOT_READ = {
   link: "Sites that block our reader",
 } as const;
 
-// PENDING the PO's signature. Drafted by the CMO, 23 Dec 2026: the short list of sites our reader cannot read, last on
+// Drafted by the CMO, signed by the PO, 23 Dec 2026: the short list of sites our reader cannot read, last on
 // the home page, and the call to join and paste them.
 export const NOT_READ_HOME = {
   heading: "Nobody has read these yet",
