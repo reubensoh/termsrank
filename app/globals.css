@@ -479,7 +479,7 @@ main.wrap > .problem { margin-left: 0; }
 .board tbody tr:not(.det) { cursor: pointer; }
 .board tbody tr:not(.det):hover td, .board tr.open td, .board tr.det td { background: var(--paper-2); }
 .board tr.open td { border-bottom-color: transparent; }
-.board td.who .rowb { display: block; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 650; font-size: 18.5px; text-align: left; cursor: pointer; }
+.board td.who .rowb { display: inline; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 650; font-size: 18.5px; text-align: left; cursor: pointer; }
 .board td.who .rowb:hover { text-decoration: underline; }
 .board th.chev { width: 44px; }
 .board td.chev { text-align: center; color: var(--ink-2); }
@@ -586,7 +586,8 @@ form.admin-check { display: flex; flex-direction: column; gap: 8px; }
   .deny-card { width: 220px; }
 }
 
-/* Who a document is meant for (the PO, 23 Dec 2026): a flag and short code beside the name. */
+/* Who a document is meant for (the PO, 23 Dec 2026): a flag and short code beside the name, on the name's own line, so
+   the row keeps the height of every other row (the PO, 24 Dec 2026). The name is inline for that. */
 .flags { display: inline-flex; gap: 10px; margin-left: 10px; font-size: 14px; font-weight: 500; color: var(--ink-2); white-space: nowrap; vertical-align: 2px; }
 .flags .flag { font-size: 15px; }
 .board td.who .flags, .board td.who .flags span { display: inline; font-size: 14px; }

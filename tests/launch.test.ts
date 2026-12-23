@@ -111,6 +111,10 @@ describe("a search", () => {
     expect(html.match(/Terms of service, /g)).toHaveLength(html.match(/Terms of service, Singapore/g)!.length);
     // The PO, 23 Dec 2026: the table row carries the flag and short code beside the name, on that row only.
     expect(html.match(/🇸🇬<\/span> SG/g)).toHaveLength(1);
+    // The PO, 24 Dec 2026: the flag sits on the name's own line, so the row is no taller than the others.
+    const css = readFileSync("app/globals.css", "utf8");
+    expect(css).toMatch(/\.board td\.who \.rowb \{ display: inline;/);
+    expect(html).toMatch(/<button type="button" class="rowb"[^>]*>Car Maker<\/button><span class="flags"/);
     const found = await home({ q: "singapore" });
     expect(found).toContain("Car Maker");
     expect(found).not.toContain("Other Firm");
