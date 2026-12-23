@@ -1,5 +1,6 @@
 "use server";
 
+import { safeNext } from "@/lib/signup";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { isoDate } from "@/lib/dates";
@@ -101,26 +102,31 @@ export async function readMany(form: FormData) {
 export async function readPasted(form: FormData) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
-  if (!readingsOn()) redirect("/admin?problem=off");
+  // The paste box on a failed reading's page sends its own address, so a problem is shown there (23 Dec 2026).
+  const back = safeNext(String(form.get("back") ?? ""));
+  function fail(code: string): never {
+    redirect(back?.startsWith("/d/") ? `${back}?problem=${code}#paste` : `/admin?problem=${code}`);
+  }
+  if (!readingsOn()) fail("off");
   const text = String(form.get("text") ?? "").trim();
   let url: URL;
   try {
     url = new URL(cleanAddress((await checkedUrl(String(form.get("url") ?? ""))).toString()));
   } catch {
-    redirect("/admin?problem=address");
+    fail("address");
   }
-  if (leftOut(url.toString())) redirect("/admin?problem=left-out");
-  if (countWords(text) < 200) redirect("/admin?problem=short");
+  if (leftOut(url.toString())) fail("left-out");
+  if (countWords(text) < 200) fail("short");
   // How the text was got is kept as the record of the method (the PO, 21 Dec 2026, on the lawyer's conditions).
   const how = form.get("how");
-  if (!isPasteHow(how)) redirect("/admin?problem=how");
+  if (!isPasteHow(how)) fail("how");
   const db = serverClient();
   // A failed or earlier reading at this address is read again from the pasted text.
   const held = await findByAddress(db, url.toString());
   const { data: old } = held ? await db.from("documents").select("id, slug").eq("id", held.id).maybeSingle() : { data: null };
   // A page whose site refused our reader may be copied by hand: the block is on our reader, not on people (the PO,
   // 22 Dec 2026). Our reader still obeys it.
-  if (old && (await replacementOf(db, old.id))) redirect("/admin?problem=replaced");
+  if (old && (await replacementOf(db, old.id))) fail("replaced");
   let row: { id: string; slug: string } | null = old;
   if (!row) {
     const made = await db
@@ -130,7 +136,7 @@ export async function readPasted(form: FormData) {
       .single();
     row = made.data;
   }
-  if (!row) redirect("/admin?problem=save");
+  if (!row) fail("save");
   const { id, slug } = row;
   // Marked as being read before the page opens, so a failed reading's old note never shows over the new one.
   await db.from("documents").update({ status: "reading", error: null, paste_how: how }).eq("id", id);

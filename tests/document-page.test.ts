@@ -311,6 +311,7 @@ describe("a link someone else added", () => {
       expect(html).toContain('id="paste"');
       expect(html).toContain('<input type="hidden" name="url" value="');
       expect(html).toContain('name="how"');
+      expect(html).toContain('<input type="hidden" name="back" value="/d/');
       expect(html).not.toContain("Paste the text by hand instead");
     }
     expect(refused).toContain("We could not read this one");
@@ -318,6 +319,13 @@ describe("a link someone else added", () => {
     const reserved = await open(null, admin);
     current.behind = null;
     expect(reserved).not.toContain('id="paste"');
+  });
+
+  it("shows an admin what went wrong beside the paste box (23 Dec 2026)", async () => {
+    current.behind = { ...failed, error: "The site refused our reader.", site_refused: true };
+    const html = await open(null, { id: "admin", isAdmin: true }, "short");
+    current.behind = null;
+    expect(html).toContain('<p class="problem" role="alert">Paste at least 200 words.</p>');
   });
 
   it("links to the page itself, to open and copy from (23 Dec 2026)", async () => {

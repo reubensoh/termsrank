@@ -197,6 +197,18 @@ describe("with readings on", () => {
     }
   });
 
+  it("sends a problem back to the reading's page when the paste box sat there, and never anywhere else (23 Dec 2026)", async () => {
+    state.viewer = { id: "u1", email: "", isAdmin: true };
+    state.existing = { id: "doc-9", slug: "a-terms" };
+    state.writes = [];
+    expect(await landing(readPasted(form({ url: "https://a.com/terms", text: "Too short.", how: "page", back: "/d/a-terms" })))).toBe("/d/a-terms?problem=short#paste");
+    expect(await landing(readPasted(form({ url: "https://a.com/terms", text: LONG_TEXT, back: "/d/a-terms" })))).toBe("/d/a-terms?problem=how#paste");
+    for (const back of ["https://evil.test/d/a", "//evil.test", "/account/reset", "/d/../admin"]) {
+      expect(await landing(readPasted(form({ url: "https://a.com/terms", text: "Too short.", how: "page", back })))).toBe("/admin?problem=short");
+    }
+    expect(state.writes).toEqual([]);
+  });
+
   it("an admin may paste a page whose site refused our reader (22 Dec 2026)", async () => {
     state.viewer = { id: "u1", email: "", isAdmin: true };
     state.existing = { id: "doc-9", slug: "a-terms", site_refused: true } as never;
