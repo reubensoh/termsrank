@@ -19,6 +19,8 @@ import {
   readView,
   visibleRows,
   type LeagueKey,
+  type IndustryView,
+  readIndustryView,
   type Order,
   type Placed,
   type View,
@@ -93,6 +95,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const params = await searchParams;
   const { q, problem, i } = params;
   const view = readView(params);
+  const iview = readIndustryView(params);
   // The table, and how many free readings a signed-in person has left under the box that spends them, at once.
   // The most read list is a nicety: if its counts cannot be read, the page shows without it.
   const [{ docs, upcoming, leagues }, left, viewed] = await Promise.all([
@@ -107,12 +110,15 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const league = leagues[key];
   const term = typeof q === "string" ? q.trim().toLowerCase() : "";
 
-  // Addresses keep the league; anything left at its default stays out of the link.
-  const href = (over: Partial<View> & { i?: string; page?: number }) => {
+  // Addresses keep the league, and the industry section's own league; anything left at its default stays out of the link.
+  const href = (over: Partial<View> & { i?: string; page?: number; iview?: IndustryView }) => {
     const v = { ...view, show: PAGE, order: "desc" as const, ...over };
+    const iv = over.iview ?? iview;
     const out = new URLSearchParams();
     if (v.audience !== "consumer") out.set("for", v.audience);
     if (v.kind !== "terms") out.set("kind", v.kind);
+    if (iv.audience !== "consumer") out.set("ifor", iv.audience);
+    if (iv.kind !== "terms") out.set("ikind", iv.kind);
     if (over.i) out.set("i", over.i);
     if (v.order !== "desc") out.set("order", v.order);
     if (v.show > PAGE) out.set("show", String(v.show));
@@ -141,17 +147,19 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         .sort((a, b) => b.score.value - a.score.value || byName(a, b))
     : [];
 
-  // A search finds documents not yet in force too, in their own row.
-  const soon = term ? upcoming.filter(matches) : industry ? [] : upcoming;
+  // A search finds documents not yet in force too, in their own row. The table's filters never touch this list.
+  const soon = term ? upcoming.filter(matches) : upcoming;
 
-  // Mini leagues: top three per industry in the chosen league, biggest industries first.
-  const groups = new Map<string, typeof league.rows>();
-  for (const d of league.rows) groups.set(industryOf(d), [...(groups.get(industryOf(d)) ?? []), d]);
+  // Mini leagues: top three per industry in the industry section's own league, biggest industries first. The table's
+  // switches never change it (the PO, 23 Dec 2026).
+  const iLeague = leagues[`${iview.audience}-${iview.kind}` as LeagueKey];
+  const groups = new Map<string, typeof iLeague.rows>();
+  for (const d of iLeague.rows) groups.set(industryOf(d), [...(groups.get(industryOf(d)) ?? []), d]);
   const minis = [...groups.entries()].filter(([, list]) => list.length >= 3).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
 
   const pages = Math.max(1, Math.ceil(minis.length / INDUSTRIES));
   const page = Math.min(pages, Math.max(1, Math.trunc(Number(params.industries)) || 1));
-  const turn = (to: number) => href({ order: view.order, show: view.show, page: to });
+  const turn = (to: number) => href({ order: view.order, show: view.show, i: industry || undefined, page: to });
 
   const parents = parentTable(docs);
 
@@ -165,7 +173,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         {left !== null && problem !== "limit" && <p className="small">{freeLeft(left)}</p>}
       </section>
 
-      {!term && !industry && docs.length > 0 && (
+      {!term && docs.length > 0 && (
         <section className="sec">
           <h2>{RECENTLY_READ}</h2>
           <Carousel label={RECENTLY_READ}>
@@ -245,7 +253,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         </section>
       )}
 
-      {!term && !industry && mostRead.length > 0 && (
+      {!term && mostRead.length > 0 && (
         <section className="sec">
           <h2>{MOST_READ}</h2>
           <Carousel label={MOST_READ}>
@@ -276,8 +284,30 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         </section>
       )}
 
-      {!term && !industry && minis.length > 0 && (
-        <section className="sec">
+      {!term && minis.length > 0 && (
+        <section className="sec" id="industries">
+          <div className="switches">
+            <p>
+              {AUDIENCES.map((a, n) => (
+                <Fragment key={a}>
+                  {n > 0 && <Slash />}
+                  <Link href={href({ order: view.order, show: view.show, i: industry || undefined, iview: { ...iview, audience: a } })} scroll={false} aria-current={a === iview.audience ? "true" : undefined}>
+                    {AUDIENCE_WORDS[a]}
+                  </Link>
+                </Fragment>
+              ))}
+            </p>
+            <p>
+              {KINDS.map((k, n) => (
+                <Fragment key={k}>
+                  {n > 0 && <Slash />}
+                  <Link href={href({ order: view.order, show: view.show, i: industry || undefined, iview: { ...iview, kind: k } })} scroll={false} aria-current={k === iview.kind ? "true" : undefined}>
+                    {KIND_PLURAL[k]}
+                  </Link>
+                </Fragment>
+              ))}
+            </p>
+          </div>
           <h2>
             By industry
             <span>
@@ -294,7 +324,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             {minis.slice((page - 1) * INDUSTRIES, page * INDUSTRIES).map(([name, list]) => (
               <div className="mini" key={name}>
                 <h3>
-                  <Link href={href({ i: name })}>{name}</Link>
+                  <Link href={href({ audience: iview.audience, kind: iview.kind, i: name })}>{name}</Link>
                   <span>
                     {list.length} ranked
                     {list.length >= MIN_FOR_MEDIAN && ` · median ${medianOf(list.map((d) => d.score.value)).toFixed(1)}`}
@@ -320,7 +350,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         </section>
       )}
 
-      {!term && !industry && parents.length > 0 && (
+      {!term && parents.length > 0 && (
         <section className="sec">
           <h2>
             {BY_PARENT}

@@ -88,6 +88,15 @@ export function readView(params: Record<string, string | string[] | undefined>):
   return { audience, kind, order, show };
 }
 
+// The industry section's own switches, apart from the table's (the PO, 23 Dec 2026): "ifor" and "ikind".
+export type IndustryView = { audience: Audience; kind: DocType };
+export function readIndustryView(params: Record<string, string | string[] | undefined>): IndustryView {
+  const one = (k: string) => (typeof params[k] === "string" ? (params[k] as string) : "");
+  const audience = (AUDIENCES as string[]).includes(one("ifor")) ? (one("ifor") as Audience) : DEFAULT_AUDIENCE;
+  const kind = (KINDS as string[]).includes(one("ikind")) ? (one("ikind") as DocType) : DEFAULT_KIND;
+  return { audience, kind };
+}
+
 // The rows a view shows: lowest first, or clearest first, with places unchanged; then cut to "show".
 export function visibleRows<T extends Scored>(league: League<T>, view: Pick<View, "order" | "show">) {
   // Lowest first still lists a shared place clearest first.
