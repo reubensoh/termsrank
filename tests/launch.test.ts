@@ -107,14 +107,20 @@ describe("a search", () => {
   it("shows a document's region beside its kind, and finds it by region (21 Dec 2026)", async () => {
     state.list = [row("Car Maker", "C", { applies_to: "Singapore" }), row("Other Firm", "N")];
     const html = await home();
-    expect(html).toContain("Terms of service, Singapore");
-    expect(html.match(/Terms of service, /g)).toHaveLength(html.match(/Terms of service, Singapore/g)!.length);
+    // Pin moved 24 Dec 2026: on the leaderboard the flag says the place, so the row's words do not (the PO). Every
+    // other "Terms of service, " on the page still names its place.
+    expect(html.match(/Terms of service, /g) ?? []).toHaveLength(html.match(/Terms of service, Singapore/g)?.length ?? 0);
     // The PO, 23 Dec 2026: the table row carries the flag and short code beside the name, on that row only.
     expect(html.match(/🇸🇬<\/span> SG/g)).toHaveLength(1);
     // The PO, 24 Dec 2026: the flag sits on the name's own line, so the row is no taller than the others.
     const css = readFileSync("app/globals.css", "utf8");
     expect(css).toMatch(/\.board td\.who \.rowb \{ display: inline;/);
     expect(html).toMatch(/<button type="button" class="rowb"[^>]*>Car Maker<\/button><span class="flags"/);
+    // The PO, 24 Dec 2026: the flag says the place, so the row's line drops ", Singapore"; screen readers hear the name.
+    const board = html.slice(html.indexOf('<table class="board'), html.indexOf("</table>", html.indexOf('<table class="board')));
+    expect(board).not.toContain("Terms of service, Singapore");
+    expect(board).toContain('<span class="sr">Singapore</span>');
+    expect(board).not.toMatch(/<span class="flags" aria-hidden/);
     const found = await home({ q: "singapore" });
     expect(found).toContain("Car Maker");
     expect(found).not.toContain("Other Firm");

@@ -468,7 +468,9 @@ function boardRow(d: Row, withLeague?: boolean): BoardRow {
     id: d.id,
     slug: d.slug,
     company: d.company,
-    line: `${withRegion(kindWords(d.doc_type), d.applies_to)}${withLeague ? ` · ${AUDIENCE_WORDS[d.service_kind === "business" ? "business" : "consumer"]}` : ""} · ${d.industry}`,
+    // The row's flag says the place, so its line names the kind alone (the PO, 24 Dec 2026). A place with no flag keeps
+    // its words.
+    line: `${flagsOf(d.applies_to).length ? kindWords(d.doc_type) : withRegion(kindWords(d.doc_type), d.applies_to)}${withLeague ? ` · ${AUDIENCE_WORDS[d.service_kind === "business" ? "business" : "consumer"]}` : ""} · ${d.industry}`,
     rank: d.rank,
     shared: d.shared,
     joint: jointPlace(ordinal(d.rank)),
