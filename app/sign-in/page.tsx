@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ACCOUNT_PAGE, BUSY, SIGNUP, SIGNUP_CLOSED, SIGNUP_PAGE } from "@/lib/copy";
 import { PendingButton } from "@/app/_ui/pending-button";
 import { signIn } from "./actions";
+import { safeNext, withNext } from "@/lib/signup";
 
 const PROBLEMS: Record<string, string> = {
   wrong: "That email and password did not match.",
@@ -16,7 +17,8 @@ const PROBLEMS: Record<string, string> = {
 export const metadata = { title: "Sign in" };
 
 export default async function Page({ searchParams }: PageProps<"/sign-in">) {
-  const { problem } = await searchParams;
+  const { problem, next } = await searchParams;
+  const back = safeNext(typeof next === "string" ? next : null);
   const said = typeof problem === "string" && Object.hasOwn(PROBLEMS, problem) ? problem : null;
   // Just signed up: the only step left is the email, so the page asks for nothing else.
   if (said === "confirm")
@@ -33,6 +35,7 @@ export default async function Page({ searchParams }: PageProps<"/sign-in">) {
       <h1>Sign in</h1>
       <p>Your first three readings are free.</p>
       {said && <p className="problem" role="alert">{PROBLEMS[said]}</p>}
+      {back && <input type="hidden" name="next" value={back} />}
       <label htmlFor="email">Email</label>
       <input id="email" name="email" type="email" required autoComplete="email" />
       <label htmlFor="password">Password</label>
@@ -45,7 +48,7 @@ export default async function Page({ searchParams }: PageProps<"/sign-in">) {
       </p>
       {!made && (
         <p className="small">
-          <Link href="/sign-up">{SIGNUP_PAGE.toSignUp}</Link>
+          <Link href={withNext("/sign-up", back)}>{SIGNUP_PAGE.toSignUp}</Link>
         </p>
       )}
       <p className="small">We keep your email only to sign you in.</p>

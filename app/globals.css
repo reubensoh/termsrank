@@ -531,20 +531,31 @@ form.admin-check { display: flex; flex-direction: column; gap: 8px; }
   .points.sub summary { grid-template-columns: 26px 1fr; }
 }
 
-/* The home page's short list of sites our reader cannot read (23 Dec 2026), laid out like the leaderboard: a heavy
-   rule under the heads, hairlines between rows, columns across the full width. */
-.nr-table { width: 100%; border-collapse: collapse; margin: 22px 0 12px; font-variant-numeric: tabular-nums lining-nums; }
-.nr-table th { text-align: left; font-size: 14px; font-weight: 600; color: var(--ink-2); padding: 0 12px 10px 0; border-bottom: 2px solid var(--ink); }
-.nr-table td { padding: 14px 12px 14px 0; border-bottom: 1px solid var(--rule); vertical-align: baseline; }
-.nr-table .rk { width: 56px; font-family: "Source Serif 4", Georgia, serif; font-weight: 600; font-size: 24px; }
-.nr-table th.rk { font-size: 14px; }
-.nr-table .who b { display: block; font-weight: 650; font-size: 18px; }
+/* The home page's short list of sites our reader cannot read (23 Dec 2026), set like the leaderboard: its heads, its
+   serif rank figures, its row height and hairlines, numbers and links to the right. */
+.nr-table { width: 100%; border-collapse: separate; border-spacing: 0; margin: 22px 0 12px; font-variant-numeric: tabular-nums lining-nums; }
+.nr-table th { height: 46px; padding: 0 12px 11px; vertical-align: bottom; text-align: left; box-shadow: inset 0 -2px 0 var(--ink); font-size: 14px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.nr-table td { height: 78px; padding: 10px 12px; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+.nr-table .rk { width: 80px; text-align: right; padding-right: 20px; }
+.nr-table td.rk { font-family: var(--serif), serif; font-weight: 600; font-size: 34px; line-height: 1; letter-spacing: -0.02em; }
+.nr-table .who b { display: block; font-weight: 650; font-size: 18.5px; }
 .nr-table .who span { display: block; font-size: 15px; color: var(--ink-2); }
 .nr-table .who .why-sm { display: none; }
-.nr-table .why { width: 28%; font-size: 15.5px; color: var(--ink-2); }
-.nr-table .num { width: 110px; text-align: right; padding-right: 32px; font-size: 17px; }
-.nr-table th.num { font-size: 14px; }
-.nr-table .go { width: 140px; text-align: right; padding-right: 0; white-space: nowrap; font-size: 15.5px; }
+.nr-table .why { width: 30%; font-size: 15.5px; color: var(--ink-2); white-space: nowrap; }
+.nr-table .num { width: 110px; text-align: right; }
+.nr-table td.num { font-size: 17px; }
+.nr-table .go { width: 150px; text-align: right; white-space: nowrap; }
+.nr-table td.go a { display: inline-block; padding: 8px 0; font-size: 15.5px; }
+@media (max-width: 640px) {
+  .nr-table .rk { width: 40px; padding-right: 10px; }
+  .nr-table td.rk { font-size: 25px; }
+  .nr-table td { height: auto; padding-top: 12px; padding-bottom: 12px; }
+  .nr-table .why { display: none; }
+  .nr-table .who .why-sm { display: block; font-size: 13px; }
+  .nr-table .num { width: 64px; }
+  .nr-table .go { width: auto; }
+  .nr-table .who b { font-size: 15.5px; }
+}
 .not-read-home .row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 18px; }
 @media (max-width: 640px) {
   .nr-table .rk { width: 32px; font-size: 19px; }

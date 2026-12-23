@@ -58,9 +58,10 @@ describe("the create account page", () => {
   it("is where a refused sign-up goes back to", async () => {
     const { readFileSync } = await import("node:fs");
     const s = readFileSync("app/sign-in/actions.ts", "utf8");
-    expect(s).toContain('redirect("/sign-up?problem=weak")');
-    expect(s).toContain('redirect("/sign-up?problem=match")');
-    expect(s).toContain("redirect(`/sign-up?problem=${signUpProblem(error.code)}`)");
+    // Moved 23 Dec 2026: each keeps the site chosen to paste, if any.
+    expect(s).toContain('redirect(withNext("/sign-up?problem=weak", next))');
+    expect(s).toContain('redirect(withNext("/sign-up?problem=match", next))');
+    expect(s).toContain("redirect(withNext(`/sign-up?problem=${signUpProblem(error.code)}`, next))");
   });
 });
 

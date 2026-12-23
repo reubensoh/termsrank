@@ -322,6 +322,8 @@ export const PREVIOUS_INDUSTRIES = "Previous industries";
 // OLD, signed by the PO on 17 Dec 2026: "You have used your three free readings." Signed by the PO, 20 Dec 2026:
 // a person's free readings can now be more or fewer than three.
 export const FREE_USED = "You have used your free readings.";
+// Signed by the PO, 23 Dec 2026: a way on, under the box on the home page. A link we hold opens without a reading.
+export const FREE_STILL = "You can still open any reading we hold.";
 // Signed by the PO, 20 Dec 2026: under the search box, for a signed-in person with a limit. One reading is singular.
 export const freeLeft = (n: number) => (n === 0 ? FREE_USED : n === 1 ? "You have 1 free reading left." : `You have ${n} free readings left.`);
 // Signed by the PO, 20 Dec 2026: the whole site's limit for a day is reached.
@@ -471,9 +473,10 @@ export const NOT_READ = {
 // outside review, signed by the PO, 23 Dec 2026.
 export const NOT_READ_HOME = {
   heading: "Waiting for a human reader",
-  visitor: "These sites block our reader. Make a free account, paste the text, and everyone can see what it says.",
+  // Signed by the PO, 23 Dec 2026, after a second outside review: the payoff, and an unlock.
+  visitor: "These sites block our reader. Make a free account, paste the text, and we will score it for everyone.",
   member: "These sites block our reader. Paste the text, and everyone can see what it says.",
-  join: "Join free and read one",
+  join: "Unlock one with a free account",
   cost: "Each paste uses one of your free readings.",
   none: "No free readings left.",
   all: (n: number) => `See all ${n} sites`,

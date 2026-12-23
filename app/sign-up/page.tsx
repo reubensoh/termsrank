@@ -4,6 +4,7 @@ import { MIN_PASSWORD } from "@/lib/passwords";
 import { PasswordPair } from "@/app/_ui/password-pair";
 import { PendingButton } from "@/app/_ui/pending-button";
 import { signUp } from "../sign-in/actions";
+import { safeNext, withNext } from "@/lib/signup";
 
 const PROBLEMS: Record<string, string> = {
   signup: SIGNUP_CLOSED,
@@ -17,7 +18,8 @@ export const metadata = { title: SIGNUP_PAGE.heading };
 
 // Creating an account, on a page of its own: people expect one, and it can say what a password needs.
 export default async function Page({ searchParams }: PageProps<"/sign-up">) {
-  const { problem } = await searchParams;
+  const { problem, next } = await searchParams;
+  const back = safeNext(typeof next === "string" ? next : null);
   const said = typeof problem === "string" && Object.hasOwn(PROBLEMS, problem) ? PROBLEMS[problem] : null;
   return (
     <form className="form" action={signUp}>
@@ -28,6 +30,7 @@ export default async function Page({ searchParams }: PageProps<"/sign-up">) {
           {said}
         </p>
       )}
+      {back && <input type="hidden" name="next" value={back} />}
       <label htmlFor="email">Email</label>
       <input id="email" name="email" type="email" required autoComplete="email" />
       <PasswordPair min={MIN_PASSWORD} hint={SIGNUP_PAGE.hint} labels={{ password: SIGNUP_PAGE.password, again: ACCOUNT.again, match: ACCOUNT.match }} />
@@ -39,7 +42,7 @@ export default async function Page({ searchParams }: PageProps<"/sign-up">) {
       </p>
       <p className="small">We keep your email only to sign you in.</p>
       <p className="small">
-        <Link href="/sign-in">{SIGNUP_PAGE.toSignIn}</Link>
+        <Link href={withNext("/sign-in", back)}>{SIGNUP_PAGE.toSignIn}</Link>
       </p>
     </form>
   );

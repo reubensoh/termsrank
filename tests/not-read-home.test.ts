@@ -117,12 +117,25 @@ describe("the home page's short list (23 Dec 2026)", () => {
     expect(html.slice(html.indexOf('id="not-read"')).match(/<section/g)?.length ?? 0).toBe(0);
   });
 
-  it("asks a visitor to join, with no paste links", async () => {
+  // Moved 23 Dec 2026: a visitor gets each site's link too, through sign up, which brings them back to that site.
+  it("asks a visitor to join, and links each site through sign up back to its page", async () => {
     const html = section(await page());
-    expect(html).toContain(`href="/sign-up"`);
     expect(html).toContain(`>${NOT_READ_HOME.join}<`);
-    expect(html).not.toContain(`>${NOT_READ.paste}<`);
+    expect(html).toContain('href="/sign-up?next=%2Fd%2Falpha.test-terms"');
+    expect(html).not.toContain('href="/d/alpha.test-terms"');
     expect(html).not.toContain(NOT_READ_HOME.cost);
+  });
+
+  it("leaves out the lookups column until a site has been looked up", async () => {
+    expect(section(await page())).not.toContain(NOT_READ_HOME.cols.lookups);
+    state.views = [{ document_id: "beta.test", views: 1 }];
+    expect(section(await page())).toContain(`>${NOT_READ_HOME.cols.lookups}<`);
+  });
+
+  it("sets each place as the leaderboard does: a serif figure, the site above its document", async () => {
+    const html = section(await page());
+    expect(html).toContain('<td class="rk">1</td>');
+    expect(html).toMatch(/<td class="who"><b>alpha\.test<\/b><span>Terms of service<\/span>/);
   });
 
   it("gives a member a paste link on each site, and says what a paste costs", async () => {
