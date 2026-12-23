@@ -86,7 +86,9 @@ describe("most read this week (22 Dec 2026)", () => {
     expect(await page()).toContain(`<h2>${RECENTLY_READ}</h2>`);
   });
 
-  it("never holds Gambling or Adult, nor does Recently read, though the table may (22 Dec 2026)", async () => {
+  // Pin moved, 23 Dec 2026: the PO ruled that someone who ticked 18 or over sees Gambling and Adult everywhere. The
+  // league already leaves them out for everyone else (tests/guard.test.ts), so these lists show what it gives.
+  it("holds Gambling and Adult, as does Recently read, when the league gives them (23 Dec 2026)", async () => {
     docs.unshift(mk("Night Club", 60, "Adult"), mk("Lucky Bet", 55, "Gambling"));
     try {
       views.list = [
@@ -101,9 +103,10 @@ describe("most read this week (22 Dec 2026)", () => {
       const recent = html.slice(recentAt, html.indexOf("</section>", recentAt));
       for (const list of [trend, recent]) {
         expect(list).toContain("Shop One");
-        expect(list).not.toContain("Night Club");
-        expect(list).not.toContain("Lucky Bet");
+        expect(list).toContain("Night Club");
+        expect(list).toContain("Lucky Bet");
       }
+      expect(trend.indexOf("Night Club")).toBeLessThan(trend.indexOf("Shop One"));
       expect(html.slice(html.indexOf('<table class="board'))).toContain("Night Club");
     } finally {
       docs.splice(0, 2);
