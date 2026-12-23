@@ -30,6 +30,7 @@ const state = vi.hoisted(() => ({
   on: true,
   checked: [] as string[],
   updates: [] as { id: unknown; value: Record<string, unknown> }[],
+  views: [] as { document_id: string; views: number }[],
 }));
 
 vi.mock("next/navigation", async (real) => ({ ...(await real<typeof import("next/navigation")>()), useRouter: () => ({ push: vi.fn() }) }));
@@ -50,8 +51,9 @@ vi.mock("@/lib/fetch-doc", async (real) => ({
 vi.mock("@/lib/supabase/server", () => ({
   getViewer: async () => state.viewer,
   serverClient: () => ({
-    from: () => ({
+    from: (table: string) => ({
       select: () => {
+        if (table === "document_views") return { in: async () => ({ data: state.views }) };
         const q = { eq: () => q, then: (ok: (v: unknown) => void) => ok({ data: state.refused, error: null }) };
         return q;
       },
@@ -60,7 +62,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
-const { forHome, reservesText, recheckOld, shownTo, HOME_NOT_READ } = await import("@/lib/not-read");
+const { forHome, kindFromAddress, reservesText, recheckOld, shownTo, HOME_NOT_READ } = await import("@/lib/not-read");
 const { default: Home } = await import("@/app/page");
 const page = async (params: Record<string, string> = {}) => renderToStaticMarkup(await Home({ searchParams: Promise.resolve(params) } as never));
 const section = (html: string) => {
@@ -69,7 +71,7 @@ const section = (html: string) => {
 };
 const member = { id: "u1", email: "tester@example.test", isAdmin: false, over18: false };
 
-beforeEach(() => Object.assign(state, { refused: [entry("alpha.test"), entry("beta.test")], viewer: null, left: 3, on: true, checked: [], updates: [] }));
+beforeEach(() => Object.assign(state, { refused: [entry("alpha.test"), entry("beta.test")], viewer: null, left: 3, on: true, checked: [], updates: [], views: [] }));
 
 describe("which sites are listed (23 Dec 2026)", () => {
   it("lists refused sites that still block us, by name, and leaves out held ones and unchecked ones", () => {
@@ -110,7 +112,7 @@ describe("the home page's short list (23 Dec 2026)", () => {
   it("comes last on the page, with its heading and lines", async () => {
     const html = await page();
     expect(section(html)).toContain(`<h2>${NOT_READ_HOME.heading}</h2>`);
-    expect(section(html)).toContain(NOT_READ_HOME.lines);
+    expect(section(html)).toContain(NOT_READ_HOME.visitor);
     expect(html.indexOf('id="not-read"')).toBeGreaterThan(html.indexOf("By industry") === -1 ? 0 : html.indexOf("By industry"));
     expect(html.slice(html.indexOf('id="not-read"')).match(/<section/g)?.length ?? 0).toBe(0);
   });
@@ -186,5 +188,46 @@ describe("the home page's short list (23 Dec 2026)", () => {
     expect(section(await page({ q: "alpha" }))).toBe("");
     state.refused = [];
     expect(section(await page())).toBe("");
+  });
+
+  it("is a table like the leaderboard: most looked up first, with why each site is listed (23 Dec 2026)", async () => {
+    state.refused = [entry("alpha.test"), entry("beta.test", { refusal_reason: "server_403", error: "The site refused our reader." }), entry("gamma.test")];
+    state.views = [
+      { document_id: "gamma.test", views: 4 },
+      { document_id: "beta.test", views: 2 },
+      { document_id: "gamma.test", views: 3 },
+    ];
+    const html = section(await page());
+    expect(html).toContain('<table class="nr-table">');
+    expect([...html.matchAll(/<b>([a-z]+\.test)<\/b>/g)].map((m) => m[1])).toEqual(["gamma.test", "beta.test", "alpha.test"]);
+    expect(html).toContain('<td class="num">7</td>');
+    expect(html).toContain('<td class="num">0</td>');
+    expect(html).toContain(NOT_READ_HOME.why.server_403);
+    expect(html).toContain(NOT_READ_HOME.why.robots_all);
+    expect(html).toContain(`>${NOT_READ_HOME.cols.lookups}<`);
+  });
+
+  it("lists by name when the lookups cannot be read", async () => {
+    state.refused = [entry("zeta.test"), entry("alpha.test")];
+    state.views = null as never;
+    const html = section(await page());
+    expect([...html.matchAll(/<b>([a-z]+\.test)<\/b>/g)].map((m) => m[1])).toEqual(["alpha.test", "zeta.test"]);
+  });
+
+  it("speaks to a member without asking them to make an account", async () => {
+    state.viewer = member;
+    const html = section(await page());
+    expect(html).toContain(NOT_READ_HOME.member);
+    expect(html).not.toContain(NOT_READ_HOME.visitor);
+  });
+
+  it("calls a refused privacy policy a privacy policy, as its address says (23 Dec 2026)", async () => {
+    expect(kindFromAddress("https://www.social.test/privacy/policy/", "terms")).toBe("privacy");
+    expect(kindFromAddress("https://www.social.test/legal/terms", "terms")).toBe("terms");
+    expect(kindFromAddress("https://www.social.test/datenschutz", "terms")).toBe("privacy");
+    state.refused = [entry("social.test"), entry("social.test", { id: "p", slug: "social-privacy", url: "https://social.test/privacy/policy/" })];
+    const html = section(await page());
+    expect(html).toContain("Terms of service");
+    expect(html).toContain("Privacy policy");
   });
 });

@@ -491,6 +491,9 @@ async function progress(doc: { id: string; url: string; status: string; error: s
   // 22 Dec 2026). Any other failed link is pasted only by the person who added it.
   // A site that reserves its text from machine reading is never pasted (the PO, 23 Dec 2026).
   const own = failed && !!admin && !admin.isAdmin && (admin.id === doc.created_by || !!doc.site_refused) && !reservesText(doc) && doc.paste_count < PASTE_TRIES && readingsOn();
+  // A page our reader could not get in to counts its lookups, which order the list of such sites (the PO, 23 Dec 2026).
+  // Only the document and the day are kept, never who looked.
+  if (failed && doc.site_refused && countsAsView(await headers(), admin, { awaiting_check: false })) after(() => countView(doc.id));
     return (
       <div className="waiting">
         {!failed && <Live id={doc.id} />}

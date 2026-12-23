@@ -72,6 +72,7 @@ export type NotReadDoc = {
   refusal_rule: string | null;
   refusal_others: number | null;
   refusal_checked_at: string | null;
+  lookups?: number;
 };
 
 // Checks an entry again if its check is old, saves what it found, and returns the entry as it now stands. A server's
@@ -88,9 +89,10 @@ export async function recheck(db: SupabaseClient, d: NotReadDoc, now = Date.now(
 
 // What a visitor may see listed: refused, still blocked when last checked, and in an industry they may see. An admin
 // tags a betting or adult site's entry with its industry, and then only those who ticked 18 or over see it.
+// Most looked up first, as the leaderboard puts its highest first (the PO, 23 Dec 2026); then by site name.
 export const shownTo = (docs: NotReadDoc[], adult: boolean) =>
-  showable(docs.filter((d) => mayList(d) && !!d.refusal_reason && !!d.refusal_checked_at), adult).sort((a, b) =>
-    String(siteOf(a.url)).localeCompare(String(siteOf(b.url)), "en-GB"),
+  showable(docs.filter((d) => mayList(d) && !!d.refusal_reason && !!d.refusal_checked_at), adult).sort(
+    (a, b) => (b.lookups ?? 0) - (a.lookups ?? 0) || String(siteOf(a.url)).localeCompare(String(siteOf(b.url)), "en-GB") || a.id.localeCompare(b.id),
   );
 
 // The home page's short list: only entries checked in the last week, so the page never waits on another site. The
@@ -101,10 +103,34 @@ export function forHome(docs: NotReadDoc[], adult: boolean, now = Date.now()) {
   return { rows: all.filter((d) => !isStale(d.refusal_checked_at, now)).slice(0, HOME_NOT_READ), total: all.length };
 }
 
-export async function loadNotRead(db: SupabaseClient): Promise<NotReadDoc[]> {
+// A refused document was never read, so its kind is the one a new link starts with: terms. Its address often says
+// better, as facebook.com/privacy/policy does (the PO, 23 Dec 2026).
+const PRIVACY_ADDRESS = /privacy|datenschutz|privacidad|confidentialit|privacybeleid|privatsphare/i;
+export const kindFromAddress = (url: string, kind: DocType): DocType => {
+  try {
+    return kind === "terms" && PRIVACY_ADDRESS.test(new URL(url).pathname) ? "privacy" : kind;
+  } catch {
+    return kind;
+  }
+};
+
+// How often each entry's page was opened: lookups, counted as Trending counts views, never an admin's or a robot's.
+export async function lookupsOf(db: SupabaseClient, ids: string[]): Promise<Map<string, number>> {
+  const sums = new Map<string, number>();
+  if (!ids.length) return sums;
+  const { data } = await db.from("document_views").select("document_id, views").in("document_id", ids);
+  for (const r of data ?? []) sums.set(r.document_id, (sums.get(r.document_id) ?? 0) + Number(r.views));
+  return sums;
+}
+
+export async function loadNotRead(db: SupabaseClient, opts: { lookups?: boolean } = {}): Promise<NotReadDoc[]> {
   const { data, error } = await db.from("documents").select(NOT_READ_COLUMNS).eq("site_refused", true).eq("status", "failed");
   if (error) throw new Error(`Not read list failed: ${error.message}`);
-  return (data ?? []) as NotReadDoc[];
+  const docs = ((data ?? []) as NotReadDoc[]).map((d) => ({ ...d, doc_type: kindFromAddress(d.url, d.doc_type) }));
+  if (!opts.lookups) return docs;
+  // A nicety: if the counts cannot be read, the list shows by name.
+  const sums = await lookupsOf(db, docs.map((d) => d.id)).catch(() => new Map<string, number>());
+  return docs.map((d) => ({ ...d, lookups: sums.get(d.id) ?? 0 }));
 }
 
 // The nightly job: checks again the entries whose check is old, a few at a time.
