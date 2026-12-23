@@ -575,3 +575,18 @@ form.admin-check { display: flex; flex-direction: column; gap: 8px; }
 .doc-head .region .flags { margin: 0 10px 0 0; vertical-align: 0; }
 .doc-head .region .flags .flag { font-size: 18px; }
 @media (max-width: 640px) { .board td.who .flags { margin-left: 6px; font-size: 12.5px; } }
+
+/* The method page's tables (23 Dec 2026): heads over a heavy rule, rows on hairlines, as the leaderboard. */
+.mtable { width: 100%; border-collapse: collapse; margin: 4px 0 18px; font-size: 15.5px; font-variant-numeric: tabular-nums lining-nums; }
+.mtable th { text-align: left; font-size: 14px; font-weight: 600; padding: 0 12px 8px 0; border-bottom: 2px solid var(--ink); vertical-align: bottom; }
+.mtable td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.mtable .n { width: 44px; color: var(--ink-2); }
+.mtable .mk { width: 120px; color: var(--ink-2); }
+.mtable .num { text-align: right; padding-right: 0; }
+.mtable td b { font-weight: 600; }
+.rows h3 { font-size: 18px; margin: 18px 0 8px; }
+@media (max-width: 640px) {
+  .mtable { font-size: 14px; }
+  .mtable .mk { width: 72px; }
+  .mtable .what { display: none; }
+}

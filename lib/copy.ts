@@ -419,6 +419,24 @@ export const METHOD_STANDARD = [
   "We read what documents say, not what apps do.",
 ] as const;
 
+// PENDING the PO's signature. The method page in five blocks, after an outside review (23 Dec 2026): headings, and
+// the heads and short cells of its two tables. Every other line on the page is signed already.
+export const METHOD_PAGE = {
+  short: "In short",
+  questions: "Eight questions, five answers",
+  making: "How a reading is made",
+  cols: { n: "No.", question: "Question", marked: "Marked", answer: "Answer", marks: "Marks", what: "What we count", full: "Scores 100", zero: "Scores 0", counts: "Counts" },
+  weight: (w: number) => (w === 2 ? "Twice" : w === 1 ? "Once" : w === 0.5 ? "Half" : `${w} times`),
+} as const;
+export const clarityRows = (c: { gradeFull: number; gradeZero: number; sentFull: number; sentZero: number; minFull: number; minZero: number; wpm: number; headFull: number }) =>
+  [
+    { name: "Reading grade", what: "The Flesch Kincaid grade of the text", full: `Grade ${c.gradeFull} or lower`, zero: `Grade ${c.gradeZero} or higher`, key: "grade" },
+    { name: "Sentence length", what: "Words in an average sentence", full: `${c.sentFull} or fewer`, zero: `${c.sentZero} or more`, key: "meanSentenceWords" },
+    { name: "Length", what: `Minutes to read, at ${c.wpm} words a minute`, full: `${c.minFull} minutes or less`, zero: `${c.minZero} or more`, key: "minutesToRead" },
+    { name: "Headings", what: "Headings for every 1,000 words", full: `${c.headFull} or more`, zero: "None", key: "headingsPer1000" },
+    { name: "Defined terms", what: "Whether the text defines its terms", full: "Any defined term", zero: "None", key: "definedTerms" },
+  ] as const;
+
 // Signed by the PO, 21 Dec 2026: business documents, and what the ends of the scale mean.
 export const METHOD_BUSINESS = ["Business customers often sign their own contract.", "We read the public one."] as const;
 export const METHOD_ENDS = ["100 means every answer is in your favour.", "0 means the company keeps the right on every point."] as const;
