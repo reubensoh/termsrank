@@ -1,0 +1,190 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { NOT_READ, NOT_READ_HOME } from "@/lib/copy";
+
+// Made up sites on .test hosts only. Nothing is fetched: the site checks are faked.
+const NOW = Date.parse("2026-12-23T06:00:00Z");
+const DAY = 86_400_000;
+type Doc = import("@/lib/not-read").NotReadDoc;
+const entry = (site: string, more: Partial<Doc> = {}): Doc => ({
+  id: site,
+  slug: `${site}-terms`,
+  url: `https://${site}/terms`,
+  doc_type: "terms",
+  status: "failed",
+  error: "This site asks robots not to read that page.",
+  created_at: new Date(NOW - 10 * DAY).toISOString(),
+  industry: null,
+  site_refused: true,
+  refusal_reason: "robots_all",
+  refusal_rule: "Disallow: /",
+  refusal_others: null,
+  refusal_checked_at: new Date(Date.now() - DAY).toISOString(),
+  ...more,
+});
+
+const state = vi.hoisted(() => ({
+  refused: [] as unknown[],
+  viewer: null as null | { id: string; email: string; isAdmin: boolean; over18: boolean },
+  left: 3 as number | null,
+  on: true,
+  checked: [] as string[],
+  updates: [] as { id: unknown; value: Record<string, unknown> }[],
+}));
+
+vi.mock("next/navigation", async (real) => ({ ...(await real<typeof import("next/navigation")>()), useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("@/app/actions", () => ({ search: vi.fn() }));
+vi.mock("@/lib/readings-switch", async (real) => ({ ...(await real<typeof import("@/lib/readings-switch")>()), readingsOn: () => state.on }));
+vi.mock("@/lib/allowance", async (real) => ({ ...(await real<typeof import("@/lib/allowance")>()), freeReadingsLeft: async () => state.left }));
+vi.mock("@/lib/league", async (real) => {
+  const league = await real<typeof import("@/lib/league")>();
+  return { ...league, loadLeague: async () => ({ all: [], docs: [], upcoming: [], leagues: league.splitLeagues([]) }) };
+});
+vi.mock("@/lib/trending", async (real) => ({ ...(await real<typeof import("@/lib/trending")>()), trending: async () => [] }));
+vi.mock("@/lib/fetch-doc", async (real) => ({
+  ...(await real<typeof import("@/lib/fetch-doc")>()),
+  checkedUrl: async (raw: string) => (state.checked.push(raw), new URL(raw)),
+  robotsRule: async () => ({ allowed: false, for: "all", line: "Disallow: /", others: null }),
+  tdmRule: async () => null,
+}));
+vi.mock("@/lib/supabase/server", () => ({
+  getViewer: async () => state.viewer,
+  serverClient: () => ({
+    from: () => ({
+      select: () => {
+        const q = { eq: () => q, then: (ok: (v: unknown) => void) => ok({ data: state.refused, error: null }) };
+        return q;
+      },
+      update: (value: Record<string, unknown>) => ({ eq: async (_k: string, id: unknown) => (state.updates.push({ id, value }), { error: null }) }),
+    }),
+  }),
+}));
+
+const { forHome, reservesText, recheckOld, shownTo, HOME_NOT_READ } = await import("@/lib/not-read");
+const { default: Home } = await import("@/app/page");
+const page = async (params: Record<string, string> = {}) => renderToStaticMarkup(await Home({ searchParams: Promise.resolve(params) } as never));
+const section = (html: string) => {
+  const at = html.indexOf('id="not-read"');
+  return at < 0 ? "" : html.slice(at, html.indexOf("</section>", at));
+};
+const member = { id: "u1", email: "tester@example.test", isAdmin: false, over18: false };
+
+beforeEach(() => Object.assign(state, { refused: [entry("alpha.test"), entry("beta.test")], viewer: null, left: 3, on: true, checked: [], updates: [] }));
+
+describe("which sites are listed (23 Dec 2026)", () => {
+  it("lists refused sites that still block us, by name, and leaves out held ones and unchecked ones", () => {
+    const docs = [entry("zeta.test"), entry("alpha.test"), entry("held.test", { industry: "Held" }), entry("new.test", { refusal_checked_at: null }), entry("open.test", { refusal_reason: null })];
+    expect(shownTo(docs, false).map((d) => d.id)).toEqual(["alpha.test", "zeta.test"]);
+  });
+
+  it("shows an entry tagged Gambling or Adult only to someone who ticked 18 or over", () => {
+    const docs = [entry("bet.test", { industry: "Gambling" }), entry("club.test", { industry: "Adult" }), entry("shop.test")];
+    expect(shownTo(docs, false).map((d) => d.id)).toEqual(["shop.test"]);
+    expect(shownTo(docs, true).map((d) => d.id)).toEqual(["bet.test", "club.test", "shop.test"]);
+  });
+
+  it("puts on the home page only sites checked this week, six at most, and counts them all", () => {
+    const docs = [...Array.from({ length: 8 }, (_, i) => entry(`site${i}.test`)), entry("old.test", { refusal_checked_at: new Date(Date.now() - 9 * DAY).toISOString() })];
+    const home = forHome(docs, false);
+    expect(home.rows).toHaveLength(HOME_NOT_READ);
+    expect(home.rows.map((d) => d.id)).not.toContain("old.test");
+    expect(home.total).toBe(9);
+  });
+
+  it("knows a site that reserves its text, from the reading or from the last check", () => {
+    expect(reservesText({ error: "This site reserves its text from machine reading." })).toBe(true);
+    expect(reservesText({ refusal_reason: "tdm" })).toBe(true);
+    expect(reservesText({ error: "This site asks robots not to read that page.", refusal_reason: "robots_all" })).toBe(false);
+  });
+
+  it("checks old entries again in the nightly job, and leaves fresh ones alone", async () => {
+    state.refused = [entry("fresh.test"), entry("old.test", { refusal_checked_at: new Date(Date.now() - 9 * DAY).toISOString() })];
+    expect(await recheckOld({ from: () => ({ select: () => { const q = { eq: () => q, then: (ok: (v: unknown) => void) => ok({ data: state.refused, error: null }) }; return q; }, update: (value: Record<string, unknown>) => ({ eq: async (_k: string, id: unknown) => (state.updates.push({ id, value }), { error: null }) }) }) } as never)).toBe(1);
+    expect(state.checked).toEqual(["https://old.test/terms"]);
+    expect(state.updates.map((u) => u.id)).toEqual(["old.test"]);
+    expect(state.updates[0].value).toMatchObject({ refusal_reason: "robots_all", refusal_rule: "Disallow: /" });
+  });
+});
+
+describe("the home page's short list (23 Dec 2026)", () => {
+  it("comes last on the page, with its heading and lines", async () => {
+    const html = await page();
+    expect(section(html)).toContain(`<h2>${NOT_READ_HOME.heading}</h2>`);
+    expect(section(html)).toContain(NOT_READ_HOME.lines);
+    expect(html.indexOf('id="not-read"')).toBeGreaterThan(html.indexOf("By industry") === -1 ? 0 : html.indexOf("By industry"));
+    expect(html.slice(html.indexOf('id="not-read"')).match(/<section/g)?.length ?? 0).toBe(0);
+  });
+
+  it("asks a visitor to join, with no paste links", async () => {
+    const html = section(await page());
+    expect(html).toContain(`href="/sign-up"`);
+    expect(html).toContain(`>${NOT_READ_HOME.join}<`);
+    expect(html).not.toContain(`>${NOT_READ.paste}<`);
+    expect(html).not.toContain(NOT_READ_HOME.cost);
+  });
+
+  it("gives a member a paste link on each site, and says what a paste costs", async () => {
+    state.viewer = member;
+    const html = section(await page());
+    expect(html).toContain('href="/d/alpha.test-terms"');
+    expect(html.match(new RegExp(`>${NOT_READ.paste}<`, "g"))).toHaveLength(2);
+    expect(html).toContain(NOT_READ_HOME.cost);
+    expect(html).not.toContain(NOT_READ_HOME.join);
+  });
+
+  it("never invites anyone to paste a site that reserves its text", async () => {
+    state.viewer = member;
+    state.refused = [entry("alpha.test"), entry("reserved.test", { refusal_reason: "tdm", error: "This site reserves its text from machine reading." })];
+    const html = section(await page());
+    expect(html).toContain("reserved.test");
+    expect(html).not.toContain('href="/d/reserved.test-terms"');
+    expect(html).toContain('href="/d/alpha.test-terms"');
+  });
+
+  it("tells a member with no free readings left, instead of the links", async () => {
+    state.viewer = member;
+    state.left = 0;
+    const html = section(await page());
+    expect(html).toContain(NOT_READ_HOME.none);
+    expect(html).not.toContain(`>${NOT_READ.paste}<`);
+  });
+
+  it("gives an admin the links and no cost line", async () => {
+    state.viewer = { ...member, isAdmin: true };
+    state.left = null;
+    const html = section(await page());
+    expect(html).toContain(`>${NOT_READ.paste}<`);
+    expect(html).not.toContain(NOT_READ_HOME.cost);
+    expect(html).not.toContain(NOT_READ_HOME.none);
+  });
+
+  it("invites no one while readings are off", async () => {
+    state.on = false;
+    let html = section(await page());
+    expect(html).toContain("alpha.test");
+    expect(html).not.toContain(NOT_READ_HOME.join);
+    state.viewer = member;
+    html = section(await page());
+    expect(html).not.toContain(`>${NOT_READ.paste}<`);
+    expect(html).not.toContain(NOT_READ_HOME.cost);
+  });
+
+  it("links to the full list only when there are more than it shows", async () => {
+    expect(section(await page())).not.toContain('href="/not-read"');
+    state.refused = Array.from({ length: 9 }, (_, i) => entry(`site${i}.test`));
+    expect(section(await page())).toContain(`>${NOT_READ_HOME.all(9)}<`);
+  });
+
+  it("keeps a Gambling or Adult site to those who ticked 18 or over", async () => {
+    state.refused = [entry("alpha.test"), entry("bet.test", { industry: "Gambling" })];
+    expect(section(await page())).not.toContain("bet.test");
+    state.viewer = { ...member, over18: true };
+    expect(section(await page())).toContain("bet.test");
+  });
+
+  it("stays out of a search, and away when nothing is listed", async () => {
+    expect(section(await page({ q: "alpha" }))).toBe("");
+    state.refused = [];
+    expect(section(await page())).toBe("");
+  });
+});

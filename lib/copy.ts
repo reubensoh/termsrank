@@ -465,6 +465,17 @@ export const NOT_READ = {
   link: "Sites that block our reader",
 } as const;
 
+// PENDING the PO's signature. Drafted by the CMO, 23 Dec 2026: the short list of sites our reader cannot read, last on
+// the home page, and the call to join and paste them.
+export const NOT_READ_HOME = {
+  heading: "Nobody has read these yet",
+  lines: "Our reader cannot get in to these sites. Copy a document, paste it here, and everyone can see what it says.",
+  join: "Join and read one",
+  cost: "Each paste uses one of your free readings.",
+  none: "No free readings left.",
+  all: (n: number) => `See all ${n} sites`,
+} as const;
+
 // Signed by the PO, 21 Dec 2026. Documents held as not a main document, shown under the company's main document.
 export const SUB_DOCS = {
   heading: (company: string) => `Other documents from ${company}`,

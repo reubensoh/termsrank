@@ -1,4 +1,7 @@
-import { checkedUrl, pageStatus, robotsRule, tdmRule } from "./fetch-doc";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { checkedUrl, pageStatus, robotsRule, TDM_REFUSAL, tdmRule } from "./fetch-doc";
+import { showable } from "./industries";
+import type { DocType } from "./questions";
 import { siteOf } from "./sites";
 
 // Sites that block our reader, shown in public with the block in the site's own words (the PO, 22 Dec 2026): a rule in
@@ -48,3 +51,66 @@ type Candidate = { url: string; status: string; site_refused: boolean | null };
 // Any link a reading was refused on, on a company's own site, never a shared host. A page someone has since pasted and
 // we read leaves the list, as its reading is no longer a failure.
 export const mayList = (d: Candidate) => d.status === "failed" && !!d.site_refused && !!siteOf(d.url);
+
+// A site that reserves its text from machine reading is listed with no invitation to paste it, anywhere (the PO,
+// 23 Dec 2026). Robots files and servers shut out our reader, not people, so those pages may still be pasted.
+export const reservesText = (d: { error?: string | null; refusal_reason?: string | null }) => d.refusal_reason === "tdm" || d.error === TDM_REFUSAL;
+
+export const NOT_READ_COLUMNS =
+  "id, slug, url, doc_type, status, error, created_at, industry, site_refused, refusal_reason, refusal_rule, refusal_others, refusal_checked_at";
+export type NotReadDoc = {
+  id: string;
+  slug: string;
+  url: string;
+  doc_type: DocType;
+  status: string;
+  error: string | null;
+  created_at: string;
+  industry: string | null;
+  site_refused: boolean | null;
+  refusal_reason: string | null;
+  refusal_rule: string | null;
+  refusal_others: number | null;
+  refusal_checked_at: string | null;
+};
+
+// Checks an entry again if its check is old, saves what it found, and returns the entry as it now stands. A server's
+// refusal is asked again only a day after the first.
+export async function recheck(db: SupabaseClient, d: NotReadDoc, now = Date.now()): Promise<NotReadDoc> {
+  if (!isStale(d.refusal_checked_at, now)) return d;
+  const byServer = d.error === SERVER_REFUSAL;
+  if (byServer && !serverDue(d.created_at, now)) return d;
+  const found = await checkRefusal(d.url, { server: byServer });
+  const change = { refusal_reason: found?.reason ?? null, refusal_rule: found?.rule ?? null, refusal_others: found?.others ?? null, refusal_checked_at: new Date(now).toISOString() };
+  await db.from("documents").update(change).eq("id", d.id);
+  return { ...d, ...change };
+}
+
+// What a visitor may see listed: refused, still blocked when last checked, and in an industry they may see. An admin
+// tags a betting or adult site's entry with its industry, and then only those who ticked 18 or over see it.
+export const shownTo = (docs: NotReadDoc[], adult: boolean) =>
+  showable(docs.filter((d) => mayList(d) && !!d.refusal_reason && !!d.refusal_checked_at), adult).sort((a, b) =>
+    String(siteOf(a.url)).localeCompare(String(siteOf(b.url)), "en-GB"),
+  );
+
+// The home page's short list: only entries checked in the last week, so the page never waits on another site. The
+// nightly job checks the older ones again.
+export const HOME_NOT_READ = 6;
+export function forHome(docs: NotReadDoc[], adult: boolean, now = Date.now()) {
+  const all = shownTo(docs, adult);
+  return { rows: all.filter((d) => !isStale(d.refusal_checked_at, now)).slice(0, HOME_NOT_READ), total: all.length };
+}
+
+export async function loadNotRead(db: SupabaseClient): Promise<NotReadDoc[]> {
+  const { data, error } = await db.from("documents").select(NOT_READ_COLUMNS).eq("site_refused", true).eq("status", "failed");
+  if (error) throw new Error(`Not read list failed: ${error.message}`);
+  return (data ?? []) as NotReadDoc[];
+}
+
+// The nightly job: checks again the entries whose check is old, a few at a time.
+export const RECHECK_AT_ONCE = 10;
+export async function recheckOld(db: SupabaseClient, now = Date.now()) {
+  const old = (await loadNotRead(db)).filter((d) => mayList(d) && isStale(d.refusal_checked_at, now)).slice(0, RECHECK_AT_ONCE);
+  for (const d of old) await recheck(db, d, now);
+  return old.length;
+}

@@ -27,6 +27,7 @@ import { getViewer, serverClient } from "@/lib/supabase/server";
 import { slugFor } from "@/lib/slug";
 import { checkPaste } from "@/lib/paste-check";
 import { noticeIfLive } from "@/lib/live-email";
+import { reservesText } from "@/lib/not-read";
 
 
 // The one search box: a name searches, an address starts a reading.
@@ -150,13 +151,14 @@ export async function pasteOwn(form: FormData) {
   const db = serverClient();
   const { data: doc } = await db
     .from("documents")
-    .select("id, slug, url, created_by, site_refused")
+    .select("id, slug, url, created_by, site_refused, error, refusal_reason")
     .eq("id", String(form.get("id") ?? ""))
     .maybeSingle();
   // An admin pastes in /admin instead. A page whose site blocks our reader may be pasted by anyone signed in, and becomes
   // theirs (the PO, 22 Dec 2026).
   if (!doc || viewer.isAdmin || (doc.created_by !== viewer.id && !doc.site_refused)) redirect("/");
-  if (leftOut(doc.url)) redirect(`/d/${doc.slug}?problem=closed`);
+  // A site that reserves its text from machine reading is never pasted (the PO, 23 Dec 2026).
+  if (leftOut(doc.url) || reservesText(doc)) redirect(`/d/${doc.slug}?problem=closed`);
   const text = String(form.get("text") ?? "").trim();
   if (countWords(text) < MIN_WORDS) redirect(`/d/${doc.slug}?problem=short`);
   if (text.length > MAX_PASTE) redirect(`/d/${doc.slug}?problem=long`);

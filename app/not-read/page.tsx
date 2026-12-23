@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { NOT_READ } from "@/lib/copy";
 import { kindWords } from "@/lib/league";
-import { checkRefusal, isStale, mayList, SERVER_REFUSAL, serverDue, type NotReadReason } from "@/lib/not-read";
+import { loadNotRead, mayList, recheck, reservesText, shownTo, type NotReadReason } from "@/lib/not-read";
+import { seesAdult } from "@/lib/industries";
 import { siteOf } from "@/lib/sites";
-import { serverClient } from "@/lib/supabase/server";
+import { getViewer, serverClient } from "@/lib/supabase/server";
 
 export const metadata = { title: NOT_READ.title };
 export const maxDuration = 60;
@@ -12,32 +13,13 @@ const month = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { month
 
 // In public (the PO, 22 Dec 2026). Each entry is checked again before it is listed, and again once its check is a week
 // old; an entry whose site no longer blocks us leaves the list. A server that turned us away is asked again only a day
-// after, so a passing fault never lists a site.
+// after, so a passing fault never lists a site. A site that reserves its text gets no invitation to paste it, and an
+// entry tagged Gambling or Adult shows only to those who ticked 18 or over (the PO, 23 Dec 2026).
 export default async function Page() {
   const db = serverClient();
-  const { data: docs, error } = await db
-    .from("documents")
-    .select("id, slug, url, doc_type, status, error, created_at, site_refused, refusal_reason, refusal_rule, refusal_others, refusal_checked_at")
-    .eq("site_refused", true)
-    .eq("status", "failed");
-  if (error) throw new Error(`Not read list failed: ${error.message}`);
-  const listed = (docs ?? []).filter((d) => mayList(d));
-
-  const rows = await Promise.all(
-    listed.map(async (d) => {
-      if (!isStale(d.refusal_checked_at)) return d;
-      const byServer = d.error === SERVER_REFUSAL;
-      if (byServer && !serverDue(d.created_at)) return d;
-      const found = await checkRefusal(d.url, { server: byServer });
-      const now = new Date().toISOString();
-      const change = { refusal_reason: found?.reason ?? null, refusal_rule: found?.rule ?? null, refusal_others: found?.others ?? null, refusal_checked_at: now };
-      await db.from("documents").update(change).eq("id", d.id);
-      return { ...d, ...change };
-    }),
-  );
-  const shown = rows
-    .filter((d) => d.refusal_reason && d.refusal_checked_at)
-    .sort((a, b) => String(siteOf(a.url)).localeCompare(String(siteOf(b.url)), "en-GB"));
+  const [docs, viewer] = await Promise.all([loadNotRead(db), getViewer()]);
+  const rows = await Promise.all(docs.filter((d) => mayList(d)).map((d) => recheck(db, d)));
+  const shown = shownTo(rows, seesAdult(viewer));
 
   return (
     <>
@@ -71,9 +53,11 @@ export default async function Page() {
                   </td>
                   <td>
                     {NOT_READ.checked(month(d.refusal_checked_at!))}
-                    <small>
-                      <Link href={`/d/${d.slug}`}>{NOT_READ.paste}</Link>
-                    </small>
+                    {!reservesText(d) && (
+                      <small>
+                        <Link href={`/d/${d.slug}`}>{NOT_READ.paste}</Link>
+                      </small>
+                    )}
                   </td>
                 </tr>
               ))}
