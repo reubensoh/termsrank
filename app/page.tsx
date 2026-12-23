@@ -27,7 +27,7 @@ import {
 } from "@/lib/league";
 import { longDate } from "@/lib/dates";
 import { ADMIN_INDUSTRIES, seesAdult } from "@/lib/industries";
-import { forHome, loadNotRead, reservesText, type NotReadReason } from "@/lib/not-read";
+import { forHome, loadNotRead, reservesText, shownTo, type NotReadDoc, type NotReadReason } from "@/lib/not-read";
 import { siteOf } from "@/lib/sites";
 import { withNext } from "@/lib/signup";
 import { flagsOf } from "@/lib/region-address";
@@ -161,6 +161,10 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         .sort((a, b) => b.score.value - a.score.value || byName(a, b))
     : [];
 
+  // A search finds the sites that blocked our reader too, with their paste link (the PO, 23 Dec 2026): a name search
+  // that only said "Not read yet" hid a page waiting for a human reader. Every entry this visitor may see, old or new.
+  const denied = term ? shownTo(refused, seesAdult(viewer)).filter((d) => `${siteOf(d.url) ?? ""} ${d.url}`.toLowerCase().includes(term)) : [];
+
   // A search finds documents not yet in force too, in their own row. The table's filters never touch this list.
   const soon = term ? upcoming.filter(matches) : upcoming;
 
@@ -211,13 +215,17 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         </section>
       )}
 
-      {term && found.length === 0 && soon.length > 0 ? null : term ? (
+      {term && found.length === 0 && denied.length === 0 && soon.length > 0 ? null : term ? (
         <section className="sec">
           <h2>{`Results for “${q}”`}</h2>
-          {found.length === 0 ? (
-            <p>{readingsOn() ? "Not read yet. Paste the link to its terms page." : NOT_READ_OFF}</p>
-          ) : (
-            <Board rows={found} median={null} order="desc" withLeague />
+          {found.length > 0 && <Board rows={found} median={null} order="desc" withLeague />}
+          {found.length === 0 && denied.length === 0 && <p>{readingsOn() ? "Not read yet. Paste the link to its terms page." : NOT_READ_OFF}</p>}
+          {denied.length > 0 && (
+            <div className="not-read-home" id="not-read-found">
+              <h3>{NOT_READ_HOME.heading}</h3>
+              <p>{viewer ? NOT_READ_HOME.member : NOT_READ_HOME.visitor}</p>
+              <NotReadTable rows={denied} looked={denied.some((d) => (d.lookups ?? 0) > 0)} linked={linked} canPaste={canPaste} />
+            </div>
           )}
         </section>
       ) : (
@@ -403,46 +411,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <h2>{NOT_READ_HOME.heading}</h2>
           <p>{viewer ? NOT_READ_HOME.member : NOT_READ_HOME.visitor}</p>
           {/* Laid out like the leaderboard: most looked up first (the PO, 23 Dec 2026). */}
-          <table className="nr-table">
-            <thead>
-              <tr>
-                <th className="rk">
-                  <span className="sr">#</span>
-                </th>
-                <th>{NOT_READ_HOME.cols.site}</th>
-                <th className="why">{NOT_READ_HOME.cols.why}</th>
-                {looked && <th className="num">{NOT_READ_HOME.cols.lookups}</th>}
-                {linked && <th className="go" />}
-              </tr>
-            </thead>
-            <tbody>
-              {notRead.rows.map((d, i) => (
-                <tr key={d.id}>
-                  <td className="rk">{i + 1}</td>
-                  <td className="who">
-                    {/* The page itself, to open and copy from (the PO, 23 Dec 2026). */}
-                    <b>
-                      <a href={d.url} target="_blank" rel="noopener nofollow">
-                        {siteOf(d.url)}
-                      </a>
-                    </b>
-                    <span>{kindWords(d.doc_type)}</span>
-                    <span className="why-sm">{NOT_READ_HOME.why[d.refusal_reason as NotReadReason] ?? ""}</span>
-                  </td>
-                  <td className="why">{NOT_READ_HOME.why[d.refusal_reason as NotReadReason] ?? ""}</td>
-                  {looked && <td className="num">{d.lookups ?? 0}</td>}
-                  {linked && (
-                    <td className="go">
-                      {!reservesText(d) && (
-                        // A visitor's link goes to sign up, which brings them back to this site's page (the PO, 23 Dec 2026).
-                        <Link href={canPaste ? `/d/${d.slug}#paste` : withNext("/sign-up", `/d/${d.slug}`)}>{NOT_READ.paste}</Link>
-                      )}
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <NotReadTable rows={notRead.rows} looked={looked} linked={linked} canPaste={canPaste} numbered />
           {pasteLine && <p className="small">{pasteLine}</p>}
           <p className="row">
             {!viewer && readingsOn() && (
@@ -563,5 +532,54 @@ function Place({ rank, shared }: { rank: number; shared: boolean }) {
       </span>
       <span className="sr">{jointPlace(ordinal(rank))}</span>
     </>
+  );
+}
+
+// The sites that blocked our reader, with the page to open and the paste link. Numbered on the home page only.
+type NotReadTableProps = { rows: NotReadDoc[]; looked: boolean; linked: boolean; canPaste: boolean; numbered?: boolean };
+function NotReadTable({ rows, looked, linked, canPaste, numbered = false }: NotReadTableProps) {
+  return (
+    <table className="nr-table">
+      <thead>
+        <tr>
+          {numbered && (
+            <th className="rk">
+              <span className="sr">#</span>
+            </th>
+          )}
+          <th>{NOT_READ_HOME.cols.site}</th>
+          <th className="why">{NOT_READ_HOME.cols.why}</th>
+          {looked && <th className="num">{NOT_READ_HOME.cols.lookups}</th>}
+          {linked && <th className="go" />}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((d, i) => (
+          <tr key={d.id}>
+            {numbered && <td className="rk">{i + 1}</td>}
+            <td className="who">
+              {/* The page itself, to open and copy from (the PO, 23 Dec 2026). */}
+              <b>
+                <a href={d.url} target="_blank" rel="noopener nofollow">
+                  {siteOf(d.url)}
+                </a>
+              </b>
+              <span>{kindWords(d.doc_type)}</span>
+              <span className="why-sm">{NOT_READ_HOME.why[d.refusal_reason as NotReadReason] ?? ""}</span>
+            </td>
+            <td className="why">{NOT_READ_HOME.why[d.refusal_reason as NotReadReason] ?? ""}</td>
+            {looked && <td className="num">{d.lookups ?? 0}</td>}
+            {linked && (
+              <td className="go">
+                {!reservesText(d) && (
+                  // A visitor's link goes to sign up, which brings them back to this site's page (the PO, 23 Dec 2026).
+                  <Link href={canPaste ? `/d/${d.slug}#paste` : withNext("/sign-up", `/d/${d.slug}`)}>{NOT_READ.paste}</Link>
+                )}
+              </td>
+            )}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

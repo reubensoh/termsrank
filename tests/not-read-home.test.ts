@@ -255,3 +255,42 @@ describe("the home page's short list (23 Dec 2026)", () => {
     expect(html).toContain("Privacy policy");
   });
 });
+
+describe("a name search finds sites that blocked our reader (23 Dec 2026)", () => {
+  const found = (html: string) => {
+    const at = html.indexOf('id="not-read-found"');
+    return at < 0 ? "" : html.slice(at, html.indexOf("</section>", at));
+  };
+
+  it("lists a matching site with its paste link, in place of Not read yet", async () => {
+    const html = await page({ q: "alpha" });
+    expect(found(html)).toContain(`<h3>${NOT_READ_HOME.heading}</h3>`);
+    expect(found(html)).toContain(NOT_READ_HOME.visitor);
+    expect(found(html)).toContain(">alpha.test<");
+    expect(found(html)).not.toContain(">beta.test<");
+    expect(found(html)).toContain('href="/sign-up?next=%2Fd%2Falpha.test-terms"');
+    expect(html).not.toContain("Not read yet");
+    // Not numbered: a search result has no order to show.
+    expect(found(html)).not.toContain('class="rk"');
+  });
+
+  it("gives a member the paste link itself", async () => {
+    state.viewer = member;
+    const html = found(await page({ q: "alpha" }));
+    expect(html).toContain(NOT_READ_HOME.member);
+    expect(html).toContain('href="/d/alpha.test-terms#paste"');
+  });
+
+  it("still says Not read yet when nothing matches", async () => {
+    const html = await page({ q: "gamma" });
+    expect(found(html)).toBe("");
+    expect(html).toContain("Not read yet");
+  });
+
+  it("never shows a Gambling or Adult site to someone who has not ticked 18 or over", async () => {
+    state.refused = [entry("bet.test", { industry: "Gambling" })];
+    expect(found(await page({ q: "bet" }))).toBe("");
+    state.viewer = { ...member, over18: true };
+    expect(found(await page({ q: "bet" }))).toContain(">bet.test<");
+  });
+});
