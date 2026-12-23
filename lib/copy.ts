@@ -65,7 +65,7 @@ export const WELCOME_EMAIL = {
   closing: "We're delighted to have you on board.",
   notYou: "Did not sign up? Then do not press the button. The link is the only way to open the account.",
 } as const;
-// PENDING the PO's signature. Drafted by the CMO, 23 Dec 2026. The one email a person may ask for: when a reading they
+// Drafted by the CMO, signed by the PO, 23 Dec 2026. The one email a person may ask for: when a reading they
 // added goes live after a check or a hold, both of which a person does. A Gambling or Adult reading is never named in
 // an email.
 export const LIVE_EMAIL = {
@@ -83,7 +83,7 @@ export const LIVE_EMAIL = {
   why: "You get this because you ticked the box in Your account.",
   stop: "Stop these emails",
 } as const;
-// PENDING the PO's signature. Drafted by the CMO, 23 Dec 2026: the page an email's stop link opens. No sign in needed.
+// Drafted by the CMO, signed by the PO, 23 Dec 2026: the page an email's stop link opens. No sign in needed.
 export const STOP_EMAILS = {
   heading: "Stop these emails",
   line: "Press the button to stop emails about your readings going live.",
