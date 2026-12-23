@@ -590,3 +590,8 @@ form.admin-check { display: flex; flex-direction: column; gap: 8px; }
   .mtable .mk { width: 72px; }
   .mtable .what { display: none; }
 }
+
+/* The numbers page (admins only): ledger tables, the sets of places under one heading each. */
+.mtable.numbers { max-width: 760px; }
+.mtable.numbers td:first-child { font-weight: 500; }
+#moves h3 { font-size: 21px; margin: 26px 0 8px; }
