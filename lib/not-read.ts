@@ -89,9 +89,20 @@ export async function recheck(db: SupabaseClient, d: NotReadDoc, now = Date.now(
 
 // What a visitor may see listed: refused, still blocked when last checked, and in an industry they may see. An admin
 // tags a betting or adult site's entry with its industry, and then only those who ticked 18 or over see it.
+// A site's home page is no document: it was added to find the terms it links to, and the site stopped us first. It is
+// never listed, nor offered for pasting (the PO, 23 Dec 2026).
+export const isHomePage = (url: string) => {
+  try {
+    const u = new URL(url);
+    return (u.pathname === "/" || u.pathname === "") && !u.search;
+  } catch {
+    return false;
+  }
+};
+
 // Most looked up first, as the leaderboard puts its highest first (the PO, 23 Dec 2026); then by site name.
 export const shownTo = (docs: NotReadDoc[], adult: boolean) =>
-  showable(docs.filter((d) => mayList(d) && !!d.refusal_reason && !!d.refusal_checked_at), adult).sort(
+  showable(docs.filter((d) => mayList(d) && !isHomePage(d.url) && !!d.refusal_reason && !!d.refusal_checked_at), adult).sort(
     (a, b) => (b.lookups ?? 0) - (a.lookups ?? 0) || String(siteOf(a.url)).localeCompare(String(siteOf(b.url)), "en-GB") || a.id.localeCompare(b.id),
   );
 
@@ -136,7 +147,7 @@ export async function loadNotRead(db: SupabaseClient, opts: { lookups?: boolean 
 // The nightly job: checks again the entries whose check is old, a few at a time.
 export const RECHECK_AT_ONCE = 10;
 export async function recheckOld(db: SupabaseClient, now = Date.now()) {
-  const old = (await loadNotRead(db)).filter((d) => mayList(d) && isStale(d.refusal_checked_at, now)).slice(0, RECHECK_AT_ONCE);
+  const old = (await loadNotRead(db)).filter((d) => mayList(d) && !isHomePage(d.url) && isStale(d.refusal_checked_at, now)).slice(0, RECHECK_AT_ONCE);
   for (const d of old) await recheck(db, d, now);
   return old.length;
 }

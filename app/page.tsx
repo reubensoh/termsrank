@@ -420,7 +420,12 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 <tr key={d.id}>
                   <td className="rk">{i + 1}</td>
                   <td className="who">
-                    <b>{siteOf(d.url)}</b>
+                    {/* The page itself, to open and copy from (the PO, 23 Dec 2026). */}
+                    <b>
+                      <a href={d.url} target="_blank" rel="noopener nofollow">
+                        {siteOf(d.url)}
+                      </a>
+                    </b>
                     <span>{kindWords(d.doc_type)}</span>
                     <span className="why-sm">{NOT_READ_HOME.why[d.refusal_reason as NotReadReason] ?? ""}</span>
                   </td>
@@ -430,7 +435,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                     <td className="go">
                       {!reservesText(d) && (
                         // A visitor's link goes to sign up, which brings them back to this site's page (the PO, 23 Dec 2026).
-                        <Link href={canPaste ? `/d/${d.slug}` : withNext("/sign-up", `/d/${d.slug}`)}>{NOT_READ.paste}</Link>
+                        <Link href={canPaste ? `/d/${d.slug}#paste` : withNext("/sign-up", `/d/${d.slug}`)}>{NOT_READ.paste}</Link>
                       )}
                     </td>
                   )}

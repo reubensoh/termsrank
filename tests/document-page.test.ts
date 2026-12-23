@@ -47,7 +47,7 @@ const current = {
   on: true,
   all: null as null | Record<string, unknown>[],
 };
-vi.mock("@/app/actions", () => ({ pasteOwn: vi.fn() }));
+vi.mock("@/app/actions", () => ({ pasteOwn: vi.fn(), readPasted: vi.fn() }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "user-agent": "Mozilla/5.0 (test reader)" }) }));
 vi.mock("@/lib/readings-switch", () => ({ readingsOn: () => current.on }));
@@ -306,9 +306,25 @@ describe("a link someone else added", () => {
     current.behind = { ...failed, error: "The site refused our reader.", site_refused: true };
     const refused = await open(null, admin);
     current.behind = null;
-    expect(thin).toContain("Paste the text by hand instead");
+    // Moved 23 Dec 2026: the paste box itself, here, with how the text was got, and no detour through /admin.
+    for (const html of [thin, refused]) {
+      expect(html).toContain('id="paste"');
+      expect(html).toContain('<input type="hidden" name="url" value="');
+      expect(html).toContain('name="how"');
+      expect(html).not.toContain("Paste the text by hand instead");
+    }
     expect(refused).toContain("We could not read this one");
-    expect(refused).toContain("Paste the text by hand instead");
+    current.behind = { ...failed, error: "This site reserves its text from machine reading.", site_refused: true };
+    const reserved = await open(null, admin);
+    current.behind = null;
+    expect(reserved).not.toContain('id="paste"');
+  });
+
+  it("links to the page itself, to open and copy from (23 Dec 2026)", async () => {
+    current.behind = { ...failed, error: "The site refused our reader.", site_refused: true };
+    const html = await open(null);
+    current.behind = null;
+    expect(html).toMatch(/<a href="https:\/\/[^"]+" target="_blank" rel="noopener nofollow">https:\/\//);
   });
 
   it("still shows the reading under way", async () => {

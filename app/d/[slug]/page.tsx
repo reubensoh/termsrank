@@ -5,7 +5,7 @@ import { countsAsView, countView } from "@/lib/views";
 import { CLARITY_WEIGHTS, clarity, isMeasures, measure, type ClarityMeasures, type ClarityPart } from "@/lib/clarity";
 import { BUSY, CLARITY_HEADING, CLARITY_NOT_RANKED, CLARITY_TABLE, clarityWeightsLine, CLARITY_SCORE, scoredOn, FREE_USED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, SHARE, shareText, SITE, startsOn, adminHidden, AWAITING_OTHERS, AWAITING_OWN, DOC_POINTS_HEADING, HELD_LINE, SIGN_IN_TO_SEE, OVER_18, notYetInForce, companyLine, appliesLine, PASTE_OWN, rankLine } from "@/lib/copy";
 import { isUpcoming, longDate, tidyDate } from "@/lib/dates";
-import { pasteOwn } from "@/app/actions";
+import { pasteOwn, readPasted } from "@/app/actions";
 import { RegionFlags } from "@/app/_ui/region-flags";
 import { flagsOf } from "@/lib/region-address";
 import { reservesText } from "@/lib/not-read";
@@ -25,7 +25,7 @@ import { CARD, CARD_COLUMNS, shareOf } from "@/lib/share";
 import { DOC_COLUMNS, HELD_COLUMNS } from "@/lib/columns";
 import { getViewer, serverClient, visitorClient } from "@/lib/supabase/server";
 import { mainOf, shownSub, subDocumentsOf } from "@/lib/sub-shown";
-import { SUB_DOCS } from "@/lib/copy";
+import { PASTE_HOW, SUB_DOCS } from "@/lib/copy";
 
 type Quote = { text: string; section: string };
 
@@ -500,16 +500,41 @@ async function progress(doc: { id: string; url: string; status: string; error: s
         <h1>{failed ? "We could not read this one" : "Reading the small print"}</h1>
         {!failed && <div className="pulse" />}
         <p>{failed ? doc.error : "This takes about half a minute. The page updates itself."}</p>
-        <p className="small">{doc.url}</p>
+        <p className="small">
+          {/* The page itself, to open and copy from (the PO, 23 Dec 2026). */}
+          <a href={doc.url} target="_blank" rel="noopener nofollow">
+            {doc.url}
+          </a>
+        </p>
         {failed && <p>Some sites block robots, or need a browser to load.</p>}
-        {failed && admin?.isAdmin && (
-          <p>
-            <Link href={`/admin?url=${encodeURIComponent(doc.url)}#paste`}>Paste the text by hand instead</Link>
-          </p>
+        {/* An admin pastes here too, with no detour through /admin (the PO, 23 Dec 2026). The same action, so the way
+            the text was got is still kept. Never for a site that reserves its text. */}
+        {failed && admin?.isAdmin && readingsOn() && !reservesText(doc) && (
+          <form action={readPasted} className="paste" id="paste">
+            <h2>{PASTE_OWN.heading}</h2>
+            <input type="hidden" name="url" value={doc.url} />
+            <textarea name="text" rows={10} required aria-label={PASTE_OWN.label} />
+            <label className="paste-how">
+              {PASTE_HOW.label}
+              <select name="how" required defaultValue="">
+                <option value="" disabled>
+                  {PASTE_HOW.choose}
+                </option>
+                {Object.entries(PASTE_HOW.ways).map(([v, words]) => (
+                  <option key={v} value={v}>
+                    {words}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p>
+              <PendingButton label={PASTE_OWN.button} busy={BUSY.read} />
+            </p>
+          </form>
         )}
         {failed && !admin?.isAdmin && <p>Try the page that holds the full text.</p>}
         {own && (
-          <form action={pasteOwn} className="paste">
+          <form action={pasteOwn} className="paste" id="paste">
             <h2>{PASTE_OWN.heading}</h2>
             <p>
               {PASTE_OWN.how} {PASTE_OWN.who}

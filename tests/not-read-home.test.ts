@@ -79,6 +79,11 @@ describe("which sites are listed (23 Dec 2026)", () => {
     expect(shownTo(docs, false).map((d) => d.id)).toEqual(["alpha.test", "zeta.test"]);
   });
 
+  it("never lists a site's home page, which is no document (23 Dec 2026)", () => {
+    const docs = [entry("alpha.test"), entry("home.test", { url: "https://home.test/" }), entry("bare.test", { url: "https://bare.test" }), entry("query.test", { url: "https://query.test/?page=terms" })];
+    expect(shownTo(docs, false).map((d) => d.id)).toEqual(["alpha.test", "query.test"]);
+  });
+
   it("shows an entry tagged Gambling or Adult only to someone who ticked 18 or over", () => {
     const docs = [entry("bet.test", { industry: "Gambling" }), entry("club.test", { industry: "Adult" }), entry("shop.test")];
     expect(shownTo(docs, false).map((d) => d.id)).toEqual(["shop.test"]);
@@ -135,13 +140,13 @@ describe("the home page's short list (23 Dec 2026)", () => {
   it("sets each place as the leaderboard does: a serif figure, the site above its document", async () => {
     const html = section(await page());
     expect(html).toContain('<td class="rk">1</td>');
-    expect(html).toMatch(/<td class="who"><b>alpha\.test<\/b><span>Terms of service<\/span>/);
+    expect(html).toMatch(/<td class="who"><b><a href="https:\/\/alpha\.test\/terms" target="_blank" rel="noopener nofollow">alpha\.test<\/a><\/b><span>Terms of service<\/span>/);
   });
 
   it("gives a member a paste link on each site, and says what a paste costs", async () => {
     state.viewer = member;
     const html = section(await page());
-    expect(html).toContain('href="/d/alpha.test-terms"');
+    expect(html).toContain('href="/d/alpha.test-terms#paste"');
     expect(html.match(new RegExp(`>${NOT_READ.paste}<`, "g"))).toHaveLength(2);
     expect(html).toContain(NOT_READ_HOME.cost);
     expect(html).not.toContain(NOT_READ_HOME.join);
@@ -152,8 +157,8 @@ describe("the home page's short list (23 Dec 2026)", () => {
     state.refused = [entry("alpha.test"), entry("reserved.test", { refusal_reason: "tdm", error: "This site reserves its text from machine reading." })];
     const html = section(await page());
     expect(html).toContain("reserved.test");
-    expect(html).not.toContain('href="/d/reserved.test-terms"');
-    expect(html).toContain('href="/d/alpha.test-terms"');
+    expect(html).not.toContain('href="/d/reserved.test-terms#paste"');
+    expect(html).toContain('href="/d/alpha.test-terms#paste"');
   });
 
   it("tells a member with no free readings left, instead of the links", async () => {
@@ -212,7 +217,7 @@ describe("the home page's short list (23 Dec 2026)", () => {
     ];
     const html = section(await page());
     expect(html).toContain('<table class="nr-table">');
-    expect([...html.matchAll(/<b>([a-z]+\.test)<\/b>/g)].map((m) => m[1])).toEqual(["gamma.test", "beta.test", "alpha.test"]);
+    expect([...html.matchAll(/rel="noopener nofollow">([a-z]+\.test)<\/a>/g)].map((m) => m[1])).toEqual(["gamma.test", "beta.test", "alpha.test"]);
     expect(html).toContain('<td class="num">7</td>');
     expect(html).toContain('<td class="num">0</td>');
     expect(html).toContain(NOT_READ_HOME.why.server_403);
@@ -220,11 +225,17 @@ describe("the home page's short list (23 Dec 2026)", () => {
     expect(html).toContain(`>${NOT_READ_HOME.cols.lookups}<`);
   });
 
+  it("says why in the past tense: what the site did when we tried (23 Dec 2026)", () => {
+    expect(NOT_READ_HOME.why.robots_all).toBe("Blocked all robots");
+    expect(NOT_READ_HOME.why.server_403).toBe("Turned our reader away");
+    for (const words of Object.values(NOT_READ_HOME.why)) expect(words).toMatch(/^(Blocked|Reserved|Asked|Turned|Cited) /);
+  });
+
   it("lists by name when the lookups cannot be read", async () => {
     state.refused = [entry("zeta.test"), entry("alpha.test")];
     state.views = null as never;
     const html = section(await page());
-    expect([...html.matchAll(/<b>([a-z]+\.test)<\/b>/g)].map((m) => m[1])).toEqual(["alpha.test", "zeta.test"]);
+    expect([...html.matchAll(/rel="noopener nofollow">([a-z]+\.test)<\/a>/g)].map((m) => m[1])).toEqual(["alpha.test", "zeta.test"]);
   });
 
   it("speaks to a member without asking them to make an account", async () => {
