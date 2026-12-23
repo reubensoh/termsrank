@@ -113,9 +113,15 @@ describe("most read this week (22 Dec 2026)", () => {
     }
   });
 
-  it("is left out of a search and an industry list", async () => {
+  // Pin moved, 23 Dec 2026: the PO ruled that the table's filters never touch the lists around it. A search still
+  // shows only its results.
+  it("is left out of a search, but stays with any filter on the table", async () => {
     views.list = [{ id: "shop-one", views: 6 }];
     expect(await page({ q: "shop" })).not.toContain(`<h2>${MOST_READ}</h2>`);
-    expect(await page({ i: "Shopping" })).not.toContain(`<h2>${MOST_READ}</h2>`);
+    for (const filter of [{ i: "Shopping" }, { for: "business" }, { kind: "privacy" }] as Record<string, string>[]) {
+      const html = await page(filter);
+      expect(html).toContain(`<h2>${MOST_READ}</h2>`);
+      expect(html).toContain(`<h2>${RECENTLY_READ}</h2>`);
+    }
   });
 });

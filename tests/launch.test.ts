@@ -189,6 +189,40 @@ describe("the industry tables", () => {
     await home();
     expect(state.links.some((l) => l["aria-label"] === copy.NEXT_INDUSTRIES)).toBe(false);
   });
+
+  // The PO, 23 Dec 2026: the industry section has its own switches. The table's switches never change it.
+  describe("with their own switches (23 Dec 2026)", () => {
+    const consumer = Array.from({ length: 3 }, (_, i) => row(`Shop ${i}`, "N", { industry: "Retail" }));
+    const business = Array.from({ length: 3 }, (_, i) => row(`Desk ${i}`, "N", { industry: "Software", service_kind: "business" }));
+    const minis = (html: string) => html.slice(html.indexOf('id="industries"'));
+
+    it("show consumer terms at first, whatever the table shows", async () => {
+      state.list = [...consumer, ...business];
+      for (const params of [{}, { for: "business" }, { kind: "privacy" }] as Record<string, string>[]) {
+        const html = minis(await home(params));
+        expect(html).toContain("Retail");
+        expect(html).not.toContain("Software");
+      }
+    });
+
+    it("switch on their own, and keep the table's switches as they were", async () => {
+      state.list = [...consumer, ...business];
+      const html = minis(await home({ ifor: "business", kind: "privacy" }));
+      expect(html).toContain("Software");
+      expect(html).not.toContain("Retail");
+      const hrefs = state.links.map((l) => String(l.href));
+      // The table's own switch keeps the industry section's choice, and the other way round.
+      expect(hrefs).toContain("/?kind=privacy&ifor=business");
+      expect(hrefs).toContain("/?ifor=business");
+      expect(hrefs).toContain("/?kind=privacy");
+    });
+
+    it("open an industry in the table in the section's own league", async () => {
+      state.list = [...consumer, ...business];
+      await home({ ifor: "business" });
+      expect(state.links.map((l) => String(l.href))).toContain("/?for=business&ifor=business&i=Software");
+    });
+  });
 });
 
 describe("parent companies", () => {
