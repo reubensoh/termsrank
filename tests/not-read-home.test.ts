@@ -127,6 +127,9 @@ describe("the home page's short list (23 Dec 2026)", () => {
   it("asks a visitor to join, and links each site through sign up back to its page", async () => {
     const html = section(await page());
     expect(html).toContain(`>${NOT_READ_HOME.join}<`);
+    // Pinned 24 Dec 2026: the PO's words, on the logo's pink.
+    expect(NOT_READ_HOME.join).toBe("Join TermsRank");
+    expect(html).toContain('class="btn join" href="/sign-up"');
     expect(html).toContain('href="/sign-up?next=%2Fd%2Falpha.test-terms"');
     expect(html).not.toContain('href="/d/alpha.test-terms"');
     expect(html).not.toContain(NOT_READ_HOME.cost);
@@ -339,5 +342,17 @@ describe("the cards flip and keep their shape (the PO, 24 Dec 2026)", () => {
     const back = html.slice(html.indexOf('class="deny-back"'), html.indexOf("</div>", html.indexOf('class="deny-back"')));
     expect([...back.matchAll(/<a [^>]*>([^<]+)<\/a>/g)].map((m) => m[1])).toEqual([NOT_READ.paste, NOT_READ_HOME.card.open]);
     expect(back).not.toContain("<button");
+  });
+});
+
+describe("the join button wears the logo's pink (Grace and the PO, 24 Dec 2026)", () => {
+  it("uses the logo's own pink, with dark type, on this button only", async () => {
+    const { readFileSync } = await import("node:fs");
+    const sheet = readFileSync("app/globals.css", "utf8");
+    const logo = readFileSync("app/_ui/logo-mark.tsx", "utf8");
+    expect(sheet).toContain("--brand: #efc6da;");
+    expect(logo).toContain('fill="#efc6da"');
+    expect(sheet).toContain(".not-read-home > .btn.join { background: var(--brand); border-color: var(--brand); color: var(--ink); }");
+    expect([...sheet.matchAll(/var\(--brand\)/g)]).toHaveLength(2);
   });
 });

@@ -509,7 +509,8 @@ export const NOT_READ_HOME = {
   heading: "Pages that denied us",
   visitor: "Contribute to TermsRank. Make a free account, paste the text, and we will score it for everyone.",
   member: "These sites block our reader. Paste the text, and everyone can see what it says.",
-  join: "Unlock one with a free account",
+  // Signed by the PO, 24 Dec 2026: short, since the line above already says the account is free.
+  join: "Join TermsRank",
   cost: "Each paste uses one of your free readings.",
   none: "No free readings left.",
   all: (n: number) => `See all ${n} sites`,
