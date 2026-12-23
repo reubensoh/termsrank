@@ -57,11 +57,12 @@ export const mayList = (d: Candidate) => d.status === "failed" && !!d.site_refus
 export const reservesText = (d: { error?: string | null; refusal_reason?: string | null }) => d.refusal_reason === "tdm" || d.error === TDM_REFUSAL;
 
 export const NOT_READ_COLUMNS =
-  "id, slug, url, doc_type, status, error, created_at, industry, site_refused, refusal_reason, refusal_rule, refusal_others, refusal_checked_at";
+  "id, slug, url, company, doc_type, status, error, created_at, industry, site_refused, refusal_reason, refusal_rule, refusal_others, refusal_checked_at";
 export type NotReadDoc = {
   id: string;
   slug: string;
   url: string;
+  company?: string | null;
   doc_type: DocType;
   status: string;
   error: string | null;

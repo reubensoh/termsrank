@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NOT_READ, NOT_READ_HOME } from "@/lib/copy";
+import { brandOf } from "@/lib/sites";
 
 // Made up sites on .test hosts only. Nothing is fetched: the site checks are faked.
 const NOW = Date.parse("2026-12-23T06:00:00Z");
@@ -131,16 +132,29 @@ describe("the home page's short list (23 Dec 2026)", () => {
     expect(html).not.toContain(NOT_READ_HOME.cost);
   });
 
-  it("leaves out the lookups column until a site has been looked up", async () => {
-    expect(section(await page())).not.toContain(NOT_READ_HOME.cols.lookups);
-    state.views = [{ document_id: "beta.test", views: 1 }];
-    expect(section(await page())).toContain(`>${NOT_READ_HOME.cols.lookups}<`);
+  // Pins moved 24 Dec 2026: the table became cards (option A, the PO and Grace).
+  it("shows each site as a card: the brand and document on the front, why and the page on the back", async () => {
+    const html = section(await page());
+    expect(html).toContain(`<b>Alpha</b><span>Terms of service</span><i>${NOT_READ_HOME.card.tap}</i>`);
+    expect(html).toMatch(/class="back" hidden=""/);
+    expect(html).toContain(`>${NOT_READ_HOME.why.robots_all}<`);
+    expect(html).toContain(`href="https://alpha.test/terms" target="_blank" rel="noopener nofollow">${NOT_READ_HOME.card.open}<`);
+    expect(html).toContain(`>${NOT_READ_HOME.card.back}<`);
+    expect(html).not.toContain(">alpha.test<");
   });
 
-  it("sets each place as the leaderboard does: a serif figure, the site above its document", async () => {
+  it("puts the join button above the cards, and the full list link below them", async () => {
+    state.refused = Array.from({ length: 9 }, (_, i) => entry(`site${i}.test`));
     const html = section(await page());
-    expect(html).toContain('<td class="rk">1</td>');
-    expect(html).toMatch(/<td class="who"><b><a href="https:\/\/alpha\.test\/terms" target="_blank" rel="noopener nofollow">alpha\.test<\/a><\/b><span>Terms of service<\/span>/);
+    expect(html.indexOf(NOT_READ_HOME.join)).toBeLessThan(html.indexOf('class="deny-row"'));
+    expect(html.indexOf(NOT_READ_HOME.all(9))).toBeGreaterThan(html.indexOf('class="deny-row"'));
+  });
+
+  it("names the brand from the address without its ending, unless a person named it (24 Dec 2026)", () => {
+    expect(brandOf("https://www.social.test/privacy")).toBe("Social");
+    expect(brandOf("https://shop.example.com.my/terms")).toBe("Example");
+    expect(brandOf("https://www.auction.test/terms", "AuctionCo")).toBe("AuctionCo");
+    expect(brandOf("https://www.auction.test/terms", "auction.test")).toBe("Auction");
   });
 
   it("gives a member a paste link on each site, and says what a paste costs", async () => {
@@ -208,7 +222,8 @@ describe("the home page's short list (23 Dec 2026)", () => {
     expect(section(await page())).toBe("");
   });
 
-  it("is a table like the leaderboard: most looked up first, with why each site is listed (23 Dec 2026)", async () => {
+  // Pins moved 24 Dec 2026: cards in place of the table; the order is unchanged.
+  it("lists the most looked up first, with why each site is listed (23 Dec 2026)", async () => {
     state.refused = [entry("alpha.test"), entry("beta.test", { refusal_reason: "server_403", error: "The site refused our reader." }), entry("gamma.test")];
     state.views = [
       { document_id: "gamma.test", views: 4 },
@@ -216,13 +231,9 @@ describe("the home page's short list (23 Dec 2026)", () => {
       { document_id: "gamma.test", views: 3 },
     ];
     const html = section(await page());
-    expect(html).toContain('<table class="nr-table">');
-    expect([...html.matchAll(/rel="noopener nofollow">([a-z]+\.test)<\/a>/g)].map((m) => m[1])).toEqual(["gamma.test", "beta.test", "alpha.test"]);
-    expect(html).toContain('<td class="num">7</td>');
-    expect(html).toContain('<td class="num">0</td>');
+    expect([...html.matchAll(/<b>([A-Za-z]+)<\/b>/g)].map((m) => m[1])).toEqual(["Gamma", "Beta", "Alpha"]);
     expect(html).toContain(NOT_READ_HOME.why.server_403);
     expect(html).toContain(NOT_READ_HOME.why.robots_all);
-    expect(html).toContain(`>${NOT_READ_HOME.cols.lookups}<`);
   });
 
   it("says why in the past tense: what the site did when we tried (23 Dec 2026)", () => {
@@ -235,7 +246,7 @@ describe("the home page's short list (23 Dec 2026)", () => {
     state.refused = [entry("zeta.test"), entry("alpha.test")];
     state.views = null as never;
     const html = section(await page());
-    expect([...html.matchAll(/rel="noopener nofollow">([a-z]+\.test)<\/a>/g)].map((m) => m[1])).toEqual(["alpha.test", "zeta.test"]);
+    expect([...html.matchAll(/<b>([A-Za-z]+)<\/b>/g)].map((m) => m[1])).toEqual(["Alpha", "Zeta"]);
   });
 
   it("speaks to a member without asking them to make an account", async () => {
@@ -266,12 +277,10 @@ describe("a name search finds sites that blocked our reader (23 Dec 2026)", () =
     const html = await page({ q: "alpha" });
     expect(found(html)).toContain(`<h3>${NOT_READ_HOME.heading}</h3>`);
     expect(found(html)).toContain(NOT_READ_HOME.visitor);
-    expect(found(html)).toContain(">alpha.test<");
-    expect(found(html)).not.toContain(">beta.test<");
+    expect(found(html)).toContain(">Alpha<");
+    expect(found(html)).not.toContain(">Beta<");
     expect(found(html)).toContain('href="/sign-up?next=%2Fd%2Falpha.test-terms"');
     expect(html).not.toContain("Not read yet");
-    // Not numbered: a search result has no order to show.
-    expect(found(html)).not.toContain('class="rk"');
   });
 
   it("gives a member the paste link itself", async () => {
@@ -291,6 +300,6 @@ describe("a name search finds sites that blocked our reader (23 Dec 2026)", () =
     state.refused = [entry("bet.test", { industry: "Gambling" })];
     expect(found(await page({ q: "bet" }))).toBe("");
     state.viewer = { ...member, over18: true };
-    expect(found(await page({ q: "bet" }))).toContain(">bet.test<");
+    expect(found(await page({ q: "bet" }))).toContain(">Bet<");
   });
 });

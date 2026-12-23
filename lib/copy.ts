@@ -490,16 +490,16 @@ export const NOT_READ = {
 // the home page, and the call to join and paste them. Heading, lines and the join button reworded by the lead after an
 // outside review, signed by the PO, 23 Dec 2026.
 export const NOT_READ_HOME = {
-  heading: "Waiting for a human reader",
-  // Signed by the PO, 23 Dec 2026, after a second outside review: the payoff, and an unlock.
-  visitor: "These sites block our reader. Make a free account, paste the text, and we will score it for everyone.",
+  // Signed by the PO, 24 Dec 2026: the heading and the visitor's line, for the cards (option A).
+  heading: "Pages that denied us",
+  visitor: "Contribute to TermsRank. Make a free account, paste the text, and we will score it for everyone.",
   member: "These sites block our reader. Paste the text, and everyone can see what it says.",
   join: "Unlock one with a free account",
   cost: "Each paste uses one of your free readings.",
   none: "No free readings left.",
   all: (n: number) => `See all ${n} sites`,
-  // Signed by the PO, 23 Dec 2026: the table's heads.
-  cols: { site: "Site", why: "Why", lookups: "Looked up" },
+  // Signed by the PO, 24 Dec 2026: each card's front says to tap it; its back opens the page and turns back.
+  card: { tap: "Tap to see why", open: "Open the page", back: "Turn back" },
   // Signed by the PO, 23 Dec 2026: why each site is listed, in the past tense, what the site did when we tried.
   why: {
     robots_all: "Blocked all robots",

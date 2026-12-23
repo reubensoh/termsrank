@@ -1,4 +1,4 @@
-import { getDomain } from "tldts";
+import { getDomain, getDomainWithoutSuffix } from "tldts";
 
 // A company's name comes from its web address, never from the page alone (the security audit, 18 Dec; the PO, 19 Dec).
 // A page can say anything about who wrote it. A page on apple.com can only have been put there by Apple.
@@ -42,6 +42,21 @@ export function siteOf(url: string): string | null {
   const host = hostOf(url);
   if (SHARED_HOSTS.some((h) => h.test(host))) return null;
   return getDomain(host, { allowPrivateDomains: true }) ?? null;
+}
+
+// The brand a site's card shows (the PO, 24 Dec 2026): its address without the ending, facebook.com and huggies.com.my
+// as Facebook and Huggies. A name a person gave the document, with no dot in it, wins: eBay stays eBay.
+export function brandOf(url: string, company?: string | null): string {
+  const named = (company ?? "").trim();
+  if (named && !named.includes(".")) return named;
+  let label: string | null = null;
+  try {
+    label = getDomainWithoutSuffix(hostOf(url), { allowPrivateDomains: true });
+  } catch {
+    label = null;
+  }
+  const name = label || named || url;
+  return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
 // Words a company's web address often adds around its name: getrezonate.com is Rezonate's.
