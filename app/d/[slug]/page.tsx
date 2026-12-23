@@ -25,7 +25,7 @@ import { CARD, CARD_COLUMNS, shareOf } from "@/lib/share";
 import { DOC_COLUMNS, HELD_COLUMNS } from "@/lib/columns";
 import { getViewer, serverClient, visitorClient } from "@/lib/supabase/server";
 import { mainOf, shownSub, subDocumentsOf } from "@/lib/sub-shown";
-import { PASTE_HOW, SUB_DOCS } from "@/lib/copy";
+import { ADMIN_PROBLEMS, PASTE_HOW, SUB_DOCS } from "@/lib/copy";
 
 type Quote = { text: string; section: string };
 
@@ -88,7 +88,7 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
       }
       if (held.awaiting_check) return <Notice line={AWAITING_OTHERS} />;
     }
-    if (held.status !== "done") return await progress(held, problem);
+    if (held.status !== "done") return await progress({ ...held, slug }, problem);
     // The reading finished between our two looks at it: the first saw it unfinished, the second finished. Open the
     // page again, which now finds it finished. This cannot repeat: both looks read the same row.
     if (doc) redirect(`/d/${slug}`);
@@ -484,7 +484,7 @@ const SUMS: [ClarityPart, string, (m: ClarityMeasures) => string][] = [
 // The measures behind a document's clarity. A reading made before they were kept is measured once from the text we
 // hold, and the result kept. No AI is used.
 // A link still being read, or one that failed. Only the person who added it may paste its text.
-async function progress(doc: { id: string; url: string; status: string; error: string | null; created_by: string | null; paste_count: number; site_refused?: boolean | null }, problem: unknown) {
+async function progress(doc: { id: string; slug: string; url: string; status: string; error: string | null; created_by: string | null; paste_count: number; site_refused?: boolean | null }, problem: unknown) {
   const failed = doc.status === "failed";
   const admin = failed ? await getViewer() : null;
   // Anyone signed in may paste a page whose site blocks our reader: the block is on our reader, not on people (the PO,
@@ -512,7 +512,13 @@ async function progress(doc: { id: string; url: string; status: string; error: s
         {failed && admin?.isAdmin && readingsOn() && !reservesText(doc) && (
           <form action={readPasted} className="paste" id="paste">
             <h2>{PASTE_OWN.heading}</h2>
+            {typeof problem === "string" && Object.hasOwn(ADMIN_PROBLEMS, problem) && (
+              <p className="problem" role="alert">
+                {ADMIN_PROBLEMS[problem]}
+              </p>
+            )}
             <input type="hidden" name="url" value={doc.url} />
+            <input type="hidden" name="back" value={`/d/${doc.slug}`} />
             <textarea name="text" rows={10} required aria-label={PASTE_OWN.label} />
             <label className="paste-how">
               {PASTE_HOW.label}

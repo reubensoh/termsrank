@@ -37,7 +37,7 @@ import {
 } from "@/lib/copy";
 import { heldBySystem, SUB_KINDS } from "@/lib/sub-documents";
 import { getViewer, serverClient } from "@/lib/supabase/server";
-import { ALLOWANCE_LEFT, NOT_READ } from "@/lib/copy";
+import { ADMIN_PROBLEMS, ALLOWANCE_LEFT, NOT_READ } from "@/lib/copy";
 import { FREE_READINGS } from "@/lib/questions";
 import { PROMPT_VERSION } from "@/lib/versions";
 import { kindWords } from "@/lib/league";
@@ -50,26 +50,6 @@ import { sentencesNeeded } from "@/lib/paste-check";
 import { ConfirmButton } from "@/app/_ui/confirm-button";
 import { ReloadAfter } from "@/app/_ui/reload-after";
 
-// Plain words for what went wrong, by the code an action sends back.
-const ADMIN_PROBLEMS: Record<string, string> = {
-  address: "That address cannot be read.",
-  allowance: "That number was not saved. Use 0 to 1000.",
-  busy: "That one is still reading. Wait for it to finish.",
-  changed: "That reading changed after you opened this page. Check it again.",
-  date: "That date was not saved. Use a real date.",
-  industry: "Choose an industry from the list.",
-  "left-out": "We do not read that site.",
-  name: "Give a company name.",
-  "no-account": "No account has that email. They must sign up first.",
-  "allowance-save": "That was not saved. Try again.",
-  off: "Readings are switched off.",
-  replaced: "A newer version replaces that document.",
-  replaces: "It can only replace an older version of the same kind.",
-  save: "That was not saved. Try again.",
-  attest: ADMIN_CHECK.tick,
-  short: "Paste at least 200 words.",
-  how: PASTE_HOW.missing,
-};
 // What the free readings form sends back is shown beside that form, where the page lands, not at the top.
 const ALLOWANCE_PROBLEMS = new Set(["allowance", "no-account", "allowance-save"]);
 const STATES: Record<string, string> = {
