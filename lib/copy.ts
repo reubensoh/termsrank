@@ -65,6 +65,32 @@ export const WELCOME_EMAIL = {
   closing: "We're delighted to have you on board.",
   notYou: "Did not sign up? Then do not press the button. The link is the only way to open the account.",
 } as const;
+// PENDING the PO's signature. Drafted by the CMO, 23 Dec 2026. The one email a person may ask for: when a reading they
+// added goes live after a check or a hold, both of which a person does. A Gambling or Adult reading is never named in
+// an email.
+export const LIVE_EMAIL = {
+  heading: "Emails",
+  label: "Email me when a reading I added goes live after a wait.",
+  scope: "Most readings finish while you watch, and those send no email. Only a reading that waited for a person sends one.",
+  subject: "Your reading is live on TermsRank",
+  preview: "Thank you for adding it. A person has looked at it. It is now on the site.",
+  title: "Your reading is live",
+  // kind arrives lower case: "terms of service" or "privacy policy".
+  named: (company: string, kind: string) => `Thank you for adding the ${company} ${kind}. A person has looked at it. It is now on the site.`,
+  unnamed: "Thank you for the document you added. A person has looked at it. It is now on the site.",
+  seeReading: "See the reading",
+  seeAdded: "See what you added",
+  why: "You get this because you ticked the box in Your account.",
+  stop: "Stop these emails",
+} as const;
+// PENDING the PO's signature. Drafted by the CMO, 23 Dec 2026: the page an email's stop link opens. No sign in needed.
+export const STOP_EMAILS = {
+  heading: "Stop these emails",
+  line: "Press the button to stop emails about your readings going live.",
+  button: "Stop these emails",
+  done: "Done. These emails are off. Turn them back on in Your account.",
+  unknown: "That link no longer works. Change this in Your account.",
+} as const;
 // Signed by the PO, 21 Dec 2026: a page of its own for creating an account, a hint for the password,
 // and what a button says while it works.
 export const SIGNUP_PAGE = {

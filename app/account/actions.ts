@@ -17,6 +17,18 @@ export async function setOver18(form: FormData) {
   redirect(error ? "/account?problem=see#see" : "/account?saved=see#see");
 }
 
+// A signed-in person asks for, or stops, the email when a reading they added goes live after a wait.
+export async function setReadingEmails(form: FormData) {
+  const viewer = await getViewer();
+  if (!viewer) redirect("/sign-in");
+  const table = serverClient().from("reading_emails");
+  const { error } =
+    form.get("emails") === "on"
+      ? await table.upsert({ user_id: viewer.id }, { onConflict: "user_id", ignoreDuplicates: true })
+      : await table.delete().eq("user_id", viewer.id);
+  redirect(error ? "/account?problem=emails#emails" : "/account?saved=emails#emails");
+}
+
 // A signed-in person replaces their password. They must give the current one, so a live session alone
 // (an unattended browser, a copied cookie) cannot lock the owner out. Supabase Auth holds passwords;
 // we never log or store them.

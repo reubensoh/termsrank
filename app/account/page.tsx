@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ACCOUNT, ACCOUNT_CHECK, ACCOUNT_PAGE, BUSY, OVER_18 } from "@/lib/copy";
+import { ACCOUNT, ACCOUNT_CHECK, ACCOUNT_PAGE, BUSY, LIVE_EMAIL, OVER_18 } from "@/lib/copy";
 import { MIN_PASSWORD } from "@/lib/passwords";
 import { PasswordPair } from "@/app/_ui/password-pair";
 import { PendingButton } from "@/app/_ui/pending-button";
@@ -12,7 +12,7 @@ import type { DocType } from "@/lib/questions";
 import { ADDED_COLUMNS, ADDED_SHOWN, addedIndustry, addedOn, addedState, type Added } from "@/lib/account";
 import { seesAdult } from "@/lib/industries";
 import { getViewer, serverClient } from "@/lib/supabase/server";
-import { changePassword, deleteAccount, setOver18 } from "./actions";
+import { changePassword, deleteAccount, setOver18, setReadingEmails } from "./actions";
 
 // What each part's form sends back, shown beside that part (where the page lands), not at the top.
 const PASSWORD_PROBLEMS: Record<string, string> = {
@@ -38,7 +38,7 @@ export default async function Page({ searchParams }: PageProps<"/account">) {
   const adult = seesAdult(viewer);
 
   const db = serverClient();
-  const [left, limit, { data: rows, count }] = await Promise.all([
+  const [left, limit, { data: rows, count }, { data: asked }] = await Promise.all([
     freeReadingsLeft(db, viewer),
     freeReadingsOf(db, viewer),
     db
@@ -47,6 +47,7 @@ export default async function Page({ searchParams }: PageProps<"/account">) {
       .eq("created_by", viewer.id)
       .order("created_at", { ascending: false })
       .limit(all === "1" ? 500 : ADDED_SHOWN),
+    db.from("reading_emails").select("user_id").eq("user_id", viewer.id).maybeSingle(),
   ]);
   const added = (rows ?? []) as Added[];
   const total = count ?? added.length;
@@ -153,6 +154,24 @@ export default async function Page({ searchParams }: PageProps<"/account">) {
             )}
           </form>
         )}
+      </section>
+
+      <section className="sec" id="emails">
+        <h2>{LIVE_EMAIL.heading}</h2>
+        <form className="form tick" action={setReadingEmails}>
+          <AutoCheck name="emails" label={LIVE_EMAIL.label} checked={!!asked} save={OVER_18.save} />
+          <p className="small">{LIVE_EMAIL.scope}</p>
+          {saved === "emails" && problem !== "emails" && (
+            <p className="problem" role="status">
+              {OVER_18.saved}
+            </p>
+          )}
+          {problem === "emails" && (
+            <p className="problem" role="alert">
+              {OVER_18.failed}
+            </p>
+          )}
+        </form>
       </section>
 
       <section className="sec" id="data">
