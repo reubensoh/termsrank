@@ -78,13 +78,13 @@ function tidy(out: ReadingResult, hay: string): ReadingResult {
   };
 }
 
-// "next" reads with the candidate instructions, for the admin trial page only.
-export async function readDocument(text: string, url: string, version: "current" | "next" = "current") {
+// "next" reads with the candidate instructions, and model names another reader: both for the admin trial page only.
+export async function readDocument(text: string, url: string, version: "current" | "next" = "current", model: string = MODEL) {
   // The page is data: it cannot close its own frame, and an address brings no words of its own after the "?".
   const { origin, pathname } = new URL(url);
   const page = text.slice(0, 400_000).replace(/<\s*\/?\s*document\s*>/gi, " ");
   const response = await client.messages.parse({
-    model: MODEL,
+    model,
     max_tokens: 16000,
     output_config: { effort: "medium", format: zodOutputFormat(Reading) },
     system: version === "next" ? SYSTEM_NEXT : SYSTEM,
