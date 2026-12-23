@@ -29,6 +29,7 @@ import { longDate } from "@/lib/dates";
 import { ADMIN_INDUSTRIES, seesAdult } from "@/lib/industries";
 import { forHome, loadNotRead, reservesText } from "@/lib/not-read";
 import { siteOf } from "@/lib/sites";
+import { flagsOf } from "@/lib/region-address";
 import { parentTable } from "@/lib/parents";
 import { READINGS_OFF, readingsOn } from "@/lib/readings-switch";
 import { freeReadingsLeft } from "@/lib/allowance";
@@ -456,6 +457,7 @@ function boardRow(d: Row, withLeague?: boolean): BoardRow {
     clarity: d.clarity != null ? d.clarity.toFixed(1) : "",
     scored: scoredOn(d.score.applying),
     region: d.applies_to ? appliesLine(d.applies_to) : null,
+    flags: flagsOf(d.applies_to),
     points: POINTS.map(({ n }) => {
       const label = points.find((p) => p.n === n)?.label ?? "X";
       return { n, label, muted: !applies(d.doc_type, n, label) };

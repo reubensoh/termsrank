@@ -1,5 +1,6 @@
 import { runChangeCheck } from "@/lib/change-check";
 import { recheckOld } from "@/lib/not-read";
+import { regionsFromAddresses } from "@/lib/region-address";
 import { readingsOn } from "@/lib/readings-switch";
 import { serverClient } from "@/lib/supabase/server";
 
@@ -13,6 +14,8 @@ export async function GET(request: Request) {
   // Sites that block our reader are checked again once their check is a week old, so the home page's short list,
   // which never waits on another site, stays current. This reads robots and reservation files only: no AI, no cost.
   const notRead = await recheckOld(serverClient()).catch(() => 0);
-  if (!readingsOn()) return Response.json({ off: true, notRead });
-  return Response.json({ ...(await runChangeCheck()), notRead });
+  // Regions from the address and the text we hold (lib/region-address.ts): no AI, no fetch.
+  const regions = await regionsFromAddresses(serverClient()).catch(() => 0);
+  if (!readingsOn()) return Response.json({ off: true, notRead, regions });
+  return Response.json({ ...(await runChangeCheck()), notRead, regions });
 }

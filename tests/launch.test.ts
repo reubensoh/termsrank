@@ -109,6 +109,8 @@ describe("a search", () => {
     const html = await home();
     expect(html).toContain("Terms of service, Singapore");
     expect(html.match(/Terms of service, /g)).toHaveLength(html.match(/Terms of service, Singapore/g)!.length);
+    // The PO, 23 Dec 2026: the table row carries the flag and short code beside the name, on that row only.
+    expect(html.match(/🇸🇬<\/span> SG/g)).toHaveLength(1);
     const found = await home({ q: "singapore" });
     expect(found).toContain("Car Maker");
     expect(found).not.toContain("Other Firm");

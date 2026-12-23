@@ -3,6 +3,8 @@
 import { Fragment, useState, type KeyboardEvent, type MouseEvent } from "react";
 import Link from "next/link";
 import { LineMark } from "./linemark";
+import { RegionFlags } from "./region-flags";
+import type { Flag } from "@/lib/region-address";
 import { OPEN_ROW } from "@/lib/copy";
 import { labelWords, POINTS, type Label } from "@/lib/questions";
 
@@ -22,6 +24,7 @@ export type BoardRow = {
   clarity: string;
   scored: string; // "Scored on 5/8 points"
   region: string | null; // "For people in Singapore."
+  flags: Flag[];
   points: { n: number; label: Label; muted: boolean }[];
 };
 
@@ -66,6 +69,7 @@ export function BoardRows({ rows }: { rows: BoardRow[] }) {
                 <button type="button" className="rowb" id={`rowb-${d.id}`} aria-expanded={shown} aria-controls={`det-${d.id}`}>
                   {d.company}
                 </button>
+                <RegionFlags flags={d.flags} />
                 <span>{d.line}</span>
               </td>
               <td className="sc">

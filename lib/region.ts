@@ -75,7 +75,7 @@ export async function askFacts(text: string): Promise<RegionAnswer> {
 }
 
 // Country codes an address may carry, and their names. Only a hint: never sets the region.
-const PLACES: Record<string, string> = {
+export const PLACES: Record<string, string> = {
   sg: "Singapore", gb: "United Kingdom", uk: "United Kingdom", us: "United States", au: "Australia", nz: "New Zealand",
   in: "India", my: "Malaysia", id: "Indonesia", ph: "Philippines", th: "Thailand", vn: "Vietnam", jp: "Japan",
   kr: "South Korea", cn: "China", hk: "Hong Kong", tw: "Taiwan", de: "Germany", fr: "France", es: "Spain", it: "Italy",
