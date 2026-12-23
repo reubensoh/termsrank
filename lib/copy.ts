@@ -477,7 +477,7 @@ export const NOT_READ_HOME = {
   cost: "Each paste uses one of your free readings.",
   none: "No free readings left.",
   all: (n: number) => `See all ${n} sites`,
-  // PENDING the PO's signature: the table's heads, and why each site is listed, in a few words.
+  // Signed by the PO, 23 Dec 2026: the table's heads, and why each site is listed, in a few words.
   cols: { site: "Site", why: "Why", lookups: "Looked up" },
   why: {
     robots_all: "Blocks all robots",
