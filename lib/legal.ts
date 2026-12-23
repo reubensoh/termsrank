@@ -55,6 +55,9 @@ export const privacyNotice = (f: LegalFacts): Section[] => [
       "If you paste a document's text, we keep it.",
       // Signed by the PO, 22 Dec 2026.
       "We keep whether you ticked 18 or over, and when.",
+      // Signed by the PO, 23 Dec 2026: the email when a reading you added goes live after a wait.
+      "If you ask, we email you when a reading you added goes live.",
+      "We keep whether you asked, and when. Each of those emails has a link to stop them.",
       `We delete an account after ${f.keepAccounts} without a sign in.`,
     ],
   },

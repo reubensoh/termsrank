@@ -6,10 +6,14 @@ const state = vi.hoisted(() => ({
   answer: {} as unknown,
   updates: [] as { value: Record<string, unknown>; guard?: string }[],
   viewer: { id: "a", isAdmin: true } as null | { id: string; isAdmin: boolean },
+  jobs: [] as (() => unknown)[],
+  noticed: [] as string[],
 }));
 
 vi.mock("@/lib/region", async (real) => ({ ...(await real<typeof import("@/lib/region")>()), askFacts: async () => state.answer }));
 vi.mock("next/navigation", () => ({ redirect: (to: string) => { throw Object.assign(new Error("redirect"), { to }); } }));
+vi.mock("next/server", () => ({ after: (f: () => unknown) => state.jobs.push(f) }));
+vi.mock("@/lib/live-email", () => ({ noticeIfLive: async (_db: unknown, id: string) => state.noticed.push(id) }));
 vi.mock("@/lib/supabase/server", () => ({
   getViewer: async () => state.viewer,
   serverClient: () => ({
@@ -40,7 +44,7 @@ const answer = (more: Partial<Answer> = {}): Answer => ({
 const kindUpdate = () => state.updates.find((u) => "kind" in u.value)!;
 
 beforeEach(() => {
-  Object.assign(state, { doc: { company: "Sample", doc_type: "terms", industry: "Games", held_from: null }, answer: answer(), updates: [], viewer: { id: "a", isAdmin: true } });
+  Object.assign(state, { doc: { company: "Sample", doc_type: "terms", industry: "Games", held_from: null }, answer: answer(), updates: [], viewer: { id: "a", isAdmin: true }, jobs: [], noticed: [] });
 });
 
 describe("what kind of document it is (21 Dec 2026)", () => {
@@ -134,6 +138,9 @@ describe("showing it anyway (21 Dec 2026)", () => {
     state.doc = { industry: "Held", held_from: "Games" };
     expect(await landing(showAnyway(form({ id: "d1" })))).toBe("/admin");
     expect(state.updates.at(-1)!.value).toEqual({ industry: "Games", held_from: null, kind_by: "person" });
+    // The adder may have asked for an email when it goes live (23 Dec 2026).
+    await Promise.all(state.jobs.map((f) => f()));
+    expect(state.noticed).toEqual(["d1"]);
   });
 
   it("is a person's choice too when an admin moves it out of Held by hand", async () => {
@@ -141,6 +148,8 @@ describe("showing it anyway (21 Dec 2026)", () => {
     state.doc = { held_from: "Games" };
     await landing(setIndustry(form({ id: "d1", industry: "Education" })));
     expect(state.updates.at(-1)!.value).toEqual({ industry: "Education", held_from: null, kind_by: "person" });
+    await Promise.all(state.jobs.map((f) => f()));
+    expect(state.noticed).toEqual(["d1"]);
   });
 
   it("is for admins only", async () => {

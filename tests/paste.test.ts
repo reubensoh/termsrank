@@ -23,6 +23,8 @@ const state = vi.hoisted(() => ({
 }));
 vi.mock("next/navigation", () => ({ redirect: (to: string) => { throw new Redirect(to); } }));
 vi.mock("next/server", () => ({ after: (f: () => unknown) => state.jobs.push(f) }));
+const notice = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/live-email", () => ({ noticeIfLive: notice }));
 vi.mock("@/lib/readings-switch", () => ({ readingsOn: () => state.on, READINGS_OFF: "off" }));
 vi.mock("@/lib/replacement-of", () => ({ replacementOf: async () => state.newer }));
 vi.mock("@/lib/run-reading", () => ({
@@ -134,8 +136,14 @@ describe("the admin controls", () => {
     state.viewer = { id: "admin", isAdmin: true };
     expect(await landing(publishDoc(form({ read_at: "T1" })))).toBe("/admin");
     expect(state.updates[0]).toEqual({ value: { awaiting_check: false }, where: [["id", "doc-1"], ["status", "done"], ["read_at", "T1"]] });
+    // The adder may have asked for an email when it goes live (23 Dec 2026).
+    expect(state.jobs).toHaveLength(1);
+    notice.mockClear();
+    await state.jobs[0]();
+    expect(notice).toHaveBeenCalledTimes(1);
     state.claim = false;
     expect(await landing(publishDoc(form({ read_at: "T1" })))).toBe("/admin?problem=changed");
+    expect(state.jobs).toHaveLength(1);
   });
 
   it("publish a pasted reading of a site that refused our reader like any other (22 Dec 2026)", async () => {

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ACCOUNT, ACCOUNT_CHECK, ACCOUNT_PAGE, OVER_18, SIGNUP_CLOSED } from "@/lib/copy";
+import { ACCOUNT, ACCOUNT_CHECK, ACCOUNT_PAGE, LIVE_EMAIL, OVER_18, SIGNUP_CLOSED } from "@/lib/copy";
 import { addedIndustry, addedOn, addedState } from "@/lib/account";
 
 class Redirect extends Error {
@@ -24,6 +24,7 @@ const state = vi.hoisted(() => ({
   ticks: [] as string[],
   unticks: 0,
   tickError: null as null | { message: string },
+  asked: false,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -74,12 +75,15 @@ vi.mock("@/lib/supabase/server", () => ({
           state.ticks.push(row.user_id);
           return { error: state.tickError };
         },
-        maybeSingle: async () => ({ data: table === "allowances" && state.allowance !== null ? { free_readings: state.allowance } : null }),
+        maybeSingle: async () => ({
+          data:
+            table === "allowances" && state.allowance !== null ? { free_readings: state.allowance } : table === "reading_emails" && state.asked ? { user_id: "u1" } : null,
+        }),
         then: (ok: (v: unknown) => void) =>
           ok(
             table === "documents"
               ? { data: state.docs, count: state.docs.length, error: null }
-              : { data: null, count: 0, error: table === "over_18" ? state.tickError : null },
+              : { data: null, count: 0, error: table === "over_18" || table === "reading_emails" ? state.tickError : null },
           ),
       };
       return q;
@@ -87,7 +91,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
-const { changePassword, deleteAccount, setOver18 } = await import("@/app/account/actions");
+const { changePassword, deleteAccount, setOver18, setReadingEmails } = await import("@/app/account/actions");
 const { default: AccountPage } = await import("@/app/account/page");
 
 function form(password: string, again: string, current = "the-old-password") {
@@ -123,6 +127,7 @@ beforeEach(() => {
   state.ticks = [];
   state.unticks = 0;
   state.tickError = null;
+  state.asked = false;
 });
 
 describe("changePassword", () => {
@@ -221,10 +226,10 @@ const doc = (over: Record<string, unknown>) => ({
 });
 
 describe("the account page in four parts (22 Dec 2026)", () => {
-  it("shows readings left, what you added, sign in, what you see, then your data, in that order", async () => {
+  it("shows readings left, what you added, sign in, what you see, emails, then your data, in that order", async () => {
     state.docs = [doc({})];
     const html = await page();
-    const at = ["readings", "added", "sign-in", "see", "data"].map((id) => html.indexOf(`id="${id}"`));
+    const at = ["readings", "added", "sign-in", "see", "emails", "data"].map((id) => html.indexOf(`id="${id}"`));
     expect(at.every((n, i) => n > -1 && (i === 0 || n > at[i - 1]))).toBe(true);
     expect(html).toContain(ACCOUNT_PAGE.left(2, 3));
     expect(html).toContain(`${ACCOUNT_PAGE.email}: <b>tester@example.com</b>`);
@@ -403,5 +408,49 @@ describe("signed account lines", () => {
       match: "The two passwords do not match.",
       failed: "We could not change it. Try again.",
     });
+  });
+});
+
+describe("the email when a reading goes live (23 Dec 2026)", () => {
+  const tick = (on: boolean) => {
+    const f = new FormData();
+    if (on) f.set("emails", "on");
+    return setReadingEmails(f);
+  };
+
+  it("is off at first, says which readings send one, and shows on once asked", async () => {
+    let html = await page();
+    expect(html).toContain(LIVE_EMAIL.label);
+    expect(html).toContain(LIVE_EMAIL.scope);
+    expect(html).not.toMatch(/name="emails" checked/);
+    state.asked = true;
+    html = await page();
+    expect(html).toMatch(/name="emails" checked/);
+  });
+
+  it("is offered to admins too, who add readings as well", async () => {
+    state.viewer = { id: "u1", email: "tester@example.com", isAdmin: true } as typeof state.viewer;
+    expect(await page()).toContain(LIVE_EMAIL.label);
+  });
+
+  it("keeps the tick, takes it away, and lands back on it", async () => {
+    expect(await landing(tick(true))).toBe("/account?saved=emails#emails");
+    expect(state.ticks).toEqual(["u1"]);
+    expect(await landing(tick(false))).toBe("/account?saved=emails#emails");
+    expect(state.unticks).toBe(1);
+  });
+
+  it("says Saved beside it, or that it was not saved", async () => {
+    let html = await page({ saved: "emails" });
+    expect(html.indexOf(OVER_18.saved)).toBeGreaterThan(html.indexOf('id="emails"'));
+    html = await page({ problem: "emails" });
+    expect(html.indexOf(OVER_18.failed)).toBeGreaterThan(html.indexOf('id="emails"'));
+  });
+
+  it("says so when it cannot save, and sends someone signed out to sign in", async () => {
+    state.tickError = { message: "no" };
+    expect(await landing(tick(true))).toBe("/account?problem=emails#emails");
+    state.viewer = null;
+    expect(await landing(tick(true))).toBe("/sign-in");
   });
 });

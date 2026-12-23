@@ -47,7 +47,10 @@ const state = vi.hoisted(() => ({
   updates: [] as { value: Record<string, unknown>; where: unknown[][] }[],
 }));
 vi.mock("next/navigation", () => ({ redirect: (to: string) => { throw new Redirect(to); } }));
-vi.mock("next/server", () => ({ after: () => undefined }));
+const jobs = vi.hoisted(() => [] as (() => unknown)[]);
+vi.mock("next/server", () => ({ after: (f: () => unknown) => jobs.push(f) }));
+const notice = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/live-email", () => ({ noticeIfLive: notice }));
 vi.mock("@/lib/run-reading", () => ({ runReading: async () => { throw new Error("never read again"); } }));
 vi.mock("@/lib/supabase/server", () => ({
   getViewer: async () => state.viewer,
@@ -85,6 +88,10 @@ describe("an admin comparing a pasted reading with the page (22 Dec 2026)", () =
   it("publishes at once when the two texts agree, and says how well they matched", async () => {
     expect(await landing(comparePasted(form({ text: `Menu\n${longHeld}\nFooter` })))).toBe("/admin?compared=1&f=41&n=41&qf=1&qn=1");
     expect(state.updates).toEqual([{ value: { awaiting_check: false }, where: [["id", "doc-1"], ["status", "done"], ["read_at", "T1"]] }]);
+    // The adder may have asked for an email when it goes live (23 Dec 2026).
+    notice.mockClear();
+    await Promise.all(jobs.splice(0).map((f) => f()));
+    expect(notice).toHaveBeenCalledWith(expect.anything(), "doc-1");
   });
 
   it("publishes nothing when they do not agree, and says why beside the document", async () => {

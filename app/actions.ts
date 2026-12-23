@@ -26,6 +26,7 @@ import { readingsOn } from "@/lib/readings-switch";
 import { getViewer, serverClient } from "@/lib/supabase/server";
 import { slugFor } from "@/lib/slug";
 import { checkPaste } from "@/lib/paste-check";
+import { noticeIfLive } from "@/lib/live-email";
 
 
 // The one search box: a name searches, an address starts a reading.
@@ -185,6 +186,7 @@ export async function publishDoc(form: FormData) {
     .eq("status", "done")
     .eq("read_at", String(form.get("read_at")))
     .select("id");
+  if (!error && data?.length) after(() => noticeIfLive(db, String(form.get("id"))));
   redirect(error ? "/admin?problem=save" : data?.length ? "/admin" : "/admin?problem=changed");
 }
 
@@ -222,6 +224,7 @@ export async function comparePasted(form: FormData) {
     .eq("status", "done")
     .eq("read_at", readAt)
     .select("id");
+  if (!error && data?.length) after(() => noticeIfLive(db, id));
   redirect(error ? back("problem=save") : data?.length ? `/admin?compared=1&${counts}` : back("problem=changed"));
 }
 
@@ -395,6 +398,7 @@ export async function setIndustry(form: FormData) {
   const released = doc?.held_from != null && industry !== "Held" ? { held_from: null, kind_by: "person" } : {};
   const { error } = await db.from("documents").update({ industry, ...released }).eq("id", id);
   if (error) redirect("/admin?problem=save");
+  after(() => noticeIfLive(db, id));
   redirect("/admin");
 }
 
@@ -444,6 +448,7 @@ export async function showAnyway(form: FormData) {
   const back = doc.industry === "Held" && doc.held_from ? { industry: doc.held_from } : {};
   const { error } = await db.from("documents").update({ ...back, held_from: null, kind_by: "person" }).eq("id", id);
   if (error) redirect("/admin?problem=save");
+  after(() => noticeIfLive(db, id));
   redirect("/admin");
 }
 
