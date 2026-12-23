@@ -37,7 +37,7 @@ import {
 } from "@/lib/copy";
 import { heldBySystem, SUB_KINDS } from "@/lib/sub-documents";
 import { getViewer, serverClient } from "@/lib/supabase/server";
-import { ADMIN_PROBLEMS, ALLOWANCE_LEFT, NOT_READ } from "@/lib/copy";
+import { ADMIN_NUMBERS, ADMIN_PROBLEMS, ALLOWANCE_LEFT, NOT_READ } from "@/lib/copy";
 import { FREE_READINGS } from "@/lib/questions";
 import { PROMPT_VERSION } from "@/lib/versions";
 import { kindWords } from "@/lib/league";
@@ -180,6 +180,8 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
         <h1>Read documents</h1>
       </header>
       <p>
+        <Link href="/admin/numbers">{ADMIN_NUMBERS.link}</Link>
+        {" · "}
         <Link href="/admin/trial">Try the new instructions</Link>
         {" · "}
         <Link href="/not-read">{NOT_READ.link}</Link>

@@ -551,3 +551,40 @@ export const ADMIN_PROBLEMS: Record<string, string> = {
   short: "Paste at least 200 words.",
   how: PASTE_HOW.missing,
 };
+
+// PENDING the PO's signature: admins only, the numbers page (23 Dec 2026).
+export const ADMIN_NUMBERS = {
+  link: "Numbers",
+  title: "Numbers",
+  lede: "Counts include Gambling and Adult unless a line says otherwise.",
+  cols: { what: "Count", day: "Last 24 hours", week: "Last 7 days", all: "All time" },
+  rows: {
+    read: "Documents read",
+    adult: "Of these, Gambling or Adult",
+    runs: "Reading runs",
+    members: "New members",
+    over18: "Ticked 18 or over",
+    views: "Page views",
+  },
+  notes: {
+    runs: "Reading runs are counted from 22 December 2026.",
+    members: "A member counts once their email is confirmed.",
+    views: "Page views count whole days in Singapore: today, and the last 7 days.",
+  },
+  ranked: (all: number, open: number) => `Ranked now: ${all}. Shown to everyone: ${open}.`,
+  busiest: (count: number, day: string) => `Busiest day: ${count} documents read on ${day}.`,
+  next: (at: number, what: string, left: number) => `Next: ${at} ${what}, ${left} to go.`,
+  nextWhat: { read: "documents read", members: "members" },
+  moves: "Biggest moves",
+  movesOn: (then: string, now: string) => `Places on ${then}, then ${now}.`,
+  movesWait: "Moves show once two days of places are kept.",
+  movesNone: "No place has moved.",
+  sets: { public: "As everyone sees the tables", all: "With Gambling and Adult" },
+  moveCols: { doc: "Document", table: "Table", then: "Then", now: "Now", move: "Move" },
+  viewed: "Most viewed, last 7 days",
+  viewedCols: { doc: "Document", industry: "Industry", views: "Views" },
+  fresh: "New this week",
+  freshCols: { doc: "Document", industry: "Industry", added: "Added" },
+  none: "None yet.",
+  noIndustry: "Not sorted",
+} as const;
