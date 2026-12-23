@@ -419,7 +419,7 @@ export const METHOD_STANDARD = [
   "We read what documents say, not what apps do.",
 ] as const;
 
-// PENDING the PO's signature. The method page in five blocks, after an outside review (23 Dec 2026): headings, and
+// Signed by the PO, 23 Dec 2026. The method page in five blocks, after an outside review: headings, and
 // the heads and short cells of its two tables. Every other line on the page is signed already.
 export const METHOD_PAGE = {
   short: "In short",
