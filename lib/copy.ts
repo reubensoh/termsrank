@@ -459,6 +459,21 @@ export const ADMIN_TRIAL = {
   confirm: "Read these documents with the new instructions? Each is a new AI reading, which we pay for. Nothing on the site changes.",
 } as const;
 
+// PENDING the PO's signature: choosing the AI on the admin trial page (24 Dec 2026). Admins only.
+export const ADMIN_READERS = {
+  pick: "Read with",
+  results: "Results from",
+  fair: "For a fair test, choose documents read with the instructions now in use. Their live reading then differs only by the AI.",
+  unfair: (version: string) => `Live reading made with ${version}, so instructions differ too.`,
+  cost: (each: string, n: number) => `Cost at list price: US$${each} a reading, from ${n}.`,
+  copy: "The comparison as text, to copy",
+  quoteNow: "Quote now",
+  quoteTried: "Quote tried",
+  findingNow: "Finding now",
+  none: "none",
+  price: (input: number, output: number) => `US$${input} in, US$${output} out, a million tokens`,
+} as const;
+
 // Signed by the PO, 22 Dec 2026. Sites that block our reader, in public. The block is on our
 // reader, not on people, so anyone may copy a page by hand and we read it.
 export const NOT_READ = {

@@ -4,7 +4,8 @@ import { NEXT_VALUE, VALUE } from "@/lib/questions";
 import { NEXT_VERSION, SYSTEM_NEXT } from "@/lib/reading-next";
 import { SYSTEM } from "@/lib/instructions";
 import { PROMPT_VERSION } from "@/lib/versions";
-import { compare, type TrialDoc } from "@/lib/trial";
+import { byReader, compare, sameQuote, summary, type Trial, type TrialDoc } from "@/lib/trial";
+import { costOf, LIVE_READER, READERS, readerOf } from "@/lib/readers";
 import { INDUSTRIES, isHidden, isSignedInOnly } from "@/lib/industries";
 
 // Made up documents only.
@@ -204,7 +205,8 @@ describe("the trial page and its action", () => {
     const actions = readFileSync("app/actions.ts", "utf8");
     const run = actions.slice(actions.indexOf("export async function runTrial"));
     expect(run).toContain('if (!viewer?.isAdmin) redirect("/");');
-    expect(run).toContain('readDocument(body.get(d.id)!, d.url, "next")');
+    // Pin moved 24 Dec 2026: the trial now names the AI that reads.
+    expect(run).toContain('readDocument(body.get(d.id)!, d.url, "next", reader.model)');
     expect(run).not.toContain("save_reading");
     const page = readFileSync("app/admin/trial/page.tsx", "utf8");
     expect(page).toContain('if (!viewer?.isAdmin) redirect("/");');
@@ -233,5 +235,87 @@ describe("the trial page's list", () => {
     expect(css).toContain(".trial-pick label { display: flex;");
     const page = readFileSync("app/admin/trial/page.tsx", "utf8");
     expect(page).toContain("new URL(d.url).pathname");
+  });
+});
+
+describe("choosing the AI that reads a trial (the PO, 24 Dec 2026)", () => {
+  const trial = (id: string, labels: string, more: Partial<Trial> = {}): Trial => ({
+    document_id: id,
+    points: labels.split(" ").map((label, i) => ({ n: i + 1, label: label as never, finding: `It says ${i + 1}.`, quotes: [{ text: `Clause ${i + 1} of the made up terms.` }] })),
+    error: null,
+    created_at: "2026-12-24T01:00:00Z",
+    ...more,
+  });
+  const withQuotes = (d: TrialDoc, version = "event-8"): TrialDoc => ({
+    ...d,
+    prompt_version: version,
+    points: d.points.map((p) => ({ ...p, finding: `It says ${p.n}.`, quotes: [{ text: `Clause ${p.n} of the made up terms.` }] })),
+  });
+
+  it("offers Opus 5.5, Opus 5.6 and Sonnet 5.5 at list prices, with the live reader first", () => {
+    expect(READERS.map((r) => r.model)).toEqual(["claude-opus-5-5", "claude-opus-5-6", "claude-sonnet-5-5"]);
+    expect(LIVE_READER).toBe("claude-opus-5-5");
+    expect(costOf("claude-opus-5-5", 1_000_000, 100_000)).toBeCloseTo(6);
+    expect(costOf("claude-sonnet-5-5", 1_000_000, 100_000)).toBeCloseTo(3);
+    expect(costOf("some-other-ai", 10, 10)).toBeNull();
+  });
+
+  it("reads only with an AI on the list, and keeps which one read and the tokens it used", () => {
+    expect(readerOf("some-other-ai")).toBeNull();
+    expect(readerOf(null)?.model).toBe(LIVE_READER);
+    const actions = readFileSync("app/actions.ts", "utf8");
+    const run = actions.slice(actions.indexOf("export async function runTrial"));
+    expect(run).toContain('if (!reader) redirect("/admin/trial?problem=reader");');
+    expect(run).toContain("model: reader.model,");
+    expect(run).toContain("input_tokens: r.usage.input_tokens,");
+    const reading = readFileSync("lib/reading.ts", "utf8");
+    expect(reading).toContain('version: "current" | "next" = "current", model: string = MODEL)');
+    expect(reading).toMatch(/messages\.parse\(\{\n\s+model,/);
+    const sql = readFileSync("supabase/migrations/20261224100000_reader_trials_model.sql", "utf8");
+    expect(sql).toContain("add column if not exists model text;");
+    expect(sql).toContain("raise exception 'reader_trials is open to the public';");
+  });
+
+  it("counts a trial saved before the choice as the live reader's", () => {
+    const trials = [trial("a", "C C C C C C C C"), trial("b", "C C C C C C C C", { model: "claude-sonnet-5-5" })];
+    expect(byReader(trials, LIVE_READER).map((t) => t.document_id)).toEqual(["a"]);
+    expect(byReader(trials, "claude-sonnet-5-5").map((t) => t.document_id)).toEqual(["b"]);
+  });
+
+  it("says which quotes moved, as well as labels, and what a reading cost", () => {
+    const docs = [withQuotes(doc("a", "C C C C C C C C"))];
+    const t = trial("a", "C C C C C C C R", { model: "claude-sonnet-5-5", input_tokens: 20_000, output_tokens: 4_000 });
+    t.points![1] = { ...t.points![1], quotes: [{ text: "A different made up clause." }] };
+    const c = compare(docs, [t], "event-8");
+    expect(c.labelsMoved).toBe(1);
+    expect(c.quotesMoved).toBe(1);
+    expect(c.rows[0].points[1]).toMatchObject({ moved: false, quoteMoved: true, quote: "A different made up clause." });
+    expect(c.costEach).toBeCloseTo(0.08);
+    expect(c.rows[0].fair).toBe(true);
+  });
+
+  it("matches a quote that one reading cut shorter than the other", () => {
+    expect(sameQuote([{ text: "You may delete your account at any time." }], [{ text: "delete your account at any time" }])).toBe(true);
+    expect(sameQuote([{ text: "We keep your data." }], [{ text: "We sell your data." }])).toBe(false);
+    expect(sameQuote([], [])).toBe(true);
+  });
+
+  it("flags a live reading made with other instructions, so a change may not be the AI's", () => {
+    const c = compare([withQuotes(doc("a", "C C C C C C C C"), "event-7")], [trial("a", "C C C C C C C C")], "event-8");
+    expect(c.rows[0].fair).toBe(false);
+    expect(summary("Claude Sonnet 5.5", "event-8", c)).toContain("Live reading made with event-7 instructions.");
+  });
+
+  it("writes the comparison as text: totals, cost, and each point that moved with both findings and quotes", () => {
+    const t = trial("a", "C C C C C C C R", { input_tokens: 20_000, output_tokens: 4_000 });
+    t.points![7] = { ...t.points![7], finding: "It says they may close it.", quotes: [{ text: "We may close any account." }] };
+    const text = summary("Claude Opus 5.5", "event-8", compare([withQuotes(doc("a", "C C C C C C C C"))], [t], "event-8"));
+    expect(text).toContain("Reader: Claude Opus 5.5. Instructions: event-8.");
+    expect(text).toContain("Labels that move: 1 of 8. Quotes that move: 1 of 8.");
+    expect(text).toContain("Cost at list price: US$0.160 a reading, from 1.");
+    expect(text).toContain("  8. C to R, quote moved");
+    expect(text).toContain("     Tried: It says they may close it.");
+    expect(text).toContain('     Quote tried: "We may close any account."');
+    expect(text).not.toContain("  1. ");
   });
 });

@@ -22,6 +22,7 @@ import { isPasteHow } from "@/lib/copy";
 import { CATCH_UP_AT_ONCE, catchUpList } from "@/lib/catch-up";
 import { readDocument } from "@/lib/reading";
 import { NEXT_VERSION } from "@/lib/reading-next";
+import { readerOf } from "@/lib/readers";
 import { TRIAL_AT_ONCE } from "@/lib/trial";
 import { readingsOn } from "@/lib/readings-switch";
 import { getViewer, serverClient } from "@/lib/supabase/server";
@@ -468,6 +469,9 @@ export async function runTrial(form: FormData) {
   if (!readingsOn()) redirect("/admin/trial?problem=off");
   const ids = form.getAll("id").map(String).slice(0, TRIAL_AT_ONCE);
   if (!ids.length) redirect("/admin/trial?problem=none");
+  // Only a reader on the list: nothing else is sent anywhere.
+  const reader = readerOf(String(form.get("model") ?? ""));
+  if (!reader) redirect("/admin/trial?problem=reader");
   const db = serverClient();
   const { data: docs } = await db.from("documents").select("id, url").in("id", ids).eq("status", "done");
   const { data: texts } = await db.from("document_texts").select("document_id, body").in("document_id", ids);
@@ -477,13 +481,22 @@ export async function runTrial(form: FormData) {
   after(async () => {
     const one = async (d: { id: string; url: string }) => {
       try {
-        const r = await readDocument(body.get(d.id)!, d.url, "next");
-        await db.from("reader_trials").insert({ document_id: d.id, version: NEXT_VERSION, points: r.points });
+        const r = await readDocument(body.get(d.id)!, d.url, "next", reader.model);
+        await db.from("reader_trials").insert({
+          document_id: d.id,
+          version: NEXT_VERSION,
+          model: reader.model,
+          points: r.points,
+          input_tokens: r.usage.input_tokens,
+          output_tokens: r.usage.output_tokens,
+        });
       } catch (e) {
-        await db.from("reader_trials").insert({ document_id: d.id, version: NEXT_VERSION, error: e instanceof Refused ? e.message : "The trial reading failed." });
+        await db
+          .from("reader_trials")
+          .insert({ document_id: d.id, version: NEXT_VERSION, model: reader.model, error: e instanceof Refused ? e.message : "The trial reading failed." });
       }
     };
     for (let i = 0; i < jobs.length; i += 3) await Promise.all(jobs.slice(i, i + 3).map(one));
   });
-  redirect(`/admin/trial?started=${jobs.length}`);
+  redirect(`/admin/trial?started=${jobs.length}&reader=${encodeURIComponent(reader.model)}`);
 }

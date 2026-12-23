@@ -435,6 +435,14 @@ main.wrap > .problem { margin-left: 0; }
 .trial-pick label { display: flex; align-items: baseline; gap: 10px; cursor: pointer; }
 .wide .trial-pick input[type="checkbox"] { width: auto; height: auto; flex: none; margin: 0; padding: 0; border: 0; accent-color: var(--ink); }
 .trial-pick .quiet { color: var(--ink-2); }
+.trial-table .trial-quote { display: block; margin-top: 6px; font-size: 14px; color: var(--ink-2); }
+.trial-readers { border: 0; padding: 0; margin: 0 0 20px; }
+.trial-readers legend { font-weight: 600; margin-bottom: 8px; }
+.trial-readers label { display: flex; align-items: baseline; gap: 10px; padding: 4px 0; cursor: pointer; }
+.wide .trial-readers input[type="radio"] { width: auto; height: auto; flex: none; margin: 0; padding: 0; border: 0; accent-color: var(--ink); }
+.trial-readers .quiet { color: var(--ink-2); }
+.trial-copy { display: block; margin-top: 28px; font-weight: 600; }
+.trial-copy textarea { margin-top: 8px; font-weight: 400; font-size: 14px; }
 
 /* The trial page's table (app/admin/trial). */
 .admin-list { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 15px; line-height: 1.45; margin-top: 8px; }
