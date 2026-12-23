@@ -498,16 +498,18 @@ export const NOT_READ_HOME = {
   cost: "Each paste uses one of your free readings.",
   none: "No free readings left.",
   all: (n: number) => `See all ${n} sites`,
-  // Signed by the PO, 23 Dec 2026: the table's heads, and why each site is listed, in a few words.
+  // Signed by the PO, 23 Dec 2026: the table's heads.
   cols: { site: "Site", why: "Why", lookups: "Looked up" },
+  // Why each site is listed, in the past tense: what the site did when we tried (the PO, 23 Dec 2026, who gave the
+  // first two). The others PENDING the PO's signature.
   why: {
-    robots_all: "Blocks all robots",
-    robots_ours: "Blocks our reader",
-    tdm: "Reserves its text",
-    server_401: "Behind a sign in",
-    server_403: "Turns our reader away",
-    server_429: "Turns our reader away",
-    server_451: "Cites legal reasons",
+    robots_all: "Blocked all robots",
+    robots_ours: "Blocked our reader",
+    tdm: "Reserved its text",
+    server_401: "Asked for a sign in",
+    server_403: "Turned our reader away",
+    server_429: "Turned our reader away",
+    server_451: "Cited legal reasons",
   },
 } as const;
 

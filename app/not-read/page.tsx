@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { NOT_READ } from "@/lib/copy";
 import { kindWords } from "@/lib/league";
-import { loadNotRead, mayList, recheck, reservesText, shownTo, type NotReadReason } from "@/lib/not-read";
+import { isHomePage, loadNotRead, mayList, recheck, reservesText, shownTo, type NotReadReason } from "@/lib/not-read";
 import { seesAdult } from "@/lib/industries";
 import { siteOf } from "@/lib/sites";
 import { getViewer, serverClient } from "@/lib/supabase/server";
@@ -18,7 +18,7 @@ const month = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { month
 export default async function Page() {
   const db = serverClient();
   const [docs, viewer] = await Promise.all([loadNotRead(db, { lookups: true }), getViewer()]);
-  const rows = await Promise.all(docs.filter((d) => mayList(d)).map((d) => recheck(db, d)));
+  const rows = await Promise.all(docs.filter((d) => mayList(d) && !isHomePage(d.url)).map((d) => recheck(db, d)));
   const shown = shownTo(rows, seesAdult(viewer));
 
   return (
@@ -45,7 +45,11 @@ export default async function Page() {
             <tbody>
               {shown.map((d) => (
                 <tr key={d.id}>
-                  <td>{siteOf(d.url)}</td>
+                  <td>
+                    <a href={d.url} target="_blank" rel="noopener nofollow">
+                      {siteOf(d.url)}
+                    </a>
+                  </td>
                   <td>{kindWords(d.doc_type)}</td>
                   <td>
                     {d.refusal_reason === "robots_all" && d.refusal_others ? NOT_READ.others(d.refusal_others) : NOT_READ.reasons[d.refusal_reason as NotReadReason]}
@@ -55,7 +59,7 @@ export default async function Page() {
                     {NOT_READ.checked(month(d.refusal_checked_at!))}
                     {!reservesText(d) && (
                       <small>
-                        <Link href={`/d/${d.slug}`}>{NOT_READ.paste}</Link>
+                        <Link href={`/d/${d.slug}#paste`}>{NOT_READ.paste}</Link>
                       </small>
                     )}
                   </td>
