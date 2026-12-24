@@ -19,9 +19,9 @@ const doc = (id: string, labels: string): TrialDoc => ({
 });
 
 describe("the candidate instructions", () => {
-  // Pin moved 24 Dec 2026: event-9 is now the live text, and the candidate is the live text again.
-  it("are now the live instructions, event-9, at the same marks (the PO, 24 Dec 2026)", () => {
-    expect(PROMPT_VERSION).toBe("event-9");
+  // Pin moved 24 Dec 2026: event-10 is now the live text, and the candidate is the live text again.
+  it("are now the live instructions, event-10, at the same marks (the PO, 24 Dec 2026)", () => {
+    expect(PROMPT_VERSION).toBe("event-10");
     expect(NEXT_VERSION).toBe(PROMPT_VERSION);
     expect(SYSTEM_NEXT).toBe(SYSTEM);
     expect(VALUE).toEqual({ C: 1, CC: 0.75, N: 0.35, X: 0.25, R: 0 });
@@ -166,6 +166,21 @@ describe("the candidate instructions", () => {
     expect(SYSTEM_NEXT).not.toContain("CLARITY");
     expect(SYSTEM_NEXT).toContain("Give any figure, period, fee or place in the document's own words.");
     expect(SYSTEM_NEXT).toContain('A finding never uses the label names or judges the company');
+  });
+});
+
+describe("the event-10 sentences, now live (the PO, 24 Dec 2026)", () => {
+  it("makes the assignment clause that caps question 6 one of the two quotes (counsel, 24 Dec 2026)", () => {
+    expect(SYSTEM).toContain(
+      "A clause letting it assign its rights to its affiliates or group in general makes it CC at most, and the finding names it. When a clause on assigning the company's rights sets the cap on this question, one of the two quotes is that clause, and the finding names it.",
+    );
+  });
+
+  it("makes use of the person's content in the company's own advertising R on question 6, unless they opt in, and leaves names and logos out", () => {
+    expect(SYSTEM).toContain(
+      "or rights to use content for any purpose. Using the person's content in the company's own advertising, beyond promoting the person's own content, is R, unless the person opts in. A name, trademark or logo is not the person's content on this question.",
+    );
+    expect(SYSTEM).not.toContain("name or logo");
   });
 });
 
