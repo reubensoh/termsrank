@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { NEXT_VALUE, VALUE } from "@/lib/questions";
-import { NEXT_ADDITIONS, NEXT_VERSION, SYSTEM_NEXT, withAdditions } from "@/lib/reading-next";
+import { NEXT_VERSION, SYSTEM_NEXT } from "@/lib/reading-next";
 import { SYSTEM } from "@/lib/instructions";
 import { PROMPT_VERSION } from "@/lib/versions";
 import { byReader, compare, sameQuote, summary, type Trial, type TrialDoc } from "@/lib/trial";
@@ -19,12 +19,11 @@ const doc = (id: string, labels: string): TrialDoc => ({
 });
 
 describe("the candidate instructions", () => {
-  // Pin moved 24 Dec 2026: the candidate is event-10, the live event-9 text with two question 6 sentences added.
-  it("are event-10, the live text with sentences added and none removed, at the same marks (the PO, 24 Dec 2026)", () => {
-    expect(PROMPT_VERSION).toBe("event-9");
-    expect(NEXT_VERSION).toBe("event-10");
-    expect(SYSTEM_NEXT).toBe(withAdditions(SYSTEM, NEXT_ADDITIONS));
-    expect(SYSTEM_NEXT.length).toBe(SYSTEM.length + NEXT_ADDITIONS.reduce((n, a) => n + a.add.length, 0));
+  // Pin moved 24 Dec 2026: event-10 is now the live text, and the candidate is the live text again.
+  it("are now the live instructions, event-10, at the same marks (the PO, 24 Dec 2026)", () => {
+    expect(PROMPT_VERSION).toBe("event-10");
+    expect(NEXT_VERSION).toBe(PROMPT_VERSION);
+    expect(SYSTEM_NEXT).toBe(SYSTEM);
     expect(VALUE).toEqual({ C: 1, CC: 0.75, N: 0.35, X: 0.25, R: 0 });
     expect(NEXT_VALUE).toEqual(VALUE);
   });
@@ -170,43 +169,18 @@ describe("the candidate instructions", () => {
   });
 });
 
-describe("the event-10 candidate (the PO, 24 Dec 2026)", () => {
-  const after = (anchor: string, added: string) => {
-    const at = SYSTEM_NEXT.indexOf(anchor);
-    expect(at, anchor).toBeGreaterThanOrEqual(0);
-    expect(SYSTEM_NEXT.slice(at + anchor.length).startsWith(added), added).toBe(true);
-  };
-
-  it("adds each sentence right after its anchor, which appears once in the live text", () => {
-    expect(NEXT_ADDITIONS).toHaveLength(2);
-    for (const { after: anchor, add } of NEXT_ADDITIONS) {
-      expect(SYSTEM.split(anchor).length, anchor).toBe(2);
-      expect(SYSTEM).not.toContain(add.trim());
-      expect(add.startsWith(" "), add).toBe(true);
-      expect(add, add).not.toMatch(/[—–]/);
-      after(anchor, add);
-    }
-  });
-
-  it("fails loudly when an anchor is missing or appears twice", () => {
-    expect(() => withAdditions("one text", [{ after: "missing", add: " more" }])).toThrow("the anchor must appear once");
-    expect(() => withAdditions("a. a.", [{ after: "a.", add: " more" }])).toThrow("the anchor must appear once");
-    expect(withAdditions("First. Last.", [{ after: "First.", add: " Middle." }])).toBe("First. Middle. Last.");
-  });
-
+describe("the event-10 sentences, now live (the PO, 24 Dec 2026)", () => {
   it("makes the assignment clause that caps question 6 one of the two quotes (counsel, 24 Dec 2026)", () => {
-    after(
-      "A clause letting it assign its rights to its affiliates or group in general makes it CC at most, and the finding names it.",
-      " When a clause on assigning the company's rights sets the cap on this question, one of the two quotes is that clause, and the finding names it.",
+    expect(SYSTEM).toContain(
+      "A clause letting it assign its rights to its affiliates or group in general makes it CC at most, and the finding names it. When a clause on assigning the company's rights sets the cap on this question, one of the two quotes is that clause, and the finding names it.",
     );
   });
 
   it("makes use of the person's content in the company's own advertising R on question 6, unless they opt in, and leaves names and logos out", () => {
-    after(
-      "or rights to use content for any purpose.",
-      " Using the person's content in the company's own advertising, beyond promoting the person's own content, is R, unless the person opts in. A name, trademark or logo is not the person's content on this question.",
+    expect(SYSTEM).toContain(
+      "or rights to use content for any purpose. Using the person's content in the company's own advertising, beyond promoting the person's own content, is R, unless the person opts in. A name, trademark or logo is not the person's content on this question.",
     );
-    expect(SYSTEM_NEXT).not.toContain("name or logo");
+    expect(SYSTEM).not.toContain("name or logo");
   });
 });
 
