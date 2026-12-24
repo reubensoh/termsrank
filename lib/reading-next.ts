@@ -12,9 +12,9 @@ import { SYSTEM } from "./instructions";
 // - question 3: data the document says is aggregate or anonymised is not the person's data, but data keyed to a person,
 //   account, device, hashed email or advertising ID is;
 // - question 8: notice means notice before a closure takes effect; a no-refund clause on closing counts as keeping
-//   money, unless the company closes for the person's own serious or material breach after notice; closing for the
-//   person's insolvency, where they may also close for the company's, is not R on its own, but closing for any or no
-//   reason is R even when both sides may do it;
+//   money, except the fees for the rest of a fixed term the person chose, when the company closes for the person's own
+//   serious or material breach after notice; closing for the person's insolvency, where they may also close for the
+//   company's, is not R on its own, but closing for any or no reason is R even when both sides may do it;
 // - every finding opens with what the clause that sets the label says.
 // Live readings are unchanged until a switch-over makes this text SYSTEM.
 export const NEXT_VERSION: string = "event-9";
