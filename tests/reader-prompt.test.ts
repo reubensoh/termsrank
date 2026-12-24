@@ -100,8 +100,8 @@ describe("the reader's instructions", async () => {
   });
 
   it("carry a new prompt version, so older readings show their own", () => {
-    // Pin moved 24 Dec 2026: event-9 is live.
-    expect(PROMPT_VERSION).toBe("event-9");
+    // Pin moved 24 Dec 2026: event-10 is live.
+    expect(PROMPT_VERSION).toBe("event-10");
   });
 });
 
