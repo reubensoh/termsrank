@@ -9,6 +9,8 @@ import { SYSTEM } from "./instructions";
 // live rule still stands:
 // - question 5: a promise that changes reducing your rights need your explicit consent counts as notice with a period,
 //   and never lowers what the notice earns; the question is about the terms as a whole, not one feature's own terms;
+// - question 2: deletion after the person leaves that is left to the company's option or discretion is R, as in
+//   question 4, but a plain "may delete" is not R on its own;
 // - question 3: sharing only to stop fraud, cheating or abuse is not sharing for others' own purposes; data the
 //   document says is aggregate or anonymised is not the person's data, but data keyed to a person, account, device,
 //   hashed email or advertising ID is;
@@ -30,6 +32,10 @@ export const EVENT_9_ADDITIONS: readonly { after: string; add: string }[] = [
   {
     after: "Any wider exception, such as changes the company calls urgent, or for an emergency, harm or risk, makes it R. Either way, the finding names the exception in the document's own words.",
     add: " This question is about changes to the terms as a whole. A notice rule for one feature's own terms, fees or availability is not an exception to notice of changes to the terms, unless the document says it is, and the finding names it.",
+  },
+  {
+    after: "or keeps data after deletion beyond a stated legal need, other than a narrow item as in CC. The finding names any such item.",
+    add: " Words that leave deletion after the person leaves to the company's option or discretion, such as \"at our option\" or \"at our discretion\", are R, as in question 4. A plain \"may delete\" is not R on its own. The finding quotes the words.",
   },
   {
     after: "Running, securing and fixing the service is not tracking, nor are profiles used only to stop fraud or abuse.",
