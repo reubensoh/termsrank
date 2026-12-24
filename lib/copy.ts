@@ -190,7 +190,7 @@ const LEAGUE_NAME = {
 type LeagueName = keyof typeof LEAGUE_NAME;
 export const leagueHeading = (key: LeagueName) => `${LEAGUE_NAME[key][0].toUpperCase()}${LEAGUE_NAME[key].slice(1)}`; // no ", ranked": the PO, 18 Dec 2026
 export const rankLine = (ordinalPlace: string, count: number, key: LeagueName) => `${ordinalPlace} of ${count} in ${LEAGUE_NAME[key]}.`;
-// PENDING the PO's signature (24 Dec 2026): the score panel. The place and the table's median on one line.
+// Signed by the PO (25 Dec 2026): the score panel. The place and the table's median on one line.
 export const rankWithMedian = (ordinalPlace: string, count: number, key: LeagueName, median: number) =>
   `${ordinalPlace} of ${count} in ${LEAGUE_NAME[key]} (median ${median.toFixed(1)}).`;
 
@@ -360,7 +360,7 @@ export const readOnCard = (date: string) => `Read on ${date}`;
 export const OPEN_ROW = { full: "Read the full reading" } as const;
 export const scoredOn = (points: number) => `Scored on ${points}/8 points`;
 export const CLARITY_SCORE = "Clarity score";
-// PENDING the PO's signature (24 Dec 2026): the clarity block on the score panel. The median shows only from 5 documents.
+// Signed by the PO (25 Dec 2026): the clarity block on the score panel. The median shows only from 5 documents.
 export const CLARITY_NOT_SCORED = "Not part of the score.";
 export const clarityMedianLine = (median: number, key: LeagueName) => `Median ${median.toFixed(1)} in ${LEAGUE_NAME[key]}`;
 // The button that opens every point, then closes them. "Close all": the PO's words, 19 Dec 2026.
