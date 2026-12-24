@@ -193,7 +193,7 @@ describe("the event-9 candidate (the PO, 24 Dec 2026)", () => {
       back = back.replace(add, "");
     }
     expect(back).toBe(SYSTEM);
-    expect(EVENT_9_ADDITIONS).toHaveLength(5);
+    expect(EVENT_9_ADDITIONS).toHaveLength(6);
   });
 
   it("fails loudly when an anchor is missing or appears twice", () => {
@@ -218,6 +218,12 @@ describe("the event-9 candidate (the PO, 24 Dec 2026)", () => {
     expect(SYSTEM_NEXT).not.toContain("force majeure");
     // The live rule on wider exceptions still stands.
     expect(SYSTEM_NEXT).toContain("Any wider exception, such as changes the company calls urgent, or for an emergency, harm or risk, makes it R.");
+  });
+
+  it("does not count sharing only to stop fraud, cheating or abuse as sharing for others' own purposes (the PO, 24 Dec 2026)", () => {
+    expect(SYSTEM_NEXT).toContain(
+      "nor are profiles used only to stop fraud or abuse. Sharing only to stop fraud, cheating or abuse, such as telling others that an account was banned for it, is not sharing for others' own purposes. The finding names who receives it.",
+    );
   });
 
   it("treats aggregate or anonymised data as not the person's data on question 3, unless it can be identified again", () => {
