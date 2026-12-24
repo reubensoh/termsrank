@@ -9,7 +9,8 @@ import { SYSTEM } from "./instructions";
 // - when a clause on assigning the company's rights sets the cap, one of the two quotes is that clause, and the finding
 //   names it;
 // - using the person's content in the company's own advertising, beyond promoting the person's own content, is R,
-//   unless the person opts in. Naming a business customer is not advertising with its content (counsel, 24 Dec 2026).
+//   unless the person opts in. A name, trademark or logo is not the person's content on this question (counsel, 24 Dec
+//   2026): naming a business customer is not advertising with its content.
 // Live readings are unchanged until a switch-over makes this text SYSTEM.
 export const NEXT_VERSION: string = "event-10";
 
@@ -18,7 +19,7 @@ export const NEXT_VERSION: string = "event-10";
 export const NEXT_ADDITIONS: readonly { after: string; add: string }[] = [
   {
     after: "or rights to use content for any purpose.",
-    add: " Using the person's content in the company's own advertising, beyond promoting the person's own content, is R, unless the person opts in.",
+    add: " Using the person's content in the company's own advertising, beyond promoting the person's own content, is R, unless the person opts in. A name, trademark or logo is not the person's content on this question.",
   },
   {
     after: "A clause letting it assign its rights to its affiliates or group in general makes it CC at most, and the finding names it.",
