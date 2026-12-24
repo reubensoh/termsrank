@@ -222,7 +222,7 @@ describe("the event-9 candidate (the PO, 24 Dec 2026)", () => {
 
   it("makes deletion left to the company's option or discretion R on question 2, but not a plain may delete (the PO, 24 Dec 2026)", () => {
     expect(SYSTEM_NEXT).toContain(
-      "or keeps data after deletion beyond a stated legal need, other than a narrow item as in CC. The finding names any such item. Words that leave deletion after the person leaves to the company's option or discretion, such as \"at our option\" or \"at our discretion\", are R, as in question 4. A plain \"may delete\" is not R on its own. The finding quotes the words.",
+      "or keeps data after deletion beyond a stated legal need, other than a narrow item as in CC. The finding names any such item. Words that leave deletion after the person leaves to the company's option or discretion, such as \"at our option\" or \"at our discretion\", are R, as in question 4. A plain \"may delete\" or \"reserves the right to delete\" is not R on its own. The finding quotes the words.",
     );
     expect(SYSTEM).not.toContain("at our option");
   });
