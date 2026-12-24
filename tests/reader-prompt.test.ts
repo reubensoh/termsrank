@@ -92,8 +92,16 @@ describe("the reader's instructions", async () => {
     expect(request.system).not.toContain("8 Closing.");
   });
 
+  it("send the event-9 sentences, the ones the trial page tried (24 Dec 2026)", () => {
+    expect(request.system).toContain("A plain \"may delete\" or \"reserves the right to delete\" is not R on its own.");
+    expect(request.system).toContain("Sharing only to stop fraud, cheating or abuse, such as telling others that an account was banned for it, is not sharing for others' own purposes.");
+    expect(request.system).toContain("On closing, notice means notice before the closure takes effect");
+    expect(request.system).toContain("The first sentence says what the clause that sets the label says.");
+  });
+
   it("carry a new prompt version, so older readings show their own", () => {
-    expect(PROMPT_VERSION).toBe("event-8");
+    // Pin moved 24 Dec 2026: event-9 is live.
+    expect(PROMPT_VERSION).toBe("event-9");
   });
 });
 
