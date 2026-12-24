@@ -3,7 +3,7 @@ import { after } from "next/server";
 import { headers } from "next/headers";
 import { countsAsView, countView } from "@/lib/views";
 import { CLARITY_WEIGHTS, clarity, isMeasures, measure, type ClarityMeasures, type ClarityPart } from "@/lib/clarity";
-import { BUSY, CLARITY_HEADING, CLARITY_NOT_RANKED, CLARITY_TABLE, clarityWeightsLine, CLARITY_SCORE, scoredOn, FREE_USED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, SHARE, shareText, SITE, startsOn, adminHidden, AWAITING_OTHERS, AWAITING_OWN, DOC_POINTS_HEADING, HELD_LINE, SIGN_IN_TO_SEE, OVER_18, notYetInForce, companyLine, appliesLine, PASTE_OWN, rankLine } from "@/lib/copy";
+import { BUSY, CLARITY_HEADING, CLARITY_NOT_RANKED, CLARITY_TABLE, clarityWeightsLine, CLARITY_SCORE, CLARITY_NOT_SCORED, clarityMedianLine, scoredOn, FREE_USED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, SHARE, shareText, SITE, startsOn, adminHidden, AWAITING_OTHERS, AWAITING_OWN, DOC_POINTS_HEADING, HELD_LINE, SIGN_IN_TO_SEE, OVER_18, notYetInForce, companyLine, appliesLine, PASTE_OWN, rankLine, rankWithMedian } from "@/lib/copy";
 import { isUpcoming, longDate, tidyDate } from "@/lib/dates";
 import { pasteOwn, readPasted } from "@/app/actions";
 import { RegionFlags } from "@/app/_ui/region-flags";
@@ -18,7 +18,7 @@ import { PendingButton } from "@/app/_ui/pending-button";
 import { LinkedInIcon, XIcon } from "@/app/_ui/share-icons";
 import { OpenAll } from "@/app/_ui/open-all";
 import { LineMark } from "@/app/_ui/linemark";
-import { kindWords, leagueOf, loadLeague, ordinal } from "@/lib/league";
+import { kindWords, leagueOf, loadLeague, medianOf, MIN_FOR_MEDIAN, ordinal } from "@/lib/league";
 import { applies, labelWords, NOT_COVERED, PASTE_TRIES, POINTS, score, type DocType, type Label } from "@/lib/questions";
 import { sourceOf, versionsOf } from "@/lib/replaces";
 import { CARD, CARD_COLUMNS, shareOf } from "@/lib/share";
@@ -121,6 +121,9 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
   const median = league.median;
   const readOn = new Date(doc.read_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   const place = league.rows.find((d) => d.id === doc.id)?.rank;
+  // The clarity median of the same table, only from 5 documents with clarity, as for the score's median.
+  const clarities = league.rows.map((d) => d.clarity).filter((c): c is number => c != null);
+  const clarityMedian = clarities.length >= MIN_FOR_MEDIAN ? medianOf(clarities) : null;
   // The same company's documents held as not main ones, linked by name only, never ranked.
   const subs = await subDocumentsOf(doc.company, seesAdult(viewer ?? (await getViewer())));
   const back = key === "consumer-terms" ? "/" : `/?${new URLSearchParams({ ...(key.startsWith("business") ? { for: "business" } : {}), ...(key.endsWith("privacy") ? { kind: "privacy" } : {}) })}`;
@@ -211,29 +214,42 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
       </header>
 
       <section className="band">
-        <div className="big num">
-          {s.value.toFixed(1)}
-          <small> / 100</small>
-          <div className="bar">
-            <i style={{ width: `${s.value}%` }} />
-            {median != null && <u style={{ left: `${median}%` }} />}
-          </div>
-          {median != null && <span className="med">Median {median.toFixed(1)}</span>}
-        </div>
         <div>
+          <div className="big num">
+            {s.value.toFixed(1)}
+            <small> / 100</small>
+            <div className="bar">
+              <i style={{ width: `${s.value}%` }} />
+              {median != null && <u style={{ left: `${median}%` }} />}
+            </div>
+          </div>
           {/* Every complete reading is ranked (see tests/ranking.test.ts), so a missing place means missing points. */}
-          {place && (
-            <p>
-              <b>{rankLine(ordinal(place), league.rows.length, key)}</b>
+          {place ? (
+            <p className="rank">
+              <b>{median != null ? rankWithMedian(ordinal(place), league.rows.length, key, median) : rankLine(ordinal(place), league.rows.length, key)}</b>
             </p>
+          ) : (
+            median != null && <p className="rank">Median {median.toFixed(1)}</p>
           )}
-          <p>{scoredOn(s.applying)}</p>
-          {clear && (
-            <p className="clarity">
-              <a href="#clarity">{CLARITY_SCORE}</a>: <b className="num">{clear.score.toFixed(1)}</b>/100
-            </p>
-          )}
+          <p className="scored">{scoredOn(s.applying)}.</p>
         </div>
+        {clear && (
+          <div className="clar">
+            <p className="clar-head">
+              <a href="#clarity">{CLARITY_SCORE}</a>
+            </p>
+            <div className="mid num">
+              {clear.score.toFixed(1)}
+              <small> / 100</small>
+              <div className="bar">
+                <i style={{ width: `${clear.score}%` }} />
+                {clarityMedian != null && <u style={{ left: `${clarityMedian}%` }} />}
+              </div>
+            </div>
+            {clarityMedian != null && <p className="med">{clarityMedianLine(clarityMedian, key)}</p>}
+            <p className="scored">{CLARITY_NOT_SCORED}</p>
+          </div>
+        )}
       </section>
 
       <h2 className="ask">{DOC_POINTS_HEADING}</h2>
