@@ -35,6 +35,9 @@ describe("copy", () => {
     expect(copy.leagueHeading("consumer-terms")).toBe("Consumer terms of service");
     expect(copy.leagueHeading("business-privacy")).toBe("Business privacy policies");
     expect(copy.rankLine("19th", 20, "consumer-terms")).toBe("19th of 20 in consumer terms of service.");
+    expect(copy.rankWithMedian("31st", 48, "consumer-terms", 22.3)).toBe("31st of 48 in consumer terms of service (median 22.3).");
+    expect(copy.clarityMedianLine(41.25, "consumer-privacy")).toBe("Median 41.3 in consumer privacy policies");
+    expect(copy.CLARITY_NOT_SCORED).toBe("Not part of the score.");
   });
 
   it("names point 8 as the PO signed it, 19 Dec 2026", async () => {

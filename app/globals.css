@@ -229,7 +229,7 @@ table.board { --bx: 84px; --gap: 18px; --pad: 12px; width: 100%; table-layout: f
   .points summary svg { grid-column: 3; grid-row: 1; }
   .points .body { padding-left: 0; }
   .strip { grid-template-columns: repeat(4, 1fr); }
-  .band { grid-template-columns: 1fr; gap: 22px; } .band .big { font-size: 64px; }
+  .band { grid-template-columns: 1fr; gap: 22px; } .band .big { font-size: 64px; } .band .clar .mid { font-size: 34px; }
   .doc-head h1 { font-size: 38px; }
   .ask { font-size: 26px; padding-top: 40px; }
   .quotes blockquote { font-size: 19px; } .quotes.lg blockquote { font-size: 22px; }
@@ -283,8 +283,17 @@ table.board { --bx: 84px; --gap: 18px; --pad: 12px; width: 100%; table-layout: f
 
 .search button:disabled { opacity: 0.6; cursor: progress; }
 
-.band .clarity { margin-top: 0; }
-.band .clarity b { color: var(--ink); }
+/* The score panel (the PO, 24 Dec 2026): the place and median under the bar, then the points scored on, quieter.
+   Clarity on the right: about half the score's size and lighter, because it plays no part in the score. */
+.band .rank { margin: 18px 0 4px; }
+.band .scored { font-size: 14px; color: var(--ink-2); }
+.band .clar-head { font-size: 15px; margin-bottom: 12px; }
+.band .clar .mid { font-family: var(--serif), serif; font-size: 44px; line-height: 0.9; font-weight: 400; letter-spacing: -0.01em; color: var(--ink-2); }
+.band .clar .mid small { font-family: var(--sans), sans-serif; font-size: 14px; letter-spacing: 0; }
+.band .clar .bar { display: block; height: 6px; margin-top: 14px; max-width: 320px; }
+.band .clar .bar i { background: var(--ink-2); }
+.band .clar .bar u { width: 2px; margin-left: -1px; background: var(--ink); box-shadow: 0 0 0 1.5px var(--paper); }
+.band .clar .med { font-size: 13px; margin: 8px 0 4px; }
 .others { padding-top: 16px; }
 .others blockquote b { display: block; font-family: var(--sans), sans-serif; font-size: 15px; margin-bottom: 4px; }
 

@@ -2,8 +2,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 // Made up documents and readings: no real company, no fetched text.
-type Doc = { id: string; slug: string; company: string; title: string; doc_type: "terms" | "privacy"; service_kind: string; industry: string; score: { value: number; ranked: boolean } };
-const mk = (id: string, value: number, doc_type: Doc["doc_type"], service_kind: string): Doc => ({
+type Doc = { id: string; slug: string; company: string; title: string; doc_type: "terms" | "privacy"; service_kind: string; industry: string; score: { value: number; ranked: boolean }; clarity: number | null };
+const mk = (id: string, value: number, doc_type: Doc["doc_type"], service_kind: string, clarity: number | null = null): Doc => ({
   id,
   slug: id,
   company: `Sample ${id}`,
@@ -12,9 +12,11 @@ const mk = (id: string, value: number, doc_type: Doc["doc_type"], service_kind: 
   service_kind,
   industry: "Samples",
   score: { value, ranked: true },
+  clarity,
 });
 const docs = [
-  ...[90, 80, 70, 60, 50].map((v, i) => mk(`ct${i}`, v, "terms", "consumer")),
+  // Clarity 40 to 80 in consumer terms: a clarity median of 60. Business privacy has none.
+  ...[90, 80, 70, 60, 50].map((v, i) => mk(`ct${i}`, v, "terms", "consumer", 40 + i * 10)),
   // Scored so the median of all seven (80) differs from consumer terms' own (70).
   mk("bp0", 99, "privacy", "business"),
   mk("bp1", 95, "privacy", "business"),
@@ -76,8 +78,8 @@ const render = async (doc: ReturnType<typeof reading>) => {
 describe("the document page", () => {
   it("gives the place in the document's own league", async () => {
     const html = await render(reading("ct1", "terms", "consumer"));
-    expect(html).toContain("2nd of 5 in consumer terms of service.");
-    expect(html).toContain("Median 70.0");
+    // Pin moved 24 Dec 2026: the place and the median share one line (the PO).
+    expect(html).toContain('<p class="rank"><b>2nd of 5 in consumer terms of service (median 70.0).</b></p>');
     expect(html).toContain("left:70%");
     expect(html).toContain('<a aria-label="Back" class="arrow" href="/">←</a>');
     expect(html).not.toContain("League table");
@@ -245,7 +247,8 @@ describe("the score band and the share row", () => {
     // Terms are marked on 1 and 5 to 8. Here 2 to 5 are not found: only 5 of them counts.
     const points = doc.points.map((p) => (p.n >= 2 && p.n <= 5 ? { ...p, label: "X" } : p));
     const html = await open({ ...doc, points });
-    expect(html).toContain("<p>Scored on 5/8 points</p>");
+    // Pin moved 24 Dec 2026: quieter, under the place (the PO).
+    expect(html).toContain('<p class="scored">Scored on 5/8 points.</p>');
   });
 
   it("names every share icon for a screen reader", async () => {
@@ -261,10 +264,19 @@ describe("clarity", () => {
   // Grade 13 scores 50, 20 words a sentence 75, 25.2 minutes 70, 4 headings in 1,000 words 67, defined terms 100.
   const measures = { v: 2, words: 6000, sentences: 300, meanSentenceWords: 20, grade: 13, headings: 24, headingsPer1000: 4, definedTerms: 3, minutesToRead: 25.2 };
 
+  it("shows no clarity median for a table with fewer than 5 documents that have clarity (24 Dec 2026)", async () => {
+    const html = await open({ ...reading("bp1", "privacy", "business"), clarity: 12, clarity_measures: measures });
+    expect(html).toContain('<div class="mid num">65.8<small> / 100</small><div class="bar"><i style="width:65.8%"></i></div></div><p class="scored">Not part of the score.</p>');
+    expect(html).not.toContain("Median");
+  });
+
   it("shows the score and the sums behind it, from the measures kept", async () => {
     const html = await open({ ...reading("ct1", "terms", "consumer"), clarity: 12, clarity_measures: measures });
     // (50×2 + 75 + 70 + 67 + 100×0.5) ÷ 5.5 = 65.8. The AI's old number is never shown.
-    expect(html).toContain('<a href="#clarity">Clarity score</a>: <b class="num">65.8</b>/100');
+    // Pin moved 24 Dec 2026: clarity is its own block, larger, with its table's median and a line that it is not scored.
+    expect(html).toContain('<p class="clar-head"><a href="#clarity">Clarity score</a></p><div class="mid num">65.8<small> / 100</small>');
+    expect(html).toContain('<i style="width:65.8%"></i><u style="left:60%"></u>');
+    expect(html).toContain('<p class="med">Median 60.0 in consumer terms of service</p><p class="scored">Not part of the score.</p>');
     const sums = html.slice(html.indexOf('<section class="sec" id="clarity">'), html.indexOf("About this reading"));
     for (const row of [["Reading grade", "13.0", "50"], ["Sentence length", "20.0 words", "75"], ["Length", "25.2 min", "70"], ["Headings", "4.0 per 1,000 words", "67"], ["Defined terms", "3", "100"]])
       expect(sums).toContain(`<td>${row[0]}</td><td class="num">${row[1]}</td><td class="num">${row[2]}</td>`);
