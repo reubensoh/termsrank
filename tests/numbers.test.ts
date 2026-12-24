@@ -239,6 +239,10 @@ describe("the numbers page", () => {
     expect(html).toContain(ADMIN_NUMBERS.sets.all);
     expect(html).toContain('href="/d/alpha"');
     expect(html).not.toContain("example.test");
+    // Reading costs, with nothing logged this month.
+    expect(html).toContain(ADMIN_NUMBERS.spend);
+    expect(html).toContain(ADMIN_NUMBERS.spendRows.trials);
+    expect(html).toContain("0 for US$0.00");
   });
 
   it("shows scores by group, with how to read them, once a day with versions is kept", async () => {
@@ -270,5 +274,39 @@ describe("the numbers page", () => {
     const html = renderToStaticMarkup(await NumbersPage());
     expect(html).toContain(ADMIN_NUMBERS.movesWait);
     expect(html).toContain(ADMIN_NUMBERS.none);
+  });
+});
+
+describe("reading costs", async () => {
+  const { spend, monthStart } = await import("@/lib/numbers");
+  // 25 December 2026, 10:00 in Singapore.
+  const now = new Date("2026-12-25T02:00:00Z");
+
+  it("sum today and this month in Singapore days, at list price", () => {
+    const rows = [
+      // 25 Dec in Singapore (late on 24 Dec in UTC): today.
+      { at: "2026-12-24T17:00:00Z", input: 1_000_000, output: 100_000 },
+      // 24 Dec in Singapore: this month, not today.
+      { at: "2026-12-24T10:00:00Z", input: 500_000, output: 0 },
+      // 30 Nov in Singapore: neither.
+      { at: "2026-11-30T10:00:00Z", input: 9_000_000, output: 0 },
+    ];
+    const s = spend(rows, now);
+    // Opus 5.5: US$4 a million in, US$20 a million out.
+    expect(s.today).toEqual({ readings: 1, usd: 6 });
+    expect(s.month).toEqual({ readings: 2, usd: 8 });
+  });
+
+  it("price each trial by its own AI", () => {
+    const s = spend([{ at: "2026-12-25T01:00:00Z", model: "claude-sonnet-5-5", input: 1_000_000, output: 100_000 }], now);
+    expect(s.today.usd).toBe(3);
+  });
+
+  it("start the month on the first in Singapore", () => {
+    expect(monthStart(now)).toBe("2026-11-30T16:00:00.000Z");
+  });
+
+  it("show on the numbers page", () => {
+    expect(ADMIN_NUMBERS.spendCell(3, 0.5)).toBe("3 for US$0.50");
   });
 });
