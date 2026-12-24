@@ -13,5 +13,8 @@
 // notice; the question is about the terms as a whole. Q8: notice comes before a closure; closing for the person's
 // insolvency is not R on its own, closing for any reason is; no-refund on closing keeps money, except fixed-term fees
 // after the person's serious breach. Findings open with the clause that sets the label (the PO).
-export const PROMPT_VERSION = "event-9";
+// event-10 (24 Dec): two sentences added to question 6, none removed. When an assignment clause sets the cap, one of
+// the two quotes is that clause; using the person's content, name or logo in the company's own advertising is R
+// unless they opt in (the PO and counsel).
+export const PROMPT_VERSION = "event-10";
 export const MODEL = process.env.ANTHROPIC_MODEL || "claude-opus-5-5";
