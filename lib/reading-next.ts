@@ -9,8 +9,9 @@ import { SYSTEM } from "./instructions";
 // live rule still stands:
 // - question 5: a promise that changes reducing your rights need your explicit consent counts as notice with a period,
 //   and never lowers what the notice earns; the question is about the terms as a whole, not one feature's own terms;
-// - question 3: data the document says is aggregate or anonymised is not the person's data, but data keyed to a person,
-//   account, device, hashed email or advertising ID is;
+// - question 3: sharing only to stop fraud, cheating or abuse is not sharing for others' own purposes; data the
+//   document says is aggregate or anonymised is not the person's data, but data keyed to a person, account, device,
+//   hashed email or advertising ID is;
 // - question 8: notice means notice before a closure takes effect; a no-refund clause on closing counts as keeping
 //   money, except the fees for the rest of a fixed term the person chose, when the company closes for the person's own
 //   serious or material breach after notice; closing for the person's insolvency, where they may also close for the
@@ -29,6 +30,10 @@ export const EVENT_9_ADDITIONS: readonly { after: string; add: string }[] = [
   {
     after: "Any wider exception, such as changes the company calls urgent, or for an emergency, harm or risk, makes it R. Either way, the finding names the exception in the document's own words.",
     add: " This question is about changes to the terms as a whole. A notice rule for one feature's own terms, fees or availability is not an exception to notice of changes to the terms, unless the document says it is, and the finding names it.",
+  },
+  {
+    after: "Running, securing and fixing the service is not tracking, nor are profiles used only to stop fraud or abuse.",
+    add: " Sharing only to stop fraud, cheating or abuse, such as telling others that an account was banned for it, is not sharing for others' own purposes. The finding names who receives it.",
   },
   {
     after: "N: says it collects usage data for analytics or improvement with no stated limit, and nothing either way on profiles or ads; or says it shares with providers or affiliates, and nothing either way on sale or advertising.",
