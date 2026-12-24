@@ -111,7 +111,7 @@ export function visibleRows<T extends Scored>(league: League<T>, view: Pick<View
 }
 
 // What the tables read, all of it open to the public key (lib/columns.ts).
-export const LEAGUE_COLUMNS = "id, slug, url, replaces, company, title, doc_type, industry, service_kind, read_at, effective_on, parent, applies_to, clarity_measures, points(n, label)";
+export const LEAGUE_COLUMNS = "id, slug, url, replaces, company, title, doc_type, industry, service_kind, read_at, effective_on, parent, applies_to, clarity_measures, prompt_version, points(n, label)";
 
 // The documents the tables are made from, as the given client may see them.
 export const queryLeague = (supabase: Pick<ReturnType<typeof publicClient>, "from">) =>

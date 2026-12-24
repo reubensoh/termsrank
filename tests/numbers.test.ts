@@ -24,6 +24,7 @@ vi.mock("@/lib/supabase/server", () => {
       select: () => q,
       eq: (col: string, v: unknown) => ((rows = rows.filter((r) => r[col] === v)), q),
       gte: (col: string, v: string) => ((rows = rows.filter((r) => String(r[col]) >= v)), q),
+      not: (col: string, op: string, v: unknown) => ((rows = rows.filter((r) => (op === "is" && v === null ? r[col] != null : true))), q),
       in: (col: string, list: unknown[]) => ((rows = rows.filter((r) => list.includes(r[col]))), q),
       order: (col: string, o?: { ascending?: boolean }) => {
         rows.sort((a, b) => String(a[col]).localeCompare(String(b[col])) * (o?.ascending === false ? -1 : 1));
@@ -159,6 +160,51 @@ describe("loading the numbers", () => {
     expect(n.fresh.map((d) => d.id)).toEqual(["alpha", "bet"]);
   });
 
+  it("gives scores by table, country and industry, as everyone sees them, from days that say which instructions made them", async () => {
+    const kept = (day: string, id: string, score: number, version: string | null, seen_by = "public") => ({
+      day,
+      seen_by,
+      document_id: id,
+      league: "consumer-terms",
+      place: 1,
+      shared: false,
+      score: String(score),
+      version,
+    });
+    const ids = ["a", "b", "c", "d", "e"];
+    state.tables = {
+      documents: [
+        ...ids.map((id) => doc(id, 4, { applies_to: id === "a" ? "Singapore, Malaysia" : "Singapore" })),
+        doc("bet", 8, { industry: "Gambling" }),
+      ],
+      league_places: [
+        // A day before versions were kept is never compared with.
+        ...ids.map((id) => kept("2026-12-23", id, 10, null)),
+        ...ids.map((id, i) => kept("2026-12-24", id, 40 + i, "event-8")),
+        ...ids.map((id, i) => kept("2026-12-25", id, 50 + i, "event-8")),
+        kept("2026-12-25", "bet", 100, "event-8", "all"),
+      ],
+    };
+    const g = (await loadNumbers(NOW, (k) => `League ${k}`)).groups!;
+    expect([g.then, g.now]).toEqual(["2026-12-24", "2026-12-25"]);
+    expect(g.tables.map((s) => [s.name, s.n, s.median, s.change])).toEqual([
+      ["All tables", 5, 52, 10],
+      ["League consumer-terms", 5, 52, 10],
+    ]);
+    expect(g.countries.map((s) => [s.name, s.n])).toEqual([
+      ["Singapore", 5],
+      ["Malaysia", 1],
+    ]);
+    // Gambling is left out, as everyone sees the tables.
+    expect(g.industries.map((s) => s.name)).toEqual(["Shopping"]);
+  });
+
+  it("names no country when a document's region is empty", async () => {
+    const { countriesOf } = await import("@/lib/numbers");
+    expect(countriesOf(null)).toEqual([ADMIN_NUMBERS.noCountry]);
+    expect(countriesOf("singapore, the United States")).toEqual(["Singapore", "United States"]);
+  });
+
   it("waits for two days of places before it shows a move", async () => {
     state.tables = { league_places: [{ day: "2026-12-23", ...at("public", "alpha", 1) }] };
     expect((await loadNumbers(NOW)).placesOn).toBeNull();
@@ -193,6 +239,31 @@ describe("the numbers page", () => {
     expect(html).toContain(ADMIN_NUMBERS.sets.all);
     expect(html).toContain('href="/d/alpha"');
     expect(html).not.toContain("example.test");
+  });
+
+  it("shows scores by group, with how to read them, once a day with versions is kept", async () => {
+    const before = renderToStaticMarkup(await NumbersPage());
+    expect(before).toContain(ADMIN_NUMBERS.groupsWait);
+    state.tables = {
+      documents: ["a", "b", "c", "d", "e"].map((id) => doc(id, 4)),
+      league_places: ["a", "b", "c", "d", "e"].map((id, i) => ({
+        day: "2026-12-25",
+        seen_by: "public",
+        document_id: id,
+        league: "consumer-terms",
+        place: 1,
+        shared: false,
+        score: 40 + i,
+        version: "event-8",
+      })),
+    };
+    const html = renderToStaticMarkup(await NumbersPage());
+    expect(html).toContain(ADMIN_NUMBERS.groups);
+    expect(html).toContain(ADMIN_NUMBERS.groupsOn("25 December 2026", null));
+    for (const line of ADMIN_NUMBERS.groupsHow) expect(html).toContain(line.replace("'", "&#x27;"));
+    expect(html).toContain(ADMIN_NUMBERS.groupSets.countries);
+    expect(html).toContain(">42.0<");
+    expect(html).not.toContain(ADMIN_NUMBERS.groupCols.change);
   });
 
   it("says moves wait for two days of places", async () => {

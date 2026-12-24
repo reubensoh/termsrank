@@ -74,7 +74,7 @@ describe("the places of the day (23 Dec 2026)", () => {
     ];
     const rows = placesOf(leagueFrom(docs as never, false).leagues, "public");
     const at = (document_id: string, league: string, place: number, shared: boolean, score: number) =>
-      ({ seen_by: "public", document_id, league, place, shared, score });
+      ({ seen_by: "public", document_id, league, place, shared, score, version: null });
     expect(rows).toEqual(
       expect.arrayContaining([
         at("alpha", "consumer-terms", 1, false, 75),
@@ -91,13 +91,13 @@ describe("the places of the day (23 Dec 2026)", () => {
   it("keeps two sets: Gambling and Adult take places in all, and none in public", () => {
     const docs = [doc("alpha", 4), doc("bet", 7, { industry: "Gambling" }), doc("night", 6, { industry: "Adult" }), doc("kept", 8, { industry: "Held" })];
     expect(placesOf(leagueFrom(docs as never, false).leagues, "public")).toEqual([
-      { seen_by: "public", document_id: "alpha", league: "consumer-terms", place: 1, shared: false, score: 50 },
+      { seen_by: "public", document_id: "alpha", league: "consumer-terms", place: 1, shared: false, score: 50, version: null },
     ]);
     // A held document takes no place in either set.
     expect(placesOf(leagueFrom(docs as never, true).leagues, "all")).toEqual([
-      { seen_by: "all", document_id: "bet", league: "consumer-terms", place: 1, shared: false, score: 87.5 },
-      { seen_by: "all", document_id: "night", league: "consumer-terms", place: 2, shared: false, score: 75 },
-      { seen_by: "all", document_id: "alpha", league: "consumer-terms", place: 3, shared: false, score: 50 },
+      { seen_by: "all", document_id: "bet", league: "consumer-terms", place: 1, shared: false, score: 87.5, version: null },
+      { seen_by: "all", document_id: "night", league: "consumer-terms", place: 2, shared: false, score: 75, version: null },
+      { seen_by: "all", document_id: "alpha", league: "consumer-terms", place: 3, shared: false, score: 50, version: null },
     ]);
   });
 
@@ -106,9 +106,9 @@ describe("the places of the day (23 Dec 2026)", () => {
     expect(placesDay(new Date("2026-12-22T16:01:00Z"))).toBe("2026-12-23");
   });
 
-  it("saves both sets in one call: public as someone signed out reads them, all with the server key", async () => {
-    state.docs = [doc("alpha", 6), doc("bravo", 4), doc("bet", 8, { industry: "Gambling" })];
-    state.signedOut = [doc("alpha", 6), doc("bravo", 4)];
+  it("saves both sets in one call, with the instructions behind each score: public as someone signed out reads them, all with the server key", async () => {
+    state.docs = [doc("alpha", 6, { prompt_version: "event-8" }), doc("bravo", 4), doc("bet", 8, { industry: "Gambling" })];
+    state.signedOut = [doc("alpha", 6, { prompt_version: "event-8" }), doc("bravo", 4)];
     expect(await recordPlaces(new Date("2026-12-22T19:00:00Z"))).toEqual({ public: 2, all: 3 });
     expect(state.calls).toEqual([
       [
@@ -116,11 +116,11 @@ describe("the places of the day (23 Dec 2026)", () => {
         {
           p_day: "2026-12-23",
           p_rows: [
-            { seen_by: "public", document_id: "alpha", league: "consumer-terms", place: 1, shared: false, score: 75 },
-            { seen_by: "public", document_id: "bravo", league: "consumer-terms", place: 2, shared: false, score: 50 },
-            { seen_by: "all", document_id: "bet", league: "consumer-terms", place: 1, shared: false, score: 100 },
-            { seen_by: "all", document_id: "alpha", league: "consumer-terms", place: 2, shared: false, score: 75 },
-            { seen_by: "all", document_id: "bravo", league: "consumer-terms", place: 3, shared: false, score: 50 },
+            { seen_by: "public", document_id: "alpha", league: "consumer-terms", place: 1, shared: false, score: 75, version: "event-8" },
+            { seen_by: "public", document_id: "bravo", league: "consumer-terms", place: 2, shared: false, score: 50, version: null },
+            { seen_by: "all", document_id: "bet", league: "consumer-terms", place: 1, shared: false, score: 100, version: null },
+            { seen_by: "all", document_id: "alpha", league: "consumer-terms", place: 2, shared: false, score: 75, version: "event-8" },
+            { seen_by: "all", document_id: "bravo", league: "consumer-terms", place: 3, shared: false, score: 50, version: null },
           ],
         },
       ],
