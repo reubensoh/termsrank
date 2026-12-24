@@ -65,6 +65,11 @@ describe("the credits table", () => {
     expect(sql).toContain("payment_ref text unique");
     expect(sql).toContain("check (amount between 1 and 1000)");
   });
+
+  it("keeps a payment's row when its account is deleted, without the link to the person", () => {
+    expect(sql).toContain("user_id uuid references auth.users (id) on delete set null");
+    expect(sql).not.toMatch(/on delete cascade/);
+  });
 });
 
 describe("the readings left and the limit the database checks", async () => {
