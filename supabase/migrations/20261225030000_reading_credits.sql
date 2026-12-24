@@ -11,6 +11,8 @@ create table if not exists public.reading_credits (
   expires_at timestamptz,
   -- The payment that bought it, so one payment never gives readings twice.
   payment_ref text unique,
+  -- A refund ends the credit from this moment: readings already taken from it stay used, the rest go.
+  revoked_at timestamptz,
   created_at timestamptz not null default now()
 );
 create index if not exists reading_credits_user on public.reading_credits (user_id, created_at);

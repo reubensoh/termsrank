@@ -106,3 +106,17 @@ describe("the readings left and the limit the database checks", async () => {
     expect(await readingsLimit(db as never, { id: "a1", isAdmin: true })).toBeNull();
   });
 });
+
+describe("a refunded credit", async () => {
+  const { endsAt } = await import("@/lib/allowance");
+  it("ends when it was refunded, if that is sooner, so its unused readings go and those used stay used", () => {
+    expect(endsAt(null, null)).toBeNull();
+    expect(endsAt("2028-01-01T00:00:00Z", null)).toBe("2028-01-01T00:00:00Z");
+    expect(endsAt("2028-01-01T00:00:00Z", "2027-02-01T00:00:00Z")).toBe("2027-02-01T00:00:00Z");
+    expect(endsAt(null, "2027-02-01T00:00:00Z")).toBe("2027-02-01T00:00:00Z");
+    expect(endsAt("2027-01-01T00:00:00Z", "2027-02-01T00:00:00Z")).toBe("2027-01-01T00:00:00Z");
+    // Ten bought, two used, then refunded: the free readings are left, the pack is gone.
+    const ends = endsAt("2028-01-01T00:00:00Z", "2027-02-01T00:00:00Z");
+    expect(readingsLeft(3, [{ amount: 10, createdAt: "2027-01-01T00:00:00Z", expiresAt: ends }], ["2027-01-10T00:00:00Z", "2027-01-11T00:00:00Z"], now)).toBe(3);
+  });
+});

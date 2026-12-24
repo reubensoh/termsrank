@@ -15,10 +15,14 @@ export async function freeReadingsOf(db: SupabaseClient, viewer: Viewer) {
   return typeof data?.free_readings === "number" ? data.free_readings : FREE_READINGS;
 }
 
+// A refunded credit ends when it was refunded, if that is sooner than its own end.
+export const endsAt = (expires: string | null, revoked: string | null) =>
+  revoked === null ? expires : expires === null || Date.parse(revoked) < Date.parse(expires) ? revoked : expires;
+
 // Readings a person has beyond their free ones (a pack, a supporter's year, a paste reward). None until payments exist.
 async function creditsOf(db: SupabaseClient, viewer: Viewer): Promise<Credit[]> {
-  const { data } = await db.from("reading_credits").select("amount, expires_at, created_at").eq("user_id", viewer.id);
-  return Array.isArray(data) ? data.map((c) => ({ amount: c.amount, expiresAt: c.expires_at, createdAt: c.created_at })) : [];
+  const { data } = await db.from("reading_credits").select("amount, expires_at, revoked_at, created_at").eq("user_id", viewer.id);
+  return Array.isArray(data) ? data.map((c) => ({ amount: c.amount, expiresAt: endsAt(c.expires_at, c.revoked_at), createdAt: c.created_at })) : [];
 }
 
 // With credits, the order and dates of the readings used decide which grant each one took (lib/credits.ts).
