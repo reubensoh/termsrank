@@ -10,7 +10,8 @@
 // event-9 (24 Dec): sentences added, none removed. Q2: deletion left to the company's option is R, a plain right to
 // delete is not. Q3: sharing only to stop fraud, cheating or abuse is not sharing for others' purposes; aggregate or
 // anonymised data is not the person's data. Q5: a promise of consent before changes that reduce rights counts as
-// notice; the question is about the terms as a whole. Q8: notice comes before a closure; no-refund on closing keeps
-// money; when insolvency and any-reason closing are R. Findings open with the clause that sets the label (the PO).
+// notice; the question is about the terms as a whole. Q8: notice comes before a closure; closing for the person's
+// insolvency is not R on its own, closing for any reason is; no-refund on closing keeps money, except fixed-term fees
+// after the person's serious breach. Findings open with the clause that sets the label (the PO).
 export const PROMPT_VERSION = "event-9";
 export const MODEL = process.env.ANTHROPIC_MODEL || "claude-opus-5-5";
