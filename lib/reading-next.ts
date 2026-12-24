@@ -7,13 +7,14 @@ import { SYSTEM } from "./instructions";
 // event-9 (candidate, the PO, 24 Dec 2026): four labels split between readings of the same text, because the rules had
 // no answer for what the documents said. The candidate is the live text with sentences added and none removed, so every
 // live rule still stands:
-// - question 5: a promise that changes reducing your rights need your explicit consent counts as notice with a period;
-//   the question is about the terms as a whole, not one feature's own terms; an exception only for events outside the
-//   company's control, or for the person's own fault or breach, does not make it R;
-// - question 3: data the document says is aggregate or anonymised is not the person's data;
+// - question 5: a promise that changes reducing your rights need your explicit consent counts as notice with a period,
+//   and never lowers what the notice earns; the question is about the terms as a whole, not one feature's own terms;
+// - question 3: data the document says is aggregate or anonymised is not the person's data, but data keyed to a person,
+//   account, device, hashed email or advertising ID is;
 // - question 8: notice means notice before a closure takes effect; a no-refund clause on closing counts as keeping
-//   money, unless the company closes for the person's own serious or material breach after notice; a ground both
-//   sides share, such as insolvency, does not make it R on its own;
+//   money, unless the company closes for the person's own serious or material breach after notice; closing for the
+//   person's insolvency, where they may also close for the company's, is not R on its own, but closing for any or no
+//   reason is R even when both sides may do it;
 // - every finding opens with what the clause that sets the label says.
 // Live readings are unchanged until a switch-over makes this text SYSTEM.
 export const NEXT_VERSION: string = "event-9";
@@ -23,23 +24,19 @@ export const NEXT_VERSION: string = "event-9";
 export const EVENT_9_ADDITIONS: readonly { after: string; add: string }[] = [
   {
     after: "N: says it will tell people about material changes, with no period.",
-    add: " A promise that changes which reduce the person's rights will not apply without their explicit consent counts, for those changes, as notice with a stated period, so CC at most. The finding names the promise, and says the company decides which changes reduce rights.",
-  },
-  {
-    after: "An exception that lets material changes apply without notice only where the law requires it, to fix a security problem, or for changes that do not reduce the person's rights, does not make it R: the label stays what the notice earns.",
-    add: " Nor does an exception only for events outside the company's control, such as force majeure or a third party's act, or only for the person's own fault or breach: the label stays what the notice earns.",
+    add: " A promise that changes which reduce the person's rights will not apply without their explicit consent counts, for those changes, as notice with a stated period. On its own it earns CC at most. It never lowers what the notice earns, and an R ground elsewhere in this rule still makes it R. The finding names the promise in the document's own words, and says so if the company decides which changes reduce rights.",
   },
   {
     after: "Any wider exception, such as changes the company calls urgent, or for an emergency, harm or risk, makes it R. Either way, the finding names the exception in the document's own words.",
-    add: " This question is about changes to the terms as a whole. A notice rule for one feature's own terms, fees or availability is not an exception to notice of changes to the terms, unless the document says it is, and the finding may name it.",
+    add: " This question is about changes to the terms as a whole. A notice rule for one feature's own terms, fees or availability is not an exception to notice of changes to the terms, unless the document says it is, and the finding names it.",
   },
   {
     after: "N: says it collects usage data for analytics or improvement with no stated limit, and nothing either way on profiles or ads; or says it shares with providers or affiliates, and nothing either way on sale or advertising.",
-    add: " Data the document says is aggregate, anonymised or de-identified is not the person's data on this question. Keeping it, using it or sharing it for other purposes is N, and using it only to improve the service is CC. It is R if the document lets that data be identified again, or shares data at the level of the person. The finding quotes the document's own words on the form of the data, and names who may receive it. Other uses on this question are judged as above, and the lower label wins.",
+    add: " Data the document says is aggregate, anonymised or de-identified is not the person's data on this question. Keeping it, using it or sharing it for other purposes is N, and using it only to improve the service is CC. It is R if the document lets that data be identified again, or shares data at the level of the person. Data keyed to a person, account, device, hashed email or advertising ID is the person's data, whatever the document calls it. The finding quotes the document's own words on the form of the data, and names who may receive it. Other uses on this question are judged as above, and the lower label wins.",
   },
   {
     after: "The finding gives the reasons for closing in the document's own words, and says whether the person can get their data out.",
-    add: " On closing, notice means notice before the closure takes effect: a closure that takes effect on the notice itself is without notice. A ground that applies to both sides alike, such as insolvency, does not make it R on its own. A no-refund clause that applies when the company closes the account counts as keeping money. Keeping the fees for the rest of a fixed term the person chose, when the company closes for the person's own serious or material breach after notice, is not beyond fees for time used. Keeping them for any other closure is. The finding says which closures keep money.",
+    add: " On closing, notice means notice before the closure takes effect: a closure that takes effect on the notice itself is without notice. Closing because the person becomes insolvent, where the person may also close for the company's insolvency, does not make it R on its own. Closing for any or no reason is R even when both sides may do it. A no-refund clause that applies when the company closes the account counts as keeping money. Keeping the fees for the rest of a fixed term the person chose, when the company closes for the person's own serious or material breach after notice, is not beyond fees for time used. Keeping them for any other closure is. The finding says which closures keep money.",
   },
   {
     after: "Give any figure, period, fee or place in the document's own words.",
