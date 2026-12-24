@@ -8,12 +8,22 @@ import { firstDay } from "./trending";
 // included; and "public", as someone signed out sees them. A public post quotes the public places only.
 
 export type SeenBy = "public" | "all";
-export type PlaceRow = { seen_by: SeenBy; document_id: string; league: LeagueKey; place: number; shared: boolean; score: number };
+// version: the instructions that made the reading behind the score (24 Dec 2026), so a change of method is never read as
+// documents moving.
+export type PlaceRow = { seen_by: SeenBy; document_id: string; league: LeagueKey; place: number; shared: boolean; score: number; version: string | null };
 
 // One row per ranked document. A document that is not ranked has no place and no row.
-export function placesOf(leagues: Record<LeagueKey, League<Scored>>, seenBy: SeenBy): PlaceRow[] {
+export function placesOf(leagues: Record<LeagueKey, League<Scored & { prompt_version?: string | null }>>, seenBy: SeenBy): PlaceRow[] {
   return Object.values(leagues).flatMap((l) =>
-    l.rows.map((d) => ({ seen_by: seenBy, document_id: d.id, league: l.key, place: d.rank, shared: d.shared, score: d.score.value })),
+    l.rows.map((d) => ({
+      seen_by: seenBy,
+      document_id: d.id,
+      league: l.key,
+      place: d.rank,
+      shared: d.shared,
+      score: d.score.value,
+      version: d.prompt_version ?? null,
+    })),
   );
 }
 

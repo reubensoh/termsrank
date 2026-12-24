@@ -1,6 +1,9 @@
+import { ADMIN_NUMBERS } from "./copy";
+import { groupStats, type GroupRow, type GroupStat } from "./group-stats";
 import { isSignedInOnly } from "./industries";
 import { leagueFrom, queryLeague, type LeagueKey } from "./league";
 import type { SeenBy } from "./places";
+import { flagsOf } from "./region-address";
 import { publicClient, serverClient } from "./supabase/server";
 import { firstDay, topViewed } from "./trending";
 
@@ -80,6 +83,7 @@ type Doc = {
   title: string | null;
   doc_type: string;
   industry: string | null;
+  applies_to: string | null;
   replaces: string | null;
   read_at: string | null;
   created_at: string;
@@ -104,7 +108,60 @@ export type Numbers = {
   viewed: (Named & { views: number })[];
   fresh: (Named & { created_at: string })[];
   docs: Map<string, Named>;
+  groups: Groups | null;
 };
+
+export type Groups = { then: string | null; now: string; tables: GroupStat[]; countries: GroupStat[]; industries: GroupStat[] };
+
+// A document's countries: each place its region names, or none named. Names we know are spelt one way.
+export const NO_COUNTRY = ADMIN_NUMBERS.noCountry;
+export function countriesOf(appliesTo: string | null | undefined): string[] {
+  const parts = (appliesTo ?? "").split(",").map((p) => p.trim()).filter(Boolean);
+  if (!parts.length) return [NO_COUNTRY];
+  const known = flagsOf(appliesTo).map((f) => f.name);
+  return [...new Set(known.length === parts.length ? known : parts)];
+}
+
+export const ALL_TABLES = ADMIN_NUMBERS.allTables;
+
+// Scores by table, country and industry on the last day kept, as everyone sees the tables, and their move since the
+// day compared with: a week before, or the first day kept after it. Only days that say which instructions made each
+// score are used, so a change of method is never shown as documents moving.
+async function loadGroups(docs: Map<string, Doc>, leagueName: (k: LeagueKey) => string): Promise<Groups | null> {
+  const db = serverClient();
+  const { data: last } = await db.from("league_places").select("day").not("version", "is", null).order("day", { ascending: false }).limit(1);
+  const now = last?.[0]?.day as string | undefined;
+  if (!now) return null;
+  const weekBefore = new Date(Date.parse(`${now}T00:00:00Z`) - 7 * 24 * HOUR).toISOString().slice(0, 10);
+  const { data: first } = await db
+    .from("league_places")
+    .select("day")
+    .not("version", "is", null)
+    .gte("day", weekBefore)
+    .order("day")
+    .limit(1);
+  const then = (first?.[0]?.day as string | undefined) ?? null;
+  const days = then && then < now ? [then, now] : [now];
+  const { data, error } = await db
+    .from("league_places")
+    .select("day, document_id, league, score, version")
+    .eq("seen_by", "public")
+    .in("day", days);
+  if (error) throw new Error(`Numbers failed: ${error.message}`);
+  type Kept = { day: string; document_id: string; league: LeagueKey; score: number | string; version: string | null };
+  const rows = ((data ?? []) as Kept[]).map((r) => ({ ...r, score: Number(r.score), doc_type: r.league.endsWith("privacy") ? "privacy" : "terms" }));
+  const on = (day: string): GroupRow[] => rows.filter((r) => r.day === day);
+  const before = days.length === 2 ? on(days[0]) : null;
+  const league = new Map(rows.map((r) => [r.document_id, r.league]));
+  const doc = (id: string) => docs.get(id);
+  return {
+    then: days.length === 2 ? days[0] : null,
+    now,
+    tables: groupStats(on(now), before, (id) => [ALL_TABLES, ...(league.has(id) ? [leagueName(league.get(id)!)] : [])]),
+    countries: groupStats(on(now), before, (id) => countriesOf(doc(id)?.applies_to)),
+    industries: groupStats(on(now), before, (id) => [(doc(id)?.industry ?? "").trim() || ADMIN_NUMBERS.otherIndustry]),
+  };
+}
 
 // Every member, counted a page at a time. Only when each joined is kept; a member counts once their email is confirmed.
 async function memberTimes() {
@@ -131,11 +188,11 @@ async function placeDays(): Promise<{ then: string; now: string } | null> {
   return then && then < now ? { then, now } : null;
 }
 
-export async function loadNumbers(now = new Date()): Promise<Numbers> {
+export async function loadNumbers(now = new Date(), leagueName: (k: LeagueKey) => string = (k) => k): Promise<Numbers> {
   const db = serverClient();
   const weekAgo = new Date(now.getTime() - 7 * 24 * HOUR).toISOString();
   const [docsRes, runsRes, over18Res, viewsRes, members, days, signedOut] = await Promise.all([
-    db.from("documents").select("id, slug, company, title, doc_type, industry, replaces, read_at, created_at, status"),
+    db.from("documents").select("id, slug, company, title, doc_type, industry, applies_to, replaces, read_at, created_at, status"),
     db.from("reading_log").select("at"),
     db.from("over_18").select("ticked_at"),
     db.from("document_views").select("document_id, day, views").gte("day", firstDay(now)),
@@ -198,5 +255,6 @@ export async function loadNumbers(now = new Date()): Promise<Numbers> {
     // reading an older one again does not make it new.
     fresh: done.filter((d) => !d.replaces && d.created_at >= weekAgo).sort((a, b) => b.created_at.localeCompare(a.created_at)),
     docs: byId,
+    groups: await loadGroups(new Map(docs.map((d) => [d.id, d])), leagueName),
   };
 }

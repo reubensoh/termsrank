@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { ADMIN_NUMBERS as N, leagueHeading } from "@/lib/copy";
 import { longDate } from "@/lib/dates";
 import { kindWords } from "@/lib/league";
-import { loadNumbers, singaporeDay, type Move, type Named, type Window } from "@/lib/numbers";
+import type { GroupStat } from "@/lib/group-stats";
+import { loadNumbers, singaporeDay, type Groups, type Move, type Named, type Window } from "@/lib/numbers";
 import type { SeenBy } from "@/lib/places";
 import type { DocType } from "@/lib/questions";
 import { getViewer } from "@/lib/supabase/server";
@@ -15,7 +16,7 @@ export const dynamic = "force-dynamic";
 export default async function Page() {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
-  const n = await loadNumbers();
+  const n = await loadNumbers(new Date(), leagueHeading);
 
   const row = (label: string, w: Window) => (
     <tr key={label}>
@@ -78,6 +79,14 @@ export default async function Page() {
         ) : (
           (["public", "all"] as SeenBy[]).map((set) => <Moves key={set} set={set} list={n.moves[set]} docs={n.docs} />)
         )}
+      </section>
+
+      <section className="sec" id="groups">
+        <h2>
+          {N.groups}
+          {n.groups && <span>{N.groupsOn(longDate(n.groups.now), n.groups.then && longDate(n.groups.then))}</span>}
+        </h2>
+        {!n.groups ? <p>{N.groupsWait}</p> : <GroupTables g={n.groups} />}
       </section>
 
       <section className="sec" id="viewed">
@@ -182,6 +191,59 @@ function Moves({ set, list, docs }: { set: SeenBy; list: Move[]; docs: Map<strin
           </tbody>
         </table>
       )}
+    </>
+  );
+}
+
+const one = (x: number) => x.toFixed(1);
+
+function GroupTables({ g }: { g: Groups }) {
+  return (
+    <>
+      <p className="hint">{N.groupsHow.join(" ")}</p>
+      {(["tables", "countries", "industries"] as const).map((set) => (
+        <GroupTable key={set} title={N.groupSets[set]} list={g[set]} compared={!!g.then} />
+      ))}
+    </>
+  );
+}
+
+function GroupTable({ title, list, compared }: { title: string; list: GroupStat[]; compared: boolean }) {
+  return (
+    <>
+      <h3>{title}</h3>
+      <table className="mtable">
+        <thead>
+          <tr>
+            <th>{N.groupCols.name}</th>
+            <th className="num">{N.groupCols.n}</th>
+            <th className="num">{N.groupCols.split}</th>
+            <th className="num">{N.groupCols.median}</th>
+            <th className="num">{N.groupCols.average}</th>
+            <th className="num">{N.groupCols.range}</th>
+            {compared && <th className="num">{N.groupCols.change}</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {list.map((s) => (
+            <tr key={s.name}>
+              <td>{s.name}</td>
+              <td className="num">{s.n}</td>
+              <td className="num">
+                {s.terms}, {s.privacy}
+              </td>
+              <td className="num">{s.median == null ? "" : one(s.median)}</td>
+              <td className="num">{s.average == null ? "" : one(s.average)}</td>
+              <td className="num">{s.range ? `${one(s.range[0])} to ${one(s.range[1])}` : ""}</td>
+              {compared && (
+                <td className="num">
+                  {s.methodChanged ? N.methodChanged : s.change == null ? "" : s.change > 0 ? `▲ ${one(s.change)}` : s.change < 0 ? `▼ ${one(-s.change)}` : "0.0"}
+                </td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </>
   );
 }
