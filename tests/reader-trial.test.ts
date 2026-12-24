@@ -201,11 +201,12 @@ describe("the event-10 candidate (the PO, 24 Dec 2026)", () => {
     );
   });
 
-  it("makes use of the person's content, name or logo in the company's own advertising R on question 6, unless they opt in", () => {
+  it("makes use of the person's content in the company's own advertising R on question 6, unless they opt in, and leaves names and logos out", () => {
     after(
       "or rights to use content for any purpose.",
-      " Using the person's content, name or logo in the company's own advertising, beyond promoting the person's own content, is R, unless the person opts in.",
+      " Using the person's content in the company's own advertising, beyond promoting the person's own content, is R, unless the person opts in.",
     );
+    expect(SYSTEM_NEXT).not.toContain("name or logo");
   });
 });
 

@@ -8,8 +8,8 @@ import { SYSTEM } from "./instructions";
 // run read Anthropic's commercial terms as C, without the affiliate clause that caps them at CC:
 // - when a clause on assigning the company's rights sets the cap, one of the two quotes is that clause, and the finding
 //   names it;
-// - using the person's content, name or logo in the company's own advertising, beyond promoting the person's own
-//   content, is R, unless the person opts in.
+// - using the person's content in the company's own advertising, beyond promoting the person's own content, is R,
+//   unless the person opts in. Naming a business customer is not advertising with its content (counsel, 24 Dec 2026).
 // Live readings are unchanged until a switch-over makes this text SYSTEM.
 export const NEXT_VERSION: string = "event-10";
 
@@ -18,7 +18,7 @@ export const NEXT_VERSION: string = "event-10";
 export const NEXT_ADDITIONS: readonly { after: string; add: string }[] = [
   {
     after: "or rights to use content for any purpose.",
-    add: " Using the person's content, name or logo in the company's own advertising, beyond promoting the person's own content, is R, unless the person opts in.",
+    add: " Using the person's content in the company's own advertising, beyond promoting the person's own content, is R, unless the person opts in.",
   },
   {
     after: "A clause letting it assign its rights to its affiliates or group in general makes it CC at most, and the finding names it.",
