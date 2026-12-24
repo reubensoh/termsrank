@@ -38,7 +38,7 @@ describe("the method page", () => {
     const page = html();
     expect(page).toContain("<h3>Opt-outs and licences</h3>");
     for (const line of METHOD_STRICT) expect(page).toContain(line);
-    expect(PROMPT_VERSION).toBe("event-8");
+    expect(PROMPT_VERSION).toBe("event-9");
   });
 
   it("says the one standard, marks No promise either way at 35, and never calls the standard the law (21 Dec 2026)", () => {

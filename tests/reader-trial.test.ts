@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { NEXT_VALUE, VALUE } from "@/lib/questions";
-import { EVENT_9_ADDITIONS, NEXT_VERSION, SYSTEM_NEXT, withAdditions } from "@/lib/reading-next";
+import { NEXT_VERSION, SYSTEM_NEXT } from "@/lib/reading-next";
 import { SYSTEM } from "@/lib/instructions";
 import { PROMPT_VERSION } from "@/lib/versions";
 import { byReader, compare, sameQuote, summary, type Trial, type TrialDoc } from "@/lib/trial";
@@ -19,13 +19,11 @@ const doc = (id: string, labels: string): TrialDoc => ({
 });
 
 describe("the candidate instructions", () => {
-  // Pin moved 24 Dec 2026: the candidate is event-9, the live text with sentences added. Live stays event-8.
-  it("are event-9, the live text with sentences added and none removed, at the same marks (the PO, 24 Dec 2026)", () => {
-    expect(PROMPT_VERSION).toBe("event-8");
-    expect(NEXT_VERSION).toBe("event-9");
-    expect(SYSTEM_NEXT).not.toBe(SYSTEM);
-    expect(SYSTEM_NEXT).toBe(withAdditions(SYSTEM, EVENT_9_ADDITIONS));
-    expect(SYSTEM_NEXT.length).toBe(SYSTEM.length + EVENT_9_ADDITIONS.reduce((n, a) => n + a.add.length, 0));
+  // Pin moved 24 Dec 2026: event-9 is now the live text, and the candidate is the live text again.
+  it("are now the live instructions, event-9, at the same marks (the PO, 24 Dec 2026)", () => {
+    expect(PROMPT_VERSION).toBe("event-9");
+    expect(NEXT_VERSION).toBe(PROMPT_VERSION);
+    expect(SYSTEM_NEXT).toBe(SYSTEM);
     expect(VALUE).toEqual({ C: 1, CC: 0.75, N: 0.35, X: 0.25, R: 0 });
     expect(NEXT_VALUE).toEqual(VALUE);
   });
@@ -171,96 +169,61 @@ describe("the candidate instructions", () => {
   });
 });
 
-describe("the event-9 candidate (the PO, 24 Dec 2026)", () => {
-  const after = (anchor: string, added: string) => {
-    const at = SYSTEM_NEXT.indexOf(anchor);
-    expect(at, anchor).toBeGreaterThanOrEqual(0);
-    expect(SYSTEM_NEXT.slice(at + anchor.length).startsWith(added), added).toBe(true);
-  };
-
-  it("adds each sentence right after its anchor, which appears once in the live text", () => {
-    for (const { after: anchor, add } of EVENT_9_ADDITIONS) {
-      expect(SYSTEM.split(anchor).length, anchor).toBe(2);
-      expect(add.startsWith(" "), add).toBe(true);
-      after(anchor, add);
-    }
-  });
-
-  it("gives back the live text exactly when the additions are taken out", () => {
-    let back = SYSTEM_NEXT;
-    for (const { add } of EVENT_9_ADDITIONS) {
-      expect(back.split(add).length, add).toBe(2);
-      back = back.replace(add, "");
-    }
-    expect(back).toBe(SYSTEM);
-    expect(EVENT_9_ADDITIONS).toHaveLength(7);
-  });
-
-  it("fails loudly when an anchor is missing or appears twice", () => {
-    expect(() => withAdditions("one text", [{ after: "missing", add: " more" }])).toThrow("the anchor must appear once");
-    expect(() => withAdditions("a. a.", [{ after: "a.", add: " more" }])).toThrow("the anchor must appear once");
-    expect(withAdditions("First. Last.", [{ after: "First.", add: " Middle." }])).toBe("First. Middle. Last.");
-  });
-
+describe("the event-9 sentences, now live (the PO, 24 Dec 2026)", () => {
   it("counts a promise of consent before changes that reduce rights as notice with a period, CC at most", () => {
-    expect(SYSTEM_NEXT).toContain(
+    expect(SYSTEM).toContain(
       "A promise that changes which reduce the person's rights will not apply without their explicit consent counts, for those changes, as notice with a stated period. On its own it earns CC at most.",
     );
-    expect(SYSTEM_NEXT).toContain("It never lowers what the notice earns, and an R ground elsewhere in this rule still makes it R.");
-    expect(SYSTEM_NEXT).toContain("The finding names the promise in the document's own words, and says so if the company decides which changes reduce rights.");
+    expect(SYSTEM).toContain("It never lowers what the notice earns, and an R ground elsewhere in this rule still makes it R.");
+    expect(SYSTEM).toContain("The finding names the promise in the document's own words, and says so if the company decides which changes reduce rights.");
   });
 
   it("keeps question 5 on the terms as a whole, and adds no new exception that skips notice", () => {
-    expect(SYSTEM_NEXT).toContain("This question is about changes to the terms as a whole.");
-    expect(SYSTEM_NEXT).toContain(
+    expect(SYSTEM).toContain("This question is about changes to the terms as a whole.");
+    expect(SYSTEM).toContain(
       "A notice rule for one feature's own terms, fees or availability is not an exception to notice of changes to the terms, unless the document says it is, and the finding names it.",
     );
-    expect(SYSTEM_NEXT).not.toContain("force majeure");
+    expect(SYSTEM).not.toContain("force majeure");
     // The live rule on wider exceptions still stands.
-    expect(SYSTEM_NEXT).toContain("Any wider exception, such as changes the company calls urgent, or for an emergency, harm or risk, makes it R.");
+    expect(SYSTEM).toContain("Any wider exception, such as changes the company calls urgent, or for an emergency, harm or risk, makes it R.");
   });
 
   it("makes deletion left to the company's option or discretion R on question 2, but not a plain may delete (the PO, 24 Dec 2026)", () => {
-    expect(SYSTEM_NEXT).toContain(
+    expect(SYSTEM).toContain(
       "or keeps data after deletion beyond a stated legal need, other than a narrow item as in CC. The finding names any such item. Words that leave deletion after the person leaves to the company's option or discretion, such as \"at our option\" or \"at our discretion\", are R, as in question 4. A plain \"may delete\" or \"reserves the right to delete\" is not R on its own. The finding quotes the words.",
     );
-    expect(SYSTEM).not.toContain("at our option");
   });
 
   it("does not count sharing only to stop fraud, cheating or abuse as sharing for others' own purposes (the PO, 24 Dec 2026)", () => {
-    expect(SYSTEM_NEXT).toContain(
+    expect(SYSTEM).toContain(
       "nor are profiles used only to stop fraud or abuse. Sharing only to stop fraud, cheating or abuse, such as telling others that an account was banned for it, is not sharing for others' own purposes. The finding names who receives it.",
     );
   });
 
   it("treats aggregate or anonymised data as not the person's data on question 3, unless it can be identified again", () => {
-    expect(SYSTEM_NEXT).toContain("Data the document says is aggregate, anonymised or de-identified is not the person's data on this question.");
-    expect(SYSTEM_NEXT).toContain("Keeping it, using it or sharing it for other purposes is N, and using it only to improve the service is CC.");
-    expect(SYSTEM_NEXT).toContain("It is R if the document lets that data be identified again, or shares data at the level of the person.");
-    expect(SYSTEM_NEXT).toContain("Data keyed to a person, account, device, hashed email or advertising ID is the person's data, whatever the document calls it.");
-    expect(SYSTEM_NEXT).toContain("Other uses on this question are judged as above, and the lower label wins.");
+    expect(SYSTEM).toContain("Data the document says is aggregate, anonymised or de-identified is not the person's data on this question.");
+    expect(SYSTEM).toContain("Keeping it, using it or sharing it for other purposes is N, and using it only to improve the service is CC.");
+    expect(SYSTEM).toContain("It is R if the document lets that data be identified again, or shares data at the level of the person.");
+    expect(SYSTEM).toContain("Data keyed to a person, account, device, hashed email or advertising ID is the person's data, whatever the document calls it.");
+    expect(SYSTEM).toContain("Other uses on this question are judged as above, and the lower label wins.");
   });
 
   it("on closing, counts notice only before the closure, and a no-refund clause as keeping money unless for the person's own serious breach", () => {
-    expect(SYSTEM_NEXT).toContain("On closing, notice means notice before the closure takes effect: a closure that takes effect on the notice itself is without notice.");
-    expect(SYSTEM_NEXT).toContain(
+    expect(SYSTEM).toContain("On closing, notice means notice before the closure takes effect: a closure that takes effect on the notice itself is without notice.");
+    expect(SYSTEM).toContain(
       "Closing because the person becomes insolvent, where the person may also close for the company's insolvency, does not make it R on its own. Closing for any or no reason is R even when both sides may do it.",
     );
-    expect(SYSTEM_NEXT).not.toContain("both sides alike");
+    expect(SYSTEM).not.toContain("both sides alike");
     // The live rule on closing for any or no reason still stands.
-    expect(SYSTEM_NEXT).toContain("R: can close the account for any or no reason;");
-    expect(SYSTEM_NEXT).toContain("A no-refund clause that applies when the company closes the account counts as keeping money.");
-    expect(SYSTEM_NEXT).toContain(
+    expect(SYSTEM).toContain("R: can close the account for any or no reason;");
+    expect(SYSTEM).toContain("A no-refund clause that applies when the company closes the account counts as keeping money.");
+    expect(SYSTEM).toContain(
       "Keeping the fees for the rest of a fixed term the person chose, when the company closes for the person's own serious or material breach after notice, is not beyond fees for time used. Keeping them for any other closure is.",
     );
   });
 
   it("opens every finding with what the clause that sets the label says", () => {
-    expect(SYSTEM_NEXT).toContain("The first sentence says what the clause that sets the label says. Anything else comes after it.");
-  });
-
-  it("adds no dash", () => {
-    for (const { add } of EVENT_9_ADDITIONS) expect(add, add).not.toMatch(/[—–]/);
+    expect(SYSTEM).toContain("The first sentence says what the clause that sets the label says. Anything else comes after it.");
   });
 });
 
