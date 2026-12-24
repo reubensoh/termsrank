@@ -3,6 +3,7 @@ import { groupStats, type GroupRow, type GroupStat } from "./group-stats";
 import { isSignedInOnly } from "./industries";
 import { leagueFrom, queryLeague, type LeagueKey } from "./league";
 import type { SeenBy } from "./places";
+import { costOf } from "./readers";
 import { flagsOf } from "./region-address";
 import { publicClient, serverClient } from "./supabase/server";
 import { firstDay, topViewed } from "./trending";
@@ -42,6 +43,33 @@ export function busiest(times: (string | null | undefined)[]): { day: string; co
   for (const [day, count] of per) if (!best || count > best.count || (count === best.count && day < best.day)) best = { day, count };
   return best;
 }
+
+// What readings cost at list price (the PO and the CFO, 25 Dec 2026): today and this month, in Singapore days, from
+// the tokens each reading used. A live reading has no model of its own in the log, so it is priced as the live model.
+export type Spend = { readings: number; usd: number };
+export type TokenRow = { at: string; model?: string | null; input: number; output: number };
+
+export function spend(rows: TokenRow[], now: Date): { today: Spend; month: Spend } {
+  const day = singaporeDay(now.toISOString());
+  const month = day.slice(0, 7);
+  const out = { today: { readings: 0, usd: 0 }, month: { readings: 0, usd: 0 } };
+  for (const r of rows) {
+    if (!r.at || Number.isNaN(Date.parse(r.at))) continue;
+    const on = singaporeDay(r.at);
+    if (on.slice(0, 7) !== month) continue;
+    const usd = costOf(r.model ?? null, r.input ?? 0, r.output ?? 0) ?? 0;
+    out.month.readings++;
+    out.month.usd += usd;
+    if (on === day) {
+      out.today.readings++;
+      out.today.usd += usd;
+    }
+  }
+  return out;
+}
+
+// The first moment of this month in Singapore.
+export const monthStart = (now: Date) => new Date(`${singaporeDay(now.toISOString()).slice(0, 7)}-01T00:00:00+08:00`).toISOString();
 
 export const nextMilestone = (n: number) => MILESTONES.find((m) => m > n) ?? null;
 
@@ -109,6 +137,7 @@ export type Numbers = {
   fresh: (Named & { created_at: string })[];
   docs: Map<string, Named>;
   groups: Groups | null;
+  spend: { live: { today: Spend; month: Spend }; trials: { today: Spend; month: Spend } };
 };
 
 export type Groups = { then: string | null; now: string; tables: GroupStat[]; countries: GroupStat[]; industries: GroupStat[] };
@@ -191,16 +220,17 @@ async function placeDays(): Promise<{ then: string; now: string } | null> {
 export async function loadNumbers(now = new Date(), leagueName: (k: LeagueKey) => string = (k) => k): Promise<Numbers> {
   const db = serverClient();
   const weekAgo = new Date(now.getTime() - 7 * 24 * HOUR).toISOString();
-  const [docsRes, runsRes, over18Res, viewsRes, members, days, signedOut] = await Promise.all([
+  const [docsRes, runsRes, over18Res, viewsRes, members, days, signedOut, trialsRes] = await Promise.all([
     db.from("documents").select("id, slug, company, title, doc_type, industry, applies_to, replaces, read_at, created_at, status"),
-    db.from("reading_log").select("at"),
+    db.from("reading_log").select("at, input_tokens, output_tokens"),
     db.from("over_18").select("ticked_at"),
     db.from("document_views").select("document_id, day, views").gte("day", firstDay(now)),
     memberTimes(),
     placeDays(),
     queryLeague(publicClient()),
+    db.from("reader_trials").select("created_at, model, input_tokens, output_tokens").gte("created_at", monthStart(now)),
   ]);
-  const failed = docsRes.error ?? runsRes.error ?? over18Res.error ?? viewsRes.error ?? signedOut.error;
+  const failed = docsRes.error ?? runsRes.error ?? over18Res.error ?? viewsRes.error ?? signedOut.error ?? trialsRes.error;
   if (failed) throw new Error(`Numbers failed: ${failed.message}`);
 
   const docs = (docsRes.data ?? []) as Doc[];
@@ -256,5 +286,12 @@ export async function loadNumbers(now = new Date(), leagueName: (k: LeagueKey) =
     fresh: done.filter((d) => !d.replaces && d.created_at >= weekAgo).sort((a, b) => b.created_at.localeCompare(a.created_at)),
     docs: byId,
     groups: await loadGroups(new Map(docs.map((d) => [d.id, d])), leagueName),
+    spend: {
+      live: spend((runsRes.data ?? []).map((r) => ({ at: r.at, input: r.input_tokens, output: r.output_tokens })), now),
+      trials: spend(
+        (trialsRes.data ?? []).map((r) => ({ at: r.created_at, model: r.model, input: r.input_tokens ?? 0, output: r.output_tokens ?? 0 })),
+        now,
+      ),
+    },
   };
 }

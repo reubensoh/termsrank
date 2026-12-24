@@ -69,6 +69,29 @@ export default async function Page() {
         {N.notes.runs} {N.notes.members} {N.notes.views}
       </p>
 
+      <section className="sec" id="spend">
+        <h2>{N.spend}</h2>
+        <table className="mtable numbers">
+          <thead>
+            <tr>
+              <th>{N.spendCols.what}</th>
+              <th className="num">{N.spendCols.today}</th>
+              <th className="num">{N.spendCols.month}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(["live", "trials"] as const).map((k) => (
+              <tr key={k}>
+                <td>{N.spendRows[k]}</td>
+                <td className="num">{N.spendCell(n.spend[k].today.readings, n.spend[k].today.usd)}</td>
+                <td className="num">{N.spendCell(n.spend[k].month.readings, n.spend[k].month.usd)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="hint">{N.spendNote}</p>
+      </section>
+
       <section className="sec" id="moves">
         <h2>
           {N.moves}

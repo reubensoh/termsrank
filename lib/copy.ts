@@ -607,6 +607,12 @@ export const ADMIN_NUMBERS = {
   viewed: "Most viewed, last 7 days",
   viewedCols: { doc: "Document", industry: "Industry", views: "Views" },
   fresh: "New this week",
+  // PENDING the PO's signature (25 Dec 2026): admins only, what readings cost.
+  spend: "Reading costs",
+  spendCols: { what: "Readings", today: "Today", month: "This month" },
+  spendRows: { live: "Live readings", trials: "Trials" },
+  spendCell: (readings: number, usd: number) => `${readings} for US$${usd.toFixed(2)}`,
+  spendNote: "At list price, from the tokens each reading used. Days are Singapore days. Live readings are priced as the live AI. The facts call is not counted.",
   freshCols: { doc: "Document", industry: "Industry", added: "Added" },
   none: "None yet.",
   noIndustry: "Not sorted",
