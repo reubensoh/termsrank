@@ -23,6 +23,7 @@ import { CATCH_UP_AT_ONCE, catchUpList } from "@/lib/catch-up";
 import { readDocument } from "@/lib/reading";
 import { drawRow, keepDraw, tokens } from "@/lib/draws";
 import { NEXT_VERSION } from "@/lib/reading-next";
+import { loadHeld, payload } from "@/lib/settle-held";
 import { readerOf } from "@/lib/readers";
 import { TRIAL_AT_ONCE } from "@/lib/trial";
 import { readingsOn } from "@/lib/readings-switch";
@@ -495,4 +496,23 @@ export async function runTrial(form: FormData) {
     for (let i = 0; i < jobs.length; i += 3) await Promise.all(jobs.slice(i, i + 3).map(one));
   });
   redirect(`/admin/trial?started=${jobs.length}&reader=${encodeURIComponent(reader.model)}`);
+}
+
+// Admin: settle the documents read before reading twice, all at once, from the readings already held (the PO, 25 Dec
+// 2026). The plan is worked out again here, and nothing is written unless it matches the audit exactly. The database
+// writes every document or none, and only once.
+export async function settleHeld() {
+  const viewer = await getViewer();
+  if (!viewer?.isAdmin) redirect("/");
+  const db = serverClient();
+  const { plan, settled, ready } = await loadHeld(db, PROMPT_VERSION);
+  if (!ready) redirect("/admin/settle?problem=failed");
+  if (settled) redirect("/admin/settle?problem=already");
+  if (!plan.ok) redirect("/admin/settle?problem=plan");
+  const { error } = await db.rpc("settle_held", { p_docs: payload(plan) });
+  if (error) {
+    console.error("settling failed", error.message);
+    redirect("/admin/settle?problem=failed");
+  }
+  redirect("/admin/settle?done=1");
 }
