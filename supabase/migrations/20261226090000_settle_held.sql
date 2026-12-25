@@ -37,16 +37,22 @@ begin
       raise exception 'Document % changed after the plan was printed.', doc_id;
     end if;
 
+    -- All three readings read the same stored text with event-10. The live reading's fingerprint must be the stored
+    -- text's. The stored text changes only in save_reading, which sets read_at in the same transaction, so a held
+    -- reading made after read_at read that same text: the trial page reads only the stored text.
     select encode(sha256(convert_to(t.body, 'UTF8')), 'hex') into hash from public.document_texts t where t.document_id = doc_id;
-    if hash is null or (doc.text_hash is not null and doc.text_hash <> hash) then
+    if hash is null or doc.text_hash is null or doc.text_hash <> hash then
       raise exception 'Document % has no text, or not the text it was read from.', doc_id;
     end if;
+    if doc.prompt_version is distinct from 'event-10' then
+      raise exception 'Document % was not read with event-10.', doc_id;
+    end if;
 
-    -- The two held readings: this document's, by the live reader and instructions, made after its live reading.
+    -- The two held readings: this document's, by the live reader with event-10, made after its live reading.
     if (select count(*) from public.reader_trials r
         where r.id in (select (x #>> '{}')::uuid from jsonb_array_elements(d->'trials') x)
           and r.document_id = doc_id and r.error is null and r.points is not null
-          and coalesce(r.model, doc.model) = doc.model and r.version = doc.prompt_version
+          and coalesce(r.model, doc.model) = doc.model and r.version = 'event-10'
           and r.created_at > doc.read_at) <> 2 then
       raise exception 'Document % does not have its two held readings.', doc_id;
     end if;

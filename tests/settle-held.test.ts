@@ -154,6 +154,11 @@ describe("the database side of settling", () => {
     expect(sql).toMatch(/'trial', coalesce\(r\.model/);
     expect(sql).toContain("r.created_at > doc.read_at");
   });
+  it("refuses unless all three readings read the same stored text with event-10", () => {
+    expect(sql).toContain("doc.text_hash is null or doc.text_hash <> hash");
+    expect(sql).toContain("doc.prompt_version is distinct from 'event-10'");
+    expect(sql).toContain("r.version = 'event-10'");
+  });
   it("is the server's alone, and the kept readings stay closed to the public", () => {
     expect(sql).toContain("revoke execute on function public.settle_held(jsonb) from public, anon, authenticated;");
     expect(sql).toContain("revoke execute on function public.held_settled() from public, anon, authenticated;");
