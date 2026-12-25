@@ -21,6 +21,7 @@ import { cleanAddress, findByAddress } from "@/lib/repeats";
 import { isPasteHow } from "@/lib/copy";
 import { CATCH_UP_AT_ONCE, catchUpList } from "@/lib/catch-up";
 import { readDocument } from "@/lib/reading";
+import { drawRow, keepDraw, tokens } from "@/lib/draws";
 import { NEXT_VERSION } from "@/lib/reading-next";
 import { readerOf } from "@/lib/readers";
 import { TRIAL_AT_ONCE } from "@/lib/trial";
@@ -482,14 +483,9 @@ export async function runTrial(form: FormData) {
     const one = async (d: { id: string; url: string }) => {
       try {
         const r = await readDocument(body.get(d.id)!, d.url, "next", reader.model);
-        await db.from("reader_trials").insert({
-          document_id: d.id,
-          version: NEXT_VERSION,
-          model: reader.model,
-          points: r.points,
-          input_tokens: r.usage.input_tokens,
-          output_tokens: r.usage.output_tokens,
-        });
+        await db.from("reader_trials").insert({ document_id: d.id, version: NEXT_VERSION, model: reader.model, points: r.points, ...tokens(r.usage) });
+        // Kept with every other reading. What the quote check left out stays in that table, and the trial page never shows it.
+        await keepDraw(db, drawRow(d.id, r, { role: "trial", model: reader.model, promptVersion: NEXT_VERSION, text: body.get(d.id) }));
       } catch (e) {
         await db
           .from("reader_trials")

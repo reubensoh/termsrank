@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PERSON_ONLY } from "@/lib/industries";
 import { textHash } from "@/lib/repeats";
+import { MODEL, PROMPT_VERSION } from "@/lib/versions";
 
 // Made up readings only. Nothing is fetched and no model is called.
 const state = vi.hoisted(() => ({
@@ -13,6 +14,7 @@ const state = vi.hoisted(() => ({
   refuse: false,
   home: false,
   saveFails: false,
+  drawFails: false,
   published: [] as Record<string, unknown>[],
   calls: [] as { table: string; op: string; value?: unknown }[],
   sameText: null as null | { id: string; slug: string },
@@ -61,6 +63,8 @@ vi.mock("@/lib/reading", () => ({
       recourse: { beyondService: false, bindsOthers: state.raised, reachOther: "silent", injuryDeath: "silent", limits: [], quotes: [] },
       raised: state.raised,
       points: [6, 7].map((n) => ({ n, label: "R", finding: "", quotes: [] })),
+      said: [{ n: 6, label: "R" }],
+      dropped: [{ n: 7, label: "C", text: "Words the AI made up.", section: "" }],
       usage: { input_tokens: 0, output_tokens: 0 },
     };
   },
@@ -98,7 +102,7 @@ vi.mock("@/lib/supabase/server", () => ({
       }),
       insert: async (value: unknown) => {
         state.calls.push({ table, op: "insert", value });
-        return { error: null };
+        return { error: table === "reading_draws" && state.drawFails ? { message: "statement timeout" } : null };
       },
     }),
   }),
@@ -115,7 +119,7 @@ const read = () => runReading("doc-1", "https://shop.test/terms", "pasted text")
 
 beforeEach(() => {
   Object.assign(follow, { calls: [], result: true });
-  Object.assign(state, { before: null, answer: "Other", publicBody: false, raised: false, fail: false, refuse: false, home: false, saveFails: false, published: [], calls: [], sameText: null, moved: null, page: {} });
+  Object.assign(state, { before: null, answer: "Other", publicBody: false, raised: false, fail: false, refuse: false, home: false, saveFails: false, drawFails: false, published: [], calls: [], sameText: null, moved: null, page: {} });
 });
 
 describe("saving a reading", () => {
@@ -363,9 +367,34 @@ describe("the reading log (22 Dec 2026)", () => {
     await runReading("doc-1", "https://shop.test/terms", "pasted text", { again: true, changed: true });
     const logs = state.calls.filter((c) => c.table === "reading_log").map((c) => c.value);
     expect(logs).toEqual([
-      { document_id: "doc-1", why: "first", input_tokens: 0, output_tokens: 0 },
-      { document_id: "doc-1", why: "again", input_tokens: 0, output_tokens: 0 },
-      { document_id: "doc-1", why: "change", input_tokens: 0, output_tokens: 0 },
+      { document_id: "doc-1", why: "first", input_tokens: 0, output_tokens: 0, cache_write_tokens: 0, cache_read_tokens: 0 },
+      { document_id: "doc-1", why: "again", input_tokens: 0, output_tokens: 0, cache_write_tokens: 0, cache_read_tokens: 0 },
+      { document_id: "doc-1", why: "change", input_tokens: 0, output_tokens: 0, cache_write_tokens: 0, cache_read_tokens: 0 },
     ]);
+  });
+});
+
+describe("every reading is kept (the PO, 25 Dec 2026)", () => {
+  it("keeps each reading as its own row, a reading again included, with the dropped quotes and the text's fingerprint", async () => {
+    await read();
+    await runReading("doc-1", "https://shop.test/terms", "pasted text", { again: true });
+    const draws = state.calls.filter((c) => c.table === "reading_draws").map((c) => c.value as Record<string, unknown>);
+    expect(draws).toHaveLength(2);
+    expect(draws.map((d) => [d.role, d.why])).toEqual([
+      ["first", "first"],
+      ["first", "again"],
+    ]);
+    for (const d of draws) {
+      expect(d).toMatchObject({ document_id: "doc-1", model: MODEL, prompt_version: PROMPT_VERSION, said: [{ n: 6, label: "R" }] });
+      expect(d.dropped).toEqual([{ n: 7, label: "C", text: "Words the AI made up.", section: "" }]);
+      expect(d.text_hash).toMatch(/^[0-9a-f]{64}$/);
+    }
+  });
+
+  it("is no failed reading when keeping it fails", async () => {
+    state.drawFails = true;
+    await read();
+    expect(updates().find((u) => u.status === "failed")).toBeUndefined();
+    expect(state.calls.filter((c) => c.table === "save_reading")).toHaveLength(1);
   });
 });

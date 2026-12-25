@@ -23,6 +23,8 @@ export type Trial = {
   error: string | null;
   input_tokens?: number | null;
   output_tokens?: number | null;
+  cache_write_tokens?: number | null;
+  cache_read_tokens?: number | null;
   created_at: string;
 };
 
@@ -68,7 +70,7 @@ export function compare(docs: TrialDoc[], trials: Trial[], tried?: string) {
           quoteMoved: !sameQuote(old?.quotes, will?.quotes),
         };
       });
-      const cost = trial.input_tokens != null && trial.output_tokens != null ? costOf(trial.model, trial.input_tokens, trial.output_tokens) : null;
+      const cost = trial.input_tokens != null && trial.output_tokens != null ? costOf(trial.model, trial.input_tokens, trial.output_tokens, trial.cache_write_tokens ?? 0, trial.cache_read_tokens ?? 0) : null;
       return {
         ...d,
         league: leagueOf({ service_kind: d.service_kind, doc_type: type } as never),

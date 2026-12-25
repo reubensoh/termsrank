@@ -11,11 +11,11 @@ import { MODEL, PROMPT_VERSION } from "./versions";
 import { READINGS_OFF, readingsOn } from "./readings-switch";
 import { PERSON_ONLY } from "./industries";
 import { addressKey, findByAddress, findSameText, textHash } from "./repeats";
+import { drawRow, keepDraw, tokens, type Usage } from "./draws";
 
-type Usage = { input_tokens?: number | null; output_tokens?: number | null };
 async function logReading(db: ReturnType<typeof serverClient>, documentId: string, why: "first" | "again" | "change", usage: Usage) {
   try {
-    await db.from("reading_log").insert({ document_id: documentId, why, input_tokens: usage.input_tokens ?? 0, output_tokens: usage.output_tokens ?? 0 });
+    await db.from("reading_log").insert({ document_id: documentId, why, ...tokens(usage) });
   } catch (e) {
     console.error("reading log failed", e);
   }
@@ -60,7 +60,10 @@ export async function runReading(
     await db.from("documents").update({ ai_used: true }).eq("id", documentId);
     console.log("reading", url, reading.usage.input_tokens, reading.usage.output_tokens);
     // What each reading costs, kept so the spend can be watched (the PO, 22 Dec 2026). A failure here is no failed reading.
-    await logReading(db, documentId, opts.changed ? "change" : opts.again ? "again" : "first", reading.usage);
+    const why = opts.changed ? "change" : opts.again ? "again" : "first";
+    await logReading(db, documentId, why, reading.usage);
+    // Every reading is kept, and a reading again never writes over the one before (the PO, 25 Dec 2026).
+    await keepDraw(db, drawRow(documentId, reading, { role: "first", why, model: MODEL, promptVersion: PROMPT_VERSION, text: page.text }));
 
     // A reading never moves a document out of an industry only a person sets (Government, Held). A person does that,
     // in /admin. A public body's own document is Held, and the reader's industry answer is not used (counsel,

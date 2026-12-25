@@ -45,6 +45,9 @@ const Reading = z.object({
   ),
 });
 
+// A quote the check could not find in the text, with the label the AI rested on it.
+export type Dropped = { n: number; label: string; text: string; section: string };
+
 // The reader gives no clarity mark: the site's mark is worked out in code from the text.
 export type ReadingResult = z.infer<typeof Reading>;
 
@@ -87,7 +90,9 @@ export async function readDocument(text: string, url: string, version: "current"
     model,
     max_tokens: 16000,
     output_config: { effort: "medium", format: zodOutputFormat(Reading) },
-    system: version === "next" ? SYSTEM_NEXT : SYSTEM,
+    // The instructions are the same for every reading, so they are cached: read again within minutes, they cost about
+    // a twentieth. The model reads exactly the same words either way, and each reading is still its own.
+    system: [{ type: "text", text: version === "next" ? SYSTEM_NEXT : SYSTEM, cache_control: { type: "ephemeral" } }],
     messages: [{ role: "user", content: `Source address: ${origin}${pathname}\n\n<document>\n${page}\n</document>` }],
   });
   if (response.stop_reason === "refusal" || !response.parsed_output) throw new Error("The reader returned no answer.");
@@ -97,9 +102,14 @@ export async function readDocument(text: string, url: string, version: "current"
   // A quote stands only if it really appears in the fetched text, at most 60 words.
   const found = (q: { text: string }) => q.text.split(/\s+/).length <= 60 && flat(q.text).length > 12 && hay.includes(flat(q.text));
 
+  // Kept with the reading, never shown: the labels the AI gave before the quote check, and the quotes it could not
+  // confirm, which may be words the AI made up (counsel, 25 Dec 2026).
+  const said = out.points.map((p) => ({ n: p.n, label: p.label }));
+  const dropped: Dropped[] = [];
   const checked = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => {
     const p = out.points.find((x) => x.n === n);
     if (!p) return { n, label: "X" as const, finding: "It says nothing on this point.", quotes: [] };
+    for (const q of p.quotes) if (!found(q)) dropped.push({ n, label: p.label, text: clip(q.text, 2000), section: q.section });
     const quotes = p.quotes.filter(found).slice(0, 2);
     if (p.label !== "X" && quotes.length === 0)
       return { n, label: "X" as const, finding: "We could not confirm a quote for this point.", quotes: [] };
@@ -117,5 +127,5 @@ export async function readDocument(text: string, url: string, version: "current"
     seen.add(key);
     return true;
   });
-  return { ...out, effective_on: startDate(out.effective_on), points, other_docs, recourse, raised: seven.raised, usage: response.usage };
+  return { ...out, effective_on: startDate(out.effective_on), points, other_docs, recourse, raised: seven.raised, said, dropped, usage: response.usage };
 }
