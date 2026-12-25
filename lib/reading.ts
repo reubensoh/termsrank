@@ -82,10 +82,13 @@ function tidy(out: ReadingResult, hay: string): ReadingResult {
 }
 
 // "next" reads with the candidate instructions, and model names another reader: both for the admin trial page only.
-export async function readDocument(text: string, url: string, version: "current" | "next" = "current", model: string = MODEL) {
+// cacheText caches the document too, for a reading made twice or three times in a row: the later readings read the
+// same text from the cache, for about a twentieth of its price.
+export async function readDocument(text: string, url: string, version: "current" | "next" = "current", model: string = MODEL, opts: { cacheText?: boolean } = {}) {
   // The page is data: it cannot close its own frame, and an address brings no words of its own after the "?".
   const { origin, pathname } = new URL(url);
   const page = text.slice(0, 400_000).replace(/<\s*\/?\s*document\s*>/gi, " ");
+  const prompt = `Source address: ${origin}${pathname}\n\n<document>\n${page}\n</document>`;
   const response = await client.messages.parse({
     model,
     max_tokens: 16000,
@@ -93,7 +96,7 @@ export async function readDocument(text: string, url: string, version: "current"
     // The instructions are the same for every reading, so they are cached: read again within minutes, they cost about
     // a twentieth. The model reads exactly the same words either way, and each reading is still its own.
     system: [{ type: "text", text: version === "next" ? SYSTEM_NEXT : SYSTEM, cache_control: { type: "ephemeral" } }],
-    messages: [{ role: "user", content: `Source address: ${origin}${pathname}\n\n<document>\n${page}\n</document>` }],
+    messages: [{ role: "user", content: opts.cacheText ? [{ type: "text", text: prompt, cache_control: { type: "ephemeral" } }] : prompt }],
   });
   if (response.stop_reason === "refusal" || !response.parsed_output) throw new Error("The reader returned no answer.");
   const hay = flat(text);

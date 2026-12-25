@@ -9,7 +9,13 @@ export const BANNER = "Readings are made by AI.";
 export const SITE_AI_LINE = "Readings are made by AI.";
 export const checkLine = (on: string | null) =>
   on ? `Made by AI. A person checked its findings on ${on}.` : "Made by AI. No person has checked this reading.";
-export const METHOD_CHECK = ["A person compares every finding with the document.", "A check covers the findings, not the marks."] as const;
+// Signed by the PO (25 Dec 2026): counsel's rewording, so the page never reads as if a person checks every
+// reading. The third line is the signed one, unchanged.
+export const METHOD_CHECK = [
+  "A reading says whether a person checked it.",
+  "A check compares every finding with the document.",
+  "A check covers the findings, not the marks.",
+] as const;
 
 // Signed by the PO on the page, 11 Dec 2026.
 export const ORIGIN_LINE = "Built at Supabase Builder Day, Singapore, 10 December 2026.";
@@ -646,3 +652,13 @@ export const ADMIN_NUMBERS = {
 
 // Signed by the PO (25 Dec 2026): the masthead link to the mission page.
 export const MISSION_NAV = "Mission";
+
+// Signed by the PO (25 Dec 2026): reading twice. Counsel approved both. The unsteady line is counsel's
+// 14 words, split in two to keep the 10 word rule; the words are unchanged.
+export const UNSTEADY = "Our readings did not agree on this point. It is not scored yet.";
+export const METHOD_TWICE = [
+  "Each document is read at least twice by AI.",
+  "A label shows only where two readings agree.",
+  "If all three readings differ, that point is not scored.",
+];
+
