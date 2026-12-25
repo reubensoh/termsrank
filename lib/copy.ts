@@ -607,7 +607,7 @@ export const ADMIN_NUMBERS = {
   viewed: "Most viewed, last 7 days",
   viewedCols: { doc: "Document", industry: "Industry", views: "Views" },
   fresh: "New this week",
-  // PENDING the PO's signature (25 Dec 2026): admins only, what readings cost.
+  // Signed by the PO (25 Dec 2026): admins only, what readings cost.
   spend: "Reading costs",
   spendCols: { what: "Readings", today: "Today", month: "This month" },
   spendRows: { live: "Live readings", trials: "Trials" },
