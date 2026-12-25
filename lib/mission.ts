@@ -3,6 +3,8 @@
 // spelling, and none of the banned words still apply. Change a word only with the PO's yes.
 export const MISSION = {
   title: "Why TermsRank exists",
+  // Laid out like the method page (the PO, 26 Dec 2026): a line of the text itself heads each row, in the margin
+  // column, and the rest follows in the reading column. No words added, none moved out of order.
   before: [
     "We believe that the least we owe each other, in any agreement, is clarity.",
     "Terms and conditions have long been something we scroll past, tick a box and hope for the best. But as we enter a world where data is increasingly valuable, we think it's time to give those terms the attention they deserve.",
