@@ -662,3 +662,25 @@ export const METHOD_TWICE = [
   "If all three readings differ, that point is not scored.",
 ];
 
+
+// PENDING the PO's signature: admins only, the page that settles the documents read before reading twice (26 Dec 2026).
+export const ADMIN_SETTLE = {
+  link: "Settle earlier readings",
+  title: "Settle earlier readings",
+  how: [
+    "These documents were read once before reading twice began.",
+    "Each was read twice more from the same text.",
+    "Each point takes the label two of three readings share.",
+    "Where all three differ, the point is not scored.",
+  ],
+  expected: "The audit expects these totals.",
+  found: "This plan has",
+  stop: "The plan differs from the audit. Nothing can be written.",
+  button: "Settle all documents now",
+  busy: "Settling…",
+  question: "This changes the labels on every document listed. It runs once. Go ahead?",
+  done: "Settled. The earlier readings are kept.",
+  already: "These readings have been settled already.",
+  failed: "Nothing was written. The database refused the plan.",
+  notReady: "The database step for this page has not run yet.",
+} as const;
