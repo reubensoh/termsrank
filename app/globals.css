@@ -625,14 +625,22 @@ form.admin-check { display: flex; flex-direction: column; gap: 8px; }
 .mtable.numbers td:first-child { font-weight: 500; }
 #moves h3 { font-size: 21px; margin: 26px 0 8px; }
 
-/* The mission page, laid out like the method page (26 Dec 2026). The reading column keeps a readable measure, and
-   the mission sentence is set in the heading face. The empty margin cell carries the row's rule. */
-.rows.mission > div { max-width: 760px; }
-.rows.mission > .gap { border-top: 1px solid var(--ink); }
-.rows.mission .aim { font-family: var(--serif), Georgia, serif; font-size: 22px; line-height: 1.35; margin-bottom: 14px; }
-.rows.mission .aim strong { font-weight: 600; }
+/* The mission page, centred like the home page's opening (26 Dec 2026). One reading column at a comfortable measure.
+   A short 2px ink rule opens each part, as the heavy rule opens sections elsewhere. */
+.mission-hero { padding-bottom: 36px; }
+.mission-hero .kicker { font-size: 14px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); margin-bottom: 10px; }
+.mission-hero .lede { font-family: var(--serif), Georgia, serif; font-size: 24px; line-height: 1.35; color: var(--ink); max-width: 640px; margin: 20px auto 0; }
+.mission { max-width: 640px; margin: 0 auto; padding-bottom: 32px; text-align: center; font-size: 17px; line-height: 1.6; }
+.mission p { margin: 0 0 18px; }
+.mission h2, .mission .aim { position: relative; padding-top: 34px; margin: 42px 0 18px; }
+.mission h2::before, .mission .aim::before { content: ""; position: absolute; top: 0; left: 50%; width: 48px; margin-left: -24px; border-top: 2px solid var(--ink); }
+.mission h2 { font-size: 26px; }
+.mission .aim { font-family: var(--serif), Georgia, serif; font-size: 24px; line-height: 1.35; }
+.mission .aim strong { font-weight: 600; }
+.mission .close { font-family: var(--serif), Georgia, serif; font-size: 20px; color: var(--ink-2); }
 @media (max-width: 640px) {
-  .rows.mission > .gap { display: none; }
-  .rows.mission .aim { font-size: 20px; }
+  .mission-hero .lede { font-size: 21px; }
+  .mission h2 { font-size: 23px; }
+  .mission .aim { font-size: 21px; }
 }
 
