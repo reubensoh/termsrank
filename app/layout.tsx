@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Public_Sans, Source_Serif_4 } from "next/font/google";
-import { ACCOUNT_PAGE, BANNER, BUSY, DESCRIPTION, LEGAL_LINKS, MADE_BY, MAKER, SITE, TAB_TITLE } from "@/lib/copy";
+import { ACCOUNT_PAGE, BANNER, BUSY, DESCRIPTION, LEGAL_LINKS, MADE_BY, MAKER, MISSION_NAV, SITE, TAB_TITLE } from "@/lib/copy";
 import { legalReady } from "@/lib/legal";
 import { OPEN_GRAPH } from "@/lib/share";
 import { siteUrl } from "@/lib/site-url";
@@ -37,6 +37,7 @@ export default async function Layout({ children }: LayoutProps<"/">) {
               <span>TermsRank</span>
             </Link>
             <nav>
+              <NavLink href="/mission">{MISSION_NAV}</NavLink>
               <NavLink href="/method">How we score</NavLink>
               {viewer?.isAdmin && <NavLink href="/admin">Admin</NavLink>}
               {viewer ? (
