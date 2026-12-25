@@ -24,7 +24,7 @@ describe("the candidate instructions", () => {
     expect(PROMPT_VERSION).toBe("event-10");
     expect(NEXT_VERSION).toBe(PROMPT_VERSION);
     expect(SYSTEM_NEXT).toBe(SYSTEM);
-    expect(VALUE).toEqual({ C: 1, CC: 0.75, N: 0.35, X: 0.25, R: 0 });
+    expect(VALUE).toEqual({ C: 1, CC: 0.75, N: 0.35, X: 0.25, R: 0, U: 0 });
     expect(NEXT_VALUE).toEqual(VALUE);
   });
 
@@ -344,7 +344,7 @@ describe("choosing the AI that reads a trial (the PO, 24 Dec 2026)", () => {
     expect(run).toContain("...tokens(r.usage)");
     expect(run).toContain('role: "trial"');
     const reading = readFileSync("lib/reading.ts", "utf8");
-    expect(reading).toContain('version: "current" | "next" = "current", model: string = MODEL)');
+    expect(reading).toContain('version: "current" | "next" = "current", model: string = MODEL, opts');
     expect(reading).toMatch(/messages\.parse\(\{\n\s+model,/);
     const sql = readFileSync("supabase/migrations/20261224100000_reader_trials_model.sql", "utf8");
     expect(sql).toContain("add column if not exists model text;");

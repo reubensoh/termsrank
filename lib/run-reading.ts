@@ -12,6 +12,7 @@ import { READINGS_OFF, readingsOn } from "./readings-switch";
 import { PERSON_ONLY } from "./industries";
 import { addressKey, findByAddress, findSameText, textHash } from "./repeats";
 import { drawRow, keepDraw, tokens, type Usage } from "./draws";
+import { settle, splits } from "./settle";
 
 async function logReading(db: ReturnType<typeof serverClient>, documentId: string, why: "first" | "again" | "change", usage: Usage) {
   try {
@@ -55,15 +56,32 @@ export async function runReading(
       }
     }
 
-    const reading = await readDocument(page.text, url);
-    // The AI has answered: this reading counts as used, even if saving it fails.
-    await db.from("documents").update({ ai_used: true }).eq("id", documentId);
-    console.log("reading", url, reading.usage.input_tokens, reading.usage.output_tokens);
-    // What each reading costs, kept so the spend can be watched (the PO, 22 Dec 2026). A failure here is no failed reading.
+    // Read twice (the PO, 25 Dec 2026): the same text, the same instructions, the same reader, one after the other, so
+    // the later readings read the text from the cache. A third reading is made only where the first two differ.
+    // A failure in any of them fails the whole reading: one reading alone is never shown.
     const why = opts.changed ? "change" : opts.again ? "again" : "first";
-    await logReading(db, documentId, why, reading.usage);
-    // Every reading is kept, and a reading again never writes over the one before (the PO, 25 Dec 2026).
-    await keepDraw(db, drawRow(documentId, reading, { role: "first", why, model: MODEL, promptVersion: PROMPT_VERSION, text: page.text }));
+    const roles = ["first", "second", "third"] as const;
+    const readings: Awaited<ReturnType<typeof readDocument>>[] = [];
+    const readOnce = async () => {
+      const r = await readDocument(page.text, url, "current", MODEL, { cacheText: true });
+      // The AI has answered: this reading counts as used, even if saving it fails.
+      if (!readings.length) await db.from("documents").update({ ai_used: true }).eq("id", documentId);
+      console.log("reading", roles[readings.length], url, r.usage.input_tokens, r.usage.output_tokens, r.usage.cache_read_input_tokens ?? 0);
+      // What each reading costs, kept so the spend can be watched (the PO, 22 Dec 2026). A failure here is no failed reading.
+      await logReading(db, documentId, why, r.usage);
+      // Every reading is kept, and a reading again never writes over the one before (the PO, 25 Dec 2026).
+      await keepDraw(db, drawRow(documentId, r, { role: roles[readings.length], why, model: MODEL, promptVersion: PROMPT_VERSION, text: page.text }));
+      readings.push(r);
+    };
+    await readOnce();
+    await readOnce();
+    if (splits(readings[0].points, readings[1].points).length) await readOnce();
+    const settled = settle(readings.map((r) => r.points));
+    // Everything but the eight points comes from the first reading. Point 7's recourse rule was applied in each reading,
+    // so whether it raised the label comes from the reading point 7 was taken from.
+    const reading = readings[0];
+    const sevenFrom = settled[6].from;
+    const raised = sevenFrom !== null && readings[sevenFrom].raised;
 
     // A reading never moves a document out of an industry only a person sets (Government, Held). A person does that,
     // in /admin. A public body's own document is Held, and the reader's industry answer is not used (counsel,
@@ -110,7 +128,7 @@ export async function runReading(
         prompt_version: PROMPT_VERSION,
         word_count: page.words,
       },
-      p_points: reading.points.map((p) => ({ ...p, raised_by_rule: p.n === 7 && reading.raised })),
+      p_points: settled.map((p) => ({ n: p.n, label: p.label, finding: p.finding, quotes: p.quotes, raised_by_rule: p.n === 7 && raised })),
       p_body: page.text,
     });
     if (error) throw error;

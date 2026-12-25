@@ -18,6 +18,7 @@ import {
   METHOD_STANDARD,
   METHOD_STANDARD_HEADING,
   METHOD_STRICT,
+  METHOD_TWICE,
 } from "@/lib/copy";
 
 export const metadata = { title: "How we score" };
@@ -150,6 +151,9 @@ export default function Page() {
         <h2>{METHOD_PAGE.making}</h2>
         <div>
           <p>Our readings are made with Anthropic&apos;s Claude.</p>
+          {METHOD_TWICE.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
           {METHOD_CHECK.map((line) => (
             <p key={line}>{line}</p>
           ))}

@@ -1,4 +1,6 @@
-export type Label = "C" | "CC" | "N" | "R" | "X";
+import { UNSTEADY } from "./copy";
+// U: unsteady. The readings did not agree on the point, so it shows no label and is not scored (25 Dec 2026).
+export type Label = "C" | "CC" | "N" | "R" | "X" | "U";
 export type DocType = "terms" | "privacy";
 
 export const POINTS = [
@@ -18,6 +20,7 @@ const WORDS: Record<Label, string> = {
   N: "No promise either way",
   R: "The company keeps the right",
   X: "We didn't find it",
+  U: UNSTEADY,
 };
 
 export function labelWords(label: Label, n: number) {
@@ -29,7 +32,8 @@ export const NOT_COVERED = "Not covered by this kind of document";
 
 // How much each answer earns. Labels are stored; scores are worked out on show.
 // Saying nothing firm earns 35, below the middle (the PO, 20 Dec 2026).
-export const VALUE: Record<Label, number> = { C: 1, CC: 0.75, N: 0.35, X: 0.25, R: 0 };
+// U is never counted: applies() leaves it out of every score.
+export const VALUE: Record<Label, number> = { C: 1, CC: 0.75, N: 0.35, X: 0.25, R: 0, U: 0 };
 // The marks the admin trial page tries. The same as VALUE unless new marks are being tried.
 export const NEXT_VALUE: Record<Label, number> = VALUE;
 
@@ -45,13 +49,14 @@ export const SITE_DAILY = 50; // new links a day from everyone but admins (the s
 export const PASTE_TRIES = 3; // for each failed link
 
 export function applies(type: DocType, n: number, label: Label) {
+  if (label === "U") return false;
   return EXPECTED[type].includes(n) || label !== "X";
 }
 
 export function score(type: DocType, points: { n: number; label: Label }[], values: Record<Label, number> = VALUE) {
   const used = points.filter((p) => applies(type, p.n, p.label));
   const earned = used.reduce((s, p) => s + values[p.label], 0);
-  const found = points.filter((p) => p.label !== "X").length;
+  const found = points.filter((p) => p.label !== "X" && p.label !== "U").length;
   const value = used.length ? Math.round((earned / used.length) * 1000) / 10 : 0;
   return { value, found, applying: used.length, ranked: used.length >= MIN_TO_RANK };
 }

@@ -3,7 +3,7 @@ import { after } from "next/server";
 import { headers } from "next/headers";
 import { countsAsView, countView } from "@/lib/views";
 import { CLARITY_WEIGHTS, clarity, isMeasures, measure, type ClarityMeasures, type ClarityPart } from "@/lib/clarity";
-import { BUSY, CLARITY_HEADING, CLARITY_NOT_RANKED, CLARITY_TABLE, clarityWeightsLine, CLARITY_SCORE, CLARITY_NOT_SCORED, clarityMedianLine, scoredOn, FREE_USED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, SHARE, shareText, SITE, startsOn, adminHidden, AWAITING_OTHERS, AWAITING_OWN, DOC_POINTS_HEADING, HELD_LINE, SIGN_IN_TO_SEE, OVER_18, notYetInForce, companyLine, appliesLine, PASTE_OWN, rankLine, rankWithMedian } from "@/lib/copy";
+import { BUSY, CLARITY_HEADING, CLARITY_NOT_RANKED, CLARITY_TABLE, clarityWeightsLine, CLARITY_SCORE, CLARITY_NOT_SCORED, clarityMedianLine, scoredOn, FREE_USED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, SHARE, shareText, SITE, startsOn, adminHidden, AWAITING_OTHERS, AWAITING_OWN, DOC_POINTS_HEADING, HELD_LINE, SIGN_IN_TO_SEE, OVER_18, notYetInForce, companyLine, appliesLine, PASTE_OWN, rankLine, rankWithMedian, UNSTEADY } from "@/lib/copy";
 import { isUpcoming, longDate, tidyDate } from "@/lib/dates";
 import { pasteOwn, readPasted } from "@/app/actions";
 import { RegionFlags } from "@/app/_ui/region-flags";
@@ -274,18 +274,18 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
         {points.map((p) => {
           const counts = applies(type, p.n, p.label);
           return (
-            <details key={p.n} open={p.n === points.find((x) => x.label !== "X")?.n}>
+            <details key={p.n} open={p.n === points.find((x) => x.label !== "X" && x.label !== "U")?.n}>
               <summary>
                 <span className="n">{p.n}</span>
                 <span className="q">
                   {POINTS[p.n - 1].q}
                   <small>{p.finding}</small>
                 </span>
-                <span className="l">{counts ? labelWords(p.label, p.n) : NOT_COVERED}</span>
+                <span className="l">{p.label === "U" || counts ? labelWords(p.label, p.n) : NOT_COVERED}</span>
                 <LineMark label={p.label} muted={!counts} />
               </summary>
               <div className="body">
-                {p.quotes.length === 0 && <p className="small">No quote for this point.</p>}
+                {p.quotes.length === 0 && <p className="small">{p.label === "U" ? UNSTEADY : "No quote for this point."}</p>}
                 <div className={p.label === "R" || p.label === "N" ? "quotes lg" : "quotes"}>
                   {p.quotes.map((q, i) => (
                     <blockquote key={i}>
@@ -444,7 +444,7 @@ async function subPage(d: Record<string, unknown>) {
                   <span className="l">{labelWords(p.label, p.n)}</span>
                 </summary>
                 <div className="body">
-                  {p.quotes.length === 0 && <p className="small">No quote for this point.</p>}
+                  {p.quotes.length === 0 && <p className="small">{p.label === "U" ? UNSTEADY : "No quote for this point."}</p>}
                   <div className="quotes">
                     {p.quotes.map((q, j) => (
                       <blockquote key={j}>

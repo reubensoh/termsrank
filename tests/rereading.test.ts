@@ -15,6 +15,9 @@ const state = vi.hoisted(() => ({
   home: false,
   saveFails: false,
   drawFails: false,
+  sequence: [] as { n: number; label: string; finding: string; quotes: { text: string; section: string }[] }[][],
+  readCalls: 0,
+  failAfter: null as null | number,
   published: [] as Record<string, unknown>[],
   calls: [] as { table: string; op: string; value?: unknown }[],
   sameText: null as null | { id: string; slug: string },
@@ -47,8 +50,10 @@ vi.mock("@/lib/fetch-doc", () => ({ fetchDocument: async () => {
     return state.page;
   }, countWords: () => 1000, Refused: class extends Error {}, SiteRefused, HomePage }));
 vi.mock("@/lib/reading", () => ({
-  readDocument: async () => {
-    if (state.fail) throw new Error("the model did not answer");
+  readDocument: async (_text: string, _url: string, _version: string, _model: string, opts: { cacheText?: boolean }) => {
+    state.readCalls++;
+    if (!opts?.cacheText) throw new Error("a live reading caches the text");
+    if (state.fail || (state.failAfter !== null && state.readCalls > state.failAfter)) throw new Error("the model did not answer");
     return {
       company: "Sample",
       title: "Terms",
@@ -62,7 +67,7 @@ vi.mock("@/lib/reading", () => ({
       other_docs: [],
       recourse: { beyondService: false, bindsOthers: state.raised, reachOther: "silent", injuryDeath: "silent", limits: [], quotes: [] },
       raised: state.raised,
-      points: [6, 7].map((n) => ({ n, label: "R", finding: "", quotes: [] })),
+      points: state.sequence.length ? state.sequence.shift()! : [6, 7].map((n) => ({ n, label: "R", finding: "", quotes: [] })),
       said: [{ n: 6, label: "R" }],
       dropped: [{ n: 7, label: "C", text: "Words the AI made up.", section: "" }],
       usage: { input_tokens: 0, output_tokens: 0 },
@@ -119,7 +124,7 @@ const read = () => runReading("doc-1", "https://shop.test/terms", "pasted text")
 
 beforeEach(() => {
   Object.assign(follow, { calls: [], result: true });
-  Object.assign(state, { before: null, answer: "Other", publicBody: false, raised: false, fail: false, refuse: false, home: false, saveFails: false, drawFails: false, published: [], calls: [], sameText: null, moved: null, page: {} });
+  Object.assign(state, { before: null, answer: "Other", publicBody: false, raised: false, fail: false, refuse: false, home: false, saveFails: false, drawFails: false, sequence: [], readCalls: 0, failAfter: null, published: [], calls: [], sameText: null, moved: null, page: {} });
 });
 
 describe("saving a reading", () => {
@@ -236,10 +241,8 @@ describe("the recourse marker", () => {
   it("is set on point 7 alone, when the rule set its label", async () => {
     state.raised = true;
     await read();
-    expect(saves()[0].p_points.map((r) => [r.n, r.raised_by_rule])).toEqual([
-      [6, false],
-      [7, true],
-    ]);
+    expect(saves()[0].p_points).toHaveLength(8);
+    expect(saves()[0].p_points.filter((r) => r.raised_by_rule).map((r) => r.n)).toEqual([7]);
     expect(saved().recourse).toMatchObject({ bindsOthers: true });
   });
 });
@@ -366,11 +369,9 @@ describe("the reading log (22 Dec 2026)", () => {
     await runReading("doc-1", "https://shop.test/terms", "pasted text", { again: true });
     await runReading("doc-1", "https://shop.test/terms", "pasted text", { again: true, changed: true });
     const logs = state.calls.filter((c) => c.table === "reading_log").map((c) => c.value);
-    expect(logs).toEqual([
-      { document_id: "doc-1", why: "first", input_tokens: 0, output_tokens: 0, cache_write_tokens: 0, cache_read_tokens: 0 },
-      { document_id: "doc-1", why: "again", input_tokens: 0, output_tokens: 0, cache_write_tokens: 0, cache_read_tokens: 0 },
-      { document_id: "doc-1", why: "change", input_tokens: 0, output_tokens: 0, cache_write_tokens: 0, cache_read_tokens: 0 },
-    ]);
+    // Two readings each: the readings agree, so no third is made.
+    const row = (why: string) => ({ document_id: "doc-1", why, input_tokens: 0, output_tokens: 0, cache_write_tokens: 0, cache_read_tokens: 0 });
+    expect(logs).toEqual([row("first"), row("first"), row("again"), row("again"), row("change"), row("change")]);
   });
 });
 
@@ -379,10 +380,12 @@ describe("every reading is kept (the PO, 25 Dec 2026)", () => {
     await read();
     await runReading("doc-1", "https://shop.test/terms", "pasted text", { again: true });
     const draws = state.calls.filter((c) => c.table === "reading_draws").map((c) => c.value as Record<string, unknown>);
-    expect(draws).toHaveLength(2);
+    expect(draws).toHaveLength(4);
     expect(draws.map((d) => [d.role, d.why])).toEqual([
       ["first", "first"],
+      ["second", "first"],
       ["first", "again"],
+      ["second", "again"],
     ]);
     for (const d of draws) {
       expect(d).toMatchObject({ document_id: "doc-1", model: MODEL, prompt_version: PROMPT_VERSION, said: [{ n: 6, label: "R" }] });
@@ -398,3 +401,38 @@ describe("every reading is kept (the PO, 25 Dec 2026)", () => {
     expect(state.calls.filter((c) => c.table === "save_reading")).toHaveLength(1);
   });
 });
+
+describe("reading twice (the PO, 25 Dec 2026)", () => {
+  const pt = (n: number, label: string, finding = "") => ({ n, label, finding, quotes: label === "X" ? [] : [{ text: `Words for ${label}.`, section: "" }] });
+  const shown = () => saves()[0].p_points as unknown as { n: number; label: string; finding: string }[];
+
+  it("reads twice, and makes no third reading when the two agree", async () => {
+    await read();
+    expect(state.readCalls).toBe(2);
+    expect(saves()).toHaveLength(1);
+  });
+
+  it("makes a third reading where the first two differ, and shows the label two share, with that reading's finding", async () => {
+    state.sequence = [[pt(2, "R", "It says the first thing.")], [pt(2, "CC", "It says the second thing.")], [pt(2, "CC", "It says the third thing.")]];
+    await read();
+    expect(state.readCalls).toBe(3);
+    expect(shown().find((p) => p.n === 2)).toMatchObject({ label: "CC", finding: "It says the second thing." });
+    const roles = state.calls.filter((c) => c.table === "reading_draws").map((c) => (c.value as { role: string }).role);
+    expect(roles).toEqual(["first", "second", "third"]);
+  });
+
+  it("marks a point unsteady, with no finding or quote, when all three differ", async () => {
+    state.sequence = [[pt(3, "N")], [pt(3, "R")], [pt(3, "CC")]];
+    await read();
+    expect(shown().find((p) => p.n === 3)).toEqual({ n: 3, label: "U", finding: "", quotes: [], raised_by_rule: false });
+  });
+
+  it("fails the whole reading when a later reading fails, and never shows one reading alone", async () => {
+    state.failAfter = 1;
+    await read();
+    expect(state.readCalls).toBe(2);
+    expect(saves()).toEqual([]);
+    expect(updates().find((u) => u.status === "failed")).toMatchObject({ status: "failed" });
+  });
+});
+
