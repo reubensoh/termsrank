@@ -7,7 +7,7 @@ import { isoDate } from "@/lib/dates";
 import { checkedUrl, countWords, Refused } from "@/lib/fetch-doc";
 import { ADMIN_INDUSTRIES } from "@/lib/industries";
 import { PASTE_TRIES, SITE_DAILY } from "@/lib/questions";
-import { freeReadingsOf } from "@/lib/allowance";
+import { readingsLimit } from "@/lib/allowance";
 import { busyNow } from "@/lib/busy";
 import { leftOut } from "@/lib/left-out";
 import { PROMPT_VERSION } from "@/lib/versions";
@@ -62,7 +62,7 @@ export async function search(form: FormData) {
     p_url: url.toString(),
     p_company: url.hostname.replace(/^www\./, ""),
     p_viewer: viewer.id,
-    p_limit: await freeReadingsOf(db, viewer),
+    p_limit: await readingsLimit(db, viewer),
     p_site_limit: SITE_DAILY,
   });
   if (error) redirect(error.message.includes("too many links") ? "/?problem=busy" : error.message.includes("site full") ? "/?problem=full" : "/?problem=save");
@@ -173,7 +173,7 @@ export async function pasteOwn(form: FormData) {
   const { data: claim, error } = await db.rpc("start_paste", {
     p_document_id: doc.id,
     p_viewer: viewer.id,
-    p_limit: (await freeReadingsOf(db, viewer)) ?? 0,
+    p_limit: (await readingsLimit(db, viewer)) ?? 0,
     p_tries: PASTE_TRIES,
   });
   if (error || claim !== "ok") redirect(`/d/${doc.slug}?problem=${claim === "limit" ? "limit" : "closed"}`);
