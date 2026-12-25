@@ -31,6 +31,19 @@ describe("the mission page", () => {
     expect(html).toContain("<h1>Why TermsRank exists</h1>");
   });
 
+  it("keeps every line in its signed order, laid out like the method page (26 Dec 2026)", () => {
+    const html = renderToStaticMarkup(Page());
+    const text = html.replace(/<\/?(a|strong)\b[^>]*>/g, "").replace(/<[^>]+>/g, "\n").replace(/&#x27;/g, "'").replace(/\n+/g, " ").replace(/\s+/g, " ");
+    let at = 0;
+    for (const line of all) {
+      const i = text.indexOf(line, at);
+      expect(i, line).toBeGreaterThan(-1);
+      at = i + line.length;
+    }
+    expect(html).toContain('<div class="rows mission">');
+    expect(html).toContain('<div class="co">Mission</div>');
+  });
+
   it("is linked from the masthead", () => {
     expect(readFileSync("app/layout.tsx", "utf8")).toContain('<NavLink href="/mission">{MISSION_NAV}</NavLink>');
   });
