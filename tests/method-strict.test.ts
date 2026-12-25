@@ -66,6 +66,7 @@ describe("the method page", () => {
     const page = html();
     const last = page.slice(page.indexOf(`<h2>${METHOD_PAGE.making}</h2>`));
     expect(last).toContain(METHOD_CHECK.map((l) => `<p>${l}</p>`).join(""));
+    expect(last).toContain("<p>A reading says whether a person checked it.</p>");
     expect(last).toContain("A reading is not legal advice.");
     expect(page).not.toContain(ORIGIN_LINE);
     expect(page).not.toContain(`Prompt ${PROMPT_VERSION}.`);

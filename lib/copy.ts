@@ -9,7 +9,13 @@ export const BANNER = "Readings are made by AI.";
 export const SITE_AI_LINE = "Readings are made by AI.";
 export const checkLine = (on: string | null) =>
   on ? `Made by AI. A person checked its findings on ${on}.` : "Made by AI. No person has checked this reading.";
-export const METHOD_CHECK = ["A person compares every finding with the document.", "A check covers the findings, not the marks."] as const;
+// PENDING the PO's signature (25 Dec 2026): counsel's rewording, so the page never reads as if a person checks every
+// reading. The third line is the signed one, unchanged.
+export const METHOD_CHECK = [
+  "A reading says whether a person checked it.",
+  "A check compares every finding with the document.",
+  "A check covers the findings, not the marks.",
+] as const;
 
 // Signed by the PO on the page, 11 Dec 2026.
 export const ORIGIN_LINE = "Built at Supabase Builder Day, Singapore, 10 December 2026.";
