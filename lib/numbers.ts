@@ -47,7 +47,7 @@ export function busiest(times: (string | null | undefined)[]): { day: string; co
 // What readings cost at list price (the PO and the CFO, 25 Dec 2026): today and this month, in Singapore days, from
 // the tokens each reading used. A live reading has no model of its own in the log, so it is priced as the live model.
 export type Spend = { readings: number; usd: number };
-export type TokenRow = { at: string; model?: string | null; input: number; output: number };
+export type TokenRow = { at: string; model?: string | null; input: number; output: number; cacheWrite?: number | null; cacheRead?: number | null };
 
 export function spend(rows: TokenRow[], now: Date): { today: Spend; month: Spend } {
   const day = singaporeDay(now.toISOString());
@@ -57,7 +57,7 @@ export function spend(rows: TokenRow[], now: Date): { today: Spend; month: Spend
     if (!r.at || Number.isNaN(Date.parse(r.at))) continue;
     const on = singaporeDay(r.at);
     if (on.slice(0, 7) !== month) continue;
-    const usd = costOf(r.model ?? null, r.input ?? 0, r.output ?? 0) ?? 0;
+    const usd = costOf(r.model ?? null, r.input ?? 0, r.output ?? 0, r.cacheWrite ?? 0, r.cacheRead ?? 0) ?? 0;
     out.month.readings++;
     out.month.usd += usd;
     if (on === day) {
@@ -222,13 +222,13 @@ export async function loadNumbers(now = new Date(), leagueName: (k: LeagueKey) =
   const weekAgo = new Date(now.getTime() - 7 * 24 * HOUR).toISOString();
   const [docsRes, runsRes, over18Res, viewsRes, members, days, signedOut, trialsRes] = await Promise.all([
     db.from("documents").select("id, slug, company, title, doc_type, industry, applies_to, replaces, read_at, created_at, status"),
-    db.from("reading_log").select("at, input_tokens, output_tokens"),
+    db.from("reading_log").select("at, input_tokens, output_tokens, cache_write_tokens, cache_read_tokens"),
     db.from("over_18").select("ticked_at"),
     db.from("document_views").select("document_id, day, views").gte("day", firstDay(now)),
     memberTimes(),
     placeDays(),
     queryLeague(publicClient()),
-    db.from("reader_trials").select("created_at, model, input_tokens, output_tokens").gte("created_at", monthStart(now)),
+    db.from("reader_trials").select("created_at, model, input_tokens, output_tokens, cache_write_tokens, cache_read_tokens").gte("created_at", monthStart(now)),
   ]);
   const failed = docsRes.error ?? runsRes.error ?? over18Res.error ?? viewsRes.error ?? signedOut.error ?? trialsRes.error;
   if (failed) throw new Error(`Numbers failed: ${failed.message}`);
@@ -287,9 +287,19 @@ export async function loadNumbers(now = new Date(), leagueName: (k: LeagueKey) =
     docs: byId,
     groups: await loadGroups(new Map(docs.map((d) => [d.id, d])), leagueName),
     spend: {
-      live: spend((runsRes.data ?? []).map((r) => ({ at: r.at, input: r.input_tokens, output: r.output_tokens })), now),
+      live: spend(
+        (runsRes.data ?? []).map((r) => ({ at: r.at, input: r.input_tokens, output: r.output_tokens, cacheWrite: r.cache_write_tokens, cacheRead: r.cache_read_tokens })),
+        now,
+      ),
       trials: spend(
-        (trialsRes.data ?? []).map((r) => ({ at: r.created_at, model: r.model, input: r.input_tokens ?? 0, output: r.output_tokens ?? 0 })),
+        (trialsRes.data ?? []).map((r) => ({
+          at: r.created_at,
+          model: r.model,
+          input: r.input_tokens ?? 0,
+          output: r.output_tokens ?? 0,
+          cacheWrite: r.cache_write_tokens,
+          cacheRead: r.cache_read_tokens,
+        })),
         now,
       ),
     },

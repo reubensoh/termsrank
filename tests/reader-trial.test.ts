@@ -290,7 +290,7 @@ describe("the trial page and its action", () => {
 
   it("send the right instructions and schema for each version", () => {
     const reading = readFileSync("lib/reading.ts", "utf8");
-    expect(reading).toContain('system: version === "next" ? SYSTEM_NEXT : SYSTEM,');
+    expect(reading).toContain('text: version === "next" ? SYSTEM_NEXT : SYSTEM, cache_control: { type: "ephemeral" }');
     expect(reading).toContain("format: zodOutputFormat(Reading)");
     expect(reading).not.toContain("clarity: z.");
   });
@@ -341,7 +341,8 @@ describe("choosing the AI that reads a trial (the PO, 24 Dec 2026)", () => {
     const run = actions.slice(actions.indexOf("export async function runTrial"));
     expect(run).toContain('if (!reader) redirect("/admin/trial?problem=reader");');
     expect(run).toContain("model: reader.model,");
-    expect(run).toContain("input_tokens: r.usage.input_tokens,");
+    expect(run).toContain("...tokens(r.usage)");
+    expect(run).toContain('role: "trial"');
     const reading = readFileSync("lib/reading.ts", "utf8");
     expect(reading).toContain('version: "current" | "next" = "current", model: string = MODEL)');
     expect(reading).toMatch(/messages\.parse\(\{\n\s+model,/);

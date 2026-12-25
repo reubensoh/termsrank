@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // No model is called: the client is faked, records what it would have sent, and returns a made up answer.
-const sent = vi.hoisted(() => ({ request: null as null | { system: string; output_config: { format: unknown } }, answer: null as unknown }));
+const sent = vi.hoisted(() => ({ request: null as null | { system: string; output_config: { format: unknown } }, answer: null as unknown, cache: [] as unknown[] }));
 vi.mock("@anthropic-ai/sdk", () => ({
   default: class {
     messages = {
-      parse: async (request: typeof sent.request) => {
-        sent.request = request;
+      parse: async (request: { system: { text: string; cache_control?: unknown }[] }) => {
+        // The instructions go as one cached block: the tests read their words as one text.
+        sent.cache = request.system.map((b) => b.cache_control ?? null);
+        sent.request = { ...request, system: request.system.map((b) => b.text).join("") } as unknown as typeof sent.request;
         return sent.answer ? { stop_reason: "end_turn", parsed_output: sent.answer, usage: { input_tokens: 1, output_tokens: 1 } } : { stop_reason: "refusal", parsed_output: null };
       },
     };
@@ -190,5 +192,50 @@ describe("a reading, end to end", () => {
     expect(out.raised).toBe(false);
     expect(out.recourse.limits).toEqual(["cap"]);
     expect(out.recourse.bindsOthers).toBe(false);
+  });
+});
+
+describe("keeping every reading (the PO, 25 Dec 2026)", () => {
+  const text = "Terms. We will delete your data within thirty days of a request.";
+  const answer = (quotes: { text: string; section: string }[]) => ({
+    company: "Shop",
+    title: "Terms",
+    doc_type: "terms",
+    service_kind: "consumer",
+    industry: "Shopping",
+    public_body: false,
+    own_date: null,
+    effective_on: null,
+    other_docs: [],
+    recourse: { reach_beyond_service: false, reach_binds_others: false, reach_other: "silent", injury_death: "silent", limits: [], quotes: [] },
+    points: [{ n: 4, label: "C", finding: "It says it deletes data on request.", quotes }],
+  });
+
+  it("caches the instructions only, so the model reads the same words and each reading is still its own", async () => {
+    sent.answer = answer([]);
+    await readDocument(text, "https://shop.test/terms");
+    expect(sent.cache).toEqual([{ type: "ephemeral" }]);
+    expect(sent.request!.system).toBe(SYSTEM);
+    expect(JSON.stringify((sent.request as unknown as { messages: unknown }).messages)).not.toContain("cache_control");
+  });
+
+  it("keeps a quote the check could not find, and the label the AI gave, apart from the points shown", async () => {
+    sent.answer = answer([
+      { text: "We will delete your data within thirty days of a request.", section: "" },
+      { text: "We never keep anything at all after you leave us.", section: "Leaving" },
+    ]);
+    const r = await readDocument(text, "https://shop.test/terms");
+    expect(r.points[3]).toMatchObject({ label: "C", quotes: [{ text: "We will delete your data within thirty days of a request." }] });
+    expect(JSON.stringify(r.points)).not.toContain("We never keep anything");
+    expect(r.dropped).toEqual([{ n: 4, label: "C", text: "We never keep anything at all after you leave us.", section: "" }]);
+    expect(r.said).toEqual([{ n: 4, label: "C" }]);
+  });
+
+  it("keeps the AI's label when every quote was dropped and the point shows as not confirmed", async () => {
+    sent.answer = answer([{ text: "We delete everything the moment you ask, no questions.", section: "" }]);
+    const r = await readDocument(text, "https://shop.test/terms");
+    expect(r.points[3]).toMatchObject({ label: "X", finding: "We could not confirm a quote for this point." });
+    expect(r.said).toEqual([{ n: 4, label: "C" }]);
+    expect(r.dropped).toHaveLength(1);
   });
 });

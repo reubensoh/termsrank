@@ -36,7 +36,7 @@ export default async function Page({ searchParams }: PageProps<"/admin/trial">) 
   const docs = ((rows ?? []) as (TrialDoc & { url: string })[]).filter((d) => !leftOut(d.url));
   const { data: trials } = await db
     .from("reader_trials")
-    .select("document_id, model, points, error, input_tokens, output_tokens, created_at")
+    .select("document_id, model, points, error, input_tokens, output_tokens, cache_write_tokens, cache_read_tokens, created_at")
     .eq("version", NEXT_VERSION);
   const result = compare(docs, byReader((trials ?? []) as Trial[], reader), NEXT_VERSION);
   const said = typeof problem === "string" && Object.hasOwn(PROBLEMS, problem) ? PROBLEMS[problem] : null;
