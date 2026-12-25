@@ -643,3 +643,6 @@ export const ADMIN_NUMBERS = {
   noCountry: "No country named",
   otherIndustry: "Other",
 } as const;
+
+// PENDING the PO's signature (25 Dec 2026): the masthead link to the mission page.
+export const MISSION_NAV = "Mission";
