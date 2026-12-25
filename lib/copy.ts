@@ -9,7 +9,7 @@ export const BANNER = "Readings are made by AI.";
 export const SITE_AI_LINE = "Readings are made by AI.";
 export const checkLine = (on: string | null) =>
   on ? `Made by AI. A person checked its findings on ${on}.` : "Made by AI. No person has checked this reading.";
-// PENDING the PO's signature (25 Dec 2026): counsel's rewording, so the page never reads as if a person checks every
+// Signed by the PO (25 Dec 2026): counsel's rewording, so the page never reads as if a person checks every
 // reading. The third line is the signed one, unchanged.
 export const METHOD_CHECK = [
   "A reading says whether a person checked it.",
@@ -653,7 +653,7 @@ export const ADMIN_NUMBERS = {
 // Signed by the PO (25 Dec 2026): the masthead link to the mission page.
 export const MISSION_NAV = "Mission";
 
-// PENDING the PO's signature (25 Dec 2026): reading twice. Counsel approved both. The unsteady line is counsel's
+// Signed by the PO (25 Dec 2026): reading twice. Counsel approved both. The unsteady line is counsel's
 // 14 words, split in two to keep the 10 word rule; the words are unchanged.
 export const UNSTEADY = "Our readings did not agree on this point. It is not scored yet.";
 export const METHOD_TWICE = [
