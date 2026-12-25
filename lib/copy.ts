@@ -684,3 +684,16 @@ export const ADMIN_SETTLE = {
   failed: "Nothing was written. The database refused the plan.",
   notReady: "The database step for this page has not run yet.",
 } as const;
+
+// PENDING the PO's signature: the score panel (the PO's notes, 26 Dec 2026). The main score gets its own heading, the
+// place leads with "Ranked", the median sits under it, and the points heading carries how many points count.
+export const MAIN_SCORE = "Protection score";
+const LEAGUE_SHORT = {
+  "consumer-terms": "consumer ToS",
+  "business-terms": "business ToS",
+  "consumer-privacy": "consumer privacy policies",
+  "business-privacy": "business privacy policies",
+} as const;
+export const rankedLine = (ordinalPlace: string, count: number, key: keyof typeof LEAGUE_SHORT) => `Ranked ${ordinalPlace} of ${count} ${LEAGUE_SHORT[key]}`;
+export const medianLine = (median: number) => `Median ${median.toFixed(1)}`;
+export const pointsHeading = (points: number) => `Scored on ${points} of 8 points`;
