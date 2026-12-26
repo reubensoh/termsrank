@@ -44,11 +44,14 @@ export async function generateMetadata({ params }: PageProps<"/d/[slug]">) {
   // A link preview never names a company shown to signed-in people only.
   const title = data && !isHidden(data.industry) && !isSignedInOnly(data.industry) ? `${data.company} ${data.title}`.trim() : "Reading";
   const share = shareOf(data);
-  if (!share) return { title };
+  // Search engines index a document only where a share link may name it (the PO, 26 Dec 2026): read, published, and
+  // in an industry everyone may see. Never Gambling or Adult, a held or unfinished one, or a failed link.
+  if (!share) return { title, robots: { index: false } };
   const image = { url: share.card, ...CARD, alt: shareText(share.name, share.value) };
   return {
     title,
     description: share.description,
+    alternates: { canonical: `/d/${data!.slug}` },
     openGraph: { siteName: SITE, type: "article", locale: "en_GB", title: share.name, description: share.description, url: share.url, images: [image] },
     twitter: { card: "summary_large_image", title: share.name, description: share.description, images: [image] },
   };

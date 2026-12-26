@@ -6,7 +6,7 @@ import { seesAdult } from "@/lib/industries";
 import { siteOf } from "@/lib/sites";
 import { getViewer, serverClient } from "@/lib/supabase/server";
 
-export const metadata = { title: NOT_READ.title };
+export const metadata = { title: NOT_READ.title, alternates: { canonical: "/not-read" } };
 export const maxDuration = 60;
 
 const month = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });

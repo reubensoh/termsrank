@@ -63,7 +63,7 @@ const STATES: Record<string, string> = {
 // A batch just started: no new one for this long, so batches never pile up (one heavy run at a time).
 export const BATCH_WAIT_SECONDS = 120;
 
-export const metadata = { title: "Admin" };
+export const metadata = { title: "Admin", robots: { index: false } };
 export const maxDuration = 300;
 
 export default async function Page({ searchParams }: PageProps<"/admin">) {

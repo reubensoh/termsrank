@@ -21,7 +21,7 @@ import {
   METHOD_TWICE,
 } from "@/lib/copy";
 
-export const metadata = { title: "How we score" };
+export const metadata = { title: "How we score", alternates: { canonical: "/method" } };
 
 // The values that score 100 and 0, from the formula itself, so the page never drifts from the code.
 const CUTOFFS = {

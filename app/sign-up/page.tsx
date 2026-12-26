@@ -14,7 +14,7 @@ const PROBLEMS: Record<string, string> = {
   failed: SIGNUP.failed,
 };
 
-export const metadata = { title: SIGNUP_PAGE.heading };
+export const metadata = { title: SIGNUP_PAGE.heading, robots: { index: false } };
 
 // Creating an account, on a page of its own: people expect one, and it can say what a password needs.
 export default async function Page({ searchParams }: PageProps<"/sign-up">) {

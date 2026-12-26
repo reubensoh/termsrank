@@ -82,6 +82,7 @@ export const maxDuration = 300;
 
 // A shared link to the home page shows its own headline. Other pages keep their own titles.
 export const metadata: Metadata = {
+  alternates: { canonical: "/" },
   openGraph: { ...OPEN_GRAPH, title: SHARE_TITLE },
   twitter: { card: "summary_large_image", title: SHARE_TITLE },
 };

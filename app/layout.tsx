@@ -19,7 +19,6 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: { default: TAB_TITLE, template: `%s · ${SITE}` },
   description: DESCRIPTION,
-  robots: { index: false },
   openGraph: OPEN_GRAPH,
   twitter: { card: "summary_large_image" },
 };
