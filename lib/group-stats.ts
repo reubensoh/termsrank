@@ -1,4 +1,5 @@
 import { MIN_FOR_MEDIAN, medianOf } from "./league";
+import { changeBetween, meanScore } from "./rounding";
 
 // Scores by group for the admin numbers page (the PO, 24 Dec 2026): by table, by country and by industry, and how each
 // median has moved. Small groups say little, so the figures follow three rules:
@@ -31,8 +32,6 @@ export function medianRange(scores: number[]): [number, number] | null {
   const k = medianRangeRank(sorted.length);
   return [sorted[k - 1], sorted[sorted.length - k]];
 }
-
-const round1 = (x: number) => Math.round(x * 10) / 10;
 
 export type GroupRow = { document_id: string; score: number; version: string | null; doc_type: string };
 
@@ -79,10 +78,10 @@ export function groupStats(now: GroupRow[], then: GroupRow[] | null, groupsOf: (
       n: rows.length,
       terms: rows.filter((r) => r.doc_type === "terms").length,
       privacy: rows.filter((r) => r.doc_type === "privacy").length,
-      median: shown ? round1(medianOf(scores)) : null,
-      average: shown ? round1(scores.reduce((a, b) => a + b, 0) / scores.length) : null,
+      median: shown ? medianOf(scores) : null,
+      average: shown ? meanScore(scores) : null,
       range: medianRange(scores),
-      change: comparable && !methodChanged ? round1(medianOf(scores) - medianOf(before.map((r) => r.score))) : null,
+      change: comparable && !methodChanged ? changeBetween(medianOf(scores), medianOf(before.map((r) => r.score))) : null,
       methodChanged,
     };
   });
