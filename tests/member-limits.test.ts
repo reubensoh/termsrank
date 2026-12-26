@@ -1,0 +1,51 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { memberKey, normaliseEmail } from "@/lib/member-key";
+
+// Made up addresses only. The security audit, findings 1 and 3 (the PO, 27 Dec 2026).
+const sql = readFileSync("supabase/migrations/20261227010000_member_limits.sql", "utf8");
+
+describe("one person, one key", () => {
+  it("reads an email in one form: lower case, no plus tag, and Gmail without dots", () => {
+    expect(normaliseEmail("  Sam.Person+new@Example.TEST ")).toBe("sam.person@example.test");
+    expect(normaliseEmail("s.a.m+x@googlemail.com")).toBe("sam@gmail.com");
+    expect(normaliseEmail("sam@gmail.com")).toBe("sam@gmail.com");
+    expect(normaliseEmail("+only@example.test")).toBe("+only@example.test");
+  });
+
+  it("gives every form of one email the same key, and other people other keys", () => {
+    const k = memberKey("sam@gmail.com")!;
+    expect(k).toMatch(/^[0-9a-f]{64}$/);
+    expect(memberKey("S.A.M+again@googlemail.com")).toBe(k);
+    expect(memberKey("sam@example.test")).not.toBe(k);
+    expect(k).not.toContain("sam");
+  });
+
+  it("depends on the server secret, and is never made without a long one", () => {
+    expect(memberKey("sam@gmail.com", "another-made-up-key-for-tests-0123456789")).not.toBe(memberKey("sam@gmail.com"));
+    expect(memberKey("sam@gmail.com", "")).toBeNull();
+    expect(memberKey("sam@gmail.com", "short")).toBeNull();
+    expect(memberKey("", "another-made-up-key-for-tests-0123456789")).toBeNull();
+  });
+});
+
+describe("the database limits", () => {
+  it("count a person's links by account or by key, so a deleted account's links still count", () => {
+    expect(sql.match(/\(created_by = p_viewer or member_key = p_key\)/g)).toHaveLength(3);
+    expect(sql).toContain("insert into public.documents (slug, url, company, created_by, member_key)");
+    expect(sql).toContain("member_key = p_key\n  where id = p_document_id");
+  });
+
+  it("count toward the site's day only links that used a reading, including those of deleted accounts", () => {
+    expect(sql).toContain("and (d.status <> 'failed' or d.ai_used)");
+    expect(sql).toContain("(d.member_key is not null");
+  });
+
+  it("refuse a member with no key, and keep the key from the public", () => {
+    expect(sql.match(/raise exception 'no member key'/g)).toHaveLength(2);
+    expect(sql).toContain("raise exception 'member_key is open to the public'");
+    expect(sql).not.toMatch(/grant select[^;]*member_key/);
+    expect(sql).toMatch(/^begin;$/m);
+    expect(sql).toMatch(/^commit;$/m);
+  });
+});

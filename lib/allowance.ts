@@ -1,12 +1,20 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { type Credit, readingsLeft } from "./credits";
+import { memberKey } from "./member-key";
 import { FREE_READINGS } from "./questions";
 
-type Viewer = { id: string; isAdmin: boolean };
+type Viewer = { id: string; isAdmin: boolean; email?: string };
 
 // The readings that count as used, the way the database counts when a link is added: every reading but one that
 // failed before the AI answered.
 const USED = "status.neq.failed,ai_used.is.true";
+
+// A person's links: those of this account, and those added under the same email by an account since deleted (the
+// PO, 27 Dec 2026). As add_document counts them.
+const mine = (viewer: Viewer) => {
+  const key = viewer.email ? memberKey(viewer.email) : null;
+  return key ? `created_by.eq.${viewer.id},member_key.eq.${key}` : `created_by.eq.${viewer.id}`;
+};
 
 // One person's free readings: what an admin set for them, or everyone's three. Admins have no limit.
 export async function freeReadingsOf(db: SupabaseClient, viewer: Viewer) {
@@ -27,7 +35,7 @@ async function creditsOf(db: SupabaseClient, viewer: Viewer): Promise<Credit[]> 
 
 // With credits, the order and dates of the readings used decide which grant each one took (lib/credits.ts).
 async function usedAt(db: SupabaseClient, viewer: Viewer): Promise<string[]> {
-  const { data } = await db.from("documents").select("created_at").eq("created_by", viewer.id).or(USED);
+  const { data } = await db.from("documents").select("created_at").or(mine(viewer)).or(USED);
   return Array.isArray(data) ? data.map((d) => d.created_at) : [];
 }
 
@@ -38,7 +46,7 @@ export async function freeReadingsLeft(db: SupabaseClient, viewer: Viewer) {
   const [limit, credits, { count }] = await Promise.all([
     freeReadingsOf(db, viewer),
     creditsOf(db, viewer),
-    db.from("documents").select("id", { count: "exact", head: true }).eq("created_by", viewer.id).or(USED),
+    db.from("documents").select("id", { count: "exact", head: true }).or(mine(viewer)).or(USED),
   ]);
   if (limit === null) return null;
   // Without credits, as before: the free readings less those used.

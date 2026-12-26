@@ -121,7 +121,7 @@ describe("with readings off", () => {
   });
 
   it("a signed-in non-admin with a new link also writes nothing", async () => {
-    state.viewer = { id: "u2", email: "", isAdmin: false };
+    state.viewer = { id: "u2", email: "member@example.test", isAdmin: false };
     expect(await landing(search(form({ q: "https://example.com/terms" })))).toBe("/?problem=off");
     expect(state.writes).toEqual([]);
   });
@@ -157,7 +157,7 @@ describe("with readings off", () => {
   });
 
   it("a non-admin still cannot reach the admin actions", async () => {
-    state.viewer = { id: "u2", email: "", isAdmin: false };
+    state.viewer = { id: "u2", email: "member@example.test", isAdmin: false };
     expect(await landing(readMany(form({ links: "https://a.com/terms" })))).toBe("/");
     expect(await landing(readPasted(form({ url: "https://a.com/terms", text: LONG_TEXT, how: "reader" })))).toBe("/");
   });
@@ -251,7 +251,7 @@ describe("with readings on", () => {
   it("a new link is counted and added in one database step, with no limit for an admin", async () => {
     state.calls = [];
     state.made = "doc-1";
-    state.viewer = { id: "u2", email: "", isAdmin: false };
+    state.viewer = { id: "u2", email: "member@example.test", isAdmin: false };
     expect(await landing(search(form({ q: "https://example.com/terms" })))).toMatch(/^\/d\/example\.com-terms-/);
     state.viewer = { id: "u1", email: "", isAdmin: true };
     await landing(search(form({ q: "https://example.com/terms" })));
@@ -266,7 +266,7 @@ describe("with readings on", () => {
     const { after } = await import("next/server");
     vi.mocked(after).mockClear();
     state.made = null;
-    state.viewer = { id: "u2", email: "", isAdmin: false };
+    state.viewer = { id: "u2", email: "member@example.test", isAdmin: false };
     expect(await landing(search(form({ q: "https://example.com/terms" })))).toBe("/?problem=limit");
     expect(after).not.toHaveBeenCalled();
   });

@@ -4,6 +4,7 @@ import { clarity, measure } from "./clarity";
 import { cleanText } from "./html";
 import { leftOut } from "./left-out";
 import { knownName, nameFitsSite } from "./sites";
+import { APIError } from "@anthropic-ai/sdk";
 import { readDocument } from "./reading";
 import { findFacts } from "./find-facts";
 import { serverClient } from "./supabase/server";
@@ -67,9 +68,24 @@ export async function runReading(
     const roles = ["first", "second", "third"] as const;
     const readings: Awaited<ReturnType<typeof readDocument>>[] = [];
     const readOnce = async () => {
-      const r = await readDocument(page.text, url, "current", MODEL, { cacheText: true });
-      // The AI has answered: this reading counts as used, even if saving it fails.
-      if (!readings.length) await db.from("documents").update({ ai_used: true }).eq("id", documentId);
+      // A new reading counts as used the moment it is sent, so tokens spent on a reading that then fails are counted
+      // too (the security audit, finding 4). An error the API itself returned was not billed, so it is taken back.
+      // A reading again is an admin's, and is never counted.
+      let marked = false;
+      if (!readings.length && !opts.again) {
+        const { data: was } = await db.from("documents").select("ai_used").eq("id", documentId).maybeSingle();
+        if (!was?.ai_used) {
+          await db.from("documents").update({ ai_used: true }).eq("id", documentId);
+          marked = true;
+        }
+      }
+      let r: Awaited<ReturnType<typeof readDocument>>;
+      try {
+        r = await readDocument(page.text, url, "current", MODEL, { cacheText: true });
+      } catch (e) {
+        if (marked && e instanceof APIError) await db.from("documents").update({ ai_used: false }).eq("id", documentId);
+        throw e;
+      }
       console.log("reading", roles[readings.length], url, r.usage.input_tokens, r.usage.output_tokens, r.usage.cache_read_input_tokens ?? 0);
       // What each reading costs, kept so the spend can be watched (the PO, 22 Dec 2026). A failure here is no failed reading.
       await logReading(db, documentId, why, r.usage);

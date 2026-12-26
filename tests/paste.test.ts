@@ -8,7 +8,7 @@ class Redirect extends Error {
 }
 const state = vi.hoisted(() => ({
   on: true,
-  viewer: null as null | { id: string; isAdmin: boolean },
+  viewer: null as null | { id: string; isAdmin: boolean; email?: string },
   doc: null as null | Record<string, unknown>,
   claim: true,
   newer: null as null | { slug: string },
@@ -72,12 +72,14 @@ const form = (fields: Record<string, string>) => {
 const landing = async (p: Promise<unknown>) => p.then(() => "none", (e) => { if (e instanceof Redirect) return e.to; throw e; });
 const failed = { id: "doc-1", slug: "shop", url: "https://shop.test/terms", status: "failed", created_by: "tester", site_refused: false, paste_count: 0 };
 
-beforeEach(() => Object.assign(state, { on: true, viewer: { id: "tester", isAdmin: false }, doc: { ...failed }, claim: true, newer: null, all: [], answer: "ok", rpcs: [], updates: [], jobs: [], runs: [], fail: null, held: null }));
+beforeEach(() => Object.assign(state, { on: true, viewer: { id: "tester", isAdmin: false, email: "tester@example.test" }, doc: { ...failed }, claim: true, newer: null, all: [], answer: "ok", rpcs: [], updates: [], jobs: [], runs: [], fail: null, held: null }));
+
+const { memberKey } = await import("@/lib/member-key");
 
 describe("a tester pasting the text of their own failed link", () => {
   it("hides the reading before it starts, then reads the pasted text", async () => {
     expect(await landing(pasteOwn(form({ text: words(250) })))).toBe("/d/shop");
-    expect(state.rpcs).toEqual([["start_paste", { p_document_id: "doc-1", p_viewer: "tester", p_limit: 3, p_tries: 3 }]]);
+    expect(state.rpcs).toEqual([["start_paste", { p_document_id: "doc-1", p_viewer: "tester", p_limit: 3, p_tries: 3, p_key: memberKey("tester@example.test") }]]);
     expect(state.runs).toEqual([]);
     await state.jobs[0]();
     expect(state.runs).toEqual([["doc-1", "https://shop.test/terms", words(250), { awaiting: true }]]);
@@ -92,7 +94,7 @@ describe("a tester pasting the text of their own failed link", () => {
   it("lets anyone signed in paste a page whose site blocks our reader (22 Dec 2026)", async () => {
     state.doc = { ...failed, created_by: "other", site_refused: true };
     expect(await landing(pasteOwn(form({ text: words(250) })))).toBe("/d/shop");
-    expect(state.rpcs).toEqual([["start_paste", { p_document_id: "doc-1", p_viewer: "tester", p_limit: 3, p_tries: 3 }]]);
+    expect(state.rpcs).toEqual([["start_paste", { p_document_id: "doc-1", p_viewer: "tester", p_limit: 3, p_tries: 3, p_key: memberKey("tester@example.test") }]]);
     expect(state.jobs).toHaveLength(1);
   });
 

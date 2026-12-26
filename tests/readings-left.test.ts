@@ -9,7 +9,8 @@ const db = {
     const q = {
       select: () => q,
       eq: (c: string, v: string) => (state.filters.push(`${table}.${c}=${v}`), q),
-      or: (f: string) => (state.filters.push(`${table}.or(${f})`), Promise.resolve({ count: state.used })),
+      or: (f: string) => (state.filters.push(`${table}.or(${f})`), q),
+      then: (ok: (v: unknown) => void) => ok({ count: state.used }),
       maybeSingle: async () => ({ data: state.allowance === null ? null : { free_readings: state.allowance } }),
     };
     return q;
@@ -33,8 +34,15 @@ describe("the free readings left", () => {
     state.filters = [];
     state.used = 1;
     expect(await freeReadingsLeft(db as never, { id: "p1", isAdmin: false })).toBe(2);
-    expect(state.filters).toContain("documents.created_by=p1");
+    expect(state.filters).toContain("documents.or(created_by.eq.p1)");
     expect(state.filters).toContain("documents.or(status.neq.failed,ai_used.is.true)");
+  });
+
+  it("count links added under the same email by an account since deleted (27 Dec 2026)", async () => {
+    const { memberKey } = await import("@/lib/member-key");
+    state.filters = [];
+    await freeReadingsLeft(db as never, { id: "p1", isAdmin: false, email: "Sam.Person+new@googlemail.com" });
+    expect(state.filters).toContain(`documents.or(created_by.eq.p1,member_key.eq.${memberKey("samperson@gmail.com")})`);
   });
 
   it("follow what an admin set for the person, never below none, and are not counted for admins", async () => {
