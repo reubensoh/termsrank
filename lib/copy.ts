@@ -693,6 +693,9 @@ const LEAGUE_SHORT = {
   "consumer-privacy": "consumer privacy policies",
   "business-privacy": "business privacy policies",
 } as const;
+// PENDING the PO's signature: the industry section when a choice has no industry with three ranked documents
+// (the art director, 26 Dec 2026).
+export const industryEmpty = (key: keyof typeof LEAGUE_SHORT) => `No industry has three ranked ${LEAGUE_SHORT[key]} yet.`;
 export const rankedLine = (ordinalPlace: string, count: number, key: keyof typeof LEAGUE_SHORT) => `Ranked ${ordinalPlace} of ${count} ${LEAGUE_SHORT[key]}`;
 export const pointsHeading = (points: number) => `Scored on ${points} of 8 points`;
 // Signed by the PO (26 Dec 2026), the art director's words: both medians on the score panel. The median is the

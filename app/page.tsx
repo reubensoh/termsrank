@@ -61,6 +61,7 @@ import {
   leagueHeading,
   leagueSummary,
   NEXT_INDUSTRIES,
+  industryEmpty,
   NOT_READ_OFF,
   PREVIOUS_INDUSTRIES,
   RECENTLY_READ,
@@ -329,7 +330,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         </section>
       )}
 
-      {!term && minis.length > 0 && (
+      {/* The section and its switches stay when a choice has no industry to show, with a line saying so, so the page
+          never jumps (the art director, 26 Dec 2026). */}
+      {!term && (
         <section className="sec" id="industries">
           <div className="switches">
             <p>
@@ -355,8 +358,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           </div>
           <h2>
             By industry
+            {/* No "Top three in each": three rows say it already (the art director, 26 Dec 2026). */}
             <span>
-              Top three in each
               {pages > 1 && (
                 <span className="turn">
                   <Turn to={page > 1 ? turn(page - 1) : null} label={PREVIOUS_INDUSTRIES} arrow="←" />
@@ -365,6 +368,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               )}
             </span>
           </h2>
+          {minis.length === 0 && <p className="industry-empty">{industryEmpty(`${iview.audience}-${iview.kind}` as LeagueKey)}</p>}
           <div className="minis">
             {minis.slice((page - 1) * INDUSTRIES, page * INDUSTRIES).map(([name, list]) => (
               <div className="mini" key={name}>

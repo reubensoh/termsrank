@@ -159,8 +159,11 @@ describe("the home page rows and filters", () => {
     state.list = [row("Now", "N")];
     await home();
     const filters = state.links.filter((l) => ["For consumers", "For businesses", "Terms of service", "Privacy policies"].includes(l.children as string));
-    expect(filters).toHaveLength(4);
-    for (const l of filters) expect(l).toMatchObject({ scroll: false, prefetch: true });
+    // Pin moved 26 Dec 2026: the industry section now stays with its switches when no industry has three documents
+    // (the art director), so its four switches are here too. Every one keeps the reader's place.
+    expect(filters).toHaveLength(8);
+    for (const l of filters.slice(0, 4)) expect(l).toMatchObject({ scroll: false, prefetch: true });
+    for (const l of filters.slice(4)) expect(l).toMatchObject({ scroll: false });
   });
 
   it("asks the database for published readings only", async () => {
@@ -227,6 +230,20 @@ describe("the industry tables", () => {
       expect(hrefs).toContain("/?kind=privacy&ifor=business");
       expect(hrefs).toContain("/?ifor=business");
       expect(hrefs).toContain("/?kind=privacy");
+    });
+
+    it("stay, with a line saying so, when the choice has no industry to show (26 Dec 2026)", async () => {
+      state.list = [...consumer, ...business];
+      const html = minis(await home({ ifor: "business", ikind: "privacy" }));
+      expect(html).toContain("By industry");
+      expect(html).toContain('<p class="industry-empty">No industry has three ranked business privacy policies yet.</p>');
+      // The switches are still there to choose again.
+      expect(state.links.map((l) => String(l.href))).toContain("/?ifor=business");
+    });
+
+    it("never say \"Top three in each\" (26 Dec 2026)", async () => {
+      state.list = [...consumer, ...business];
+      expect(await home()).not.toContain("Top three in each");
     });
 
     it("open an industry in the table in the section's own league", async () => {
