@@ -15,6 +15,7 @@ import {
   medianOf,
   MIN_FOR_MEDIAN,
   ordinal,
+  industryOf,
   PAGE,
   placeAll,
   readView,
@@ -143,8 +144,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   };
 
   // An industry table carries its own places and median, inside the chosen league.
-  // Industries are grouped by their trimmed name, with no name read as "Other"; the filter matches the same way.
-  const industryOf = (d: { industry: string | null }) => (d.industry ?? "").trim() || "Other";
+  // Industries are grouped as lib/league.ts industryOf says; the filter matches the same way.
   // Only a name we know, so an address cannot put its own words in a heading.
   const industry = typeof i === "string" && ((ADMIN_INDUSTRIES as readonly string[]).includes(i) || docs.some((d) => industryOf(d) === i)) ? i : "";
   const inIndustry = industry ? placeAll(league.rows.filter((d) => industryOf(d) === industry)) : league.rows;

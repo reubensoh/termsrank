@@ -16,6 +16,9 @@ export const DEFAULT_AUDIENCE: Audience = "consumer";
 export const DEFAULT_KIND: DocType = "terms";
 export const PAGE = 20; // rows shown at first, and added by each "show more"
 export const MIN_FOR_MEDIAN = 5; // a median of fewer documents says nothing
+// Industries are grouped by their trimmed name, with no name read as "Other": the home page's industry tables and a
+// document page's industry median use the same groups.
+export const industryOf = (d: { industry?: string | null }) => (d.industry ?? "").trim() || "Other";
 
 export type Scored = {
   id: string;

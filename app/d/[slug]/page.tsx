@@ -3,7 +3,7 @@ import { after } from "next/server";
 import { headers } from "next/headers";
 import { countsAsView, countView } from "@/lib/views";
 import { CLARITY_WEIGHTS, clarity, isMeasures, measure, type ClarityMeasures, type ClarityPart } from "@/lib/clarity";
-import { BUSY, CLARITY_HEADING, CLARITY_NOT_RANKED, CLARITY_TABLE, clarityWeightsLine, CLARITY_SCORE, CLARITY_NOT_SCORED, clarityMedianLine, FREE_USED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, SHARE, shareText, SITE, startsOn, adminHidden, AWAITING_OTHERS, AWAITING_OWN, HELD_LINE, SIGN_IN_TO_SEE, OVER_18, notYetInForce, companyLine, appliesLine, PASTE_OWN, UNSTEADY, MAIN_SCORE, rankedLine, medianLine, pointsHeading } from "@/lib/copy";
+import { BUSY, CLARITY_HEADING, CLARITY_NOT_RANKED, CLARITY_TABLE, clarityWeightsLine, CLARITY_SCORE, CLARITY_NOT_SCORED, FREE_USED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, SHARE, shareText, SITE, startsOn, adminHidden, AWAITING_OTHERS, AWAITING_OWN, HELD_LINE, SIGN_IN_TO_SEE, OVER_18, notYetInForce, companyLine, appliesLine, PASTE_OWN, UNSTEADY, MAIN_SCORE, rankedLine, industryMedianLine, pointsHeading } from "@/lib/copy";
 import { isUpcoming, longDate, tidyDate } from "@/lib/dates";
 import { pasteOwn, readPasted } from "@/app/actions";
 import { RegionFlags } from "@/app/_ui/region-flags";
@@ -18,7 +18,7 @@ import { PendingButton } from "@/app/_ui/pending-button";
 import { LinkedInIcon, XIcon } from "@/app/_ui/share-icons";
 import { OpenAll } from "@/app/_ui/open-all";
 import { LineMark } from "@/app/_ui/linemark";
-import { kindWords, leagueOf, loadLeague, medianOf, MIN_FOR_MEDIAN, ordinal } from "@/lib/league";
+import { industryOf, kindWords, leagueOf, loadLeague, medianOf, MIN_FOR_MEDIAN, ordinal } from "@/lib/league";
 import { applies, labelWords, NOT_COVERED, PASTE_TRIES, POINTS, score, type DocType, type Label } from "@/lib/questions";
 import { sourceOf, versionsOf } from "@/lib/replaces";
 import { CARD, CARD_COLUMNS, shareOf } from "@/lib/share";
@@ -118,11 +118,14 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
   const source = sourceOf(doc, all);
   const key = leagueOf({ service_kind: doc.service_kind ?? null, doc_type: type });
   const league = leagues[key];
-  const median = league.median;
   const readOn = new Date(doc.read_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   const place = league.rows.find((d) => d.id === doc.id)?.rank;
-  // The clarity median of the same table, only from 5 documents with clarity, as for the score's median.
-  const clarities = league.rows.map((d) => d.clarity).filter((c): c is number => c != null);
+  // The medians are the document's own industry inside its table (the PO, 26 Dec 2026), each only from 5 documents, as
+  // on the home page's industry tables. A document with no industry has no industry median.
+  const industry = (doc.industry ?? "").trim();
+  const inIndustry = industry ? league.rows.filter((d) => industryOf(d) === industry) : [];
+  const median = inIndustry.length >= MIN_FOR_MEDIAN ? medianOf(inIndustry.map((d) => d.score.value)) : null;
+  const clarities = inIndustry.map((d) => d.clarity).filter((c): c is number => c != null);
   const clarityMedian = clarities.length >= MIN_FOR_MEDIAN ? medianOf(clarities) : null;
   // The same company's documents held as not main ones, linked by name only, never ranked.
   const subs = await subDocumentsOf(doc.company, seesAdult(viewer ?? (await getViewer())));
@@ -201,7 +204,6 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
         </p>
         {share && (
           <p className="share">
-            <b>{SHARE.label}</b>
             <CopyLink url={share.url} />
             <a href={share.linkedin} target="_blank" rel="noopener" aria-label={SHARE.linkedin} title={SHARE.linkedin}>
               <LinkedInIcon />
@@ -215,9 +217,7 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
 
       <section className="band">
         <div>
-          <p className="score-head">
-            <a href="/method">{MAIN_SCORE}</a>
-          </p>
+          <p className="score-head">{MAIN_SCORE}</p>
           <div className="big num">
             {s.value.toFixed(1)}
             <small> / 100</small>
@@ -232,18 +232,17 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
               <b>{rankedLine(ordinal(place), league.rows.length, key)}</b>
             </p>
           ) : null}
-          {median != null && <p className="scored">{medianLine(median)}</p>}
+          {median != null && <p className="scored">{industryMedianLine(median)}</p>}
         </div>
         {clear && (
           <div className="clar">
-            <p className="clar-head">
-              <a href="#clarity">{CLARITY_SCORE}</a>
-            </p>
-            <div className="mid num">
+            <p className="clar-head">{CLARITY_SCORE}</p>
+            {/* The same size as the main score, lighter, on the same line (the art director, 26 Dec 2026). */}
+            <div className="big lite num">
               {clear.score.toFixed(1)}
               <small> / 100</small>
             </div>
-            {clarityMedian != null && <p className="med">{clarityMedianLine(clarityMedian, key)}</p>}
+            {clarityMedian != null && <p className="scored med">{industryMedianLine(clarityMedian)}</p>}
           </div>
         )}
       </section>
