@@ -299,6 +299,9 @@ export const ADMIN_REPEAT = {
   note: (name: string) => `The same document as ${name}. Not read again.`,
 } as const;
 // Signed by the PO, 21 Dec 2026 ("merge if no issues"): admins only. A document the system held as not a main terms or policy.
+// PENDING the PO's signature: admins only, on a held document's own page (26 Dec 2026). Why it is not ranked, and
+// the way to show it.
+export const ADMIN_HELD_HERE = "Admins only. The system held this as not a main document.";
 export const ADMIN_HELD_KIND = {
   kinds: {
     rules: "Held: rules for using the service.",

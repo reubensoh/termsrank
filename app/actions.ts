@@ -141,8 +141,19 @@ export async function readPasted(form: FormData) {
   }
   if (!row) fail("save");
   const { id, slug } = row;
-  // Marked as being read before the page opens, so a failed reading's old note never shows over the new one.
-  await db.from("documents").update({ status: "reading", error: null, paste_how: how }).eq("id", id);
+  // Marked as being read before the page opens, so a failed reading's old note never shows over the new one. Checked:
+  // on 26 Dec 2026 a paste was read while its page still showed the old failure, so the person thought nothing
+  // happened. If the mark does not hold, say so and read nothing.
+  const { data: marked, error: markError } = await db
+    .from("documents")
+    .update({ status: "reading", error: null, paste_how: how })
+    .eq("id", id)
+    .select("status")
+    .maybeSingle();
+  if (markError || marked?.status !== "reading") {
+    console.error("paste not marked as reading", id, markError);
+    fail("save");
+  }
   after(() => runReading(id, url.toString(), text));
   redirect(`/d/${slug}`);
 }
@@ -410,7 +421,9 @@ export async function setIndustry(form: FormData) {
   const { error } = await db.from("documents").update({ industry, ...released }).eq("id", id);
   if (error) redirect("/admin?problem=save");
   after(() => noticeIfLive(db, id));
-  redirect("/admin");
+  // From a document's own page, back to that page (26 Dec 2026).
+  const page = safeNext(String(form.get("back") ?? ""));
+  redirect(page?.startsWith("/d/") ? page : "/admin");
 }
 
 // Admin: a person's check of one reading. Only a person who compared every finding, and each point not found, with
@@ -460,7 +473,9 @@ export async function showAnyway(form: FormData) {
   const { error } = await db.from("documents").update({ ...back, held_from: null, kind_by: "person" }).eq("id", id);
   if (error) redirect("/admin?problem=save");
   after(() => noticeIfLive(db, id));
-  redirect("/admin");
+  // From a document's own page, back to that page (26 Dec 2026).
+  const page = safeNext(String(form.get("back") ?? ""));
+  redirect(page?.startsWith("/d/") ? page : "/admin");
 }
 
 // Admin: read chosen documents with the candidate instructions, from the text we hold, and keep the answers beside the
