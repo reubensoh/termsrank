@@ -5,7 +5,7 @@ import { SITE } from "./copy";
 // "not found" and nothing links to them, so a blank can never show.
 export const LEGAL_FACTS = {
   // Signed by the PO, 22 Dec 2026: the terms' change rule.
-  // 27 Dec 2026: the scrambled email lines (PR 154), PENDING the PO's signature with them.
+  // Signed by the PO, 27 Dec 2026: the scrambled email lines.
   signed: "27 December 2026", // the latest change. Move it with every change to the words
   company: "Regal Pines Pte. Ltd., UEN 202603364D, Paya Lebar Square, 60 Paya Lebar Road, #06-028, Singapore 409051.",
   hostLogs: "one day", // Vercel Pro without Observability Plus, read in its docs on 17 Dec 2026
@@ -53,12 +53,13 @@ export const privacyNotice = (f: LegalFacts): Section[] => [
       "Your password is stored only in a scrambled form.",
       "Signing in sets cookies that keep you signed in.",
       "We record which documents you add, with the date.",
-      // PENDING the PO's signature (27 Dec 2026): the scrambled email that keeps the free readings from restarting.
-      "Documents you add keep a scrambled form of your email.",
+      // Signed by the PO, 27 Dec 2026: the scrambled email that keeps the free readings from restarting. The first and
+      // last lines PENDING the PO's signature (27 Dec 2026): a paste keeps the paster's, never moving the document.
+      "Documents you add or paste keep your scrambled email.",
       "It stops free readings restarting with a new account.",
       "It cannot be turned back into your email.",
       "We can only match it to the same email later.",
-      "We delete it two years after you add each document.",
+      "We delete it two years after the document was added.",
       "If you paste a document's text, we keep it.",
       // Signed by the PO, 22 Dec 2026.
       "We keep whether you ticked 18 or over, and when.",

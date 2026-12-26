@@ -73,7 +73,33 @@ export function legalLinks(html: string, pageUrl: string): Found {
   return { terms: best([...terms.values()]), privacy: best([...privacy.values()]) };
 }
 
-const same = (a: string, b: string) => {
+// Every link on a page to the same site, over https, with its words.
+export function siteLinks(html: string, pageUrl: string): { url: string; text: string }[] {
+  const site = siteOf(pageUrl);
+  if (!site) return [];
+  const out: { url: string; text: string }[] = [];
+  for (const m of html.matchAll(ANCHOR)) {
+    const href = (m[1] ?? m[2] ?? "").replace(/&amp;/g, "&").trim();
+    if (!URL.canParse(href, pageUrl)) continue;
+    const link = new URL(href, pageUrl);
+    if (link.protocol !== "https:" || siteOf(link.toString()) !== site) continue;
+    link.hash = "";
+    out.push({ url: link.toString(), text: plain(m[3]) });
+  }
+  return out;
+}
+
+// Whether a link leads to a legal page or a page of them: by its address or its words. Used to find a site's legal
+// hub (apple.com/legal) from its home page.
+export const legalLink = (l: { url: string; text: string }) => {
+  let path = "";
+  try {
+    path = new URL(l.url).pathname;
+  } catch {}
+  return LEGAL_PATH.test(path) || LEGAL_TITLE.test(l.text);
+};
+
+export const same = (a: string, b: string) => {
   const key = (u: string) => {
     const x = new URL(u);
     return `${x.hostname.replace(/^www\./, "")}${x.pathname.replace(/\/+$/, "")}`.toLowerCase();
