@@ -3,6 +3,7 @@ import { ADMIN_SETTLE } from "@/lib/copy";
 import { redirect } from "next/navigation";
 import {
   catchUp as catchUpAction,
+  readWaitingNow,
   showAnyway,
   markChecked,
   removeCheck,
@@ -18,9 +19,11 @@ import {
 } from "../actions";
 import { ADMIN_INDUSTRIES, isHidden } from "@/lib/industries";
 import { CATCH_UP_AT_ONCE, catchUpList } from "@/lib/catch-up";
+import { waitingCount, WAITING_AT_ONCE } from "@/lib/wait-list";
 import {
   ADMIN_APPLIES_TO,
   ADMIN_CATCH_UP,
+  WAIT_LIST,
   ADMIN_CONFIRM,
   ADMIN_LIST,
   ADMIN_SUGGESTED,
@@ -112,6 +115,8 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
   );
   // One list of documents to bring up to date. Only those whose text we hold can be done in a batch.
   const pending = catchUpList(docs ?? [], PROMPT_VERSION);
+  // Readings waiting for the AI's spending limit to reset (26 Dec 2026).
+  const waitingForAi = await waitingCount(serverClient());
   const { data: held } = pending.length
     ? await serverClient()
         .from("document_texts")
@@ -226,6 +231,17 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
             )}
           </ul>
           {needsYou.length > 0 && <List docs={needsYou} />}
+        </section>
+      )}
+      {waitingForAi > 0 && (
+        <section className="sec" id="waiting">
+          <h2>{WAIT_LIST.heading(waitingForAi)}</h2>
+          <form action={readWaitingNow} className="admin-tool">
+            <p>
+              {WAIT_LIST.how} {WAIT_LIST.nightly}
+            </p>
+            <PendingButton label={WAIT_LIST.button(Math.min(WAITING_AT_ONCE, waitingForAi))} busy={BUSY.save} className="btn" />
+          </form>
         </section>
       )}
       {(catchUp.length > 0 || noText > 0) && (

@@ -25,8 +25,9 @@ import { CARD, CARD_COLUMNS, shareOf } from "@/lib/share";
 import { DOC_COLUMNS, HELD_COLUMNS } from "@/lib/columns";
 import { getViewer, serverClient, visitorClient } from "@/lib/supabase/server";
 import { mainOf, shownSub, subDocumentsOf } from "@/lib/sub-shown";
-import { ADMIN_HELD_HERE, ADMIN_HELD_KIND, ADMIN_PROBLEMS, PASTE_HOW, SUB_DOCS } from "@/lib/copy";
+import { ADMIN_HELD_HERE, ADMIN_HELD_KIND, ADMIN_PROBLEMS, PASTE_HOW, SUB_DOCS, WAIT_LIST } from "@/lib/copy";
 import { heldBySystem, SUB_KINDS } from "@/lib/sub-documents";
+import { isWaiting } from "@/lib/wait-list";
 
 type Quote = { text: string; section: string };
 
@@ -522,6 +523,7 @@ const SUMS: [ClarityPart, string, (m: ClarityMeasures) => string][] = [
 // A link still being read, or one that failed. Only the person who added it may paste its text.
 async function progress(doc: { id: string; slug: string; url: string; status: string; error: string | null; created_by: string | null; paste_count: number; site_refused?: boolean | null }, problem: unknown) {
   const failed = doc.status === "failed";
+  const waiting = isWaiting(doc);
   const admin = failed ? await getViewer() : null;
   // Anyone signed in may paste a page whose site blocks our reader: the block is on our reader, not on people (the PO,
   // 22 Dec 2026). Any other failed link is pasted only by the person who added it.
@@ -533,9 +535,10 @@ async function progress(doc: { id: string; slug: string; url: string; status: st
     return (
       <div className="waiting">
         {!failed && <Live id={doc.id} />}
-        <h1>{failed ? "We could not read this one" : "Reading the small print"}</h1>
+        {/* A reading that waits for the AI's spending limit says so, rather than seem stuck (26 Dec 2026). */}
+        <h1>{failed ? "We could not read this one" : waiting ? WAIT_LIST.title : "Reading the small print"}</h1>
         {!failed && <div className="pulse" />}
-        <p>{failed ? doc.error : "This takes about half a minute. The page updates itself."}</p>
+        <p>{failed ? doc.error : waiting ? WAIT_LIST.line : "This takes about half a minute. The page updates itself."}</p>
         <p className="small">
           {/* The page itself, to open and copy from (the PO, 23 Dec 2026). */}
           <a href={doc.url} target="_blank" rel="noopener nofollow">

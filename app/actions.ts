@@ -14,6 +14,8 @@ import { PROMPT_VERSION } from "@/lib/versions";
 import { replacementOf } from "@/lib/replacement-of";
 import { circles } from "@/lib/replaces";
 import { runReading } from "@/lib/run-reading";
+import { readWaiting } from "@/lib/read-waiting";
+import { waitingCount, WAITING_AT_ONCE } from "@/lib/wait-list";
 import { findFacts } from "@/lib/find-facts";
 import { kindFor, same } from "@/lib/region";
 import { searchQuery } from "@/lib/search-query";
@@ -311,6 +313,19 @@ export async function catchUp() {
     for (let i = 0; i < ready.length; i += 3) await Promise.all(ready.slice(i, i + 3).map(one));
   });
   redirect(`/admin?queued=${jobs.length}`);
+}
+
+// Admin: read the readings that wait for the AI's spending limit (the PO, 26 Dec 2026). The oldest first, up to six;
+// if the limit is still reached, they go back on the list without more calls.
+export async function readWaitingNow() {
+  const viewer = await getViewer();
+  if (!viewer?.isAdmin) redirect("/");
+  if (!readingsOn()) redirect("/admin?problem=off");
+  const db = serverClient();
+  const n = Math.min(WAITING_AT_ONCE, await waitingCount(db));
+  if (!n) redirect("/admin");
+  after(() => readWaiting().then((r) => console.log("waiting read", r)).catch((e) => console.error("waiting failed", e)));
+  redirect(`/admin?queued=${n}`);
 }
 
 // Admin: one person's free readings, by their email. Testers get more than everyone's three; 0 stops new readings.

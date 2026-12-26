@@ -13,6 +13,7 @@ import { PERSON_ONLY } from "./industries";
 import { addressKey, findByAddress, findSameText, textHash } from "./repeats";
 import { drawRow, keepDraw, tokens, type Usage } from "./draws";
 import { settle, splits } from "./settle";
+import { addToWaiting, anyWaiting, spendLimitReached } from "./wait-list";
 
 async function logReading(db: ReturnType<typeof serverClient>, documentId: string, why: "first" | "again" | "change", usage: Usage) {
   try {
@@ -34,13 +35,16 @@ export async function runReading(
   documentId: string,
   url: string,
   pasted?: string,
-  opts: { again?: boolean; awaiting?: boolean; named?: boolean; followed?: boolean; changed?: boolean } = {},
+  opts: { again?: boolean; awaiting?: boolean; named?: boolean; followed?: boolean; changed?: boolean; draining?: boolean } = {},
 ) {
   const db = serverClient();
   try {
     if (!readingsOn()) throw new Refused(READINGS_OFF);
     if (leftOut(url)) throw new Refused("We cannot read that address.");
     if (pasted) pasted = cleanText(pasted);
+    // While readings wait for the spending limit to reset, a new one joins the list without calling the AI
+    // (the PO, 26 Dec 2026). Reading the list itself ("draining") goes ahead.
+    if (!opts.again && !opts.draining && (await anyWaiting(db)) && (await addToWaiting(db, documentId, pasted ?? null, opts))) return;
     if (!opts.again) await db.from("documents").update({ status: "reading", error: null }).eq("id", documentId);
 
     const page = pasted ? { url, title: "", text: pasted, words: countWords(pasted) } : await fetchDocument(url);
@@ -145,6 +149,8 @@ export async function runReading(
     }
     console.error("reading failed", url, e);
     if (opts.again) throw e;
+    // The spending limit is reached: the reading waits, with its pasted text, instead of failing (the PO, 26 Dec 2026).
+    if (spendLimitReached(e) && (await addToWaiting(db, documentId, pasted ?? null, opts))) return;
     const message = e instanceof Refused ? e.message : "The reading did not finish. Try again later.";
     await db.from("documents").update({ status: "failed", error: message, ...(e instanceof SiteRefused ? { site_refused: true } : {}) }).eq("id", documentId);
   } finally {
