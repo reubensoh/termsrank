@@ -5,7 +5,7 @@ import { countsAsView, countView } from "@/lib/views";
 import { CLARITY_WEIGHTS, clarity, isMeasures, measure, type ClarityMeasures, type ClarityPart } from "@/lib/clarity";
 import { BUSY, CLARITY_HEADING, CLARITY_NOT_RANKED, CLARITY_TABLE, clarityWeightsLine, CLARITY_SCORE, CLARITY_NOT_SCORED, FREE_USED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, SHARE, shareText, SITE, startsOn, adminHidden, AWAITING_OTHERS, AWAITING_OWN, HELD_LINE, SIGN_IN_TO_SEE, OVER_18, notYetInForce, companyLine, appliesLine, PASTE_OWN, UNSTEADY, MAIN_SCORE, rankedLine, industryMedianLine, pointsHeading } from "@/lib/copy";
 import { isUpcoming, longDate, tidyDate } from "@/lib/dates";
-import { pasteOwn, readPasted } from "@/app/actions";
+import { pasteOwn, readPasted, showAnyway } from "@/app/actions";
 import { RegionFlags } from "@/app/_ui/region-flags";
 import { flagsOf } from "@/lib/region-address";
 import { reservesText } from "@/lib/not-read";
@@ -25,7 +25,8 @@ import { CARD, CARD_COLUMNS, shareOf } from "@/lib/share";
 import { DOC_COLUMNS, HELD_COLUMNS } from "@/lib/columns";
 import { getViewer, serverClient, visitorClient } from "@/lib/supabase/server";
 import { mainOf, shownSub, subDocumentsOf } from "@/lib/sub-shown";
-import { ADMIN_PROBLEMS, PASTE_HOW, SUB_DOCS } from "@/lib/copy";
+import { ADMIN_HELD_HERE, ADMIN_HELD_KIND, ADMIN_PROBLEMS, PASTE_HOW, SUB_DOCS } from "@/lib/copy";
+import { heldBySystem, SUB_KINDS } from "@/lib/sub-documents";
 
 type Quote = { text: string; section: string };
 
@@ -403,8 +404,29 @@ async function subPage(d: Record<string, unknown>) {
   const readAt = String(d.read_at);
   const readOn = new Date(readAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   const checkedAt = d.checked_at ? String(d.checked_at) : null;
+  // An admin sees why the system held it, and can show it from here (26 Dec 2026): a pasted reading that came out
+  // held seemed to vanish, as it is in no table and only in a closed list on /admin.
+  const viewer = await getViewer();
+  const held = viewer?.isAdmin
+    ? (await serverClient().from("documents").select("id, slug, kind, kind_by, kind_quote, held_from").eq("slug", String(d.slug)).maybeSingle()).data
+    : null;
   return (
     <>
+      {held && heldBySystem(held) && (
+        <div className="admin-held">
+          <p className="problem">
+            {ADMIN_HELD_HERE} {ADMIN_HELD_KIND.kinds[held.kind as (typeof SUB_KINDS)[number]]}
+          </p>
+          {held.kind_quote && <q>{held.kind_quote}</q>}
+          {held.held_from && (
+            <form action={showAnyway}>
+              <input type="hidden" name="id" value={held.id} />
+              <input type="hidden" name="back" value={`/d/${held.slug}`} />
+              <PendingButton label={ADMIN_HELD_KIND.show} busy={BUSY.save} className="btn" />
+            </form>
+          )}
+        </div>
+      )}
       <p className="back">
         <Link href={main ? `/d/${main}` : "/"} aria-label="Back" className="arrow">
           ←
@@ -523,6 +545,8 @@ async function progress(doc: { id: string; slug: string; url: string; status: st
         {failed && admin?.isAdmin && readingsOn() && !reservesText(doc) && (
           <form action={readPasted} className="paste" id="paste">
             <h2>{PASTE_OWN.heading}</h2>
+            {/* Copy from the address above, so the reading is of that page (26 Dec 2026). */}
+            <p>{PASTE_OWN.how}</p>
             {typeof problem === "string" && Object.hasOwn(ADMIN_PROBLEMS, problem) && (
               <p className="problem" role="alert">
                 {ADMIN_PROBLEMS[problem]}

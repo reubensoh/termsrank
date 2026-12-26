@@ -28,6 +28,8 @@ const state = vi.hoisted(() => ({
   payloads: [] as unknown[],
   calls: [] as { fn: string; args: Record<string, unknown> }[],
   made: "doc-1" as string | null,
+  // Set to make an update not hold, as a paste's "reading" mark did not on 26 Dec 2026.
+  markFails: false,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -46,7 +48,8 @@ vi.mock("@/lib/fetch-doc", () => ({
 }));
 vi.mock("@/lib/supabase/server", () => {
   // A chain that answers reads with state.existing and records every write.
-  const chain = (table: string): unknown =>
+  // After an update, a read answers with the row as written (its status), unless state.markFails says it did not hold.
+  const chain = (table: string, updated?: Record<string, unknown>): unknown =>
     new Proxy(
       {},
       {
@@ -56,11 +59,13 @@ vi.mock("@/lib/supabase/server", () => {
             return (values?: unknown) => {
               state.writes.push({ table, op: prop });
               state.payloads.push(values);
-              return chain(table);
+              return chain(table, prop === "update" ? (values as Record<string, unknown>) : undefined);
             };
           }
-          if (prop === "maybeSingle" || prop === "single") return async () => ({ data: state.existing, error: null });
-          return () => chain(table);
+          if (prop === "maybeSingle" || prop === "single")
+            return async () =>
+              updated ? (state.markFails ? { data: null, error: { message: "not held" } } : { data: { status: updated.status }, error: null }) : { data: state.existing, error: null };
+          return () => chain(table, updated);
         },
       },
     );
@@ -161,6 +166,7 @@ describe("with readings off", () => {
 describe("with readings on", () => {
   beforeEach(() => {
     vi.stubEnv("READINGS_ENABLED", "true");
+    state.markFails = false;
     state.existing = null;
     state.viewer = null;
     state.writes = [];
@@ -177,6 +183,17 @@ describe("with readings on", () => {
     state.existing = { id: "doc-9", slug: "a-terms" };
     expect(await landing(readPasted(form({ url: "https://a.com/terms", text: LONG_TEXT, how: "reader" })))).toBe("/d/a-terms");
     expect(state.writes).toEqual([{ table: "documents", op: "update" }]);
+  });
+
+  it("an admin's paste reads nothing, and says so, when the mark as being read does not hold (26 Dec 2026)", async () => {
+    const { after } = await import("next/server");
+    vi.mocked(after).mockClear();
+    state.viewer = { id: "u1", email: "", isAdmin: true };
+    state.existing = { id: "doc-9", slug: "a-terms" };
+    state.markFails = true;
+    const back = "/d/a-terms";
+    expect(await landing(readPasted(form({ url: "https://a.com/terms", text: LONG_TEXT, how: "reader", back })))).toBe("/d/a-terms?problem=save#paste");
+    expect(after).not.toHaveBeenCalled();
   });
 
   it("an admin says how they got a pasted text, and it is kept with the document (21 Dec 2026)", async () => {
