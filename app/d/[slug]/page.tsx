@@ -3,7 +3,7 @@ import { after } from "next/server";
 import { headers } from "next/headers";
 import { countsAsView, countView } from "@/lib/views";
 import { CLARITY_WEIGHTS, clarity, isMeasures, measure, type ClarityMeasures, type ClarityPart } from "@/lib/clarity";
-import { BUSY, CLARITY_HEADING, CLARITY_NOT_RANKED, CLARITY_TABLE, clarityWeightsLine, CLARITY_SCORE, CLARITY_NOT_SCORED, clarityMedianLine, scoredOn, FREE_USED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, SHARE, shareText, SITE, startsOn, adminHidden, AWAITING_OTHERS, AWAITING_OWN, DOC_POINTS_HEADING, HELD_LINE, SIGN_IN_TO_SEE, OVER_18, notYetInForce, companyLine, appliesLine, PASTE_OWN, rankLine, rankWithMedian, UNSTEADY } from "@/lib/copy";
+import { BUSY, CLARITY_HEADING, CLARITY_NOT_RANKED, CLARITY_TABLE, clarityWeightsLine, CLARITY_SCORE, CLARITY_NOT_SCORED, clarityMedianLine, FREE_USED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, SHARE, shareText, SITE, startsOn, adminHidden, AWAITING_OTHERS, AWAITING_OWN, HELD_LINE, SIGN_IN_TO_SEE, OVER_18, notYetInForce, companyLine, appliesLine, PASTE_OWN, UNSTEADY, MAIN_SCORE, rankedLine, medianLine, pointsHeading } from "@/lib/copy";
 import { isUpcoming, longDate, tidyDate } from "@/lib/dates";
 import { pasteOwn, readPasted } from "@/app/actions";
 import { RegionFlags } from "@/app/_ui/region-flags";
@@ -215,6 +215,9 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
 
       <section className="band">
         <div>
+          <p className="score-head">
+            <a href="/method">{MAIN_SCORE}</a>
+          </p>
           <div className="big num">
             {s.value.toFixed(1)}
             <small> / 100</small>
@@ -226,12 +229,10 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
           {/* Every complete reading is ranked (see tests/ranking.test.ts), so a missing place means missing points. */}
           {place ? (
             <p className="rank">
-              <b>{median != null ? rankWithMedian(ordinal(place), league.rows.length, key, median) : rankLine(ordinal(place), league.rows.length, key)}</b>
+              <b>{rankedLine(ordinal(place), league.rows.length, key)}</b>
             </p>
-          ) : (
-            median != null && <p className="rank">Median {median.toFixed(1)}</p>
-          )}
-          <p className="scored">{scoredOn(s.applying)}.</p>
+          ) : null}
+          {median != null && <p className="scored">{medianLine(median)}</p>}
         </div>
         {clear && (
           <div className="clar">
@@ -241,18 +242,13 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
             <div className="mid num">
               {clear.score.toFixed(1)}
               <small> / 100</small>
-              <div className="bar">
-                <i style={{ width: `${clear.score}%` }} />
-                {clarityMedian != null && <u style={{ left: `${clarityMedian}%` }} />}
-              </div>
             </div>
             {clarityMedian != null && <p className="med">{clarityMedianLine(clarityMedian, key)}</p>}
-            <p className="scored">{CLARITY_NOT_SCORED}</p>
           </div>
         )}
       </section>
 
-      <h2 className="ask">{DOC_POINTS_HEADING}</h2>
+      <h2 className="ask">{pointsHeading(s.applying)}</h2>
       <div className="strip">
         {points.map((p) => (
           <div key={p.n}>
@@ -370,7 +366,7 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
             </tfoot>
           </table>
           <p className="small">
-            {clarityWeightsLine(CLARITY_WEIGHTS.grade, CLARITY_WEIGHTS.definedTerms)} {CLARITY_NOT_RANKED} <Link href="/method#clarity">How we score</Link>
+            {clarityWeightsLine(CLARITY_WEIGHTS.grade, CLARITY_WEIGHTS.definedTerms)} {CLARITY_NOT_SCORED} {CLARITY_NOT_RANKED} <Link href="/method#clarity">How we score</Link>
           </p>
         </section>
       )}

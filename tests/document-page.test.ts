@@ -78,8 +78,9 @@ const render = async (doc: ReturnType<typeof reading>) => {
 describe("the document page", () => {
   it("gives the place in the document's own league", async () => {
     const html = await render(reading("ct1", "terms", "consumer"));
-    // Pin moved 24 Dec 2026: the place and the median share one line (the PO).
-    expect(html).toContain('<p class="rank"><b>2nd of 5 in consumer terms of service (median 70.0).</b></p>');
+    // Pin moved 26 Dec 2026: "Ranked" leads, and the median sits under the place (the PO).
+    expect(html).toContain('<p class="score-head"><a href="/method">Protection score</a></p>');
+    expect(html).toContain('<p class="rank"><b>Ranked 2nd of 5 consumer ToS</b></p><p class="scored">Median 70.0</p>');
     expect(html).toContain("left:70%");
     expect(html).toContain('<a aria-label="Back" class="arrow" href="/">←</a>');
     expect(html).not.toContain("League table");
@@ -87,15 +88,16 @@ describe("the document page", () => {
 
   it("leads back to its own league, and shows no median for a small one", async () => {
     const html = await render(reading("bp1", "privacy", "business"));
-    expect(html).toContain("2nd of 2 in business privacy policies.");
+    expect(html).toContain("Ranked 2nd of 2 business privacy policies");
     expect(html).not.toContain("Median");
     expect(html).not.toContain("<u ");
     expect(html).toContain('<a aria-label="Back" class="arrow" href="/?for=business&amp;kind=privacy">←</a>');
   });
 
-  it("heads the eight points with the signed line", async () => {
+  it("heads the eight points with how many of them count (26 Dec 2026)", async () => {
     const html = await render(reading("ct0", "terms", "consumer"));
-    expect(html).toContain("The eight points, in the document&#x27;s own words");
+    expect(html).toMatch(/<h2 class="ask">Scored on \d of 8 points<\/h2>/);
+    expect(html).not.toContain("own words");
     expect(html).not.toContain("What did you agree to?");
   });
 });
@@ -247,8 +249,9 @@ describe("the score band and the share row", () => {
     // Terms are marked on 1 and 5 to 8. Here 2 to 5 are not found: only 5 of them counts.
     const points = doc.points.map((p) => (p.n >= 2 && p.n <= 5 ? { ...p, label: "X" } : p));
     const html = await open({ ...doc, points });
-    // Pin moved 24 Dec 2026: quieter, under the place (the PO).
-    expect(html).toContain('<p class="scored">Scored on 5/8 points.</p>');
+    // Pin moved 26 Dec 2026: it heads the eight points, and leaves the score panel (the PO).
+    expect(html).toContain('<h2 class="ask">Scored on 5 of 8 points</h2>');
+    expect(html).not.toContain("Scored on 5/8");
   });
 
   it("names every share icon for a screen reader", async () => {
@@ -266,21 +269,23 @@ describe("clarity", () => {
 
   it("shows no clarity median for a table with fewer than 5 documents that have clarity (24 Dec 2026)", async () => {
     const html = await open({ ...reading("bp1", "privacy", "business"), clarity: 12, clarity_measures: measures });
-    expect(html).toContain('<div class="mid num">65.8<small> / 100</small><div class="bar"><i style="width:65.8%"></i></div></div><p class="scored">Not part of the score.</p>');
+    expect(html).toContain('<div class="mid num">65.8<small> / 100</small></div></div>');
     expect(html).not.toContain("Median");
   });
 
   it("shows the score and the sums behind it, from the measures kept", async () => {
     const html = await open({ ...reading("ct1", "terms", "consumer"), clarity: 12, clarity_measures: measures });
     // (50×2 + 75 + 70 + 67 + 100×0.5) ÷ 5.5 = 65.8. The AI's old number is never shown.
-    // Pin moved 24 Dec 2026: clarity is its own block, larger, with its table's median and a line that it is not scored.
-    expect(html).toContain('<p class="clar-head"><a href="#clarity">Clarity score</a></p><div class="mid num">65.8<small> / 100</small>');
-    expect(html).toContain('<i style="width:65.8%"></i><u style="left:60%"></u>');
-    expect(html).toContain('<p class="med">Median 60.0 in consumer terms of service</p><p class="scored">Not part of the score.</p>');
+    // Pin moved 26 Dec 2026: no bar or tick for clarity, and "Not part of the score." moves to its section (the PO).
+    expect(html).toContain('<p class="clar-head"><a href="#clarity">Clarity score</a></p><div class="mid num">65.8<small> / 100</small></div>');
+    expect(html).not.toContain('<i style="width:65.8%">');
+    expect(html).toContain('<p class="med">Median 60.0 in consumer ToS</p></div>');
     const sums = html.slice(html.indexOf('<section class="sec" id="clarity">'), html.indexOf("About this reading"));
+    expect(sums).toContain("Not part of the score.");
     for (const row of [["Reading grade", "13.0", "50"], ["Sentence length", "20.0 words", "75"], ["Length", "25.2 min", "70"], ["Headings", "4.0 per 1,000 words", "67"], ["Defined terms", "3", "100"]])
       expect(sums).toContain(`<td>${row[0]}</td><td class="num">${row[1]}</td><td class="num">${row[2]}</td>`);
-    expect(sums).toContain("The reading grade counts twice. Defined terms count half. The others count once each. It only orders documents with equal scores.");
+    // Pin moved 26 Dec 2026: "Not part of the score." moved here from the score panel (the PO).
+    expect(sums).toContain("The reading grade counts twice. Defined terms count half. The others count once each. Not part of the score. It only orders documents with equal scores.");
   });
 
   it("is measured once from the text we hold when a reading has no measures yet", async () => {
