@@ -70,8 +70,10 @@ export const privacyNotice = (f: LegalFacts): Section[] => [
       `We delete an account after ${f.keepAccounts} without a sign in.`,
       "We email you 30 days before we do.",
       "Deleting your account deletes its data at once.",
+      // PENDING the PO's signature (27 Dec 2026): the scrambled email kept against free readings restarting.
+      "Only the scrambled email stays, for its two years.",
       `Our backups clear it within ${f.keepBackups}.`,
-      "The documents you added stay, with no link to you.",
+      "The documents you added stay, with only that scrambled email.",
     ],
   },
   {
@@ -127,6 +129,7 @@ export const privacyNotice = (f: LegalFacts): Section[] => [
       "You can delete your account yourself in Your account.",
       "Or write to privacy@regal-pines.com.",
       "We check it is you, then delete within 30 days.",
+      "The scrambled email stays for its two years.",
       "You can ask what personal data we hold about you.",
       "You can ask for a copy, or to correct it.",
       "We answer other requests within 30 days.",
@@ -230,7 +233,7 @@ export const termsOfUse = (f: LegalFacts): Section[] => [
       "Notice is 14 days, or 30 for an unused account.",
       "Meanwhile, you can ask for a copy of your data.",
       "We skip notice only for serious breaches, or by law.",
-      "Documents you added stay, with no link to you.",
+      "Documents you added stay, with only a scrambled email.",
     ],
   },
   {
