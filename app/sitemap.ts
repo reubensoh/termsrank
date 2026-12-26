@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { connection } from "next/server";
 import { leagueFrom, queryLeague } from "@/lib/league";
 import { siteUrl } from "@/lib/site-url";
 import { publicClient } from "@/lib/supabase/server";
@@ -8,9 +9,9 @@ import { publicClient } from "@/lib/supabase/server";
 // whoever asks for the file.
 export const PUBLIC_PAGES = ["/", "/method", "/mission", "/not-read", "/privacy", "/terms"];
 
-export const revalidate = 3600; // an hour: new readings join the list without a crawl of the database on every request
-
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // Made when asked, never at build time: a build has no database to ask, and a new reading joins the list at once.
+  await connection();
   const base = siteUrl();
   const { data } = await queryLeague(publicClient());
   const { docs, upcoming } = leagueFrom(data ?? [], false);

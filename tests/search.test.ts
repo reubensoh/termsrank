@@ -6,6 +6,7 @@ vi.mock("@/lib/supabase/server", () => {
   const q: Record<string, unknown> = { select: () => q, eq: () => q, order: async () => ({ data: state.list }), maybeSingle: async () => ({ data: state.doc }) };
   return { publicClient: () => ({ from: () => q }), visitorClient: async () => ({ from: () => q }), serverClient: () => ({ from: () => q }), getViewer: async () => null };
 });
+vi.mock("next/server", async (real) => ({ ...(await real<typeof import("next/server")>()), connection: async () => {} }));
 vi.mock("@/lib/site-url", () => ({ siteUrl: () => "https://termsrank.com" }));
 
 const { default: robots, PRIVATE_PATHS } = await import("@/app/robots");
