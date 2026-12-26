@@ -4,6 +4,7 @@ import { clarity, measure } from "./clarity";
 import { cleanText } from "./html";
 import { leftOut } from "./left-out";
 import { knownName, nameFitsSite } from "./sites";
+import { siteLinksTo } from "./site-links";
 import { APIError } from "@anthropic-ai/sdk";
 import { readDocument } from "./reading";
 import { findFacts } from "./find-facts";
@@ -124,6 +125,9 @@ export async function runReading(
       if (known) company = known;
       // A site nobody has published waits for a person, unless the name is the site's own address (22 Dec 2026).
       else if (!nameFitsSite(company, url)) awaiting = true;
+      // And it publishes on its own only when the site itself links to the page, from its home page or its legal pages
+      // (the PO, 27 Dec 2026). A page the home page led us to is linked already.
+      if (!awaiting && !opts.followed && !(await siteLinksTo(page.url || url))) awaiting = true;
     }
     let title = reading.title.trim() || page.title;
     if (company && title.toLowerCase().startsWith(company.toLowerCase())) title = title.slice(company.length).replace(/^[\s:|-]+/, "") || title;
