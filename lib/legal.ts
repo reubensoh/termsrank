@@ -5,7 +5,8 @@ import { SITE } from "./copy";
 // "not found" and nothing links to them, so a blank can never show.
 export const LEGAL_FACTS = {
   // Signed by the PO, 22 Dec 2026: the terms' change rule.
-  signed: "22 December 2026", // the latest change. Move it with every change to the words
+  // 27 Dec 2026: the scrambled email lines (PR 154), PENDING the PO's signature with them.
+  signed: "27 December 2026", // the latest change. Move it with every change to the words
   company: "Regal Pines Pte. Ltd., UEN 202603364D, Paya Lebar Square, 60 Paya Lebar Road, #06-028, Singapore 409051.",
   hostLogs: "one day", // Vercel Pro without Observability Plus, read in its docs on 17 Dec 2026
   keepEmails: "two years", // this and the next two are kept by hand: nothing deletes on a timer
