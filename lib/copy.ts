@@ -331,6 +331,10 @@ export const ADMIN_HELD_KIND = {
   shown: "Shown by a person.",
   list: (n: number) => `Held by the system (${n})`,
   note: "Not a main terms or policy. Each is shown with its quote.",
+  // PENDING the PO's signature (27 Dec 2026): admins only. Where each held document shows.
+  under: (names: string) => `Shown under ${names}.`,
+  nowhere: (company: string) => `Shown nowhere yet: nothing from ${company} is published.`,
+  parentHas: (parent: string, names: string) => `Its parent, ${parent}, has ${names}. Matched by name only.`,
 } as const;
 // Signed by the PO, 21 Dec 2026 ("merge if no issues"): the method page, what we rank.
 export const METHOD_SCOPE = ["We rank each service's main terms and privacy policy.", "Other documents it has are not ranked."] as const;

@@ -39,7 +39,7 @@ import {
   ADMIN_CHECK,
   PASTE_HOW,
 } from "@/lib/copy";
-import { heldBySystem, SUB_KINDS } from "@/lib/sub-documents";
+import { docName, heldBySystem, SUB_KINDS, whereShown } from "@/lib/sub-documents";
 import { getViewer, serverClient } from "@/lib/supabase/server";
 import { ADMIN_NUMBERS, ADMIN_PROBLEMS, ALLOWANCE_LEFT, NOT_READ } from "@/lib/copy";
 import { FREE_READINGS } from "@/lib/questions";
@@ -392,6 +392,17 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                   {d.kind && d.kind !== "main" ? ADMIN_HELD_KIND.kinds[d.kind as (typeof SUB_KINDS)[number]] : null}
                   {d.kind_by === "person" ? ` ${ADMIN_HELD_KIND.shown}` : ""}
                   {d.kind_quote && <q>{d.kind_quote}</q>}
+                  {d.kind_by !== "person" &&
+                    (() => {
+                      const { under, parentHas } = whereShown(d, docs ?? []);
+                      const names = (list: typeof under) => [...new Set(list.map(docName))].join(", ");
+                      return (
+                        <span className="where-shown">
+                          {under.length ? ADMIN_HELD_KIND.under(names(under)) : ADMIN_HELD_KIND.nowhere(d.company)}
+                          {parentHas.length > 0 && d.parent ? ` ${ADMIN_HELD_KIND.parentHas(d.parent, names(parentHas))}` : ""}
+                        </span>
+                      );
+                    })()}
                   <span className="when">
                     {d.kind_checked_at ? shortDate(d.kind_checked_at) : ""} · {d.kind_version}
                   </span>

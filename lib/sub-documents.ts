@@ -23,3 +23,17 @@ export function decideKind(answer: Pick<RegionAnswer, "kind" | "kind_quote">, do
 
 // Held by the system: a sub-document whose kind no person has set.
 export const heldBySystem = (d: { kind?: string | null; kind_by?: string | null }) => !!d.kind && d.kind !== "main" && d.kind_by !== "person";
+
+// Where a held sub-document shows, for admins (the PO, 27 Dec 2026): under its company's published readings, matched by
+// name only, as the document page matches them. When there are none it shows nowhere, and the readings its parent
+// company has are listed, so an admin can see what is missing.
+type Listed = { id?: string; company: string; parent: string | null; doc_type: string | null; status: string; industry: string | null; awaiting_check: boolean | null };
+const sameName = (a: string | null, b: string | null) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
+const published = (d: Listed) => d.status === "done" && d.industry !== "Held" && !d.awaiting_check;
+export function whereShown(d: Listed, docs: Listed[]) {
+  const others = docs.filter((o) => o !== d && (d.id === undefined || o.id !== d.id) && published(o));
+  const under = others.filter((o) => sameName(o.company, d.company));
+  const parentHas = under.length || !d.parent ? [] : others.filter((o) => sameName(o.company, d.parent) || sameName(o.parent, d.parent));
+  return { under, parentHas };
+}
+export const docName = (d: { company: string; doc_type: string | null }) => `${d.company.trim()} ${d.doc_type === "privacy" ? "Privacy" : "Terms"}`;
