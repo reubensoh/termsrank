@@ -77,6 +77,21 @@ $$;
 revoke execute on function public.start_paste(uuid, uuid, int, int, text) from public, anon, authenticated;
 grant execute on function public.start_paste(uuid, uuid, int, int, text) to service_role;
 
+-- When each of a person's used readings was added, as add_document counts them. A function, so the key travels in the
+-- request's body and never in an address that request logs keep.
+create or replace function public.member_used(p_viewer uuid, p_key text)
+returns setof timestamptz
+language sql
+stable
+set search_path = ''
+as $$
+  select created_at from public.documents
+  where (created_by = p_viewer or (p_key is not null and member_key = p_key)) and (status <> 'failed' or ai_used)
+  order by created_at;
+$$;
+revoke execute on function public.member_used(uuid, text) from public, anon, authenticated;
+grant execute on function public.member_used(uuid, text) to service_role;
+
 do $$
 begin
   if exists (

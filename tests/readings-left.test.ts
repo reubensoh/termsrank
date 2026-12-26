@@ -5,6 +5,9 @@ import { freeLeft, FREE_STILL, FREE_USED } from "@/lib/copy";
 // Made up people and documents only.
 const state = vi.hoisted(() => ({ viewer: null as null | { id: string; isAdmin: boolean }, allowance: null as null | number, used: 0, filters: [] as string[] }));
 const db = {
+  rpc: async (fn: string, args: Record<string, unknown>) => (
+    state.filters.push(`${fn}(${args.p_viewer},${args.p_key})`), { data: Array.from({ length: state.used }, () => "2026-12-27T00:00:00Z") }
+  ),
   from: (table: string) => {
     const q = {
       select: () => q,
@@ -34,15 +37,16 @@ describe("the free readings left", () => {
     state.filters = [];
     state.used = 1;
     expect(await freeReadingsLeft(db as never, { id: "p1", isAdmin: false })).toBe(2);
-    expect(state.filters).toContain("documents.or(created_by.eq.p1)");
-    expect(state.filters).toContain("documents.or(status.neq.failed,ai_used.is.true)");
+    expect(state.filters).toContain("member_used(p1,null)");
   });
 
   it("count links added under the same email by an account since deleted (27 Dec 2026)", async () => {
     const { memberKey } = await import("@/lib/member-key");
     state.filters = [];
     await freeReadingsLeft(db as never, { id: "p1", isAdmin: false, email: "Sam.Person+new@googlemail.com" });
-    expect(state.filters).toContain(`documents.or(created_by.eq.p1,member_key.eq.${memberKey("samperson@gmail.com")})`);
+    expect(state.filters).toContain(`member_used(p1,${memberKey("samperson@gmail.com")})`);
+    // Never in a filter, which would put it in the request's address.
+    expect(state.filters.some((f) => f.startsWith("documents."))).toBe(false);
   });
 
   it("follow what an admin set for the person, never below none, and are not counted for admins", async () => {

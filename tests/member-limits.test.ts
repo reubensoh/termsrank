@@ -32,6 +32,8 @@ describe("one person, one key", () => {
 describe("the database limits", () => {
   it("count a person's links by account or by key, so a deleted account's links still count", () => {
     expect(sql.match(/\(created_by = p_viewer or member_key = p_key\)/g)).toHaveLength(3);
+    expect(sql).toContain("where (created_by = p_viewer or (p_key is not null and member_key = p_key)) and (status <> 'failed' or ai_used)");
+    expect(sql).toContain("grant execute on function public.member_used(uuid, text) to service_role;");
     expect(sql).toContain("insert into public.documents (slug, url, company, created_by, member_key)");
     expect(sql).toContain("member_key = p_key\n  where id = p_document_id");
   });

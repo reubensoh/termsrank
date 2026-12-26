@@ -52,6 +52,12 @@ export const privacyNotice = (f: LegalFacts): Section[] => [
       "Your password is stored only in a scrambled form.",
       "Signing in sets cookies that keep you signed in.",
       "We record which documents you add, with the date.",
+      // PENDING the PO's signature (27 Dec 2026): the scrambled email that keeps the free readings from restarting.
+      "Documents you add keep a scrambled form of your email.",
+      "It stops free readings restarting with a new account.",
+      "It cannot be turned back into your email.",
+      "We can only match it to the same email later.",
+      "We delete it two years after you add each document.",
       "If you paste a document's text, we keep it.",
       // Signed by the PO, 22 Dec 2026.
       "We keep whether you ticked 18 or over, and when.",

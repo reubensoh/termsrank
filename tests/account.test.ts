@@ -60,6 +60,8 @@ vi.mock("@/lib/supabase/server", () => ({
         },
       },
     },
+    // Readings used, as the database function lists them: when each was added.
+    rpc: async () => ({ data: (state.docs as { created_at?: string }[]).map((d) => d.created_at ?? "2026-12-27T00:00:00Z"), error: null }),
     from: (table: string) => {
       const q = {
         select: () => q,

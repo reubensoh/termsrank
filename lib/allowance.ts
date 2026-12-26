@@ -5,17 +5,6 @@ import { FREE_READINGS } from "./questions";
 
 type Viewer = { id: string; isAdmin: boolean; email?: string };
 
-// The readings that count as used, the way the database counts when a link is added: every reading but one that
-// failed before the AI answered.
-const USED = "status.neq.failed,ai_used.is.true";
-
-// A person's links: those of this account, and those added under the same email by an account since deleted (the
-// PO, 27 Dec 2026). As add_document counts them.
-const mine = (viewer: Viewer) => {
-  const key = viewer.email ? memberKey(viewer.email) : null;
-  return key ? `created_by.eq.${viewer.id},member_key.eq.${key}` : `created_by.eq.${viewer.id}`;
-};
-
 // One person's free readings: what an admin set for them, or everyone's three. Admins have no limit.
 export async function freeReadingsOf(db: SupabaseClient, viewer: Viewer) {
   if (viewer.isAdmin) return null;
@@ -33,25 +22,23 @@ async function creditsOf(db: SupabaseClient, viewer: Viewer): Promise<Credit[]> 
   return Array.isArray(data) ? data.map((c) => ({ amount: c.amount, expiresAt: endsAt(c.expires_at, c.revoked_at), createdAt: c.created_at })) : [];
 }
 
-// With credits, the order and dates of the readings used decide which grant each one took (lib/credits.ts).
+// When each reading this person used was added: every reading but one that failed before the AI answered, from this
+// account and from any account since deleted under the same email (the PO, 27 Dec 2026). Counted in the database, as
+// add_document counts, so the email's key travels in the request's body, never in its address.
 async function usedAt(db: SupabaseClient, viewer: Viewer): Promise<string[]> {
-  const { data } = await db.from("documents").select("created_at").or(mine(viewer)).or(USED);
-  return Array.isArray(data) ? data.map((d) => d.created_at) : [];
+  const { data } = await db.rpc("member_used", { p_viewer: viewer.id, p_key: viewer.email ? memberKey(viewer.email) : null });
+  return Array.isArray(data) ? data.map((d) => String(d)) : [];
 }
 
 // How many readings this person has left. None for admins, who have no limit.
 export async function freeReadingsLeft(db: SupabaseClient, viewer: Viewer) {
   if (viewer.isAdmin) return null;
   // All asked at once.
-  const [limit, credits, { count }] = await Promise.all([
-    freeReadingsOf(db, viewer),
-    creditsOf(db, viewer),
-    db.from("documents").select("id", { count: "exact", head: true }).or(mine(viewer)).or(USED),
-  ]);
+  const [limit, credits, used] = await Promise.all([freeReadingsOf(db, viewer), creditsOf(db, viewer), usedAt(db, viewer)]);
   if (limit === null) return null;
   // Without credits, as before: the free readings less those used.
-  if (credits.length === 0) return Math.max(0, limit - (count ?? 0));
-  return readingsLeft(limit, credits, await usedAt(db, viewer));
+  if (credits.length === 0) return Math.max(0, limit - used.length);
+  return readingsLeft(limit, credits, used);
 }
 
 // The limit the database checks when a link or a paste is added: readings used so far plus readings left. The
