@@ -1,3 +1,4 @@
+import { meanOfMeans } from "./rounding";
 import { placeAll, type Placed, type Scored } from "./league";
 
 // Parent companies, by the average score of their services' terms. A parent needs two services or more, and the
@@ -7,8 +8,6 @@ export const MIN_PARENTS = 3;
 
 type Doc = Scored & { parent?: string | null };
 export type ParentRow = Scored & { services: string[] };
-
-const mean = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;
 
 export function parentTable(docs: Doc[]): Placed<ParentRow>[] {
   const families = new Map<string, { name: string; services: Map<string, { name: string; scores: number[] }> }>();
@@ -25,7 +24,8 @@ export function parentTable(docs: Doc[]): Placed<ParentRow>[] {
     .filter((f) => f.services.size >= MIN_SERVICES)
     .map((f): ParentRow => {
       const services = [...f.services.values()];
-      const value = Math.round(mean(services.map((s) => mean(s.scores))) * 10) / 10;
+      // The average of each service's average, rounded once at the end (lib/rounding.ts).
+      const value = meanOfMeans(services.map((s) => s.scores));
       return { id: f.name, company: f.name, title: null, doc_type: "terms", service_kind: null, score: { value, ranked: true }, services: services.map((s) => s.name).sort() };
     });
   return rows.length >= MIN_PARENTS ? placeAll(rows) : [];

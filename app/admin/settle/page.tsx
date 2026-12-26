@@ -11,17 +11,30 @@ import { PROMPT_VERSION } from "@/lib/versions";
 export const metadata = { title: "Admin" };
 export const dynamic = "force-dynamic";
 
-const PROBLEMS: Record<string, string> = { already: ADMIN_SETTLE.already, plan: ADMIN_SETTLE.stop, failed: ADMIN_SETTLE.failed };
+const PROBLEMS: Record<string, string> = {
+  already: ADMIN_SETTLE.already,
+  plan: ADMIN_SETTLE.stop,
+  failed: ADMIN_SETTLE.failed,
+};
 
 // Admins only: prints every change settling the earlier readings would make, before anything is written, and writes
 // them all at once only when they match the audit. Labels and scores only: no finding or quote from a held reading.
-export default async function Page({ searchParams }: PageProps<"/admin/settle">) {
+export default async function Page({
+  searchParams,
+}: PageProps<"/admin/settle">) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
   const { problem, done } = await searchParams;
-  const { plan, settled, ready } = await loadHeld(serverClient(), PROMPT_VERSION);
-  const said = typeof problem === "string" && Object.hasOwn(PROBLEMS, problem) ? PROBLEMS[problem] : null;
-  const name = (n: number) => POINTS.find((p) => p.n === n)?.short ?? `Point ${n}`;
+  const { plan, settled, ready } = await loadHeld(
+    serverClient(),
+    PROMPT_VERSION,
+  );
+  const said =
+    typeof problem === "string" && Object.hasOwn(PROBLEMS, problem)
+      ? PROBLEMS[problem]
+      : null;
+  const name = (n: number) =>
+    POINTS.find((p) => p.n === n)?.short ?? `Point ${n}`;
   const moved = plan.docs.filter((d) => d.changes.length || d.problems.length);
   const rows: [string, number, number][] = [
     ["documents", plan.totals.documents, SETTLE_EXPECTED.documents],
@@ -51,29 +64,33 @@ export default async function Page({ searchParams }: PageProps<"/admin/settle">)
       {!ready && <p className="problem">{ADMIN_SETTLE.notReady}</p>}
       {settled && !done && <p>{ADMIN_SETTLE.already}</p>}
 
-      <table className="admin-list">
-        <thead>
-          <tr>
-            <th scope="col">{ADMIN_SETTLE.found}</th>
-            <th scope="col">Plan</th>
-            <th scope="col">Audit</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(([what, got, want]) => (
-            <tr key={what} className={got === want ? undefined : "problem"}>
-              <th scope="row">{what}</th>
-              <td>{got}</td>
-              <td>{want}</td>
+      {/* Once settled, the plan worked out again finds nothing to change: its totals would only mislead. */}
+      {!settled && (
+        <table className="admin-list">
+          <thead>
+            <tr>
+              <th scope="col">{ADMIN_SETTLE.found}</th>
+              <th scope="col">Plan</th>
+              <th scope="col">Audit</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-      {plan.problems.map((p) => (
-        <p key={p} className="problem">
-          {p}
-        </p>
-      ))}
+          </thead>
+          <tbody>
+            {rows.map(([what, got, want]) => (
+              <tr key={what} className={got === want ? undefined : "problem"}>
+                <th scope="row">{what}</th>
+                <td>{got}</td>
+                <td>{want}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {!settled &&
+        plan.problems.map((p) => (
+          <p key={p} className="problem">
+            {p}
+          </p>
+        ))}
 
       {!settled && (
         <>
@@ -102,14 +119,23 @@ export default async function Page({ searchParams }: PageProps<"/admin/settle">)
                       </div>
                     ))}
                   </td>
-                  <td>{d.scoreFrom === d.scoreTo ? d.scoreFrom.toFixed(1) : `${d.scoreFrom.toFixed(1)} to ${d.scoreTo.toFixed(1)}`}</td>
+                  <td>
+                    {d.scoreFrom === d.scoreTo
+                      ? d.scoreFrom.toFixed(1)
+                      : `${d.scoreFrom.toFixed(1)} to ${d.scoreTo.toFixed(1)}`}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
           {plan.ok && ready ? (
             <form action={settleHeld}>
-              <ConfirmButton label={ADMIN_SETTLE.button} busy={ADMIN_SETTLE.busy} question={ADMIN_SETTLE.question} className="btn" />
+              <ConfirmButton
+                label={ADMIN_SETTLE.button}
+                busy={ADMIN_SETTLE.busy}
+                question={ADMIN_SETTLE.question}
+                className="btn"
+              />
             </form>
           ) : (
             <p className="problem">{ADMIN_SETTLE.stop}</p>

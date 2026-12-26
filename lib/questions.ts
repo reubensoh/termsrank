@@ -55,8 +55,10 @@ export function applies(type: DocType, n: number, label: Label) {
 
 export function score(type: DocType, points: { n: number; label: Label }[], values: Record<Label, number> = VALUE) {
   const used = points.filter((p) => applies(type, p.n, p.label));
-  const earned = used.reduce((s, p) => s + values[p.label], 0);
+  // Counted in whole hundredths, so a score that falls exactly on a half always rounds up (26.25 and 16.25 both).
+  // In fractions of one, the same half could land just under or just over and round either way (26 Dec 2026).
+  const earned = used.reduce((s, p) => s + Math.round(values[p.label] * 100), 0);
   const found = points.filter((p) => p.label !== "X" && p.label !== "U").length;
-  const value = used.length ? Math.round((earned / used.length) * 1000) / 10 : 0;
+  const value = used.length ? Math.round((earned * 10) / used.length) / 10 : 0;
   return { value, found, applying: used.length, ranked: used.length >= MIN_TO_RANK };
 }

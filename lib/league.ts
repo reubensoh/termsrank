@@ -1,3 +1,4 @@
+import { medianScore } from "./rounding";
 import { clarity, isMeasures } from "./clarity";
 import { replacedIds } from "./replaces";
 import { score, type DocType, type Label } from "./questions";
@@ -53,11 +54,8 @@ export const byClarity = (a: Scored, b: Scored) => (b.clarity ?? -1) - (a.clarit
 export const byName = (a: Scored, b: Scored) =>
   a.company.localeCompare(b.company, "en-GB") || (a.title ?? "").localeCompare(b.title ?? "", "en-GB") || a.id.localeCompare(b.id);
 
-export function medianOf(list: number[]) {
-  const values = [...list].sort((a, b) => a - b);
-  const mid = Math.floor(values.length / 2);
-  return values.length ? (values.length % 2 ? values[mid] : (values[mid - 1] + values[mid]) / 2) : 0;
-}
+// Rounded to one decimal in whole tenths, so an exact half always rounds up (lib/rounding.ts).
+export const medianOf = medianScore;
 
 export type League<T extends Scored> = { key: LeagueKey; rows: Placed<T>[]; median: number | null };
 
