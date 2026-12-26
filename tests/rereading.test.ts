@@ -11,6 +11,7 @@ const state = vi.hoisted(() => ({
   publicBody: false,
   raised: false,
   fail: false,
+  limit: false,
   refuse: false,
   home: false,
   saveFails: false,
@@ -53,6 +54,10 @@ vi.mock("@/lib/reading", () => ({
   readDocument: async (_text: string, _url: string, _version: string, _model: string, opts: { cacheText?: boolean }) => {
     state.readCalls++;
     if (!opts?.cacheText) throw new Error("a live reading caches the text");
+    if (state.limit) {
+      const { APIError } = await import("@anthropic-ai/sdk");
+      throw new APIError(400, { type: "error", error: { type: "invalid_request_error", message: "You have reached your specified API usage limits." } }, "usage limits", new Headers());
+    }
     if (state.fail || (state.failAfter !== null && state.readCalls > state.failAfter)) throw new Error("the model did not answer");
     return {
       company: "Sample",
@@ -95,8 +100,8 @@ vi.mock("@/lib/supabase/server", () => ({
           return { error: null };
         },
       }),
-      upsert: async () => {
-        state.calls.push({ table, op: "upsert" });
+      upsert: async (value: unknown) => {
+        state.calls.push({ table, op: "upsert", value });
         return { error: null };
       },
       delete: () => ({
@@ -124,7 +129,7 @@ const read = () => runReading("doc-1", "https://shop.test/terms", "pasted text")
 
 beforeEach(() => {
   Object.assign(follow, { calls: [], result: true });
-  Object.assign(state, { before: null, answer: "Other", publicBody: false, raised: false, fail: false, refuse: false, home: false, saveFails: false, drawFails: false, sequence: [], readCalls: 0, failAfter: null, published: [], calls: [], sameText: null, moved: null, page: {} });
+  Object.assign(state, { before: null, answer: "Other", publicBody: false, raised: false, fail: false, limit: false, refuse: false, home: false, saveFails: false, drawFails: false, sequence: [], readCalls: 0, failAfter: null, published: [], calls: [], sameText: null, moved: null, page: {} });
 });
 
 describe("saving a reading", () => {
@@ -436,3 +441,28 @@ describe("reading twice (the PO, 25 Dec 2026)", () => {
   });
 });
 
+
+describe("the spending limit (26 Dec 2026)", () => {
+  it("puts a reading on the wait list, with its pasted text, instead of failing it", async () => {
+    state.limit = true;
+    await read();
+    const listed = state.calls.find((c) => c.table === "reading_queue" && c.op === "upsert");
+    expect(listed?.value).toMatchObject({ document_id: "doc-1", body: "pasted text" });
+    expect(updates()).toContainEqual({ status: "queued", error: "Waiting for the spending limit to reset." });
+    expect(updates().some((u) => u.status === "failed")).toBe(false);
+    expect(saves()).toHaveLength(0);
+  });
+
+  it("still fails a reading for any other error", async () => {
+    state.fail = true;
+    await read();
+    expect(state.calls.some((c) => c.table === "reading_queue")).toBe(false);
+    expect(updates().at(-1)).toMatchObject({ status: "failed" });
+  });
+
+  it("leaves a reading again as it was: its old reading stays on show", async () => {
+    state.limit = true;
+    await expect(runReading("doc-1", "https://shop.test/terms", "pasted text", { again: true })).rejects.toThrow();
+    expect(state.calls.some((c) => c.table === "reading_queue")).toBe(false);
+  });
+});

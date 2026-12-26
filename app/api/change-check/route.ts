@@ -4,6 +4,7 @@ import { recordPlaces } from "@/lib/places";
 import { regionsFromAddresses } from "@/lib/region-address";
 import { readingsOn } from "@/lib/readings-switch";
 import { serverClient } from "@/lib/supabase/server";
+import { readWaiting } from "@/lib/read-waiting";
 
 export const maxDuration = 300;
 export const dynamic = "force-dynamic";
@@ -21,5 +22,7 @@ export async function GET(request: Request) {
   // Regions from the address and the text we hold (lib/region-address.ts): no AI, no fetch.
   const regions = await regionsFromAddresses(serverClient()).catch(() => 0);
   if (!readingsOn()) return Response.json({ off: true, places, notRead, regions });
-  return Response.json({ ...(await runChangeCheck()), places, notRead, regions });
+  // Readings that wait for the AI's spending limit go first, up to six, in case the limit has reset (26 Dec 2026).
+  const waiting = await readWaiting().catch(() => null);
+  return Response.json({ ...(await runChangeCheck()), waiting, places, notRead, regions });
 }

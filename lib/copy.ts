@@ -225,6 +225,18 @@ export const withRegion = (kind: string, where?: string | null) => (where ? `${k
 // Signed by the PO, 21 Dec 2026: admins only, the field for it.
 export const ADMIN_APPLIES_TO = { label: "Region", empty: "Not one place" } as const;
 // Signed by the PO, 21 Dec 2026: admins only, one section to bring documents up to date.
+// PENDING the PO's signature: the wait list, when the AI's spending limit is reached (26 Dec 2026).
+export const WAIT_LIST = {
+  // Admins only.
+  heading: (n: number) => `Waiting for the AI: ${n}`,
+  how: "The AI's spending limit was reached. New readings wait here instead of failing. Read them once the limit resets or is raised.",
+  button: (n: number) => `Read ${n} now`,
+  nightly: "The nightly job also reads up to six each night.",
+  started: (n: number) => `${n} waiting readings started.`,
+  // On the document's own page, for whoever added it.
+  title: "Waiting to be read",
+  line: "We have paused new readings for a short while. This one is kept and will be read soon. The page updates itself.",
+} as const;
 export const ADMIN_CATCH_UP = {
   heading: (n: number) => `Documents to update: ${n}`,
   how: "Some need a new reading. Others need only their region and parent. We use the text we hold. Each batch takes about two minutes.",
