@@ -172,3 +172,13 @@ describe("the database side of settling", () => {
     expect(fn.indexOf("if (settled)")).toBeLessThan(fn.indexOf('rpc("settle_held"'));
   });
 });
+
+describe("a score that falls exactly on a half (26 Dec 2026)", () => {
+  it("always rounds up, so one exact value never shows two ways", async () => {
+    const { score } = await import("@/lib/questions");
+    const terms = (labels: string) => labels.split(" ").map((label, i) => ({ n: i + 1, label: label as Label }));
+    // 1.30 over 8 points is 16.25; 2.10 over 8 is 26.25. Before, the first showed 16.2 and the second 26.3.
+    expect(score("terms", terms("X N N N R R R R")).value).toBe(16.3);
+    expect(score("terms", terms("X CC CC N R R R R")).value).toBe(26.3);
+  });
+});
