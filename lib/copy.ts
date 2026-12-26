@@ -368,7 +368,7 @@ export const scoredOn = (points: number) => `Scored on ${points}/8 points`;
 export const CLARITY_SCORE = "Clarity score";
 // Signed by the PO (25 Dec 2026): the clarity block on the score panel. The median shows only from 5 documents.
 export const CLARITY_NOT_SCORED = "Not part of the score.";
-export const clarityMedianLine = (median: number, key: LeagueName) => `Median ${median.toFixed(1)} in ${LEAGUE_NAME[key]}`;
+// The clarity median line moved to the score panel block below, with the short table names (26 Dec 2026).
 // The button that opens every point, then closes them. "Close all": the PO's words, 19 Dec 2026.
 export const allOpenLabel = (allOpen: boolean) => (allOpen ? "Close all" : "Open all");
 
@@ -685,8 +685,9 @@ export const ADMIN_SETTLE = {
   notReady: "The database step for this page has not run yet.",
 } as const;
 
-// PENDING the PO's signature: the score panel (the PO's notes, 26 Dec 2026). The main score gets its own heading, the
-// place leads with "Ranked", the median sits under it, and the points heading carries how many points count.
+// Signed by the PO (26 Dec 2026): the score panel. The main score gets its own heading, the place leads with "Ranked",
+// the median sits under it, and the points heading carries how many points count. The clarity median uses the same
+// short table names.
 export const MAIN_SCORE = "Protection score";
 const LEAGUE_SHORT = {
   "consumer-terms": "consumer ToS",
@@ -697,3 +698,4 @@ const LEAGUE_SHORT = {
 export const rankedLine = (ordinalPlace: string, count: number, key: keyof typeof LEAGUE_SHORT) => `Ranked ${ordinalPlace} of ${count} ${LEAGUE_SHORT[key]}`;
 export const medianLine = (median: number) => `Median ${median.toFixed(1)}`;
 export const pointsHeading = (points: number) => `Scored on ${points} of 8 points`;
+export const clarityMedianLine = (median: number, key: keyof typeof LEAGUE_SHORT) => `Median ${median.toFixed(1)} in ${LEAGUE_SHORT[key]}`;

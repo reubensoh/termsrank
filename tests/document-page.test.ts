@@ -279,7 +279,7 @@ describe("clarity", () => {
     // Pin moved 26 Dec 2026: no bar or tick for clarity, and "Not part of the score." moves to its section (the PO).
     expect(html).toContain('<p class="clar-head"><a href="#clarity">Clarity score</a></p><div class="mid num">65.8<small> / 100</small></div>');
     expect(html).not.toContain('<i style="width:65.8%">');
-    expect(html).toContain('<p class="med">Median 60.0 in consumer terms of service</p></div>');
+    expect(html).toContain('<p class="med">Median 60.0 in consumer ToS</p></div>');
     const sums = html.slice(html.indexOf('<section class="sec" id="clarity">'), html.indexOf("About this reading"));
     expect(sums).toContain("Not part of the score.");
     for (const row of [["Reading grade", "13.0", "50"], ["Sentence length", "20.0 words", "75"], ["Length", "25.2 min", "70"], ["Headings", "4.0 per 1,000 words", "67"], ["Defined terms", "3", "100"]])
