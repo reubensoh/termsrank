@@ -13,7 +13,12 @@ const HEADERS = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  headers: async () => [{ source: "/:path*", headers: HEADERS }],
+  headers: async () => [
+    { source: "/:path*", headers: HEADERS },
+    // Only termsrank.com is for search engines (the PO, 26 Dec 2026). The same pages at a vercel.app address, the
+    // production one and every preview, say noindex, so the two addresses never compete.
+    { source: "/:path*", has: [{ type: "host", value: ".*\\.vercel\\.app" }], headers: [{ key: "X-Robots-Tag", value: "noindex" }] },
+  ],
   outputFileTracingIncludes: { "/card": CARD_FONTS, "/d/[[]slug[]]/card": CARD_FONTS },
 };
 

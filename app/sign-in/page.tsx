@@ -14,7 +14,7 @@ const PROBLEMS: Record<string, string> = {
   deleted: ACCOUNT_PAGE.deleted,
 };
 
-export const metadata = { title: "Sign in" };
+export const metadata = { title: "Sign in", robots: { index: false } };
 
 export default async function Page({ searchParams }: PageProps<"/sign-in">) {
   const { problem, next } = await searchParams;

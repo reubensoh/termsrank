@@ -26,7 +26,7 @@ const DATA_PROBLEMS: Record<string, string> = {
   "delete-current": ACCOUNT_CHECK.wrong,
   "delete-failed": ACCOUNT_PAGE.failed,
 };
-export const metadata = { title: ACCOUNT.title };
+export const metadata = { title: ACCOUNT.title, robots: { index: false } };
 
 export default async function Page({ searchParams }: PageProps<"/account">) {
   const viewer = await getViewer();
