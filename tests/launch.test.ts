@@ -289,7 +289,7 @@ describe("parent companies", () => {
 });
 
 describe("our own privacy notice and terms", () => {
-  const filled = { signed: "1 January 2030", company: "Sample Pte. Ltd., UEN 000, 1 Sample Road.", hostLogs: "30 days", keepEmails: "two years", keepAccounts: "six months", keepCopies: "one year" };
+  const filled = { signed: "1 January 2030", company: "Sample Pte. Ltd., UEN 000, 1 Sample Road.", hostLogs: "30 days", keepEmails: "two years", keepAccounts: "six months", keepCopies: "one year", keepBackups: "seven days" };
 
   it("stay closed and unlinked while any fact is blank", () => {
     expect(legalReady({ ...filled, company: " " })).toBe(false);
@@ -308,15 +308,19 @@ describe("our own privacy notice and terms", () => {
   it("say we keep the 18 or over tick, and that you can delete your own account (22 Dec 2026)", () => {
     const n = privacyNotice(filled);
     expect(n.find((s) => s.heading === "If you make an account")!.lines).toContain("We keep whether you ticked 18 or over, and when.");
+    // Pin moved 26 Dec 2026: the redraft. Self delete first, then a written request, deleted within 30 days.
     const rights = n.find((s) => s.heading === "Your rights")!.lines;
-    expect(rights[rights.indexOf("You can ask us to close your account.") + 1]).toBe("You can also delete it yourself in Your account.");
+    expect(rights.slice(1, 4)).toEqual(["You can delete your account yourself in Your account.", "Or write to privacy@regal-pines.com.", "We check it is you, then delete within 30 days."]);
   });
 
   it("make only a change that cuts your rights wait 30 days, dated with the change (22 Dec 2026)", () => {
+    // Pin moved 26 Dec 2026: the redraft adds the email to account holders and leaving free.
     expect(termsOfUse(filled).find((s) => s.heading === "Changes to these terms")!.lines).toEqual([
       "We post every change here first.",
-      "A change that cuts your rights applies 30 days later.",
+      "If a change cuts your rights, we email account holders.",
+      "That change applies 30 days after we post it.",
       "Other changes apply when we post them.",
+      "If you disagree, you can delete your account, free.",
       "The date at the top shows the latest change.",
     ]);
     expect(LEGAL_FACTS.signed).toBe("22 December 2026");

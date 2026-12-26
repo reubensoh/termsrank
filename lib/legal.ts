@@ -11,6 +11,9 @@ export const LEGAL_FACTS = {
   keepEmails: "two years", // this and the next two are kept by hand: nothing deletes on a timer
   keepAccounts: "two years", // signed by the PO, 20 Dec 2026: an account with no sign in for this long is deleted
   keepCopies: "one year", // after a reading stops showing
+  // PENDING: the TermsRank Supabase project's backup period, read by the PO from its dashboard (26 Dec 2026).
+  // Empty until then, so both pages stay down rather than promise a period nobody has read.
+  keepBackups: "",
 };
 export type LegalFacts = typeof LEGAL_FACTS;
 export const legalReady = (f: LegalFacts = LEGAL_FACTS) => Object.values(f).every((v) => v.trim() !== "");
@@ -33,6 +36,8 @@ export const privacyNotice = (f: LegalFacts): Section[] => [
       `We can see them for up to ${f.hostLogs}.`,
       // Signed by the PO, 20 Dec 2026.
       "We count how often each page is viewed. We do not record who viewed it.",
+      // PENDING the PO's signature (26 Dec 2026): what the counts are for.
+      "They only show trends and help us improve the site.",
     ],
   },
   {
@@ -48,17 +53,25 @@ export const privacyNotice = (f: LegalFacts): Section[] => [
     heading: "If you make an account",
     lines: [
       "You make an account with your email and a password.",
-      "We email you once to confirm your address.",
+      // PENDING the PO's signature (26 Dec 2026), to the end of this section.
+      "We email you to confirm your address.",
+      "We email you about changes that cut your rights.",
+      "We email you before we close or delete your account.",
       "Your password is stored only in a scrambled form.",
       "Signing in sets cookies that keep you signed in.",
       "We record which documents you add, with the date.",
       "If you paste a document's text, we keep it.",
+      "We use it only to make, show and check readings.",
       // Signed by the PO, 22 Dec 2026.
       "We keep whether you ticked 18 or over, and when.",
       // Signed by the PO, 23 Dec 2026: the email when a reading you added goes live after a wait.
       "If you ask, we email you when a reading you added goes live.",
       "We keep whether you asked, and when. Each of those emails has a link to stop them.",
       `We delete an account after ${f.keepAccounts} without a sign in.`,
+      "We email you 30 days before we do.",
+      "Deleting your account deletes its data at once.",
+      `Our backups clear it within ${f.keepBackups}.`,
+      "The documents you added stay, with no link to you.",
     ],
   },
   {
@@ -70,6 +83,15 @@ export const privacyNotice = (f: LegalFacts): Section[] => [
       "When a page changes, we keep the earlier copy too.",
       `We delete copies ${f.keepCopies} after a reading stops showing.`,
       "An AI model, Claude, made by Anthropic, reads each document.",
+    ],
+  },
+  // PENDING the PO's signature (26 Dec 2026): point 1, AI training.
+  {
+    heading: "AI training",
+    lines: [
+      "We never use your data to train AI models.",
+      "That includes text you paste and emails you send.",
+      "Our terms with Anthropic bar it from training on them.",
     ],
   },
   {
@@ -91,20 +113,39 @@ export const privacyNotice = (f: LegalFacts): Section[] => [
       "Google may keep our email in many countries.",
     ],
   },
+  // PENDING the PO's signature (26 Dec 2026): point 3, sharing.
+  {
+    heading: "What we never do",
+    lines: ["We never sell your data.", "We never share it with advertisers or data brokers.", "We use no ads, ad tools or tracking tools."],
+  },
+  // PENDING the PO's signature (26 Dec 2026): points 4 and 7. Self delete is at once
+  // (app/account/actions.ts, deleteAccount); a written request is done by hand.
   {
     heading: "Your rights",
     lines: [
+      "Anyone can ask us to delete their personal data.",
+      "You can delete your account yourself in Your account.",
+      "Or write to privacy@regal-pines.com.",
+      "We check it is you, then delete within 30 days.",
       "You can ask what personal data we hold about you.",
-      "You can ask us to correct it.",
-      "You can ask us to close your account.",
-      // Signed by the PO, 22 Dec 2026: the account page now deletes an account.
-      "You can also delete it yourself in Your account.",
-      "Write to privacy@regal-pines.com.",
-      "We reply within 30 days.",
+      "You can ask for a copy, or to correct it.",
+      "We answer other requests within 30 days.",
       "You can also complain to Singapore's PDPC.",
+      "You may also bring a claim where you live.",
     ],
   },
-  { heading: "Changes", lines: ["We date each change to this notice."] },
+  // PENDING the PO's signature (26 Dec 2026): point 5, the same rule as the terms.
+  {
+    heading: "Changes",
+    lines: [
+      "We post every change here first.",
+      "A change that cuts your rights applies 30 days later.",
+      "We email account holders about it when we post it.",
+      "Other changes apply when we post them.",
+      "If you disagree, you can delete your account, free.",
+      "We date each change.",
+    ],
+  },
 ];
 
 export const termsOfUse = (f: LegalFacts): Section[] => [
@@ -132,6 +173,15 @@ export const termsOfUse = (f: LegalFacts): Section[] => [
       "Read the document itself before you rely on it.",
     ],
   },
+  // PENDING the PO's signature (26 Dec 2026): point 1, AI training.
+  {
+    heading: "AI training",
+    lines: [
+      "We never train AI on your data or content.",
+      "That includes text you paste and emails you send.",
+      "Our terms with Anthropic bar it from training on them.",
+    ],
+  },
   {
     heading: "If we got something wrong",
     lines: [
@@ -154,12 +204,33 @@ export const termsOfUse = (f: LegalFacts): Section[] => [
     heading: "Quotes from documents",
     lines: ["Quotes belong to the companies that wrote them.", "We quote short passages to review and comment on them."],
   },
+  // PENDING the PO's signature (26 Dec 2026): point 6, what you send us.
   {
-    heading: "Accounts",
+    heading: "What you send us",
+    lines: [
+      "You keep any rights in what you send us.",
+      "We use it only to make, show and check readings.",
+      "Only those who run the site for us handle it.",
+      "A pasted document is its company's text, not yours.",
+      "It stays with its reading after you leave.",
+    ],
+  },
+  // PENDING the PO's signature (26 Dec 2026): point 8, leaving and closing.
+  {
+    heading: "Accounts, leaving and closing",
     lines: [
       "Keep your password to yourself.",
       "Paste only a document's own public text.",
-      "We may close an account that breaks these terms.",
+      "You can delete your account at any time, free.",
+      "Do it in Your account. It takes effect at once.",
+      "We close an account only for three reasons.",
+      "It breaks these terms, or the law requires it.",
+      "Or no one has signed in for two years.",
+      "We email you first, with the reason.",
+      "Notice is 14 days, or 30 for an unused account.",
+      "Meanwhile, you can ask for a copy of your data.",
+      "We skip notice only for serious breaches, or by law.",
+      "Documents you added stay, with no link to you.",
     ],
   },
   {
@@ -172,13 +243,16 @@ export const termsOfUse = (f: LegalFacts): Section[] => [
       "Nor does it take away rights the law gives you.",
     ],
   },
-  // Signed by the PO, 22 Dec 2026: only a change that cuts your rights waits 30 days.
+  // Signed by the PO, 22 Dec 2026: only a change that cuts your rights waits 30 days. PENDING the PO's signature
+  // (26 Dec 2026): the email to account holders and leaving free.
   {
     heading: "Changes to these terms",
     lines: [
       "We post every change here first.",
-      "A change that cuts your rights applies 30 days later.",
+      "If a change cuts your rights, we email account holders.",
+      "That change applies 30 days after we post it.",
       "Other changes apply when we post them.",
+      "If you disagree, you can delete your account, free.",
       "The date at the top shows the latest change.",
     ],
   },

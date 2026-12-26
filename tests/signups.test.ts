@@ -93,12 +93,13 @@ describe("the privacy notice and terms, for open sign-up", () => {
     const privacy = privacyNotice(LEGAL_FACTS).flatMap((s) => [s.heading, ...s.lines]);
     const terms = termsOfUse(LEGAL_FACTS).flatMap((s) => [s.heading, ...s.lines]);
     expect(privacy).toContain("If you make an account");
-    expect(privacy).toContain("We email you once to confirm your address.");
-    expect(privacy).toContain("You can ask us to close your account.");
+    // Pins moved 26 Dec 2026: our own documents under our own eight points (PENDING the PO's signature).
+    expect(privacy).toContain("We email you to confirm your address.");
+    expect(privacy).toContain("You can delete your account yourself in Your account.");
     expect(privacy).toContain("Resend sends our account emails from Japan.");
     expect(privacy).toContain("It stores them in the United States.");
     expect(privacy).toContain("Vercel, Anthropic and Resend are in the United States.");
-    expect(terms).toContain("Accounts");
+    expect(terms).toContain("Accounts, leaving and closing");
     expect([...privacy, ...terms].join(" ")).not.toMatch(/test ends|Testers|Our team makes your account/);
   });
 });
