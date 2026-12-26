@@ -8,6 +8,7 @@ import { checkedUrl, countWords, Refused } from "@/lib/fetch-doc";
 import { ADMIN_INDUSTRIES } from "@/lib/industries";
 import { PASTE_TRIES, SITE_DAILY } from "@/lib/questions";
 import { readingsLimit } from "@/lib/allowance";
+import { memberKey } from "@/lib/member-key";
 import { busyNow } from "@/lib/busy";
 import { leftOut } from "@/lib/left-out";
 import { PROMPT_VERSION } from "@/lib/versions";
@@ -60,6 +61,13 @@ export async function search(form: FormData) {
   const viewer = await getViewer();
   if (!viewer) redirect("/sign-in?problem=needed");
   const slug = slugFor(url);
+  // A member's links are counted by their email's key. Without the key's secret, nothing is counted loosely: the link
+  // is refused (the PO, 27 Dec 2026).
+  const key = viewer.isAdmin ? null : memberKey(viewer.email);
+  if (!viewer.isAdmin && !key) {
+    console.error("addDocument: MEMBER_KEY_SECRET is not set");
+    redirect("/?problem=save");
+  }
   // The database counts and adds in one step, so many requests at once cannot pass the limit.
   const { data: id, error } = await db.rpc("add_document", {
     p_slug: slug,
@@ -68,6 +76,7 @@ export async function search(form: FormData) {
     p_viewer: viewer.id,
     p_limit: await readingsLimit(db, viewer),
     p_site_limit: SITE_DAILY,
+    p_key: key,
   });
   if (error) redirect(error.message.includes("too many links") ? "/?problem=busy" : error.message.includes("site full") ? "/?problem=full" : "/?problem=save");
   if (!id) redirect("/?problem=limit");
@@ -184,12 +193,18 @@ export async function pasteOwn(form: FormData) {
   const text = String(form.get("text") ?? "").trim();
   if (countWords(text) < MIN_WORDS) redirect(`/d/${doc.slug}?problem=short`);
   if (text.length > MAX_PASTE) redirect(`/d/${doc.slug}?problem=long`);
+  const key = memberKey(viewer.email);
+  if (!key) {
+    console.error("pasteOwn: MEMBER_KEY_SECRET is not set");
+    redirect(`/d/${doc.slug}?problem=closed`);
+  }
   // The database checks and claims in one step, so two clicks start one reading. Hidden before the reading starts.
   const { data: claim, error } = await db.rpc("start_paste", {
     p_document_id: doc.id,
     p_viewer: viewer.id,
     p_limit: (await readingsLimit(db, viewer)) ?? 0,
     p_tries: PASTE_TRIES,
+    p_key: key,
   });
   if (error || claim !== "ok") redirect(`/d/${doc.slug}?problem=${claim === "limit" ? "limit" : "closed"}`);
   after(() => runReading(doc.id, doc.url, text, { awaiting: true }));

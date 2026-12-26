@@ -154,7 +154,13 @@ export const ACCOUNT_PAGE = {
   signIn: "Email and password", // Signed by the PO, 22 Dec 2026
   email: "Email",
   data: "Your data",
-  deleteLines: ["Deleting your account cannot be undone.", "The documents you added stay on the site.", "We no longer link them to you."],
+  deleteLines: [
+    "Deleting your account cannot be undone.",
+    "The documents you added stay on the site.",
+    // PENDING the PO's signature (27 Dec 2026): the last two lines.
+    "We keep only a scrambled form of your email.",
+    "It stops free readings restarting with a new account.",
+  ],
   password: "Your password",
   deleteButton: "Delete my account",
   deleting: "Deleting…",

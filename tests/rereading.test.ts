@@ -165,10 +165,19 @@ describe("a reading the AI answered", () => {
     expect(updates().at(-1)).toMatchObject({ status: "failed" });
   });
 
-  it("does not count when the AI never answered", async () => {
+  // The security audit, finding 4 (27 Dec 2026): counted the moment it is sent, so tokens spent on a failure count.
+  it("counts from the moment it is sent, so a reading that fails after the AI answered still counts", async () => {
     state.fail = true;
     await runReading("doc-1", "https://shop.test/terms", "pasted text");
-    expect(updates().some((u) => "ai_used" in u)).toBe(false);
+    expect(updates().filter((u) => "ai_used" in u)).toEqual([{ ai_used: true }]);
+    expect(updates().at(-1)).toMatchObject({ status: "failed" });
+  });
+
+  it("is taken back when the API itself refused the request, which is not billed", async () => {
+    state.limit = true;
+    await runReading("doc-1", "https://shop.test/terms", "pasted text");
+    expect(updates().filter((u) => "ai_used" in u)).toEqual([{ ai_used: true }, { ai_used: false }]);
+    state.limit = false;
   });
 });
 
@@ -268,8 +277,8 @@ describe("a re-read of a finished document", () => {
   it("leaves the old reading as it was when the save fails", async () => {
     state.saveFails = true;
     await expect(runReading("doc-1", "https://shop.test/terms", "stored text", { again: true })).rejects.toBeTruthy();
-    // Only the note that the AI answered, which counts the reading as used. The reading itself is untouched.
-    expect(updates()).toEqual([{ ai_used: true }]);
+    // A reading again is an admin's and is never counted (27 Dec 2026). The reading itself is untouched.
+    expect(updates()).toEqual([]);
     expect(state.calls.filter((c) => c.table === "points")).toEqual([]);
   });
 
