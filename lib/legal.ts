@@ -229,7 +229,7 @@ export const termsOfUse = (f: LegalFacts): Section[] => [
       "We email you first, with the reason.",
       "Notice is 14 days, or 30 for an unused account.",
       "Meanwhile, you can ask for a copy of your data.",
-      "We skip notice only for a serious breach, or by law.",
+      "We skip notice only for serious breaches, or by law.",
       "Documents you added stay, with no link to you.",
     ],
   },
