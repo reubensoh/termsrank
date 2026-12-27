@@ -1,4 +1,4 @@
-import { addressHint, askFacts, decideParent, decideRegion, KIND_VERSION } from "./region";
+import { addressHint, askFacts, decideParent, decideRegion, KIND_VERSION, type RegionAnswer } from "./region";
 import { decideKind } from "./sub-documents";
 import { regionFromAddress } from "./region-address";
 import { busyNow } from "./busy";
@@ -9,7 +9,8 @@ import { serverClient } from "./supabase/server";
 // hold, in one small AI call. Never replaces a region, a parent or a kind a person set. "missingOnly" finds only what
 // was never looked for, so a catch-up changes nothing already found. A failure here is no failed reading: the document
 // waits in the admin page's list of facts to find.
-export async function findFacts(documentId: string, url: string, text: string, opts: { missingOnly?: boolean } = {}) {
+// "answer" is the same call already asked by the reading, so it is asked once.
+export async function findFacts(documentId: string, url: string, text: string, opts: { missingOnly?: boolean; answer?: RegionAnswer } = {}) {
   const db = serverClient();
   const { data: doc } = await db
     .from("documents")
@@ -20,7 +21,7 @@ export async function findFacts(documentId: string, url: string, text: string, o
   const parentFree = doc?.parent_by !== "person" && !(opts.missingOnly && doc?.parent_checked_at);
   const kindFree = doc?.kind_by !== "person" && !(opts.missingOnly && doc?.kind_checked_at);
   if (!regionFree && !parentFree && !kindFree) return;
-  const answer = await askFacts(text);
+  const answer = opts.answer ?? (await askFacts(text));
   const now = new Date().toISOString();
   if (kindFree) {
     // A sub-document leaves every public list at once through the Held industry, and keeps the industry it had, so

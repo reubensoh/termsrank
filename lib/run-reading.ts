@@ -6,6 +6,8 @@ import { leftOut } from "./left-out";
 import { knownName, nameFitsSite } from "./sites";
 import { siteLinksTo } from "./site-links";
 import { APIError } from "@anthropic-ai/sdk";
+import { askFacts } from "./region";
+import { decideKind } from "./sub-documents";
 import { dropCompany } from "./title";
 import { readDocument } from "./reading";
 import { findFacts } from "./find-facts";
@@ -108,7 +110,7 @@ export async function runReading(
     // A reading never moves a document out of an industry only a person sets (Government, Held). A person does that,
     // in /admin. A public body's own document is Held, and the reader's industry answer is not used (counsel,
     // a6b68adbe, Q3 condition 1). save_reading checks the person-set industry again under its row lock.
-    const { data: before } = await db.from("documents").select("industry").eq("id", documentId).maybeSingle();
+    const { data: before } = await db.from("documents").select("industry, kind_by").eq("id", documentId).maybeSingle();
     const personSet = (PERSON_ONLY as readonly string[]).includes(before?.industry ?? "");
     const industry = personSet ? before!.industry : reading.public_body ? "Held" : reading.industry;
 
@@ -132,6 +134,15 @@ export async function runReading(
     }
     let title = reading.title.trim() || page.title;
     title = dropCompany(company, title);
+    // Rules, an add-on, an extra agreement or website-only terms are held from the moment they are saved (27 Dec 2026).
+    // Saved first and held after, a new one was ranked for a minute. The small call that finds the facts finds the
+    // kind; it is asked once, here, and its answer goes to findFacts below. If it fails, findFacts asks again.
+    const facts = await askFacts(page.text).catch((e) => {
+      console.error("facts failed", url, e);
+      return null;
+    });
+    const heldNow =
+      !!facts && !personSet && industry !== "Held" && before?.kind_by !== "person" && decideKind(facts, reading.doc_type, page.text).kind !== "main";
 
     // One transaction: the text, the document, its industry and its points change together or not at all (Q3
     // condition 3). When the text differs from the one we hold, the old version is kept.
@@ -142,7 +153,7 @@ export async function runReading(
         title,
         doc_type: reading.doc_type,
         service_kind: reading.service_kind,
-        industry,
+        industry: heldNow ? "Held" : industry,
         recourse: reading.recourse,
         own_date: reading.own_date,
         effective_on: reading.effective_on,
@@ -159,9 +170,12 @@ export async function runReading(
     if (error) throw error;
     // The sums behind the score, for its page. Shown only, never ranked, so a failure here is no failed reading.
     // The text's fingerprint goes with it, for the repeat check.
-    await db.from("documents").update({ clarity_measures: measures, ...(typeof page.text === "string" ? { text_hash: textHash(page.text) } : {}) }).eq("id", documentId);
+    await db
+      .from("documents")
+      .update({ clarity_measures: measures, ...(typeof page.text === "string" ? { text_hash: textHash(page.text) } : {}), ...(heldNow ? { held_from: industry ?? "Other" } : {}) })
+      .eq("id", documentId);
     // Where the document applies and who provides the service, found from the same text. A failure here is no failed reading.
-    await findFacts(documentId, url, page.text).catch((e) => console.error("facts failed", url, e));
+    await findFacts(documentId, url, page.text, { answer: facts ?? undefined }).catch((e) => console.error("facts failed", url, e));
   } catch (e) {
     // A home page: its terms and privacy policy are read instead, for the reading already used.
     if (e instanceof HomePage && !opts.again && !opts.followed) {

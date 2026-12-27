@@ -24,6 +24,7 @@ const state = vi.hoisted(() => ({
   sameText: null as null | { id: string; slug: string },
   moved: null as null | { id: string; slug: string },
   page: {} as Record<string, unknown>,
+  kindBy: null as null | string,
 }));
 vi.mock("@/lib/repeats", async (real) => ({
   ...(await real<typeof import("@/lib/repeats")>()),
@@ -48,6 +49,18 @@ vi.mock("@/lib/follow-links", () => ({
 const links = vi.hoisted(() => ({ yes: true, asked: [] as string[] }));
 vi.mock("@/lib/site-links", () => ({
   siteLinksTo: async (url: string) => (links.asked.push(url), links.yes),
+}));
+// The small call that finds the facts and the kind (27 Dec 2026). No model is called.
+const facts = vi.hoisted(() => ({ kind: "main", fails: false, given: [] as unknown[] }));
+vi.mock("@/lib/region", async (real) => ({
+  ...(await real<typeof import("@/lib/region")>()),
+  askFacts: async () => {
+    if (facts.fails) throw new Error("the model did not answer");
+    return { kind: facts.kind, kind_quote: "pasted text" };
+  },
+}));
+vi.mock("@/lib/find-facts", () => ({
+  findFacts: async (_id: string, _url: string, _text: string, opts: { answer?: unknown } = {}) => void facts.given.push(opts.answer),
 }));
 vi.mock("@/lib/readings-switch", () => ({ readingsOn: () => true, READINGS_OFF: "off" }));
 vi.mock("@/lib/fetch-doc", () => ({ fetchDocument: async () => {
@@ -94,7 +107,7 @@ vi.mock("@/lib/supabase/server", () => ({
       select: () => {
         const q = {
           eq: () => q,
-          maybeSingle: async () => ({ data: table === "documents" ? { industry: state.before } : null }),
+          maybeSingle: async () => ({ data: table === "documents" ? { industry: state.before, kind_by: state.kindBy } : null }),
           then: (ok: (v: unknown) => void) => ok({ data: state.published }),
         };
         return q;
@@ -134,7 +147,8 @@ const read = () => runReading("doc-1", "https://shop.test/terms", "pasted text")
 
 beforeEach(() => {
   Object.assign(follow, { calls: [], result: true });
-  Object.assign(state, { before: null, answer: "Other", publicBody: false, raised: false, fail: false, limit: false, refuse: false, home: false, saveFails: false, drawFails: false, sequence: [], readCalls: 0, failAfter: null, published: [], calls: [], sameText: null, moved: null, page: {} });
+  Object.assign(facts, { kind: "main", fails: false, given: [] });
+  Object.assign(state, { before: null, answer: "Other", publicBody: false, raised: false, fail: false, limit: false, refuse: false, home: false, saveFails: false, drawFails: false, sequence: [], readCalls: 0, failAfter: null, published: [], calls: [], sameText: null, moved: null, page: {}, kindBy: null });
 });
 
 describe("saving a reading", () => {
@@ -496,5 +510,39 @@ describe("the spending limit (26 Dec 2026)", () => {
     state.limit = true;
     await expect(runReading("doc-1", "https://shop.test/terms", "pasted text", { again: true })).rejects.toThrow();
     expect(state.calls.some((c) => c.table === "reading_queue")).toBe(false);
+  });
+});
+
+describe("a sub-document is held from the moment it is saved", () => {
+  it("saves rules or an add-on as Held, keeping the industry it would have had", async () => {
+    facts.kind = "add_on";
+    state.answer = "AI tools";
+    await read();
+    expect(saved().industry).toBe("Held");
+    expect(updates().some((u) => u.held_from === "AI tools")).toBe(true);
+  });
+
+  it("saves a main document in its industry, and asks the facts once", async () => {
+    state.answer = "AI tools";
+    await read();
+    expect(saved().industry).toBe("AI tools");
+    expect(updates().some((u) => "held_from" in u)).toBe(false);
+    expect(facts.given).toEqual([{ kind: "main", kind_quote: "pasted text" }]);
+  });
+
+  it("never holds a document whose kind a person set", async () => {
+    facts.kind = "add_on";
+    state.kindBy = "person";
+    state.answer = "AI tools";
+    await read();
+    expect(saved().industry).toBe("AI tools");
+  });
+
+  it("saves as before when the facts call fails, and findFacts asks again", async () => {
+    facts.fails = true;
+    state.answer = "AI tools";
+    await read();
+    expect(saved().industry).toBe("AI tools");
+    expect(facts.given).toEqual([undefined]);
   });
 });
