@@ -39,6 +39,8 @@ mark { color: inherit; background-color: transparent; background-image: linear-g
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 .mast { border-bottom: 1px solid var(--rule); }
+/* The PO, 28 Dec 2026: one banner on every page, in the page itself, never dismissed, in place of a line on each reading. */
+.banner { background: var(--paper-2); border-bottom: 1px solid var(--rule); font-size: 14px; color: var(--ink-2); padding: 7px 0; text-align: center; }
 .mast .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; min-height: 60px; gap: 0 24px; }
 .brand { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-family: var(--serif), Georgia, serif; font-weight: 700; font-size: 24px; line-height: 1; text-decoration: none; letter-spacing: -0.014em; padding: 8px 0; }
 .logo-mark { display: block; flex: none; }
@@ -164,8 +166,6 @@ hr.reading-rule { border: 0; border-top: 2px solid var(--ink); margin: 0; }
 .band .big small { font-family: var(--sans), sans-serif; font-size: 16px; color: var(--ink-2); font-weight: 400; letter-spacing: 0; }
 .band p { margin: 0 0 6px; color: var(--ink-2); font-size: 17px; }
 .band p b { color: var(--ink); }
-/* The PO, 27 Dec 2026: an unchecked reading says it is AI-made, at the top of its findings. */
-.unchecked { margin: 0 0 14px; font-size: 15px; color: var(--ink-2); }
 .ask { font-size: 30px; letter-spacing: -0.012em; padding: 56px 0 14px; }
 .strip { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; padding: 16px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
 .strip div { font-size: 13px; color: var(--ink-2); }
@@ -318,6 +318,7 @@ hr.reading-rule { border: 0; border-top: 2px solid var(--ink); margin: 0; }
   .wrap { padding: 0 16px; }
   .sec > h2 { flex-wrap: wrap; }
   .sec > h2 span { flex-basis: 100%; }
+  .banner { font-size: 13px; padding: 7px 8px; }
 }
 @media (max-width: 380px) {
   .brand > span { font-size: 21px; }
