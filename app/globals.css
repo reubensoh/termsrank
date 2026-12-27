@@ -155,6 +155,11 @@ table.board { --bx: 84px; --gap: 18px; --pad: 12px; width: 100%; table-layout: f
 .doc-head .co { font-size: 14px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); }
 .doc-head h1 { font-size: 58px; line-height: 1.03; margin: 6px 0 12px; letter-spacing: -0.024em; overflow-wrap: break-word; }
 .doc-head .src { font-size: 15px; color: var(--ink-2); word-break: break-all; }
+/* A member's own hidden reading: one boxed note where the score would sit, then a rule before the reading (27 Dec 2026). */
+.held-box { max-width: 640px; margin: 4px 0 30px; border: 1px solid var(--ink); padding: 16px 20px; font-size: 16.5px; line-height: 1.5; }
+.held-box > p { margin: 0; }
+.held-box > p + p { margin-top: 10px; }
+hr.reading-rule { border: 0; border-top: 2px solid var(--ink); margin: 0; }
 .band { display: grid; grid-template-columns: 1.45fr 1fr; gap: 56px; align-items: start; padding: 28px 0 30px; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); }
 .band .big { font-family: var(--serif), serif; font-size: 88px; line-height: 0.84; font-weight: 600; letter-spacing: -0.02em; }
 .band .big small { font-family: var(--sans), sans-serif; font-size: 16px; color: var(--ink-2); font-weight: 400; letter-spacing: 0; }

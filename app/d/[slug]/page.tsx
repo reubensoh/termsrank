@@ -465,34 +465,34 @@ async function subPage(d: Record<string, unknown>, own?: "addOn" | "publicBody")
           ←
         </Link>
       </p>
-      {/* The person who added a held document: why it is not on the main site, and that it is theirs alone. */}
-      {own && (
-        <div className="problem">
-          <Lines lines={AFTER_LINK.heldOwn[own]} />
-          {own === "addOn" &&
-            (main ? (
-              <p>
-                <Link href={`/d/${main}`}>{AFTER_LINK.heldOwn.seeMain(company)}</Link>
-              </p>
-            ) : (
-              <p>{AFTER_LINK.heldOwn.addMain}</p>
-            ))}
-        </div>
-      )}
       <header className="doc-head">
         <h1>{company}</h1>
         <p className="kind">{(d.title as string | null) || kindWords(type)}</p>
         <a className="src" href={url} rel="noopener nofollow" target="_blank">
           {url}
         </a>
-        <p className="dates sub-line">
-          {SUB_DOCS.line[0]} {SUB_DOCS.line[1]}
-        </p>
+        {!own && (
+          <p className="dates sub-line">
+            {SUB_DOCS.line[0]} {SUB_DOCS.line[1]}
+          </p>
+        )}
         <p className="dates">
           Think we got something wrong? Tell us at{" "}
           <a href="mailto:support@termsrank.com">support@termsrank.com</a>. Quote the section and we will check.
         </p>
       </header>
+      {/* The person who added a held document: why it isn't on the rankings, boxed where the score would sit. */}
+      {own && (
+        <div className="held-box">
+          <p>{AFTER_LINK.heldOwn[own].join(" ")}</p>
+          {own === "addOn" && main && (
+            <p>
+              <Link href={`/d/${main}`}>{AFTER_LINK.heldOwn.seeMain(company)}</Link>
+            </p>
+          )}
+        </div>
+      )}
+      <hr className="reading-rule" />
       <Named list={withThis.named} />
       {points.length > 0 && (
         <>
