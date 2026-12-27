@@ -157,7 +157,9 @@ export const ACCOUNT_PAGE = {
   data: "Your data",
   deleteLines: [
     "Deleting your account cannot be undone.",
-    "The documents you added stay on the site.",
+    // PENDING the PO's signature (28 Dec 2026): the next two lines replace "The documents you added stay on the site."
+    "Published documents you added stay on the site.",
+    "Readings only you can see are deleted.",
     // Signed by the PO, 27 Dec 2026: the last two lines.
     "We keep only a scrambled form of your email.",
     "It stops free readings restarting with a new account.",
