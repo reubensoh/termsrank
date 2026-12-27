@@ -11,7 +11,7 @@ import { readingsLimit } from "@/lib/allowance";
 import { memberKey } from "@/lib/member-key";
 import { busyNow } from "@/lib/busy";
 import { leftOut } from "@/lib/left-out";
-import { PROMPT_VERSION } from "@/lib/versions";
+import { MODEL, PROMPT_VERSION } from "@/lib/versions";
 import { replacementOf } from "@/lib/replacement-of";
 import { circles } from "@/lib/replaces";
 import { runReading } from "@/lib/run-reading";
@@ -29,6 +29,9 @@ import { NEXT_VERSION } from "@/lib/reading-next";
 import { loadHeld, payload } from "@/lib/settle-held";
 import { readerOf } from "@/lib/readers";
 import { TRIAL_AT_ONCE } from "@/lib/trial";
+import { BUNDLE_AT_ONCE, BUNDLE_VERSION, bundleOf, readBundle, withSources } from "@/lib/bundle";
+import { leansOn, type WithPoints } from "@/lib/inherit";
+import { LINK_FIELDS } from "@/lib/sub-shown";
 import { readingsOn } from "@/lib/readings-switch";
 import { getViewer, serverClient } from "@/lib/supabase/server";
 import { slugFor } from "@/lib/slug";
@@ -550,6 +553,46 @@ export async function runTrial(form: FormData) {
     for (let i = 0; i < jobs.length; i += 3) await Promise.all(jobs.slice(i, i + 3).map(one));
   });
   redirect(`/admin/trial?started=${jobs.length}&reader=${encodeURIComponent(reader.model)}`);
+}
+
+// Admin: read chosen add-ons in one call each with the documents they name, and keep the answers beside the rule's
+// preview (the PO, 27 Dec 2026). A trial only: nothing the public sees changes, and nothing is ranked.
+export async function runBundleTrial(form: FormData) {
+  const viewer = await getViewer();
+  if (!viewer?.isAdmin) redirect("/");
+  if (!readingsOn()) redirect("/admin/bundle?problem=off");
+  const ids = form.getAll("id").map(String).slice(0, BUNDLE_AT_ONCE);
+  if (!ids.length) redirect("/admin/bundle?problem=none");
+  const db = serverClient();
+  const { data: rows } = await db.from("documents").select(`${LINK_FIELDS}, url`).eq("status", "done");
+  const docs = (rows ?? []) as unknown as (WithPoints & { id: string; url: string; title: string | null; company: string; doc_type: string; kind: string | null; kind_by: string | null })[];
+  const bundles = ids
+    .map((id) => docs.find((d) => d.id === id && d.kind === "add_on"))
+    .flatMap((a) => (a ? [bundleOf(a, docs, (x, all) => leansOn(x, all) as typeof all)] : []))
+    .filter((b) => b.length > 1 && b.every((d) => !leftOut(d.url)));
+  if (!bundles.length) redirect("/admin/bundle?problem=none");
+  const need = [...new Set(bundles.flat().map((d) => d.id))];
+  const { data: texts } = await db.from("document_texts").select("document_id, body").in("document_id", need);
+  const body = new Map((texts ?? []).map((t) => [t.document_id, t.body as string]));
+  const jobs = bundles.filter((b) => b.every((d) => body.has(d.id)));
+  if (!jobs.length) redirect("/admin/bundle?problem=none");
+  after(async () => {
+    const one = async (b: (typeof jobs)[number]) => {
+      const addOn = b[0];
+      const given = b.map((d) => ({ id: d.id, title: d.title ?? d.company, url: d.url, text: body.get(d.id)! }));
+      try {
+        const r = await readBundle(given);
+        const points = withSources(r.points, given.map((d) => d.id));
+        await db.from("reader_trials").insert({ document_id: addOn.id, version: BUNDLE_VERSION, model: MODEL, points, ...tokens(r.usage) });
+        // Kept with every other reading, as every reading is.
+        await keepDraw(db, drawRow(addOn.id, { ...r, points } as never, { role: "trial", model: MODEL, promptVersion: BUNDLE_VERSION, text: given.map((d) => d.text).join("\n\n") }));
+      } catch {
+        await db.from("reader_trials").insert({ document_id: addOn.id, version: BUNDLE_VERSION, model: MODEL, error: "The bundle reading failed." });
+      }
+    };
+    for (let i = 0; i < jobs.length; i += 3) await Promise.all(jobs.slice(i, i + 3).map(one));
+  });
+  redirect(`/admin/bundle?started=${jobs.length}`);
 }
 
 // Admin: settle the documents read before reading twice, all at once, from the readings already held (the PO, 25 Dec
