@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ACCOUNT_PAGE, AFTER_LINK, BUSY, SIGNUP, SIGNUP_CLOSED, SIGNUP_PAGE } from "@/lib/copy";
+import { ACCOUNT_PAGE, AFTER_LINK, BUSY, SIGNUP, SIGNUP_CLOSED, SIGNUP_PAGE, EMAIL_USE } from "@/lib/copy";
 import { PendingButton } from "@/app/_ui/pending-button";
 import { signIn } from "./actions";
 import { safeNext, withNext } from "@/lib/signup";
@@ -53,7 +53,7 @@ export default async function Page({ searchParams }: PageProps<"/sign-in">) {
           <Link href={withNext("/sign-up", back)}>{SIGNUP_PAGE.toSignUp}</Link>
         </p>
       )}
-      <p className="small">We keep your email only to sign you in.</p>
+      <p className="small">{EMAIL_USE}</p>
     </form>
   );
 }

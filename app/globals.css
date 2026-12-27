@@ -685,3 +685,8 @@ form.admin-check { display: flex; flex-direction: column; gap: 8px; }
 .bundle-go p { margin: 0; }
 .bundle-go .btn:disabled { opacity: .5; cursor: not-allowed; }
 .bundle-results { margin-top: 56px; }
+/* The skip link: off screen until a keyboard reaches it. */
+.skip { position: absolute; left: -9999px; top: 8px; z-index: 10; padding: 10px 14px; background: var(--paper); border: 2px solid var(--ink); color: var(--ink); }
+.skip:focus { left: 16px; }
+/* What a site sent us, folded away on /not-read. */
+.not-read-list details.sent summary { cursor: pointer; font-size: 13px; color: var(--ink-2); margin-top: 4px; }

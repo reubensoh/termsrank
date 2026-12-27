@@ -131,11 +131,11 @@ describe("a search", () => {
     const html = await home({ q: "future" });
     expect(html).toContain("Coming soon");
     expect(html).toContain("Future Shop");
-    expect(html).not.toContain("Not read yet");
+    expect(html).not.toContain("read anything called");
     const none = await home({ q: "other" });
     expect(none).not.toContain("Coming soon");
     expect(none).toContain("Other Firm");
-    expect(await home({ q: "nothing" })).toContain("Not read yet");
+    expect(await home({ q: "nothing" })).toContain("Not read yet. New readings are switched off right now.");
   });
 });
 
@@ -236,7 +236,7 @@ describe("the industry tables", () => {
       state.list = [...consumer, ...business];
       const html = minis(await home({ ifor: "business", ikind: "privacy" }));
       expect(html).toContain("By industry");
-      expect(html).toContain('<p class="industry-empty">No industry has three ranked business privacy policies yet.</p>');
+      expect(html).toContain('<p class="industry-empty">We show an industry once three of its privacy policies are ranked.</p>');
       // The switches are still there to choose again.
       expect(state.links.map((l) => String(l.href))).toContain("/?ifor=business");
     });

@@ -140,7 +140,7 @@ describe("the home page's short list (23 Dec 2026)", () => {
   it("comes last on the page, with its heading and lines", async () => {
     const html = (await page()).replace(/&#x27;/g, "'");
     expect(section(html)).toContain(`<h2>${NOT_READ_HOME.heading}</h2>`);
-    expect(section(html)).toContain(NOT_READ_HOME.visitor);
+    expect(section(html)).toContain(NOT_READ_HOME.visitor.join(" "));
     expect(html.indexOf('id="not-read"')).toBeGreaterThan(html.indexOf("By industry") === -1 ? 0 : html.indexOf("By industry"));
     expect(html.slice(html.indexOf('id="not-read"')).match(/<section/g)?.length ?? 0).toBe(0);
   });
@@ -265,9 +265,9 @@ describe("the home page's short list (23 Dec 2026)", () => {
 
   // Pins moved, 28 Dec 2026 (the reader lines, signed by the PO): what the site asks, or did, in "we" words.
   it("says why in plain words: what the site asks, or did when we tried (23 Dec 2026)", () => {
-    expect(NOT_READ_HOME.why.robots_all).toBe("Asks machines to keep out");
-    expect(NOT_READ_HOME.why.server_403).toBe("Turned us away");
-    for (const words of Object.values(NOT_READ_HOME.why)) expect(words).toMatch(/^(Asks|Asked|Turned|Cited) /);
+    expect(NOT_READ_HOME.why.robots_all).toBe("This site asks machines not to read it.");
+    expect(NOT_READ_HOME.why.server_403).toBe("This site turned us away.");
+    for (const words of Object.values(NOT_READ_HOME.why)) expect(words).toMatch(/^This site (asks|asked|turned|cited) .*\.$/);
     expect(Object.values(NOT_READ_HOME.why).join(" ")).not.toMatch(/robot|our reader|Reserved/i);
   });
 
@@ -282,7 +282,7 @@ describe("the home page's short list (23 Dec 2026)", () => {
     state.viewer = member;
     const html = section(await page()).replace(/&#x27;/g, "'");
     expect(html).toContain(NOT_READ_HOME.member.join(" "));
-    expect(html).not.toContain(NOT_READ_HOME.visitor);
+    expect(html).not.toContain(NOT_READ_HOME.visitor[0]);
   });
 
   it("calls a refused privacy policy a privacy policy, as its address says (23 Dec 2026)", async () => {
@@ -305,11 +305,11 @@ describe("a name search finds sites that blocked our reader (23 Dec 2026)", () =
   it("lists a matching site with its paste link, in place of Not read yet", async () => {
     const html = (await page({ q: "alpha" })).replace(/&#x27;/g, "'");
     expect(found(html)).toContain(`<h3>${NOT_READ_HOME.heading}</h3>`);
-    expect(found(html)).toContain(NOT_READ_HOME.visitor);
+    expect(found(html)).toContain(NOT_READ_HOME.visitor.join(" "));
     expect(found(html)).toContain(">Alpha<");
     expect(found(html)).not.toContain(">Beta<");
     expect(found(html)).toContain('href="/sign-up?next=%2Fd%2Falpha.test-terms"');
-    expect(html).not.toContain("Not read yet");
+    expect(html).not.toContain("read anything called");
   });
 
   it("gives a member the paste link itself", async () => {
@@ -322,7 +322,7 @@ describe("a name search finds sites that blocked our reader (23 Dec 2026)", () =
   it("still says Not read yet when nothing matches", async () => {
     const html = await page({ q: "gamma" });
     expect(found(html)).toBe("");
-    expect(html).toContain("Not read yet");
+    expect(html).toContain("read anything called");
   });
 
   it("never shows a Gambling or Adult site to someone who has not ticked 18 or over", async () => {
