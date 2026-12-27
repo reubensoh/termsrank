@@ -76,6 +76,23 @@ beforeEach(() => Object.assign(state, { on: true, viewer: { id: "tester", isAdmi
 
 const { memberKey } = await import("@/lib/member-key");
 
+describe("a Gambling or Adult page (the security audit)", () => {
+  it("is not pasted by someone who has not ticked 18 or over", async () => {
+    state.doc = { ...failed, industry: "Gambling" };
+    state.viewer = { id: "tester", isAdmin: false, email: "tester@example.test", over18: false } as never;
+    expect(await landing(pasteOwn(form({ text: words(400) })))).toBe("/d/shop");
+    expect(state.rpcs).toEqual([]);
+    expect(state.jobs).toEqual([]);
+  });
+
+  it("is pasted by someone who has", async () => {
+    state.doc = { ...failed, industry: "Adult" };
+    state.viewer = { id: "tester", isAdmin: false, email: "tester@example.test", over18: true } as never;
+    await landing(pasteOwn(form({ text: words(400) })));
+    expect(state.rpcs.map(([fn]) => fn)).toContain("start_paste");
+  });
+});
+
 describe("a tester pasting the text of their own failed link", () => {
   it("hides the reading before it starts, then reads the pasted text", async () => {
     expect(await landing(pasteOwn(form({ text: words(250) })))).toBe("/d/shop");

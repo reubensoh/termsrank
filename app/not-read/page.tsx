@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { NOT_READ } from "@/lib/copy";
 import { kindWords } from "@/lib/league";
-import { isHomePage, loadNotRead, mayList, recheck, reservesText, shownTo, type NotReadReason } from "@/lib/not-read";
+import { loadNotRead, reservesText, shownTo, type NotReadReason } from "@/lib/not-read";
 import { seesAdult } from "@/lib/industries";
 import { siteOf } from "@/lib/sites";
 import { getViewer, serverClient } from "@/lib/supabase/server";
@@ -11,15 +11,15 @@ export const maxDuration = 60;
 
 const month = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 
-// In public (the PO, 22 Dec 2026). Each entry is checked again before it is listed, and again once its check is a week
-// old; an entry whose site no longer blocks us leaves the list. A server that turned us away is asked again only a day
-// after, so a passing fault never lists a site. A site that reserves its text gets no invitation to paste it, and an
+// In public (the PO, 22 Dec 2026). Each entry is listed once checked, and checked again once its check is a week old;
+// an entry whose site no longer blocks us leaves the list. A server that turned us away is asked again only a day
+// after, so a passing fault never lists a site. The checks run in the nightly job only, never when this page loads, so
+// no visitor can make us fetch another site (the security audit, 27 Dec 2026). A site that reserves its text gets no invitation to paste it, and an
 // entry tagged Gambling or Adult shows only to those who ticked 18 or over (the PO, 23 Dec 2026).
 export default async function Page() {
   const db = serverClient();
   const [docs, viewer] = await Promise.all([loadNotRead(db, { lookups: true }), getViewer()]);
-  const rows = await Promise.all(docs.filter((d) => mayList(d) && !isHomePage(d.url)).map((d) => recheck(db, d)));
-  const shown = shownTo(rows, seesAdult(viewer));
+  const shown = shownTo(docs, seesAdult(viewer));
 
   return (
     <>

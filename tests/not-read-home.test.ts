@@ -114,6 +114,28 @@ describe("which sites are listed (23 Dec 2026)", () => {
   });
 });
 
+describe("no visitor makes us fetch another site (the security audit, 27 Dec 2026)", () => {
+  it("the list page reads stored checks only", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync("app/not-read/page.tsx", "utf8");
+    expect(src).not.toMatch(/recheck|checkRefusal|checkedUrl/);
+  });
+
+  it("the nightly job checks never-checked entries first", async () => {
+    const old = (days: number) => new Date(Date.now() - days * DAY).toISOString();
+    state.refused = [
+      ...Array.from({ length: 12 }, (_, i) => entry(`old${i}.test`, { refusal_checked_at: old(8 + i) })),
+      entry("new.test", { refusal_checked_at: null }),
+    ];
+    state.checked = [];
+    state.updates = [];
+    const db = { from: () => ({ select: () => { const q = { eq: () => q, then: (ok: (v: unknown) => void) => ok({ data: state.refused, error: null }) }; return q; }, update: (value: Record<string, unknown>) => ({ eq: async (_k: string, id: unknown) => (state.updates.push({ id, value }), { error: null }) }) }) };
+    expect(await recheckOld(db as never)).toBe(10);
+    expect(state.checked[0]).toBe("https://new.test/terms");
+    expect(state.checked[1]).toBe("https://old11.test/terms");
+  });
+});
+
 describe("the home page's short list (23 Dec 2026)", () => {
   it("comes last on the page, with its heading and lines", async () => {
     const html = await page();
