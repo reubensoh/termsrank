@@ -34,7 +34,7 @@ import { brandOf, siteOf } from "@/lib/sites";
 import { withNext } from "@/lib/signup";
 import { flagsOf } from "@/lib/region-address";
 import { parentTable } from "@/lib/parents";
-import { READINGS_OFF, readingsOn } from "@/lib/readings-switch";
+import { readingsOn } from "@/lib/readings-switch";
 import { freeReadingsLeft } from "@/lib/allowance";
 import { getViewer, serverClient } from "@/lib/supabase/server";
 import { trending, TRENDING_SHOWN } from "@/lib/trending";
@@ -48,10 +48,7 @@ import {
   BY_PARENT,
   BY_PARENT_NOTE,
   COMING_SOON,
-  FREE_USED,
-  FREE_STILL,
   freeLeft,
-  SITE_FULL,
   GAMBLING_SCOPE,
   HOME_HEADLINE,
   HOME_SUBHEAD,
@@ -72,11 +69,11 @@ import {
   TABLE_CAPTION_LOW,
   TABLE_CAPTION_CLEAR,
   CLARITY_COLUMN,
-  TOO_MANY_LINKS,
   UNDER_TABLE,
   withRegion,
   NOT_READ,
   NOT_READ_HOME,
+  AFTER_LINK,
 } from "@/lib/copy";
 
 export const maxDuration = 300;
@@ -91,14 +88,8 @@ export const metadata: Metadata = {
 const RECENT = 12; // cards in "Recently read"
 const INDUSTRIES = 6; // two rows of three, a page at a time
 
-const PROBLEMS: Record<string, string> = {
-  address: "We could not use that address. Paste a full https link.",
-  limit: `${FREE_USED} ${FREE_STILL}`,
-  save: "We could not save that. Try again.",
-  busy: TOO_MANY_LINKS,
-  full: SITE_FULL,
-  off: READINGS_OFF,
-};
+// Signed by the PO, 27 Dec 2026: what the home page says after a link, each entry its own line (AFTER_LINK.home).
+const PROBLEMS: Record<string, readonly string[]> = AFTER_LINK.home;
 
 type Row = Placed<Awaited<ReturnType<typeof loadLeague>>["docs"][number]> & { median: number | null };
 
@@ -211,7 +202,13 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         <h1>{HOME_HEADLINE}</h1>
         <p>{HOME_SUBHEAD}</p>
         <SearchForm q={typeof q === "string" ? q : ""} />
-        {typeof problem === "string" && Object.hasOwn(PROBLEMS, problem) && <p className="problem">{PROBLEMS[problem]}</p>}
+        {typeof problem === "string" && Object.hasOwn(PROBLEMS, problem) && (
+          <div className="problem">
+            {PROBLEMS[problem].map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </div>
+        )}
         {left !== null && problem !== "limit" && <p className="small">{freeLeft(left)}</p>}
       </section>
 

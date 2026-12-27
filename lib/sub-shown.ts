@@ -70,3 +70,10 @@ export async function readWith(slug: string, adult: boolean): Promise<ReadWith> 
     namedBy: namedBy(doc, docs, adult).map((d) => ({ slug: d.slug, label: label(d) })),
   };
 }
+
+// A held document's reading, for the person who added it only (the PO, 27 Dec 2026): we paid for it and they asked
+// for it, so it is live for them alone, never on the main site. The caller checks who is asking. Null until finished.
+export async function heldReading(slug: string) {
+  const { data } = await serverClient().from("documents").select(ONE_FIELDS).eq("slug", slug).maybeSingle();
+  return data && (data as unknown as SubRow).status === "done" ? (data as unknown as SubRow & Record<string, unknown>) : null;
+}
