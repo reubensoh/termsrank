@@ -18,6 +18,7 @@ import {
   ordinal,
   industryOf,
   PAGE,
+  isMain,
   placeAll,
   readView,
   visibleRows,
@@ -35,12 +36,14 @@ import { brandOf, siteOf } from "@/lib/sites";
 import { withNext } from "@/lib/signup";
 import { flagsOf } from "@/lib/region-address";
 import { parentTable } from "@/lib/parents";
+import { matchesAll } from "@/lib/search-match";
 import { readingsOn } from "@/lib/readings-switch";
 import { freeReadingsLeft } from "@/lib/allowance";
 import { getViewer, serverClient } from "@/lib/supabase/server";
 import { trending, TRENDING_SHOWN } from "@/lib/trending";
 import { applies, POINTS, type Label } from "@/lib/questions";
 import {
+  SEARCH_UNRANKED,
   SHARE_TITLE,
   AUDIENCE_WORDS,
   appliesLine,
@@ -147,8 +150,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const { rows, more } = visibleRows({ key, rows: inIndustry, median }, view);
 
   // Search looks across every league. Each result keeps its own league's place and median.
-  const matches = (d: { company: string; title: string | null; industry: string | null; applies_to?: string | null }) =>
-    `${d.company} ${d.title} ${d.industry} ${d.applies_to ?? ""}`.toLowerCase().includes(term);
+  const matches = (d: { company: string; title: string | null; industry: string | null; applies_to?: string | null; url?: string | null }) =>
+    matchesAll(term, [d.company, d.title, d.industry, d.applies_to, d.url]);
   const found: Row[] = term
     ? Object.values(leagues)
         .flatMap((l) => l.rows.map((d) => ({ ...d, median: l.median })))
@@ -156,9 +159,14 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         .sort((a, b) => b.score.value - a.score.value || byName(a, b))
     : [];
 
+  // A search finds extra documents we read that answer too few points to rank, by name and with no number (28 Dec 2026), so
+  // a search for one never says "Not read yet" and invites a second reading.
+  // Extra documents only: a main document left unranked is not short of points for the same reason.
+  const unranked = term ? docs.filter((d) => !isMain(d) && !d.score.ranked && matches(d)).sort(byName) : [];
+
   // A search finds the sites that blocked our reader too, with their paste link (the PO, 23 Dec 2026): a name search
   // that only said "Not read yet" hid a page waiting for a human reader. Every entry this visitor may see, old or new.
-  const denied = term ? shownTo(refused, seesAdult(viewer)).filter((d) => `${brandOf(d.url, d.company)} ${siteOf(d.url) ?? ""} ${d.url}`.toLowerCase().includes(term)) : [];
+  const denied = term ? shownTo(refused, seesAdult(viewer)).filter((d) => matchesAll(term, [brandOf(d.url, d.company), siteOf(d.url), d.url])) : [];
 
   // A search finds documents not yet in force too, in their own row. The table's filters never touch this list.
   const soon = term ? upcoming.filter(matches) : upcoming;
@@ -232,7 +240,20 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         <section className="sec">
           <h2>{`Results for “${q}”`}</h2>
           {found.length > 0 && <Board rows={found} median={null} order="desc" withLeague />}
-          {found.length === 0 && denied.length === 0 && <p>{readingsOn() ? "Not read yet. Paste the link to its terms page." : NOT_READ_OFF}</p>}
+          {unranked.length > 0 && (
+            <div className="unranked-found">
+              <p className="small">{SEARCH_UNRANKED}</p>
+              <ul className="subdocs">
+                {unranked.map((d) => (
+                  <li key={d.id}>
+                    <Link href={`/d/${d.slug}`}>{d.company}</Link>
+                    <small>{kindOrTitle(d)}</small>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {found.length === 0 && unranked.length === 0 && denied.length === 0 && <p>{readingsOn() ? "Not read yet. Paste the link to its terms page." : NOT_READ_OFF}</p>}
           {denied.length > 0 && (
             <div className="deny-found" id="not-read-found">
               <h3>{NOT_READ_HOME.heading}</h3>

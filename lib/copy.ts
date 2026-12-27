@@ -659,6 +659,10 @@ export const ADMIN_BUNDLE = {
 // main one, the documents its own text says also apply, one a line, linked where we have read them. The reader's list
 // says only that they also apply, so the line never says which one is the main one. Every document is ranked when it
 // says enough.
+// PENDING the PO's signature (28 Dec 2026): in search results, over documents we read that answer too few points to
+// rank. They are listed by name, with no number.
+export const SEARCH_UNRANKED = "We read these, but they answer too few points.";
+
 export const ADDS_TO = {
   lead: "It says these also apply:",
   together: "Read them together.",
