@@ -235,7 +235,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           {denied.length > 0 && (
             <div className="deny-found" id="not-read-found">
               <h3>{NOT_READ_HOME.heading}</h3>
-              <p>{viewer ? NOT_READ_HOME.member : NOT_READ_HOME.visitor}</p>
+              <p>{viewer ? NOT_READ_HOME.member.join(" ") : NOT_READ_HOME.visitor}</p>
               <DenyCards label={NOT_READ_HOME.heading} cards={cardsOf(denied)} words={cardWords} />
             </div>
           )}
@@ -426,7 +426,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           {/* A section of its own, centred, with the join button above the cards, so it never sits below a long list
               (the PO and Grace, 24 Dec 2026). Most looked up first. */}
           <h2>{NOT_READ_HOME.heading}</h2>
-          <p className="lede">{viewer ? NOT_READ_HOME.member : NOT_READ_HOME.visitor}</p>
+          <p className="lede">{viewer ? NOT_READ_HOME.member.join(" ") : NOT_READ_HOME.visitor}</p>
           {!viewer && readingsOn() && (
             <Link className="btn join" href="/sign-up">
               {NOT_READ_HOME.join}
