@@ -482,7 +482,7 @@ async function subPage(d: Record<string, unknown>, own?: "addOn" | "publicBody")
       {/* The person who added a held document: why it isn't on the rankings, boxed where the score would sit. */}
       {own && (
         <div className="held-box">
-          <p>{AFTER_LINK.heldOwn[own].join(" ")}</p>
+          <p>{(own === "addOn" ? AFTER_LINK.heldOwn.addOn(company) : AFTER_LINK.heldOwn.publicBody).join(" ")}</p>
           {own === "addOn" && main && (
             <p>
               <Link href={`/d/${main}`}>{AFTER_LINK.heldOwn.seeMain(company)}</Link>

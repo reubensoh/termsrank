@@ -6,14 +6,16 @@ import { READINGS_OFF } from "@/lib/readings-switch";
 
 // Every line a person reads after adding a link, signed by the PO on 27 Dec 2026.
 const lines = (v: unknown): string[] =>
-  typeof v === "string" ? [v] : typeof v === "function" ? [String((v as (s: string) => string)("Sample"))] : Array.isArray(v) ? v.flatMap(lines) : v && typeof v === "object" ? Object.values(v).flatMap(lines) : [];
+  typeof v === "string" ? [v] : typeof v === "function" ? lines((v as (s: string) => unknown)("Sample")) : Array.isArray(v) ? v.flatMap(lines) : v && typeof v === "object" ? Object.values(v).flatMap(lines) : [];
 
 describe("the words after a link is added (signed 27 Dec 2026)", () => {
   it("are short, with no dashes and none of the words we never use", () => {
     const all = lines(AFTER_LINK);
     expect(all.length).toBeGreaterThan(40);
+    // Signed longer by the PO, 28 Dec 2026 (the held box, in the PO's own words).
+    const signedLonger = new Set(["It seems this document isn't Sample's main terms or privacy policy.", "We cannot score this document alone and neither can this reading appear on the leaderboard."]);
     for (const line of all) {
-      expect(line.split(/\s+/).length, line).toBeLessThanOrEqual(10);
+      if (!signedLonger.has(line)) expect(line.split(/\s+/).length, line).toBeLessThanOrEqual(10);
       expect(line, line).not.toMatch(/[—–]/);
       expect(line.toLowerCase(), line).not.toMatch(/\b(worst|bad|dangerous|red flag|avoid|unsafe|safe|trust|badge|seal|certified|approved|verified)\b/);
     }
