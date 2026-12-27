@@ -8,7 +8,7 @@ const html = readFileSync("supabase/templates/confirm-signup.html", "utf8");
 
 describe("the welcome email (22 Dec 2026)", () => {
   it("says every signed line, word for word", () => {
-    const lines = [WELCOME_EMAIL.preview, WELCOME_EMAIL.heading, ...WELCOME_EMAIL.body, WELCOME_EMAIL.button, WELCOME_EMAIL.closing, WELCOME_EMAIL.notYou];
+    const lines = [WELCOME_EMAIL.preview, WELCOME_EMAIL.heading, ...WELCOME_EMAIL.body, WELCOME_EMAIL.button, WELCOME_EMAIL.notYou];
     for (const line of lines) expect(html).toContain(`>${line}<`);
     expect(html).toContain(`<title>${WELCOME_EMAIL.subject}</title>`);
   });
@@ -22,10 +22,13 @@ describe("the welcome email (22 Dec 2026)", () => {
     expect(html).not.toMatch(/gambling|adult|casino|betting|follow us|share/i);
   });
 
-  it("leads with warmth, and lets someone who did not sign up ignore it (23 Dec 2026)", () => {
+  // Pins moved, 28 Dec 2026: the welcome heading, no closing line, and "confirmation", not "link" (signed by the PO).
+  it("leads with the welcome, and lets someone who did not sign up ignore it (23 Dec 2026)", () => {
     const at = (line: string) => html.indexOf(`>${line}<`);
-    expect(at(WELCOME_EMAIL.heading)).toBeLessThan(at(WELCOME_EMAIL.closing));
-    expect(at(WELCOME_EMAIL.closing)).toBeLessThan(at(WELCOME_EMAIL.body[0]));
+    expect(WELCOME_EMAIL.heading).toBe("Welcome to TermsRank");
+    expect(html).not.toContain("delighted");
+    expect(html).not.toMatch(/\bsafe(ly)?\b/i);
+    expect(at(WELCOME_EMAIL.heading)).toBeLessThan(at(WELCOME_EMAIL.body[0]));
     expect(at(WELCOME_EMAIL.body[1])).toBeLessThan(at(WELCOME_EMAIL.button));
     expect(at(WELCOME_EMAIL.button)).toBeLessThan(at(WELCOME_EMAIL.notYou));
   });
