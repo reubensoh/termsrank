@@ -98,7 +98,7 @@ describe("documents held as not main ones (21 Dec 2026)", () => {
     const own = await render();
     // One boxed paragraph where the score would sit, then a rule before the reading (the PO, 27 Dec 2026).
     expect(own).toContain(
-      '<div class="held-box"><p>Thank you for adding this. It is an add-on to a main document. We rank only each service&#x27;s main terms and privacy policy. So we won&#x27;t publish it on the leaderboard. You can open it any time from Your account.</p>',
+      '<div class="held-box"><p>It seems this document isn&#x27;t Sample&#x27;s main terms or privacy policy. We cannot score this document alone and neither can this reading appear on the leaderboard. Thank you for contributing. You can still access this reading anytime in Your account.</p>',
     );
     expect(own).toContain('href="/d/sample-terms">Read Sample&#x27;s main terms.</a>');
     expect(own).toContain('<hr class="reading-rule"/>');

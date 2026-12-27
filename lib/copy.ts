@@ -822,16 +822,15 @@ export const industryMedianLine = (median: number) => `Industry median ${median.
 export const AFTER_LINK = {
   // A held document, seen by the person who added it: one boxed paragraph where the score would sit (the PO, 27 Dec
   // 2026: "our text cannot be fragmented like that"). Each entry is a sentence; they show together as one paragraph.
-  // Signed by the PO, 27 Dec 2026.
   heldOwn: {
-    // Drafted by the CMO, 27 Dec 2026; the long middle sentence split in two to keep ten words a sentence.
-    addOn: [
-      "Thank you for adding this.",
-      "It is an add-on to a main document.",
-      "We rank only each service's main terms and privacy policy.",
-      "So we won't publish it on the leaderboard.",
-      "You can open it any time from Your account.",
+    // The PO's own words, signed 28 Dec 2026. The first two sentences run past ten words, signed as they stand.
+    addOn: (company: string) => [
+      `It seems this document isn't ${company}'s main terms or privacy policy.`,
+      "We cannot score this document alone and neither can this reading appear on the leaderboard.",
+      "Thank you for contributing.",
+      "You can still access this reading anytime in Your account.",
     ],
+    // Signed by the PO, 27 Dec 2026.
     publicBody: [
       "Thank you for adding this.",
       "It looks like a government or public sector document.",
