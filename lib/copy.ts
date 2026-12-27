@@ -331,7 +331,7 @@ export const ADMIN_HELD_KIND = {
   shown: "Shown by a person.",
   list: (n: number) => `Held by the system (${n})`,
   note: "Not a main terms or policy. Each is shown with its quote.",
-  // PENDING the PO's signature (27 Dec 2026): admins only. Where each held document shows.
+  // Signed by the PO, 27 Dec 2026: admins only. Where each held document shows.
   under: (names: string) => `Shown under ${names}.`,
   nowhere: "Shown nowhere yet.",
   missing: (names: string) => `It names these, which we do not show: ${names}.`,
@@ -566,7 +566,7 @@ export const NOT_READ_HOME = {
 } as const;
 
 // Signed by the PO, 21 Dec 2026. Documents held as not a main document, shown under the company's main document.
-// PENDING the PO's signature (27 Dec 2026): a held document with the documents it names, matched from the reader's own
+// Signed by the PO, 27 Dec 2026: a held document with the documents it names, matched from the reader's own
 // list of other documents that apply. On the held document's page, and on each page it names.
 export const READ_WITH = {
   heading: "Read these together",
