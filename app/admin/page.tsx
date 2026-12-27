@@ -36,13 +36,15 @@ import {
   ADMIN_RECENT,
   ADMIN_REPEAT,
   ADMIN_HELD_KIND,
+  ADMIN_PREVIEW,
   ADMIN_CHECK,
   PASTE_HOW,
 } from "@/lib/copy";
-import { docName, heldBySystem, SUB_KINDS, whereShown } from "@/lib/sub-documents";
+import { docName, heldBySystem, labelOf, SUB_KINDS, whereShown } from "@/lib/sub-documents";
+import { preview, type WithPoints } from "@/lib/inherit";
 import { getViewer, serverClient } from "@/lib/supabase/server";
 import { ADMIN_NUMBERS, ADMIN_PROBLEMS, ALLOWANCE_LEFT, NOT_READ } from "@/lib/copy";
-import { FREE_READINGS } from "@/lib/questions";
+import { FREE_READINGS, labelWords, POINTS } from "@/lib/questions";
 import { PROMPT_VERSION } from "@/lib/versions";
 import { kindWords } from "@/lib/league";
 import { versionLines } from "@/lib/admin-versions";
@@ -81,7 +83,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
   const { data: docs, error } = await serverClient()
     .from("documents")
     .select(
-      "id, slug, company, title, other_docs, url, status, error, industry, parent, applies_to, region_by, region_flag, region_quote, parent_quote, region_suggested, parent_suggested, site_refused, same_as, kind, kind_quote, kind_by, kind_checked_at, kind_version, held_from, checked_at, checked_by_name, region_checked_at, parent_by, parent_flag, parent_checked_at, reading_started_at, effective_on, awaiting_check, paste_count, read_at, doc_type, replaces, prompt_version, points(n, raised_by_rule)",
+      "id, slug, company, title, other_docs, url, status, error, industry, parent, applies_to, region_by, region_flag, region_quote, parent_quote, region_suggested, parent_suggested, site_refused, same_as, kind, kind_quote, kind_by, kind_checked_at, kind_version, held_from, checked_at, checked_by_name, region_checked_at, parent_by, parent_flag, parent_checked_at, reading_started_at, effective_on, awaiting_check, paste_count, read_at, doc_type, replaces, prompt_version, points(n, label, raised_by_rule)",
     )
     .order("created_at", { ascending: false });
   // Never an empty list that looks real: a failed query (a migration not yet run, say) stops the page.
@@ -403,6 +405,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                         </span>
                       );
                     })()}
+                  {d.kind === "add_on" && d.kind_by !== "person" && <AddOnPreview d={d as unknown as WithPoints} docs={(docs ?? []) as unknown as WithPoints[]} />}
                   <span className="when">
                     {d.kind_checked_at ? shortDate(d.kind_checked_at) : ""} · {d.kind_version}
                   </span>
@@ -816,3 +819,44 @@ const shortDate = (iso: string) =>
     year: "numeric",
     timeZone: "Asia/Singapore",
   });
+
+// An add-on's score with the points it leaves unsaid taken from the documents it names (the PO, 27 Dec 2026). For
+// admins and counsel to check the rule against both documents' quotes. Nothing here is public or ranked.
+function AddOnPreview({ d, docs }: { d: WithPoints; docs: WithPoints[] }) {
+  const p = preview(d, docs);
+  if (!p.parents.length) return null;
+  const name = (x: WithPoints) => labelOf(x);
+  return (
+    <details className="addon-preview">
+      <summary>{ADMIN_PREVIEW.summary(p.alone.value.toFixed(1), p.filled.value.toFixed(1))}</summary>
+      <p className="small">{ADMIN_PREVIEW.note}</p>
+      {p.differs.length > 0 && <p className="small">{ADMIN_PREVIEW.differs(p.differs.join(", "))}</p>}
+      <table>
+        <thead>
+          <tr>
+            {ADMIN_PREVIEW.head.map((h) => (
+              <th key={h} scope="col">
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {p.points.map((x) => (
+            <tr key={x.n}>
+              <td>
+                {x.n} {POINTS[x.n - 1].short}
+              </td>
+              <td>{labelWords(x.own, x.n)}</td>
+              <td>{labelWords(x.label, x.n)}</td>
+              <td>{x.from ? <Link href={`/d/${x.from.slug}`} target="_blank">{name(x.from)}</Link> : x.own === "X" ? "" : ADMIN_PREVIEW.own}</td>
+              <td>
+                {x.others.map((o) => `${name(o.doc)}: ${labelWords(o.label, x.n)}`).join("; ")}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </details>
+  );
+}

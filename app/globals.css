@@ -652,3 +652,7 @@ form.admin-check { display: flex; flex-direction: column; gap: 8px; }
 }
 
 .read-with .subdocs small { display: block; margin-top: 2px; color: var(--ink-2); font-size: 14px; }
+.held-kinds .addon-preview { margin-top: 8px; }
+.held-kinds .addon-preview summary { cursor: pointer; font-weight: 600; }
+.held-kinds .addon-preview table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
+.held-kinds .addon-preview th, .held-kinds .addon-preview td { text-align: left; vertical-align: top; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--rule); }
