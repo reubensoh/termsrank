@@ -31,14 +31,16 @@ export const ADDED_COLUMNS =
 // Held by the system, and not shown on a page of its own: it will not publish, so it is not waiting (the PO, 22 Dec 2026).
 const heldUnseen = (d: Added, adult: boolean) => d.status === "done" && isHidden(d.industry) && !isShownSub(d as SubRow, adult);
 
-// Where a document a person added stands, in their words, and whether its page is worth opening.
+// Where a document a person added stands, in their words, and whether its page is worth opening. Every page is, for
+// the person who added it (the PO, 27 Dec 2026): one being read updates itself, a failed one says why, and one held
+// or waiting for a check shows them its reading, live for them alone.
 export function addedState(d: Added, adult = false): { words: string; link: boolean; paste: boolean } {
   const s = ACCOUNT_PAGE.states;
   if (d.same_as) return { words: s.repeat, link: true, paste: false };
-  if (busyNow(d) || d.status === "reading" || d.status === "queued") return { words: s.reading, link: false, paste: false };
-  if (d.status === "failed") return { words: s.failed, link: false, paste: true };
-  if (heldUnseen(d, adult)) return { words: s.held, link: false, paste: false };
-  if (d.awaiting_check) return { words: s.waiting, link: false, paste: false };
+  if (busyNow(d) || d.status === "reading" || d.status === "queued") return { words: s.reading, link: true, paste: false };
+  if (d.status === "failed") return { words: s.failed, link: true, paste: true };
+  if (heldUnseen(d, adult)) return { words: s.held, link: true, paste: false };
+  if (d.awaiting_check) return { words: s.waiting, link: true, paste: false };
   return { words: s.read, link: true, paste: false };
 }
 
