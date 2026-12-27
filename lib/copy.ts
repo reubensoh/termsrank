@@ -333,8 +333,8 @@ export const ADMIN_HELD_KIND = {
   note: "Not a main terms or policy. Each is shown with its quote.",
   // PENDING the PO's signature (27 Dec 2026): admins only. Where each held document shows.
   under: (names: string) => `Shown under ${names}.`,
-  nowhere: (company: string) => `Shown nowhere yet: nothing from ${company} is published.`,
-  parentHas: (parent: string, names: string) => `Its parent, ${parent}, has ${names}. Matched by name only.`,
+  nowhere: "Shown nowhere yet.",
+  missing: (names: string) => `It names these, which we do not show: ${names}.`,
 } as const;
 // Signed by the PO, 21 Dec 2026 ("merge if no issues"): the method page, what we rank.
 export const METHOD_SCOPE = ["We rank each service's main terms and privacy policy.", "Other documents it has are not ranked."] as const;
@@ -566,6 +566,16 @@ export const NOT_READ_HOME = {
 } as const;
 
 // Signed by the PO, 21 Dec 2026. Documents held as not a main document, shown under the company's main document.
+// PENDING the PO's signature (27 Dec 2026): a held document with the documents it names, matched from the reader's own
+// list of other documents that apply. On the held document's page, and on each page it names.
+export const READ_WITH = {
+  heading: "Read these together",
+  line: "These terms add to the documents they name.",
+  notHere: "Not on TermsRank yet",
+  byHeading: "Terms that add to this one",
+  byLine: "They name this document as applying too.",
+} as const;
+
 export const SUB_DOCS = {
   heading: (company: string) => `Other documents from ${company}`,
   intro: "We read these, but do not rank them.",

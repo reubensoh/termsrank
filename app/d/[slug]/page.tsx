@@ -24,8 +24,8 @@ import { sourceOf, versionsOf } from "@/lib/replaces";
 import { CARD, CARD_COLUMNS, shareOf } from "@/lib/share";
 import { DOC_COLUMNS, HELD_COLUMNS } from "@/lib/columns";
 import { getViewer, serverClient, visitorClient } from "@/lib/supabase/server";
-import { mainOf, shownSub, subDocumentsOf } from "@/lib/sub-shown";
-import { ADMIN_HELD_HERE, ADMIN_HELD_KIND, ADMIN_PROBLEMS, PASTE_HOW, SUB_DOCS, WAIT_LIST } from "@/lib/copy";
+import { mainOf, readWith, shownSub, subDocumentsOf, type ReadWith } from "@/lib/sub-shown";
+import { ADMIN_HELD_HERE, ADMIN_HELD_KIND, ADMIN_PROBLEMS, PASTE_HOW, READ_WITH, SUB_DOCS, WAIT_LIST } from "@/lib/copy";
 import { heldBySystem, SUB_KINDS } from "@/lib/sub-documents";
 import { isWaiting } from "@/lib/wait-list";
 
@@ -133,7 +133,9 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
   const clarities = inIndustry.map((d) => d.clarity).filter((c): c is number => c != null);
   const clarityMedian = clarities.length >= MIN_FOR_MEDIAN ? medianOf(clarities) : null;
   // The same company's documents held as not main ones, linked by name only, never ranked.
-  const subs = await subDocumentsOf(doc.company, seesAdult(viewer ?? (await getViewer())));
+  const adult = seesAdult(viewer ?? (await getViewer()));
+  const subs = await subDocumentsOf(doc.company, adult);
+  const withThis = await readWith(slug, adult);
   const back = key === "consumer-terms" ? "/" : `/?${new URLSearchParams({ ...(key.startsWith("business") ? { for: "business" } : {}), ...(key.endsWith("privacy") ? { kind: "privacy" } : {}) })}`;
 
   return (
@@ -319,6 +321,8 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
         </section>
       )}
 
+      <NamedBy list={withThis.namedBy} />
+
       {others.length > 0 && (
         <section className="sec">
           <h2>
@@ -411,6 +415,7 @@ async function subPage(d: Record<string, unknown>) {
   // An admin sees why the system held it, and can show it from here (26 Dec 2026): a pasted reading that came out
   // held seemed to vanish, as it is in no table and only in a closed list on /admin.
   const viewer = await getViewer();
+  const withThis = await readWith(String(d.slug), seesAdult(viewer));
   const held = viewer?.isAdmin
     ? (await serverClient().from("documents").select("id, slug, kind, kind_by, kind_quote, held_from").eq("slug", String(d.slug)).maybeSingle()).data
     : null;
@@ -450,6 +455,7 @@ async function subPage(d: Record<string, unknown>) {
           <a href="mailto:support@termsrank.com">support@termsrank.com</a>. Quote the section and we will check.
         </p>
       </header>
+      <Named list={withThis.named} />
       {points.length > 0 && (
         <>
           <h2 className="ask">{SUB_DOCS.points}</h2>
@@ -485,6 +491,7 @@ async function subPage(d: Record<string, unknown>) {
           </section>
         </>
       )}
+      <NamedBy list={withThis.namedBy} />
       <section className="sec">
         <h2>About this reading</h2>
         <dl className="facts">
@@ -649,5 +656,44 @@ function Notice({ line, signIn }: { line: string; signIn?: boolean }) {
         </Link>
       </p>
     </div>
+  );
+}
+
+// The documents a held document names, linked where the viewer can read our reading of them (the PO, 27 Dec 2026).
+function Named({ list }: { list: ReadWith["named"] }) {
+  if (!list.length) return null;
+  return (
+    <section className="sec read-with">
+      <h2>{READ_WITH.heading}</h2>
+      <p className="small">{READ_WITH.line}</p>
+      <ul className="subdocs">
+        {list.map((m) => (
+          <li key={m.name}>
+            {m.slug ? <Link href={`/d/${m.slug}`}>{m.name}</Link> : m.name}
+            <small>{m.slug ? m.label : READ_WITH.notHere}</small>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+// The held documents that name this one, on its page.
+function NamedBy({ list }: { list: ReadWith["namedBy"] }) {
+  if (!list.length) return null;
+  return (
+    <section className="sec read-with">
+      <h2>{READ_WITH.byHeading}</h2>
+      <p className="small">
+        {READ_WITH.byLine} {SUB_DOCS.intro}
+      </p>
+      <ul className="subdocs">
+        {list.map((d) => (
+          <li key={d.slug}>
+            <Link href={`/d/${d.slug}`}>{d.label}</Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

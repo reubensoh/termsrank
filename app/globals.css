@@ -651,3 +651,4 @@ form.admin-check { display: flex; flex-direction: column; gap: 8px; }
   .mission .aim { font-size: 21px; }
 }
 
+.read-with .subdocs small { display: block; margin-top: 2px; color: var(--ink-2); font-size: 14px; }
