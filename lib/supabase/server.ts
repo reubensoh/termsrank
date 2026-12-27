@@ -1,3 +1,5 @@
+// The secret key lives here: a client component that imports this file fails the build (security audit 18).
+import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";

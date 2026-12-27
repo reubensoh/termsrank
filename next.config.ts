@@ -9,6 +9,11 @@ const HEADERS = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  // Browsers reach this site over https only, for two years (security review L7, 26 Dec 2026). No subdomains or
+  // preload list: those are hard to undo.
+  { key: "Strict-Transport-Security", value: "max-age=63072000" },
+  // The site uses no camera, microphone, location, payment or similar browser feature.
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=(), browsing-topics=()" },
 ];
 
 const nextConfig: NextConfig = {
