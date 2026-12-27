@@ -65,13 +65,12 @@ export const SIGNUP = {
 export const WELCOME_EMAIL = {
   subject: "One click away from joining TermsRank",
   preview: "Welcome to TermsRank! Confirm your email, then sign in to get started.",
-  heading: "Thank you for joining TermsRank",
-  // Warmth first, and the second line points to the sites our reader cannot reach (the PO, 23 Dec 2026).
-  closing: "We're delighted to have you on board.",
-  // Second line signed by the PO, 28 Dec 2026 (the reader lines).
-  body: ["Press the button below to confirm your email address.", "Then sign in, and help us read more sites."],
+  // Heading, second body line and footer signed by the PO, 28 Dec 2026: reading terms is for them, not work for us,
+  // and a button is not a "link" to most people. The closing line is gone.
+  heading: "Welcome to TermsRank",
+  body: ["Press the button below to confirm your email address.", "Then sign in, and see what you're really agreeing to."],
   button: "Confirm my email",
-  notYou: "Didn't sign up? You can safely ignore this message. Your account won't open without this link.",
+  notYou: "Didn't sign up? You can ignore this message. Your account won't open without your confirmation.",
 } as const;
 // Drafted by the CMO, signed by the PO, 23 Dec 2026. The one email a person may ask for: when a reading they
 // added goes live after a check or a hold, both of which a person does. A Gambling or Adult reading is never named in
