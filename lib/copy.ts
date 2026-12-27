@@ -363,6 +363,9 @@ export const ADMIN_CHECK = {
 // Signed by the PO, 21 Dec 2026: admins only, when an older version of a document applies.
 export const ADMIN_VERSIONS = { until: (date: string) => `Until ${date}`, replaced: "Replaced" } as const;
 // The arrows show no words. Screen readers hear these.
+// PENDING the PO's signature (28 Dec 2026, the site walkthrough): the carousel arrows' names for screen readers,
+// after the row's own name ("Recently read: more").
+export const CAROUSEL_TURN = { back: "back", on: "more" };
 export const NEXT_INDUSTRIES = "Next industries";
 export const PREVIOUS_INDUSTRIES = "Previous industries";
 // OLD, signed by the PO on 17 Dec 2026: "You have used your three free readings." Signed by the PO, 20 Dec 2026:

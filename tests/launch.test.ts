@@ -160,8 +160,10 @@ describe("the home page rows and filters", () => {
     await home();
     const filters = state.links.filter((l) => ["For consumers", "For businesses", "Terms of service", "Privacy policies"].includes(l.children as string));
     // Pin moved 26 Dec 2026: the industry section now stays with its switches when no industry has three documents
-    // (the art director), so its four switches are here too. Every one keeps the reader's place.
-    expect(filters).toHaveLength(8);
+    // (the art director), so its switches are here too. Every one keeps the reader's place.
+    // Pin moved 28 Dec 2026 (the site walkthrough): "For businesses" leaves the industry switch until one of its
+    // industries has three ranked documents, so seven.
+    expect(filters).toHaveLength(7);
     for (const l of filters.slice(0, 4)) expect(l).toMatchObject({ scroll: false, prefetch: true });
     for (const l of filters.slice(4)) expect(l).toMatchObject({ scroll: false });
   });

@@ -685,3 +685,7 @@ form.admin-check { display: flex; flex-direction: column; gap: 8px; }
 .bundle-go p { margin: 0; }
 .bundle-go .btn:disabled { opacity: .5; cursor: not-allowed; }
 .bundle-results { margin-top: 56px; }
+/* Carousel arrows: a mouse only; touch scrolls the row itself (the site walkthrough, 28 Dec 2026). */
+.carousel-turn { display: none; margin: 8px 0 0; text-align: right; }
+.carousel-turn button { background: none; border: 0; cursor: pointer; font: inherit; }
+@media (hover: hover) and (pointer: fine) { .carousel-turn { display: block; } }

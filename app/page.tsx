@@ -178,6 +178,16 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   for (const d of iLeague.rows) groups.set(industryOf(d), [...(groups.get(industryOf(d)) ?? []), d]);
   const minis = [...groups.entries()].filter(([, list]) => list.length >= 3).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
 
+  // An audience shows in the industry switch only once one of its industries has three ranked documents, in terms or
+  // privacy policies; the one chosen always shows (the site walkthrough, 28 Dec 2026). An empty choice is a promise
+  // we can't keep yet.
+  const hasThree = (key: LeagueKey) => {
+    const n = new Map<string, number>();
+    for (const d of leagues[key].rows) n.set(industryOf(d), (n.get(industryOf(d)) ?? 0) + 1);
+    return [...n.values()].some((c) => c >= 3);
+  };
+  const iAudiences = AUDIENCES.filter((a) => a === iview.audience || KINDS.some((k) => hasThree(`${a}-${k}` as LeagueKey)));
+
   const pages = Math.max(1, Math.ceil(minis.length / INDUSTRIES));
   const page = Math.min(pages, Math.max(1, Math.trunc(Number(params.industries)) || 1));
   const turn = (to: number) => href({ order: view.order, show: view.show, i: industry || undefined, page: to });
@@ -355,7 +365,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         <section className="sec" id="industries">
           <div className="switches">
             <p>
-              {AUDIENCES.map((a, n) => (
+              {iAudiences.map((a, n) => (
                 <Fragment key={a}>
                   {n > 0 && <Slash />}
                   <Link href={href({ order: view.order, show: view.show, i: industry || undefined, iview: { ...iview, audience: a } })} scroll={false} aria-current={a === iview.audience ? "true" : undefined}>
