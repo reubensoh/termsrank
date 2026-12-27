@@ -1,6 +1,6 @@
 import { DOC_COLUMNS } from "./columns";
 import { same } from "./region";
-import { isShownSub, isVisible, namedBy, namesOf, titleOf, type Linkable } from "./sub-documents";
+import { isShownSub, isVisible, labelOf, namedBy, namesOf, type Linkable } from "./sub-documents";
 import { serverClient } from "./supabase/server";
 
 // A document the system held because it is not a main document (rules, an extra agreement, an add-on, website terms).
@@ -64,7 +64,7 @@ export async function readWith(slug: string, adult: boolean): Promise<ReadWith> 
   const docs = ((data ?? []) as (Linkable & { slug: string })[]).filter((d) => isVisible(d, adult));
   const doc = docs.find((d) => d.slug === slug);
   if (!doc) return { named: [], namedBy: [] };
-  const label = (d: Linkable) => `${d.company.trim()} ${titleOf(d)}`;
+  const label = labelOf;
   return {
     named: isShownSub(doc, adult) ? namesOf(doc, docs).map((m) => ({ name: m.name, slug: m.doc?.slug ?? null, label: m.doc ? label(m.doc) : null })) : [],
     namedBy: namedBy(doc, docs, adult).map((d) => ({ slug: d.slug, label: label(d) })),

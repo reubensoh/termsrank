@@ -78,6 +78,9 @@ export const canon = (s: string) =>
     .join(" ");
 
 export const titleOf = (d: Pick<Linkable, "title" | "doc_type">) => d.title?.trim() || (d.doc_type === "privacy" ? "Privacy Policy" : "Terms of Service");
+// A document's name in a list: its company and title, once ("Bigco AI" with "Bigco AIs Terms" is "Bigco AIs Terms").
+export const labelOf = (d: Pick<Linkable, "company" | "title" | "doc_type">) =>
+  canon(titleOf(d)).startsWith(`${canon(d.company)} `) ? titleOf(d) : `${d.company.trim()} ${titleOf(d)}`;
 const sameDoc = (a: Linkable, b: Linkable) => a === b || (!!a.id && a.id === b.id) || (!!a.slug && a.slug === b.slug);
 const newest = (a: Linkable, b: Linkable) => String(b.read_at ?? "").localeCompare(String(a.read_at ?? ""));
 
