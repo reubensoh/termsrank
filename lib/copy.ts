@@ -612,11 +612,11 @@ export const NOT_READ_HOME = {
     // PENDING the PO's signature (28 Dec 2026, the site walkthrough, the CMO's pass): the next line and both server lines.
     robots_all: "This site asks machines not to read it.",
     robots_ours: "This site asks us to keep out.",
-    tdm: "This site asks machines not to use it.",
-    server_401: "This site asked us to sign in.",
+    tdm: "This site asks machines not to use its text.",
+    server_401: "This site asks us to sign in.",
     server_403: "This site turned us away.",
     server_429: "This site turned us away.",
-    server_451: "This site cited legal reasons.",
+    server_451: "This site turned us away for legal reasons.",
   },
 } as const;
 
