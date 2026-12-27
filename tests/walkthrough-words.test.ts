@@ -17,8 +17,8 @@ describe("walkthrough words", () => {
   });
 
   it("says which kind of document covers a point", () => {
-    expect(notCovered("terms")).toBe("Privacy policies cover this, not terms.");
-    expect(notCovered("privacy")).toBe("Terms cover this, not privacy policies.");
+    expect(notCovered("terms")).toBe("Usually in the privacy policy, not the terms.");
+    expect(notCovered("privacy")).toBe("Usually in the terms, not the privacy policy.");
   });
 
   it("has its own 404 and a skip link to the leaderboard", () => {

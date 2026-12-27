@@ -3,7 +3,7 @@ import { after } from "next/server";
 import { headers } from "next/headers";
 import { countsAsView, countView } from "@/lib/views";
 import { CLARITY_WEIGHTS, clarity, isMeasures, measure, type ClarityMeasures, type ClarityPart } from "@/lib/clarity";
-import { MARK_KEY, NOT_CHECKED } from "@/lib/copy";
+import { MARK_KEY } from "@/lib/copy";
 import { BUSY, CLARITY_HEADING, CLARITY_NOT_RANKED, CLARITY_TABLE, clarityWeightsLine, CLARITY_SCORE, CLARITY_NOT_SCORED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, SHARE, shareText, SITE, startsOn, adminHidden, SIGN_IN_TO_SEE, OVER_18, notYetInForce, companyLine, appliesLine, PASTE_OWN, UNSTEADY, MAIN_SCORE, rankedLine, industryMedianLine, pointsHeading } from "@/lib/copy";
 import { isUpcoming, longDate, tidyDate } from "@/lib/dates";
 import { pasteOwn, readPasted, showAnyway } from "@/app/actions";
@@ -437,7 +437,7 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
           <dt>Length</dt>
           <dd>{Number(doc.word_count).toLocaleString("en-GB")} words</dd>
           <dt>Checked by us</dt>
-          <dd>{doc.checked_at ? longDate(doc.checked_at.slice(0, 10)) : NOT_CHECKED}</dd>
+          <dd>{doc.checked_at ? longDate(doc.checked_at.slice(0, 10)) : "No"}</dd>
         </dl>
         <p className="small">
           This is a reading, not legal advice. <Link href="/method">How we score</Link>
@@ -559,7 +559,7 @@ async function subPage(d: Record<string, unknown>, own?: "addOn" | "publicBody")
           <dt>Length</dt>
           <dd>{Number(d.word_count).toLocaleString("en-GB")} words</dd>
           <dt>Checked by us</dt>
-          <dd>{checkedAt ? longDate(checkedAt.slice(0, 10)) : NOT_CHECKED}</dd>
+          <dd>{checkedAt ? longDate(checkedAt.slice(0, 10)) : "No"}</dd>
         </dl>
         <p className="small">
           This is a reading, not legal advice. <Link href="/method">How we score</Link>

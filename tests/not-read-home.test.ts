@@ -265,7 +265,7 @@ describe("the home page's short list (23 Dec 2026)", () => {
 
   // Pins moved, 28 Dec 2026 (the reader lines, signed by the PO): what the site asks, or did, in "we" words.
   it("says why in plain words: what the site asks, or did when we tried (23 Dec 2026)", () => {
-    expect(NOT_READ_HOME.why.robots_all).toBe("This site asks machines not to read it.");
+    expect(NOT_READ_HOME.why.robots_all).toBe("This site asks machines not to read this page.");
     expect(NOT_READ_HOME.why.server_403).toBe("This site turned us away.");
     for (const words of Object.values(NOT_READ_HOME.why)) expect(words).toMatch(/^This site (asks|turned) .*\.$/);
     expect(Object.values(NOT_READ_HOME.why).join(" ")).not.toMatch(/robot|our reader|Reserved/i);

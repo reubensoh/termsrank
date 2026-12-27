@@ -436,7 +436,7 @@ describe("whether we checked the reading (21 Dec 2026)", () => {
   it("says so in the facts at the foot only, never who checked", async () => {
     const plain = (await open(reading("ck1", "terms", "consumer"))).replace(/&#x27;/g, "'");
     expect(plain).not.toContain("Made by AI");
-    expect(plain).toContain("<dt>Checked by us</dt><dd>Not yet</dd>");
+    expect(plain).toContain("<dt>Checked by us</dt><dd>No</dd>");
     expect(plain).not.toContain("Read by");
     const checked = (await open({ ...reading("ck2", "terms", "consumer"), checked_at: "2026-12-21T13:00:00Z" })).replace(/&#x27;/g, "'");
     expect(checked).toContain("<dt>Checked by us</dt><dd>21 December 2026</dd>");

@@ -596,7 +596,8 @@ export const NOT_READ_HOME = {
   heading: "Pages we don't read",
   // PENDING the PO's signature (28 Dec 2026, the site walkthrough, the CMO's pass). Was one line: "Contribute to TermsRank. Make a free account, paste
   // the text, and we will score it for everyone." The heading line stays first.
-  visitor: ["Contribute to TermsRank.", "Make a free account and paste the text.", "We'll score it, and everyone can see what it says."],
+  // Every paste waits for our check before it is published.
+  visitor: ["Contribute to TermsRank.", "Make a free account and paste the text.", "We'll read it.", "Once we've checked it, everyone can see it."],
   member: ["These sites don't let us read their terms.", "Where we offer a paste box, paste the text.", "Then everyone can see what it says."],
   // Signed by the PO, 24 Dec 2026: short, since the line above already says the account is free.
   join: "Join TermsRank",
@@ -610,8 +611,8 @@ export const NOT_READ_HOME = {
   // Signed by the PO, 23 Dec 2026: why each site is listed, in the past tense, what the site did when we tried.
   why: {
     // PENDING the PO's signature (28 Dec 2026, the site walkthrough, the CMO's pass): the next line and both server lines.
-    robots_all: "This site asks machines not to read it.",
-    robots_ours: "This site asks us to keep out.",
+    robots_all: "This site asks machines not to read this page.",
+    robots_ours: "This site asks us not to read this page.",
     tdm: "This site asks machines not to use its text.",
     server_401: "This site asks us to sign in.",
     server_403: "This site turned us away.",
@@ -680,10 +681,8 @@ export const NOT_FOUND = { line: ["We can't find that page.", "It may have moved
 export const SKIP = "Skip to the leaderboard";
 // On /not-read, the server's own words sit under this.
 export const SITE_SENT = "What the site sent";
-// About this reading, before a person has checked it.
-export const NOT_CHECKED = "Not yet";
 // The legend for the marks on a document page.
-export const MARK_KEY = { C: "Dot on the left: in your favour.", R: "Dot on the right: the company keeps the right.", X: "Dashed: we didn't find it." };
+export const MARK_KEY = { C: "Dot on the left: in your favour.", R: "Dot on the right: not in your favour.", X: "Dashed: we didn't find it." };
 
 export const ADDS_TO = {
   lead: "It says these also apply:",
@@ -908,7 +907,7 @@ export const AFTER_LINK = {
     // PENDING the PO's signature (28 Dec 2026, the site walkthrough, the CMO's pass): "Got the page with the full text? Try that." dropped. The sign-in lines
     // show signed out, only where anyone signed in may paste the text.
     footer: ["Some sites don't let us in, or need a browser."],
-    signInPaste: ["Have the text? Sign in and paste it.", "Then everyone can see what it says."],
+    signInPaste: ["Have the text? Sign in and paste it.", "Once we've checked it, everyone can see it."],
     // Under a reason, only where a paste box follows.
     pasteBelow: "You can paste the text yourself below.",
     // The reason a link could not be read, by what went wrong (lib/after-link.ts matches each to its cause).
@@ -918,7 +917,7 @@ export const AFTER_LINK = {
       cannot: ["We couldn't make sense of that address."],
       redirects: ["That address sent us round in circles."],
       // PENDING the PO's signature (28 Dec 2026, the site walkthrough, the CMO's pass).
-      robots: ["This site asks machines not to read it.", "We follow that."],
+      robots: ["This site asks machines not to read this page.", "We follow that."],
       reserved: ["This site asks machines not to use its text."],
       timeout: ["The page took too long to answer. Try again later."],
       wontOpen: ["The page wouldn't open for us."],
