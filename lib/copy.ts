@@ -583,26 +583,29 @@ export const ADMIN_PREVIEW = {
   differs: (points: string) => `Named documents differ on points ${points}. Read both.`,
 } as const;
 
-// Signed by the PO, 27 Dec 2026: the bundle trial page. Admins only.
+// Signed by the PO, 27 Dec 2026: the bundle trial page, reworded with action verbs. Admins only.
 export const ADMIN_BUNDLE = {
-  link: "Read add-ons with their parents",
-  title: "Add-ons read with their parents",
+  link: "Combine add-ons with their main documents",
+  title: "Combine add-ons with their main documents",
   note: "Admins only. A trial, never shown to the public or ranked.",
-  how: "Each add-on is read once with the documents it names.",
-  button: "Read with their parents",
+  how: "Each chosen add-on is read together with what it names.",
+  head: ["Choose", "Add-on", "Combined with", "Result"],
+  chosen: (n: number, names: string) => (n ? `${n} chosen: ${names}.` : "None chosen yet."),
+  button: (n: number) => (n ? `Combine and read ${n} add-on${n === 1 ? "" : "s"}` : "Choose add-ons to combine"),
+  tooMany: (n: number) => `Choose ${n} or fewer.`,
+  choose: (n: number) => `Up to ${n} at a time.`,
   busy: "Starting…",
-  confirm: "Read the chosen add-ons with their parents? Each is a new AI reading, which we pay for.",
+  confirm: (n: number, names: string) => `Combine and read ${n}: ${names}? Each is a new AI reading, which we pay for.`,
   started: (n: number) => `Reading ${n} now. Reload this page in about three minutes.`,
   none: "Choose at least one add-on whose documents we hold.",
   off: "Readings are switched off.",
   noAddOns: "No add-ons name a document we hold.",
-  with: "Read with",
-  summary: (alone: string, rule: string, together: string) => `${alone} alone, ${rule} by the rule, ${together} read together.`,
-  head: ["Point", "Its own label", "The rule", "Read together", "From", "What it says"],
-  failed: "The bundle reading failed.",
-  notYet: "Not read together yet.",
-  choose: (n: number) => `Up to ${n} at a time.`,
   long: (n: number) => `${n} not read: a document is too long to read whole.`,
+  failed: "The combined reading failed.",
+  notYet: "Not combined yet.",
+  summary: (alone: string, rule: string, together: string) => `${alone} alone, ${rule} by the rule, ${together} combined.`,
+  results: "Combined readings",
+  resultHead: ["Point", "Its own label", "By the rule", "Combined", "Taken from", "What it says"],
 } as const;
 
 // Signed by the PO, 27 Dec 2026: a held document with the documents it names, matched from the reader's own

@@ -656,3 +656,17 @@ form.admin-check { display: flex; flex-direction: column; gap: 8px; }
 .held-kinds .addon-preview summary { cursor: pointer; font-weight: 600; }
 .held-kinds .addon-preview table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
 .held-kinds .addon-preview th, .held-kinds .addon-preview td { text-align: left; vertical-align: top; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--rule); }
+
+/* The admin page that combines add-ons with their main documents (27 Dec 2026). */
+.bundle-pick table, .addon-preview table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 15px; }
+.bundle-pick th, .bundle-pick td, .addon-preview th, .addon-preview td { text-align: left; vertical-align: top; padding: 10px 12px 10px 0; border-bottom: 1px solid var(--rule); }
+.bundle-pick thead th, .addon-preview thead th { border-bottom: 2px solid var(--ink); font-weight: 600; }
+.bundle-pick td:first-child, .bundle-pick th:first-child { width: 64px; }
+.bundle-pick tbody tr { cursor: pointer; }
+.bundle-pick tbody tr:hover, .bundle-pick tbody tr[aria-selected="true"] { background: var(--paper-2); }
+.bundle-pick input[type="checkbox"] { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--ink); }
+.bundle-pick label { font-weight: 600; cursor: pointer; }
+.bundle-go { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 16px 0; border-bottom: 1px solid var(--rule); }
+.bundle-go p { margin: 0; }
+.bundle-go .btn:disabled { opacity: .5; cursor: not-allowed; }
+.bundle-results { margin-top: 56px; }
