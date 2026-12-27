@@ -89,6 +89,8 @@ describe("ranking every document (28 Dec 2026)", () => {
     const page = readFileSync("app/d/[slug]/page.tsx", "utf8");
     expect(page).toContain("isMain(doc) ? [] : await addsTo(slug, adult)");
     expect(page).not.toContain("READ_WITH");
+    // The old words are gone, so nobody reuses them.
+    expect(readFileSync("lib/copy.ts", "utf8")).not.toMatch(/READ_WITH|add to the documents they name|Terms that add to this one/);
     expect(page).not.toMatch(/<Named(By)? /);
   });
 

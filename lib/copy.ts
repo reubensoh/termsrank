@@ -666,16 +666,6 @@ export const ADDS_TO = {
   tooFew: "It answers too few points on its own to rank.",
 } as const;
 
-// Signed by the PO, 27 Dec 2026: a held document with the documents it names, matched from the reader's own
-// list of other documents that apply. On the held document's page, and on each page it names.
-export const READ_WITH = {
-  heading: "Read these together",
-  line: "These terms add to the documents they name.",
-  notHere: "Not on TermsRank yet",
-  byHeading: "Terms that add to this one",
-  byLine: "They name this document as applying too.",
-} as const;
-
 export const SUB_DOCS = {
   heading: (company: string) => `Other documents from ${company}`,
   intro: "We read these, but do not rank them.",
