@@ -25,7 +25,8 @@ import { CARD, CARD_COLUMNS, shareOf } from "@/lib/share";
 import { DOC_COLUMNS, HELD_COLUMNS } from "@/lib/columns";
 import { getViewer, serverClient, visitorClient } from "@/lib/supabase/server";
 import { mainOf, readWith, shownSub, subDocumentsOf, type ReadWith } from "@/lib/sub-shown";
-import { ADMIN_HELD_HERE, ADMIN_HELD_KIND, ADMIN_PROBLEMS, PASTE_HOW, READ_WITH, SUB_DOCS, WAIT_LIST } from "@/lib/copy";
+import { ADMIN_HELD_HERE, ADMIN_HELD_KIND, ADMIN_PROBLEMS, PASTE_HOW, READ_WITH, SEE_OTHER, SUB_DOCS, WAIT_LIST } from "@/lib/copy";
+import { otherReading } from "@/lib/other-reading";
 import { heldBySystem, SUB_KINDS } from "@/lib/sub-documents";
 import { isWaiting } from "@/lib/wait-list";
 
@@ -116,11 +117,12 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
   const share = shareOf(doc);
   const others = (doc.other_docs ?? []) as { name: string; quote: string }[];
   // The document's own league gives its place and its median.
-  const { all, leagues } = await loadLeague();
+  const { all, docs: current, leagues } = await loadLeague();
   const { older, newer } = versionsOf(doc, all);
   const upcoming = isUpcoming(doc);
   const replaced = !!newer && !isUpcoming(newer);
   const source = sourceOf(doc, all);
+  const otherDoc = otherReading(doc, current);
   const key = leagueOf({ service_kind: doc.service_kind ?? null, doc_type: type });
   const league = leagues[key];
   const readOn = new Date(doc.read_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
@@ -288,6 +290,11 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
               </summary>
               <div className="body">
                 {p.quotes.length === 0 && <p className="small">{p.label === "U" ? UNSTEADY : "No quote for this point."}</p>}
+                {!counts && p.label !== "U" && otherDoc && (
+                  <p className="small see-other">
+                    <Link href={`/d/${otherDoc.slug}`}>{otherDoc.doc_type === "privacy" ? SEE_OTHER.privacy(doc.company) : SEE_OTHER.terms(doc.company)}</Link>
+                  </p>
+                )}
                 <div className={p.label === "R" || p.label === "N" ? "quotes lg" : "quotes"}>
                   {p.quotes.map((q, i) => (
                     <blockquote key={i}>
