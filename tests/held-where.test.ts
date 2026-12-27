@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ADMIN_HELD_KIND, READ_WITH } from "@/lib/copy";
-import { canon, docName, namedBy, namedDoc, namesOf, whereShown, type Linkable } from "@/lib/sub-documents";
+import { canon, docName, labelOf, namedBy, namedDoc, namesOf, whereShown, type Linkable } from "@/lib/sub-documents";
 
 // Made up companies only. Held documents with the documents they name (the PO, 27 Dec 2026).
 const doc = (company: string, over: Partial<Linkable> = {}): Linkable => ({
@@ -121,5 +121,13 @@ describe("where a held document shows, for admins", () => {
       expect(line.split(/\s+/).length).toBeLessThanOrEqual(10);
       expect(line).not.toMatch(/[–—]| - /);
     }
+  });
+});
+
+describe("a document's name in a list", () => {
+  it("gives the company once", () => {
+    expect(labelOf({ company: "Bigco AI", title: "Bigco AIs Terms of Service", doc_type: "terms" })).toBe("Bigco AIs Terms of Service");
+    expect(labelOf({ company: "Socialco", title: "Terms of Service", doc_type: "terms" })).toBe("Socialco Terms of Service");
+    expect(labelOf({ company: "Socialco", title: null, doc_type: "privacy" })).toBe("Socialco Privacy Policy");
   });
 });
