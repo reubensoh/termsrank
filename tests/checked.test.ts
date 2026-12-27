@@ -91,7 +91,7 @@ describe("a person's check of a reading (21 Dec 2026)", () => {
 });
 
 describe("the words about checks (21 Dec 2026)", () => {
-  it("say each reading's state, never who checked, and never the words counsel ruled out", () => {
+  it("say each reading's state, never who checked, and never the words ruled out", () => {
     expect(BANNER).toBe("Readings are made by AI.");
     expect(SITE_AI_LINE).toBe("Readings are made by AI.");
     expect(checkLine(null)).toBe("Made by AI. No person has checked this reading.");
@@ -104,7 +104,7 @@ describe("the words about checks (21 Dec 2026)", () => {
     const { default: Method } = await import("@/app/method/page");
     const html = renderToStaticMarkup(Method()).replace(/&#x27;/g, "'");
     expect(html).toContain(METHOD_CHECK.map((l) => `<p>${l}</p>`).join(""));
-    // Counsel, 25 Dec 2026: the page never says a person checks every reading.
+    // 25 Dec 2026: the page never says a person checks every reading.
     expect(METHOD_CHECK).toEqual(["A reading says whether a person checked it.", "A check compares every finding with the document.", "A check covers the findings, not the marks."]);
     expect(html).not.toContain("A person compares every finding");
     expect(html).not.toContain("No person has checked these readings yet.");

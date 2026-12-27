@@ -108,8 +108,8 @@ export async function runReading(
     const raised = sevenFrom !== null && readings[sevenFrom].raised;
 
     // A reading never moves a document out of an industry only a person sets (Government, Held). A person does that,
-    // in /admin. A public body's own document is Held, and the reader's industry answer is not used (counsel,
-    // a6b68adbe, Q3 condition 1). save_reading checks the person-set industry again under its row lock.
+    // in /admin. A public body's own document is Held, and the reader's industry answer is not used.
+    // save_reading checks the person-set industry again under its row lock.
     const { data: before } = await db.from("documents").select("industry, kind_by").eq("id", documentId).maybeSingle();
     const personSet = (PERSON_ONLY as readonly string[]).includes(before?.industry ?? "");
     const industry = personSet ? before!.industry : reading.public_body ? "Held" : reading.industry;

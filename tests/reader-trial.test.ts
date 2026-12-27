@@ -64,7 +64,7 @@ describe("the candidate instructions", () => {
     expect(SYSTEM_NEXT).not.toContain("with continued use as acceptance.");
   });
 
-  it("judge question 5 on material changes, with counsel's refinements (20 Dec 2026)", () => {
+  it("judge question 5 on material changes, with the refinements (20 Dec 2026)", () => {
     expect(SYSTEM_NEXT).toContain("R: can make material changes with no notice before they apply, such as changes that apply at once,");
     expect(SYSTEM_NEXT).toContain("A way to leave is free only when the document says leaving costs nothing, or the service is free.");
     expect(SYSTEM_NEXT).toContain("Posting new terms a stated time before they apply counts as notice, is CC at most");
@@ -170,7 +170,7 @@ describe("the candidate instructions", () => {
 });
 
 describe("the event-10 sentences, now live (the PO, 24 Dec 2026)", () => {
-  it("makes the assignment clause that caps question 6 one of the two quotes (counsel, 24 Dec 2026)", () => {
+  it("makes the assignment clause that caps question 6 one of the two quotes (24 Dec 2026)", () => {
     expect(SYSTEM).toContain(
       "A clause letting it assign its rights to its affiliates or group in general makes it CC at most, and the finding names it. When a clause on assigning the company's rights sets the cap on this question, one of the two quotes is that clause, and the finding names it.",
     );

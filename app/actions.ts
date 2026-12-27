@@ -131,7 +131,7 @@ export async function readPasted(form: FormData) {
   }
   if (leftOut(url.toString())) fail("left-out");
   if (countWords(text) < 200) fail("short");
-  // How the text was got is kept as the record of the method (the PO, 21 Dec 2026, on the lawyer's conditions).
+  // How the text was got is kept as the record of the method (the PO, 21 Dec 2026).
   const how = form.get("how");
   if (!isPasteHow(how)) fail("how");
   const db = serverClient();
@@ -173,7 +173,7 @@ const MIN_WORDS = 200;
 const MAX_PASTE = 400_000; // characters: what the reader reads at most
 
 // A tester: paste the text of a link they added, when the page itself could not be read. This covers sites that
-// refuse our reader (the PO, 17 Dec, on the lawyer's guidance): a person opens the page and copies it. Our reader
+// refuse our reader (the PO, 17 Dec): a person opens the page and copies it. Our reader
 // still obeys the refusal. Only the tester and admins see the reading until an admin publishes it.
 export async function pasteOwn(form: FormData) {
   const viewer = await getViewer();

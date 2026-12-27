@@ -106,7 +106,7 @@ export async function readDocument(text: string, url: string, version: "current"
   const found = (q: { text: string }) => q.text.split(/\s+/).length <= 60 && flat(q.text).length > 12 && hay.includes(flat(q.text));
 
   // Kept with the reading, never shown: the labels the AI gave before the quote check, and the quotes it could not
-  // confirm, which may be words the AI made up (counsel, 25 Dec 2026).
+  // confirm, which may be words the AI made up (25 Dec 2026).
   const said = out.points.map((p) => ({ n: p.n, label: p.label }));
   const dropped: Dropped[] = [];
   const checked = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => {

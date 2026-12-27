@@ -1,6 +1,6 @@
 import { SITE } from "./copy";
 
-// Our own privacy notice and terms of use. Counsel's drafts of 7 Dec 2026, with the facts brought up to date.
+// Our own privacy notice and terms of use. Drafts of 7 Dec 2026, with the facts brought up to date.
 // Read and signed by the PO on 17 Dec 2026; Damien reads them next. If a fact is ever emptied, both pages answer
 // "not found" and nothing links to them, so a blank can never show.
 export const LEGAL_FACTS = {
