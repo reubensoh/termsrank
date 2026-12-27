@@ -66,6 +66,11 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
 .btn { padding: 11px 20px; border: 1px solid var(--ink); }
 .btn.ghost { background: transparent; color: var(--ink); }
 .problem { max-width: 640px; margin: 16px auto 0; border-left: 2px solid var(--ink); padding: 4px 12px; text-align: left; font-size: 15px; }
+/* A notice of several signed lines (27 Dec 2026): one block, its lines close together. */
+div.problem > p { margin: 0 0 4px; }
+div.problem > p:last-child { margin-bottom: 0; }
+.waiting > p { margin: 6px 0; }
+.waiting > .problem, .waiting > p.back { margin-top: 20px; }
 
 .sec { margin-top: 48px; }
 .sec > h2 { font-size: 30px; letter-spacing: -0.012em; padding-bottom: 14px; border-bottom: 2px solid var(--ink); display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }

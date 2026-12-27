@@ -47,7 +47,7 @@ vi.mock("@/lib/sub-shown", async (real) => {
 
 const { isShownSub } = await import("@/lib/sub-shown");
 const { default: Page } = await import("@/app/d/[slug]/page");
-const { SUB_DOCS, HELD_LINE } = await import("@/lib/copy");
+const { SUB_DOCS } = await import("@/lib/copy");
 
 const render = async () => renderToStaticMarkup(await Page({ params: Promise.resolve({ slug: sub.slug }), searchParams: Promise.resolve({}) } as never));
 
@@ -87,7 +87,52 @@ describe("documents held as not main ones (21 Dec 2026)", () => {
   it("stay behind the held line when they are not shown", async () => {
     state.held = { ...sub, held_from: null };
     state.sub = null;
-    expect(await render()).toContain(HELD_LINE);
+    expect(await render()).toContain("This one reads as a public body&#x27;s document."); // signed 27 Dec 2026
+  });
+
+  // The PO, 27 Dec 2026: no refund for a reading we hide. The person who added it sees it, live for them alone.
+  it("show their reading to the person who added them, with why it is held, and to nobody else", async () => {
+    state.sub = null;
+    state.held = { ...sub, kind_by: "person", created_by: "p1" };
+    state.viewer = { id: "p1", isAdmin: false };
+    const own = await render();
+    expect(own).toContain("Thank you for adding this one. Here is its reading.");
+    expect(own).toContain("It reads as an add-on to a main document.");
+    expect(own).toContain("It is live for you alone.");
+    expect(own).toContain('href="/d/sample-terms">Read Sample&#x27;s main terms as well.</a>');
+    expect(own).toContain("You keep your content.");
+    expect(own).not.toMatch(/\/ 100|Median|class="band"/);
+
+    state.viewer = { id: "p2", isAdmin: false };
+    const other = await render();
+    expect(other).toContain("This one reads as an add-on to a main document.");
+    expect(other).toContain('href="/d/sample-terms">Read Sample&#x27;s main terms.</a>');
+    expect(other).not.toContain("You keep your content.");
+    expect(other).not.toContain("live for you alone");
+
+    state.viewer = null;
+    expect(await render()).not.toContain("You keep your content.");
+  });
+
+  it("tell the person who added a public body's document that a person sorts it", async () => {
+    state.sub = null;
+    state.held = { ...sub, held_from: null, created_by: "p1" };
+    state.viewer = { id: "p1", isAdmin: false };
+    const own = await render();
+    expect(own).toContain("It reads as a public body&#x27;s document.");
+    expect(own).toContain("Once sorted, a person may release it.");
+    expect(own).toContain("You keep your content.");
+    state.viewer = null;
+  });
+
+  it("keep Gambling and Adult behind the 18 or over tick, even for the person who added them", async () => {
+    state.sub = null;
+    state.held = { ...sub, kind_by: "person", held_from: "Gambling", created_by: "p1" };
+    state.viewer = { id: "p1", isAdmin: false };
+    const own = await render();
+    expect(own).not.toContain("You keep your content.");
+    expect(own).toContain("Your account");
+    state.viewer = null;
   });
 
   it("use short words", () => {

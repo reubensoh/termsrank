@@ -366,14 +366,15 @@ export const TOO_MANY_LINKS = "Too many links today. Try again tomorrow.";
 // Signed by the PO, 21 Dec 2026 (was "By parent company"): many families come from "provided by" quotes, not ownership.
 export const BY_PARENT = "By company";
 export const BY_PARENT_NOTE = "Average score of each one's terms of service";
+// Heading and first line signed by the PO, 27 Dec 2026 (the after-link words, AFTER_LINK.paste).
 export const PASTE_OWN = {
-  heading: "Paste the text instead",
-  how: "Copy the page's full text and paste it here.",
+  heading: "Paste the text and we'll read it",
+  how: "Copy the whole page and paste it here.",
   who: "Only you see the reading until we publish it.",
   label: "The document's full text",
   button: "Read it",
-  short: "Paste at least 200 words.",
-  long: "That text is too long to read.",
+  short: "That's a bit short. We need at least 200 words.",
+  long: "That's more than we can read in one go. Paste the terms on their own, without the rest.",
   closed: "You cannot paste text for this one.",
 } as const;
 export const AWAITING_OWN = "Only you see this until we publish it.";
@@ -778,3 +779,100 @@ export const pointsHeading = (points: number) => `Scored on ${points} of 8 point
 // Signed by the PO (26 Dec 2026), the art director's words: both medians on the score panel. The median is the
 // document's own industry inside its table, shown only from 5 documents.
 export const industryMedianLine = (median: number) => `Industry median ${median.toFixed(1)}`;
+
+// Signed by the PO, 27 Dec 2026 ("Signed, build it"): every screen after a link is added, warmer, always with a reason,
+// thanking the person for their effort (drafted by the CMO). Each entry in a list is its own line on screen. No humour,
+// and no refund: a reading we hide is live for the person who added it alone (the PO's rulings, 27 Dec 2026).
+export const AFTER_LINK = {
+  // A held document, seen by the person who added it, above its reading.
+  heldOwn: {
+    addOn: [
+      "Thank you for adding this one. Here is its reading.",
+      "It reads as an add-on to a main document.",
+      "We rank each service's main terms and privacy policy.",
+      "So this one won't show on the main site.",
+      "It is live for you alone.",
+    ],
+    publicBody: [
+      "Thank you for adding this one. Here is its reading.",
+      "It reads as a public body's document.",
+      "A person sorts those before they show.",
+      "Until then it is live for you alone.",
+      "Once sorted, a person may release it.",
+    ],
+    seeMain: (company: string) => `Read ${company}'s main terms as well.`,
+    addMain: "Add their main terms and we will read those.",
+  },
+  // The same document, seen by anyone else.
+  heldOthers: {
+    addOn: ["This one reads as an add-on to a main document.", "We rank only each service's main terms and privacy policy."],
+    publicBody: ["This one reads as a public body's document.", "A person sorts those before they show.", "Once sorted, it may show here."],
+    seeMain: (company: string) => `Read ${company}'s main terms.`,
+  },
+  back: "Back to the rankings.",
+  reading: {
+    title: "Reading the small print",
+    lines: ["This can take a minute or two.", "Long documents take longer.", "The page updates itself. No need to refresh."],
+  },
+  waiting: {
+    title: "Your link is in the queue",
+    lines: ["We've paused new readings for a while.", "Yours is kept. We read a few each night.", "It could be a day or two.", "Nothing to do. The page updates itself."],
+  },
+  failed: {
+    title: "We couldn't read that one.",
+    // Only to the person who added it, and only where the AI never answered.
+    noCost: "Thanks for trying. This didn't use a free reading.",
+    footer: ["Some sites keep robots out, or need a browser.", "Got the page with the full text? Try that."],
+    // Under a reason, only where a paste box follows.
+    pasteBelow: "You can paste the text yourself below.",
+    // The reason a link could not be read, by what went wrong (lib/after-link.ts matches each to its cause).
+    reasons: {
+      notFull: ["That isn't a full address. Start it with https://"],
+      notHttps: ["We only read https addresses. Most sites have one."],
+      cannot: ["We couldn't make sense of that address."],
+      redirects: ["That address sent us round in circles."],
+      robots: ["This site asks robots to leave that page alone."],
+      reserved: ["This site reserves its text from machine reading."],
+      timeout: ["The page took too long to answer. Try again later."],
+      wontOpen: ["The page wouldn't open for us."],
+      refused: ["The site turned our reader away at the door."],
+      notPage: ["That address doesn't lead to a web page."],
+      noTerms: ["We looked, but couldn't find the terms on that page.", "Paste the link to the terms themselves."],
+      little: ["That page has very little text on it.", "Try the page that holds the full terms."],
+      stopped: ["Our reader stopped partway. Sorry about that.", "Try again in a few minutes."],
+      off: ["New readings are off for a while.", "Every reading we hold is still open."],
+    },
+  },
+  paste: {
+    short: ["That's a bit short. We need at least 200 words."],
+    long: ["That's more than we can read in one go.", "Paste the terms on their own, without the rest."],
+    // Why pasting is closed, one reason each.
+    reserved: ["This site reserves its text from machine reading.", "Pasting isn't open for it either."],
+    neverRead: ["We've chosen not to read this site.", "Pasting isn't open for it either."],
+    usedUp: ["This page has had all its pastes for now.", "Every reading we hold is still open."],
+    notYours: ["Only whoever added this link can paste for it."],
+  },
+  home: {
+    address: ["We need a full link, starting with https."],
+    save: ["Something went wrong on our side. Try once more."],
+    busy: ["You've added plenty today, thank you.", "More tomorrow."],
+    full: ["Today's readings are all used up.", "Try again tomorrow. Every reading we hold is still open."],
+    off: ["New readings are off for a while.", "Every reading we hold is still open."],
+    limit: ["You've used your free readings.", "Every reading we hold is still open to you."],
+  },
+  signIn: "Sign in and we'll read it. It's free.",
+  // A reading waiting for a person's check, for anyone; the last line only to the person who added it.
+  notPublished: {
+    first: "This reading isn't published yet.",
+    pasted: ["It was read from pasted text.", "A person compares it with the page before it shows.", "No fixed time for that, but soon."],
+    changed: [
+      "The page has changed since we last read it.",
+      "The company's site no longer links to it.",
+      "A person checks the new version before it shows.",
+      "No fixed time for that, but soon.",
+    ],
+    own: "You can see it because you added it. Thank you.",
+  },
+  // A link we already held, opened from the search box.
+  seen: "We'd read this one already, so no reading was used.",
+} as const;

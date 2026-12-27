@@ -161,7 +161,7 @@ describe("the paste box on a failed link", () => {
   it("is there for the tester who added the link, with any problem said", async () => {
     const html = await open(failed, tester, "short");
     expect(html).toContain("<textarea");
-    expect(html).toContain("Paste at least 200 words.");
+    expect(html).toContain("That&#x27;s a bit short. We need at least 200 words."); // signed 27 Dec 2026
   });
 
   it("is there when the site refused our reader too: a person copies the page", async () => {
@@ -195,12 +195,55 @@ describe("the paste box on a failed link", () => {
   });
 });
 
+// Signed by the PO, 27 Dec 2026: warmer words after a link, always with a reason.
+describe("the words after a failed link", () => {
+  const failed = { ...reading("ct1", "terms", "consumer"), status: "failed", error: "We found too little text on that page.", created_by: "tester", site_refused: false, paste_count: 0 };
+  const tester = { id: "tester", isAdmin: false };
+
+  it("thank the person who added it, and say it cost nothing, only where the AI never answered", async () => {
+    expect(await open(failed, tester)).toContain("Thanks for trying. This didn&#x27;t use a free reading.");
+    expect(await open({ ...failed, ai_used: true }, tester)).not.toContain("free reading");
+    expect(await open(failed, { id: "other", isAdmin: false })).not.toContain("free reading");
+    expect(await open(failed)).not.toContain("free reading");
+  });
+
+  it("give the reason in the new words, with the way back in words", async () => {
+    const html = await open(failed, tester);
+    expect(html).toContain("That page has very little text on it.");
+    expect(html).toContain("Got the page with the full text? Try that.");
+    expect(html).toContain(">Back to the rankings.</a>");
+    expect(html).not.toContain("We found too little text");
+  });
+
+  it("say why a member cannot paste, rather than show nothing", async () => {
+    expect(await open({ ...failed, paste_count: 3 }, tester)).toContain("This page has had all its pastes for now.");
+    expect(await open(failed, { id: "other", isAdmin: false })).toContain("Only whoever added this link can paste for it.");
+    const reserved = await open({ ...failed, site_refused: true, error: "This site reserves its text from machine reading." }, tester);
+    expect(reserved).toContain("Pasting isn&#x27;t open for it either.");
+  });
+
+  it("point to the paste box under a site that kept our reader out", async () => {
+    const html = await open({ ...failed, site_refused: true, error: "The site refused our reader." }, tester);
+    expect(html).toContain("The site turned our reader away at the door.");
+    expect(html).toContain("You can paste the text yourself below.");
+    expect(await open({ ...failed, site_refused: true, error: "The site refused our reader." })).not.toContain("paste the text yourself");
+  });
+
+  it("say no reading was used when the search box opens a link we held", async () => {
+    Object.assign(current, { doc: reading("ct1", "terms", "consumer"), viewer: null });
+    const html = renderToStaticMarkup(await Page({ params: Promise.resolve({ slug: "x" }), searchParams: Promise.resolve({ seen: "1" }) } as never));
+    expect(html).toContain("We&#x27;d read this one already, so no reading was used.");
+    expect(await open(reading("ct1", "terms", "consumer"))).not.toContain("no reading was used");
+  });
+});
+
 describe("a reading that waits for an admin", () => {
   it("tells its owner, and shows everyone else one line", async () => {
-    expect(await open({ ...reading("ct1", "terms", "consumer"), awaiting_check: true }, { id: "tester", isAdmin: false })).toContain("Only you see this until we publish it.");
+    expect(await open({ ...reading("ct1", "terms", "consumer"), awaiting_check: true }, { id: "tester", isAdmin: false })).toContain("You can see it because you added it. Thank you."); // signed 27 Dec 2026
     current.behind = { industry: "Other", awaiting_check: true };
     const html = await open(null);
-    expect(html).toContain("This reading is not published yet.");
+    expect(html).toContain("This reading isn&#x27;t published yet.");
+    expect(html).toContain("A person checks the new version before it shows.");
     expect(html).not.toContain("Sample");
     current.behind = null;
   });
@@ -321,7 +364,7 @@ describe("a link someone else added", () => {
     current.behind = failed;
     const html = await open(null, { id: "other", isAdmin: false });
     current.behind = null;
-    expect(html).toContain("We could not read this one");
+    expect(html).toContain("We couldn&#x27;t read that one.");
     expect(html).not.toContain("tester");
     expect(html).not.toContain("<textarea");
   });
@@ -341,7 +384,7 @@ describe("a link someone else added", () => {
       expect(html).toContain('<input type="hidden" name="back" value="/d/');
       expect(html).not.toContain("Paste the text by hand instead");
     }
-    expect(refused).toContain("We could not read this one");
+    expect(refused).toContain("We couldn&#x27;t read that one.");
     current.behind = { ...failed, error: "This site reserves its text from machine reading.", site_refused: true };
     const reserved = await open(null, admin);
     current.behind = null;
