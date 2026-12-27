@@ -96,10 +96,13 @@ describe("documents held as not main ones (21 Dec 2026)", () => {
     state.held = { ...sub, kind_by: "person", created_by: "p1" };
     state.viewer = { id: "p1", isAdmin: false };
     const own = await render();
-    expect(own).toContain("Thank you for adding this one. Here is its reading.");
-    expect(own).toContain("It reads as an add-on to a main document.");
-    expect(own).toContain("It is live for you alone.");
-    expect(own).toContain('href="/d/sample-terms">Read Sample&#x27;s main terms as well.</a>');
+    // One boxed paragraph where the score would sit, then a rule before the reading (the PO, 27 Dec 2026).
+    expect(own).toContain(
+      '<div class="held-box"><p>Thank you for adding this. It is an add-on to a main document. We rank only each service&#x27;s main terms and privacy policy. So we won&#x27;t publish it on the leaderboard. You can open it any time from Your account.</p>',
+    );
+    expect(own).toContain('href="/d/sample-terms">Read Sample&#x27;s main terms.</a>');
+    expect(own).toContain('<hr class="reading-rule"/>');
+    expect(own).not.toContain("We do not rank this document.");
     expect(own).toContain("You keep your content.");
     expect(own).not.toMatch(/\/ 100|Median|class="band"/);
 
@@ -108,19 +111,20 @@ describe("documents held as not main ones (21 Dec 2026)", () => {
     expect(other).toContain("This one reads as an add-on to a main document.");
     expect(other).toContain('href="/d/sample-terms">Read Sample&#x27;s main terms.</a>');
     expect(other).not.toContain("You keep your content.");
-    expect(other).not.toContain("live for you alone");
+    expect(other).not.toContain("held-box");
 
     state.viewer = null;
     expect(await render()).not.toContain("You keep your content.");
   });
 
-  it("tell the person who added a public body's document that a person sorts it", async () => {
+  it("tell the person who added a public sector document that we look at these first", async () => {
     state.sub = null;
     state.held = { ...sub, held_from: null, created_by: "p1" };
     state.viewer = { id: "p1", isAdmin: false };
     const own = await render();
-    expect(own).toContain("It reads as a public body&#x27;s document.");
-    expect(own).toContain("Once sorted, a person may release it.");
+    expect(own).toContain(
+      "Thank you for adding this. It looks like a government or public sector document. We look at these before they go on the leaderboard. Until then, you can open it from Your account.",
+    );
     expect(own).toContain("You keep your content.");
     state.viewer = null;
   });

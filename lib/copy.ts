@@ -784,26 +784,27 @@ export const industryMedianLine = (median: number) => `Industry median ${median.
 // thanking the person for their effort (drafted by the CMO). Each entry in a list is its own line on screen. No humour,
 // and no refund: a reading we hide is live for the person who added it alone (the PO's rulings, 27 Dec 2026).
 export const AFTER_LINK = {
-  // A held document, seen by the person who added it, above its reading.
+  // A held document, seen by the person who added it: one boxed paragraph where the score would sit (the PO, 27 Dec
+  // 2026: "our text cannot be fragmented like that"). Each entry is a sentence; they show together as one paragraph.
+  // Signed by the PO, 27 Dec 2026.
   heldOwn: {
+    // Drafted by the CMO, 27 Dec 2026; the long middle sentence split in two to keep ten words a sentence.
     addOn: [
-      "Thank you for adding this one. Here is its reading.",
-      "It reads as an add-on to a main document.",
-      "We rank each service's main terms and privacy policy.",
-      "So this one won't show on the main site.",
-      "It is live for you alone.",
+      "Thank you for adding this.",
+      "It is an add-on to a main document.",
+      "We rank only each service's main terms and privacy policy.",
+      "So we won't publish it on the leaderboard.",
+      "You can open it any time from Your account.",
     ],
     publicBody: [
-      "Thank you for adding this one. Here is its reading.",
-      "It reads as a public body's document.",
-      "A person sorts those before they show.",
-      "Until then it is live for you alone.",
-      "Once sorted, a person may release it.",
+      "Thank you for adding this.",
+      "It looks like a government or public sector document.",
+      "We look at these before they go on the leaderboard.",
+      "Until then, you can open it from Your account.",
     ],
-    seeMain: (company: string) => `Read ${company}'s main terms as well.`,
-    addMain: "Add their main terms and we will read those.",
+    // Signed by the PO, 27 Dec 2026.
+    seeMain: (company: string) => `Read ${company}'s main terms.`,
   },
-  // The same document, seen by anyone else.
   heldOthers: {
     addOn: ["This one reads as an add-on to a main document.", "We rank only each service's main terms and privacy policy."],
     publicBody: ["This one reads as a public body's document.", "A person sorts those before they show.", "Once sorted, it may show here."],
