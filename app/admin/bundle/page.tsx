@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { runBundleTrial } from "@/app/actions";
 import { BundlePicker } from "./picker";
 import { BUNDLE_AT_ONCE, BUNDLE_VERSION } from "@/lib/bundle";
-import { ADMIN_BUNDLE } from "@/lib/copy";
+import { ADMIN_BUNDLE, READING_NOW } from "@/lib/copy";
+import { Live } from "@/app/_ui/live";
 import { leansOn, preview, type WithPoints } from "@/lib/inherit";
 import { labelWords, POINTS, score, type DocType, type Label } from "@/lib/questions";
 import { labelOf } from "@/lib/sub-documents";
@@ -16,6 +17,10 @@ export const maxDuration = 300;
 type Doc = WithPoints & { id: string; slug: string; url: string };
 type Quote = { text: string; section?: string; from?: string | null };
 type BundlePoint = { n: number; label: Label; finding: string; quotes: Quote[] };
+const STILL_READING_MS = 10 * 60 * 1000;
+// Outside the page, so the page itself stays a pure function of what it is given.
+const stillReading = (since: number) => Number.isFinite(since) && Date.now() - since < STILL_READING_MS;
+
 type Row = { document_id: string; points: BundlePoint[] | null; error: string | null; created_at: string };
 
 const PROBLEMS: Record<string, string> = { none: ADMIN_BUNDLE.none, off: ADMIN_BUNDLE.off, long: ADMIN_BUNDLE.long(1) };
@@ -25,7 +30,7 @@ const PROBLEMS: Record<string, string> = { none: ADMIN_BUNDLE.none, off: ADMIN_B
 export default async function Page({ searchParams }: PageProps<"/admin/bundle">) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
-  const { problem, started, long } = await searchParams;
+  const { problem, started, long, ids, at } = await searchParams;
   const db = serverClient();
   const { data } = await db.from("documents").select(`${LINK_FIELDS}, url, points(n, label)`).eq("status", "done").order("company");
   const docs = (data ?? []) as unknown as Doc[];
@@ -38,6 +43,13 @@ export default async function Page({ searchParams }: PageProps<"/admin/bundle">)
   const latest = new Map<string, Row>();
   for (const t of (trials ?? []) as Row[]) if (!latest.has(t.document_id)) latest.set(t.document_id, t);
   const byId = new Map(docs.map((d) => [d.id, d]));
+  // Rows started from this page that have no result since they started. Given up on after ten minutes, the most a
+  // reading here can take, so a row never says "Reading now…" for ever.
+  const since = Number(at);
+  const fresh = stillReading(since);
+  const reading = new Set(
+    fresh && typeof ids === "string" ? ids.split(",").filter((id) => !latest.has(id) || Date.parse(latest.get(id)!.created_at) < since) : [],
+  );
   const said = typeof problem === "string" && Object.hasOwn(PROBLEMS, problem) ? PROBLEMS[problem] : null;
 
   return (
@@ -57,6 +69,7 @@ export default async function Page({ searchParams }: PageProps<"/admin/bundle">)
           {said}
         </p>
       )}
+      {reading.size > 0 && <Live />}
       {typeof started === "string" && (
         <p className="problem" role="status">
           {ADMIN_BUNDLE.started(Number(started))}
@@ -81,8 +94,9 @@ export default async function Page({ searchParams }: PageProps<"/admin/bundle">)
               id: d.id,
               name: labelOf(d),
               withNames: p.parents.map((x) => labelOf(x)).join("; "),
-              result:
-                together === null ? (t?.error ? ADMIN_BUNDLE.failed : ADMIN_BUNDLE.notYet) : ADMIN_BUNDLE.summary(p.alone.value.toFixed(1), p.filled.value.toFixed(1), together),
+              result: reading.has(d.id)
+                ? READING_NOW
+                : together === null ? (t?.error ? ADMIN_BUNDLE.failed : ADMIN_BUNDLE.notYet) : ADMIN_BUNDLE.summary(p.alone.value.toFixed(1), p.filled.value.toFixed(1), together),
             };
           })}
         />
