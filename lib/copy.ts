@@ -68,7 +68,8 @@ export const WELCOME_EMAIL = {
   heading: "Thank you for joining TermsRank",
   // Warmth first, and the second line points to the sites our reader cannot reach (the PO, 23 Dec 2026).
   closing: "We're delighted to have you on board.",
-  body: ["Press the button below to confirm your email address.", "Then sign in, and help read the sites our reader cannot reach."],
+  // Second line signed by the PO, 28 Dec 2026 (the reader lines).
+  body: ["Press the button below to confirm your email address.", "Then sign in, and help us read more sites."],
   button: "Confirm my email",
   notYou: "Didn't sign up? You can safely ignore this message. Your account won't open without this link.",
 } as const;
@@ -544,30 +545,32 @@ export const MORE_READINGS = {
 
 // Signed by the PO, 22 Dec 2026. Sites that block our reader, in public. The block is on our
 // reader, not on people, so anyone may copy a page by hand and we read it.
+// Reworded, signed by the PO, 28 Dec 2026 (the reader lines): "we", and "don't read", since most rows are our choice
+// to respect a site's wish, not a block.
 export const NOT_READ = {
-  title: "Sites that block our reader",
+  title: "Sites we don't read",
   intro: [
-    "These sites stop our reader from reading their terms.",
-    "We follow their rules and do not get round them.",
+    "These sites don't let us read their terms.",
+    "We follow their rules and never get round them.",
     // Signed by the PO, 27 Dec 2026 (the voice sweep): paste is closed for sites that reserve their text.
     "You can still read their terms on their own site.",
     "Signed in? Paste the text where we offer it.",
   ],
   reasons: {
-    robots_all: "Its robots file shuts out every automated reader.",
-    robots_ours: "Its robots file names our reader and shuts it out.",
-    tdm: "It reserves its text from machine reading.",
+    robots_all: "It asks all machines not to read that page.",
+    robots_ours: "It asks us, by name, not to read that page.",
+    tdm: "It asks machines not to use its text.",
     server_401: "Its terms sit behind a sign in.",
-    server_403: "Its server turned our reader away twice.",
+    server_403: "Its server turned us away twice.",
     server_429: "Its server turned us away for asking too often.",
     server_451: "Its server cited legal reasons for turning us away.",
   },
-  others: (n: number) => `It lets ${n} named readers in, but not ours.`,
+  others: (n: number) => `It lets ${n} named services in, but not us.`,
   paste: "Paste the text", // signed by the PO, 23 Dec 2026 (was "Paste it")
   checked: (month: string) => `Last checked ${month}`,
-  cols: { site: "Site", document: "Document", reason: "What blocks us", checked: "Checked" },
-  empty: "No site blocks our reader right now.",
-  link: "Sites that block our reader",
+  cols: { site: "Site", document: "Document", reason: "Why we don't read it", checked: "Checked" },
+  empty: "No site keeps us out right now.",
+  link: "Sites we don't read",
 } as const;
 
 // Drafted by the CMO, signed by the PO, 23 Dec 2026: the short list of sites our reader cannot read, last on
@@ -575,9 +578,10 @@ export const NOT_READ = {
 // outside review, signed by the PO, 23 Dec 2026.
 export const NOT_READ_HOME = {
   // Signed by the PO, 24 Dec 2026: the heading and the visitor's line, for the cards (option A).
-  heading: "Pages that denied us",
+  // Heading, member line and reasons signed by the PO, 28 Dec 2026 (the reader lines).
+  heading: "Pages we don't read",
   visitor: "Contribute to TermsRank. Make a free account, paste the text, and we will score it for everyone.",
-  member: "These sites block our reader. Paste the text, and everyone can see what it says.",
+  member: ["These sites don't let us read their terms.", "Where we offer a paste box, paste the text.", "Then everyone can see what it says."],
   // Signed by the PO, 24 Dec 2026: short, since the line above already says the account is free.
   join: "Join TermsRank",
   cost: "Each paste uses one of your free readings.",
@@ -588,12 +592,12 @@ export const NOT_READ_HOME = {
   card: { tap: "Tap to see why", open: "Open the page" },
   // Signed by the PO, 23 Dec 2026: why each site is listed, in the past tense, what the site did when we tried.
   why: {
-    robots_all: "Blocked all robots",
-    robots_ours: "Blocked our reader",
-    tdm: "Reserved its text",
+    robots_all: "Asks machines to keep out",
+    robots_ours: "Asks us to keep out",
+    tdm: "Asks machines not to use it",
     server_401: "Asked for a sign in",
-    server_403: "Turned our reader away",
-    server_429: "Turned our reader away",
+    server_403: "Turned us away",
+    server_429: "Turned us away",
     server_451: "Cited legal reasons",
   },
 } as const;
@@ -857,7 +861,7 @@ export const AFTER_LINK = {
     title: "We couldn't read that one.",
     // Only to the person who added it, and only where the AI never answered.
     noCost: "Thanks for trying. This cost you nothing.",
-    footer: ["Some sites keep robots out, or need a browser.", "Got the page with the full text? Try that."],
+    footer: ["Some sites don't let us in, or need a browser.", "Got the page with the full text? Try that."],
     // Under a reason, only where a paste box follows.
     pasteBelow: "You can paste the text yourself below.",
     // The reason a link could not be read, by what went wrong (lib/after-link.ts matches each to its cause).
