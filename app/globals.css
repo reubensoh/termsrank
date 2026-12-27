@@ -567,7 +567,7 @@ form.admin-check { display: flex; flex-direction: column; gap: 8px; }
 .not-read-list { width: 100%; border-collapse: collapse; margin-top: 24px; border-top: 2px solid var(--ink); font-size: 15px; }
 .not-read-list th { text-align: left; font-weight: 600; color: var(--ink-2); padding: 10px 12px 10px 0; border-bottom: 1px solid var(--ink); }
 .not-read-list td { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
-.not-read-list td small { display: block; color: var(--ink-3); font-size: 13px; margin-top: 4px; word-break: break-all; }
+.not-read-list td small { display: block; color: var(--ink-3); font-size: 13px; margin-top: 4px; overflow-wrap: anywhere; }
 
 /* A company's documents held as not main ones: a plain list of links. */
 .subdocs { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1px solid var(--rule); }
@@ -685,3 +685,24 @@ form.admin-check { display: flex; flex-direction: column; gap: 8px; }
 .bundle-go p { margin: 0; }
 .bundle-go .btn:disabled { opacity: .5; cursor: not-allowed; }
 .bundle-results { margin-top: 56px; }
+
+/* Site walkthrough fixes (28 Dec 2026). */
+/* Words for screen readers only. */
+.vh { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+/* Short pages keep the footer at the foot of the screen. */
+body { min-height: 100vh; display: flex; flex-direction: column; }
+body > main { flex: 1 0 auto; width: 100%; box-sizing: border-box; }
+/* The open row's eight points wrap to fit, never squeezing a name into a run of letters. */
+.det-points .strip { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+/* On a phone: the not-read table becomes one card a site, each cell with its column name. */
+@media (max-width: 640px) {
+  .not-read-list thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .not-read-list, .not-read-list tbody, .not-read-list tr, .not-read-list td { display: block; width: 100%; }
+  .not-read-list tr { padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .not-read-list td { border-bottom: 0; padding: 3px 0; overflow-wrap: anywhere; }
+  .not-read-list td::before { content: attr(data-label); display: block; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+  /* Quotes stay below the question in size on a small screen. */
+  .quotes blockquote { font-size: 17px; } .quotes.lg blockquote { font-size: 19px; }
+}
+/* The industry arrows: a full finger's width to tap on a phone. */
+@media (max-width: 640px) { .turn > * { min-width: 44px; min-height: 44px; padding: 13px 12px; box-sizing: border-box; text-align: center; } }

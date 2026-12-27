@@ -106,6 +106,8 @@ export function BoardRows({ rows }: { rows: BoardRow[] }) {
                         <div key={p.n}>
                           <LineMark label={p.label} muted={p.muted} />
                           {p.n} {POINTS[p.n - 1].short}
+                          {/* The mark is a picture, so a screen reader hears its words too. */}
+                          <span className="vh">: {labelWords(p.label, p.n)}</span>
                         </div>
                       ))}
                     </div>
