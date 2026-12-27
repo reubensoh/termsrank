@@ -786,7 +786,7 @@ export const industryMedianLine = (median: number) => `Industry median ${median.
 export const AFTER_LINK = {
   // A held document, seen by the person who added it: one boxed paragraph where the score would sit (the PO, 27 Dec
   // 2026: "our text cannot be fragmented like that"). Each entry is a sentence; they show together as one paragraph.
-  // PENDING the PO's signature.
+  // Signed by the PO, 27 Dec 2026.
   heldOwn: {
     // Drafted by the CMO, 27 Dec 2026; the long middle sentence split in two to keep ten words a sentence.
     addOn: [
@@ -802,7 +802,7 @@ export const AFTER_LINK = {
       "We look at these before they go on the leaderboard.",
       "Until then, you can open it from Your account.",
     ],
-    // PENDING the PO's signature.
+    // Signed by the PO, 27 Dec 2026.
     seeMain: (company: string) => `Read ${company}'s main terms.`,
   },
   heldOthers: {
