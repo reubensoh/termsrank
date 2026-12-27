@@ -594,7 +594,9 @@ export async function runBundleTrial(form: FormData) {
     };
     for (let i = 0; i < jobs.length; i += 3) await Promise.all(jobs.slice(i, i + 3).map(one));
   });
-  redirect(`/admin/bundle?started=${jobs.length}${held.length > jobs.length ? `&long=${held.length - jobs.length}` : ""}`);
+  // Which add-ons are being read, and since when, so their rows say "Reading now…" until their results land.
+  const reading = `&ids=${jobs.map((b) => b[0].id).join(",")}&at=${Date.now()}`;
+  redirect(`/admin/bundle?started=${jobs.length}${reading}${held.length > jobs.length ? `&long=${held.length - jobs.length}` : ""}`);
 }
 
 // Admin: settle the documents read before reading twice, all at once, from the readings already held (the PO, 25 Dec
