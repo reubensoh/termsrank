@@ -1,12 +1,11 @@
 import { DOC_COLUMNS } from "./columns";
-import { isHidden, isSignedInOnly } from "./industries";
 import { same } from "./region";
-import { SUB_KINDS } from "./sub-documents";
+import { isShownSub, isVisible, namedBy, namesOf, titleOf, type Linkable } from "./sub-documents";
 import { serverClient } from "./supabase/server";
 
 // A document the system held because it is not a main document (rules, an extra agreement, an add-on, website terms).
 // It shows under its company's main document, and on its own page, without a score, a place or a median, and never in
-// any table, count, search or share card. The database rule still hides it, so only these two server reads show it.
+// any table, count, search or share card. The database rule still hides it, so only the server reads below show it.
 export type SubRow = {
   slug: string;
   company: string;
@@ -22,18 +21,7 @@ export type SubRow = {
   same_as: string | null;
 };
 
-// Shown only when the system held it as a sub-document (never a hold a person set), it is finished and checked like any
-// reading, and the viewer may see its old industry: Gambling and Adult only for those who ticked 18 or over.
-export const isShownSub = (d: SubRow, adult: boolean) =>
-  d.status === "done" &&
-  isHidden(d.industry) &&
-  !!d.held_from &&
-  !isHidden(d.held_from) &&
-  (SUB_KINDS as readonly string[]).includes(d.kind ?? "") &&
-  d.kind_by !== "person" &&
-  !d.awaiting_check &&
-  !d.same_as &&
-  (adult || !isSignedInOnly(d.held_from));
+export { isShownSub };
 
 const SUB_FIELDS = "slug, company, title, doc_type, status, industry, held_from, kind, kind_by, awaiting_check, site_refused, same_as";
 
@@ -64,4 +52,21 @@ export async function mainOf(company: string): Promise<string | null> {
     .filter((d) => same(d.company, company))
     .sort((a, b) => String(b.read_at).localeCompare(String(a.read_at)));
   return mine[0]?.slug ?? null;
+}
+
+// What a document is read with (the PO, 27 Dec 2026): the documents a held one names, and the held ones that name it.
+// Only documents the viewer may read are matched or listed, and only their slug and names leave this function.
+const LINK_FIELDS =
+  "id, slug, company, parent, parent_by, title, doc_type, status, industry, held_from, kind, kind_by, awaiting_check, same_as, read_at, other_docs";
+export type ReadWith = { named: { name: string; slug: string | null; label: string | null }[]; namedBy: { slug: string; label: string }[] };
+export async function readWith(slug: string, adult: boolean): Promise<ReadWith> {
+  const { data } = await serverClient().from("documents").select(LINK_FIELDS).eq("status", "done");
+  const docs = ((data ?? []) as (Linkable & { slug: string })[]).filter((d) => isVisible(d, adult));
+  const doc = docs.find((d) => d.slug === slug);
+  if (!doc) return { named: [], namedBy: [] };
+  const label = (d: Linkable) => `${d.company.trim()} ${titleOf(d)}`;
+  return {
+    named: isShownSub(doc, adult) ? namesOf(doc, docs).map((m) => ({ name: m.name, slug: m.doc?.slug ?? null, label: m.doc ? label(m.doc) : null })) : [],
+    namedBy: namedBy(doc, docs, adult).map((d) => ({ slug: d.slug, label: label(d) })),
+  };
 }

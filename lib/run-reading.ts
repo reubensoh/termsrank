@@ -8,6 +8,7 @@ import { siteLinksTo } from "./site-links";
 import { APIError } from "@anthropic-ai/sdk";
 import { askFacts } from "./region";
 import { decideKind } from "./sub-documents";
+import { dropCompany } from "./title";
 import { readDocument } from "./reading";
 import { findFacts } from "./find-facts";
 import { serverClient } from "./supabase/server";
@@ -132,7 +133,7 @@ export async function runReading(
       if (!awaiting && !opts.followed && !(await siteLinksTo(page.url || url))) awaiting = true;
     }
     let title = reading.title.trim() || page.title;
-    if (company && title.toLowerCase().startsWith(company.toLowerCase())) title = title.slice(company.length).replace(/^[\s:|-]+/, "") || title;
+    title = dropCompany(company, title);
     // Rules, an add-on, an extra agreement or website-only terms are held from the moment they are saved (27 Dec 2026).
     // Saved first and held after, a new one was ranked for a minute. The small call that finds the facts finds the
     // kind; it is asked once, here, and its answer goes to findFacts below. If it fails, findFacts asks again.
