@@ -6,6 +6,7 @@ import { leftOut } from "./left-out";
 import { knownName, nameFitsSite } from "./sites";
 import { siteLinksTo } from "./site-links";
 import { APIError } from "@anthropic-ai/sdk";
+import { dropCompany } from "./title";
 import { readDocument } from "./reading";
 import { findFacts } from "./find-facts";
 import { serverClient } from "./supabase/server";
@@ -130,7 +131,7 @@ export async function runReading(
       if (!awaiting && !opts.followed && !(await siteLinksTo(page.url || url))) awaiting = true;
     }
     let title = reading.title.trim() || page.title;
-    if (company && title.toLowerCase().startsWith(company.toLowerCase())) title = title.slice(company.length).replace(/^[\s:|-]+/, "") || title;
+    title = dropCompany(company, title);
 
     // One transaction: the text, the document, its industry and its points change together or not at all (Q3
     // condition 3). When the text differs from the one we hold, the old version is kept.

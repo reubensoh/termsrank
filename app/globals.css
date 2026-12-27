@@ -531,6 +531,7 @@ main.wrap > .problem { margin-left: 0; }
 .held-kinds { list-style: none; padding: 0; margin: 12px 0 0; }
 .held-kinds li { padding: 10px 0; border-top: 1px solid var(--rule); font-size: 15px; }
 .held-kinds q { display: block; color: var(--ink-2); margin-top: 4px; }
+.held-kinds .where-shown { display: block; margin-top: 4px; font-weight: 600; }
 .held-kinds .when { display: block; color: var(--ink-3); font-size: 13px; margin-top: 4px; }
 /* Admin: a person's check of one reading. */
 .admin-check { margin-top: 10px; font-size: 15px; }
@@ -650,3 +651,4 @@ form.admin-check { display: flex; flex-direction: column; gap: 8px; }
   .mission .aim { font-size: 21px; }
 }
 
+.read-with .subdocs small { display: block; margin-top: 2px; color: var(--ink-2); font-size: 14px; }

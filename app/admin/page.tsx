@@ -39,7 +39,7 @@ import {
   ADMIN_CHECK,
   PASTE_HOW,
 } from "@/lib/copy";
-import { heldBySystem, SUB_KINDS } from "@/lib/sub-documents";
+import { docName, heldBySystem, SUB_KINDS, whereShown } from "@/lib/sub-documents";
 import { getViewer, serverClient } from "@/lib/supabase/server";
 import { ADMIN_NUMBERS, ADMIN_PROBLEMS, ALLOWANCE_LEFT, NOT_READ } from "@/lib/copy";
 import { FREE_READINGS } from "@/lib/questions";
@@ -81,7 +81,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
   const { data: docs, error } = await serverClient()
     .from("documents")
     .select(
-      "id, slug, company, url, status, error, industry, parent, applies_to, region_by, region_flag, region_quote, parent_quote, region_suggested, parent_suggested, site_refused, same_as, kind, kind_quote, kind_by, kind_checked_at, kind_version, held_from, checked_at, checked_by_name, region_checked_at, parent_by, parent_flag, parent_checked_at, reading_started_at, effective_on, awaiting_check, paste_count, read_at, doc_type, replaces, prompt_version, points(n, raised_by_rule)",
+      "id, slug, company, title, other_docs, url, status, error, industry, parent, applies_to, region_by, region_flag, region_quote, parent_quote, region_suggested, parent_suggested, site_refused, same_as, kind, kind_quote, kind_by, kind_checked_at, kind_version, held_from, checked_at, checked_by_name, region_checked_at, parent_by, parent_flag, parent_checked_at, reading_started_at, effective_on, awaiting_check, paste_count, read_at, doc_type, replaces, prompt_version, points(n, raised_by_rule)",
     )
     .order("created_at", { ascending: false });
   // Never an empty list that looks real: a failed query (a migration not yet run, say) stops the page.
@@ -392,6 +392,17 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                   {d.kind && d.kind !== "main" ? ADMIN_HELD_KIND.kinds[d.kind as (typeof SUB_KINDS)[number]] : null}
                   {d.kind_by === "person" ? ` ${ADMIN_HELD_KIND.shown}` : ""}
                   {d.kind_quote && <q>{d.kind_quote}</q>}
+                  {d.kind_by !== "person" &&
+                    (() => {
+                      const { under, missing } = whereShown(d, docs ?? []);
+                      const names = [...new Set(under.map(docName))].join(", ");
+                      return (
+                        <span className="where-shown">
+                          {under.length ? ADMIN_HELD_KIND.under(names) : ADMIN_HELD_KIND.nowhere}
+                          {missing.length > 0 ? ` ${ADMIN_HELD_KIND.missing(missing.join(", "))}` : ""}
+                        </span>
+                      );
+                    })()}
                   <span className="when">
                     {d.kind_checked_at ? shortDate(d.kind_checked_at) : ""} · {d.kind_version}
                   </span>
