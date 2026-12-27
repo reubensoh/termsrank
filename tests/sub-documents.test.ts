@@ -109,6 +109,14 @@ describe("holding a sub-document without a person (21 Dec 2026)", () => {
     expect(kindUpdate().value).not.toHaveProperty("industry");
   });
 
+  // 28 Dec 2026: a person who picks Held in /admin after the system held it as an add-on keeps their Held.
+  it("leaves a person's Held alone even when the system held it first", async () => {
+    state.doc = { ...state.doc, industry: "Held", industry_by: "person", held_from: "Games", kind: "rules", kind_by: "reader" };
+    await findFacts("d1", "https://sample.test/terms", TEXT);
+    expect(kindUpdate().value).toMatchObject({ kind: "main" });
+    expect(kindUpdate().value).not.toHaveProperty("industry");
+  });
+
   it("never looks again once a person has chosen", async () => {
     state.doc = { ...state.doc, kind_by: "person", region_by: "person", parent_by: "person" };
     state.answer = answer({ kind: "rules", kind_quote: "Acceptable Use Policy." });
