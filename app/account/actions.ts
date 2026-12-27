@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { deleteUnseen } from "@/lib/delete-unseen";
 import { MIN_PASSWORD } from "@/lib/passwords";
 import { getViewer, serverClient, visitorClient } from "@/lib/supabase/server";
 
@@ -63,6 +64,12 @@ export async function deleteAccount(form: FormData) {
   const supabase = await visitorClient();
   const { error: wrong } = await supabase.auth.signInWithPassword({ email: viewer.email, password: String(form.get("current") ?? "") });
   if (wrong) redirect("/account?problem=delete-current#data");
+  // Readings only this person can see go first. If that fails, the account stays, so nothing is left unowned.
+  const gone = await deleteUnseen(serverClient(), viewer).then(
+    () => true,
+    () => false,
+  );
+  if (!gone) redirect("/account?problem=delete-failed#data");
   const { error } = await serverClient().auth.admin.deleteUser(viewer.id);
   if (error) redirect("/account?problem=delete-failed#data");
   await supabase.auth.signOut();
