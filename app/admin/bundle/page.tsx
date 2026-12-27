@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { runBundleTrial } from "@/app/actions";
-import { ConfirmButton } from "@/app/_ui/confirm-button";
+import { BundlePicker } from "./picker";
 import { BUNDLE_AT_ONCE, BUNDLE_VERSION } from "@/lib/bundle";
 import { ADMIN_BUNDLE } from "@/lib/copy";
 import { leansOn, preview, type WithPoints } from "@/lib/inherit";
@@ -67,79 +67,77 @@ export default async function Page({ searchParams }: PageProps<"/admin/bundle">)
           {ADMIN_BUNDLE.long(Number(long))}
         </p>
       )}
-      {addOns.length === 0 && <p>{ADMIN_BUNDLE.noAddOns}</p>}
-      <form action={runBundleTrial}>
-        {addOns.map((d) => {
-          const p = preview(d, docs);
-          const t = latest.get(d.id);
-          const type = d.doc_type as DocType;
-          const together = t?.points ? score(type, t.points).value.toFixed(1) : null;
-          return (
-            <section className="sec addon-preview" key={d.id}>
-              <h2>
-                <label>
-                  <input type="checkbox" name="id" value={d.id} /> {labelOf(d)}
-                </label>
-              </h2>
-              <p className="small">
-                {ADMIN_BUNDLE.with}: {p.parents.map((x) => labelOf(x)).join("; ")}
-              </p>
-              <p>
-                {together === null
-                  ? t?.error
-                    ? ADMIN_BUNDLE.failed
-                    : ADMIN_BUNDLE.notYet
-                  : ADMIN_BUNDLE.summary(p.alone.value.toFixed(1), p.filled.value.toFixed(1), together)}
-              </p>
-              {t?.points && (
-                <table>
-                  <thead>
-                    <tr>
-                      {ADMIN_BUNDLE.head.map((h) => (
-                        <th key={h} scope="col">
-                          {h}
-                        </th>
-                      ))}
+      {addOns.length === 0 ? (
+        <p>{ADMIN_BUNDLE.noAddOns}</p>
+      ) : (
+        <BundlePicker
+          max={BUNDLE_AT_ONCE}
+          action={runBundleTrial}
+          rows={addOns.map((d) => {
+            const p = preview(d, docs);
+            const t = latest.get(d.id);
+            const together = t?.points ? score(d.doc_type as DocType, t.points).value.toFixed(1) : null;
+            return {
+              id: d.id,
+              name: labelOf(d),
+              withNames: p.parents.map((x) => labelOf(x)).join("; "),
+              result:
+                together === null ? (t?.error ? ADMIN_BUNDLE.failed : ADMIN_BUNDLE.notYet) : ADMIN_BUNDLE.summary(p.alone.value.toFixed(1), p.filled.value.toFixed(1), together),
+            };
+          })}
+        />
+      )}
+      <p className="small">{ADMIN_BUNDLE.choose(BUNDLE_AT_ONCE)}</p>
+
+      {addOns.some((d) => latest.get(d.id)?.points) && <h2 className="bundle-results">{ADMIN_BUNDLE.results}</h2>}
+      {addOns.map((d) => {
+        const t = latest.get(d.id);
+        if (!t?.points) return null;
+        const p = preview(d, docs);
+        return (
+          <section className="sec addon-preview" key={d.id}>
+            <h3>{labelOf(d)}</h3>
+            <table>
+              <thead>
+                <tr>
+                  {ADMIN_BUNDLE.resultHead.map((h) => (
+                    <th key={h} scope="col">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {p.points.map((x) => {
+                  const b = t.points!.find((q) => q.n === x.n);
+                  const from = [...new Set((b?.quotes ?? []).map((q) => q.from).filter((f): f is string => !!f))].map((id) => byId.get(id));
+                  return (
+                    <tr key={x.n}>
+                      <td>
+                        {x.n} {POINTS[x.n - 1].short}
+                      </td>
+                      <td>{labelWords(x.own, x.n)}</td>
+                      <td>{labelWords(x.label, x.n)}</td>
+                      <td>{b ? labelWords(b.label, x.n) : ""}</td>
+                      <td>
+                        {from.map((f, i) =>
+                          f ? (
+                            <Link key={f.id} href={`/d/${f.slug}`} target="_blank">
+                              {i > 0 ? "; " : ""}
+                              {labelOf(f)}
+                            </Link>
+                          ) : null,
+                        )}
+                      </td>
+                      <td className="small">{b?.finding ?? ""}</td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {p.points.map((x) => {
-                      const b = t.points!.find((q) => q.n === x.n);
-                      const from = [...new Set((b?.quotes ?? []).map((q) => q.from).filter((f): f is string => !!f))].map((id) => byId.get(id));
-                      return (
-                        <tr key={x.n}>
-                          <td>
-                            {x.n} {POINTS[x.n - 1].short}
-                          </td>
-                          <td>{labelWords(x.own, x.n)}</td>
-                          <td>{labelWords(x.label, x.n)}</td>
-                          <td>{b ? labelWords(b.label, x.n) : ""}</td>
-                          <td>
-                            {from.map((f, i) =>
-                              f ? (
-                                <Link key={f.id} href={`/d/${f.slug}`} target="_blank">
-                                  {i > 0 ? "; " : ""}
-                                  {labelOf(f)}
-                                </Link>
-                              ) : null,
-                            )}
-                          </td>
-                          <td className="small">{b?.finding ?? ""}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              )}
-            </section>
-          );
-        })}
-        {addOns.length > 0 && (
-          <p>
-            <ConfirmButton className="btn" label={ADMIN_BUNDLE.button} busy={ADMIN_BUNDLE.busy} question={ADMIN_BUNDLE.confirm} /> <span className="small">{ADMIN_BUNDLE.choose(BUNDLE_AT_ONCE)}</span>
-          </p>
-        )}
-      </form>
+                  );
+                })}
+              </tbody>
+            </table>
+          </section>
+        );
+      })}
     </div>
   );
 }
