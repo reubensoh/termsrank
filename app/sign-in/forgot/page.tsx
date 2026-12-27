@@ -1,6 +1,7 @@
 import { BUSY, RESET } from "@/lib/copy";
 import { PendingButton } from "@/app/_ui/pending-button";
 import { sendReset } from "../actions";
+import { Captcha } from "@/app/_ui/captcha";
 
 export const metadata = { title: RESET.title };
 
@@ -23,6 +24,7 @@ export default async function Page({ searchParams }: PageProps<"/sign-in/forgot"
       )}
       <label htmlFor="email">Email</label>
       <input id="email" name="email" type="email" required autoComplete="email" />
+      <Captcha />
       <div className="row">
         <PendingButton label={RESET.send} busy={BUSY.send} />
       </div>

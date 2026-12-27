@@ -5,6 +5,7 @@ import { PasswordPair } from "@/app/_ui/password-pair";
 import { PendingButton } from "@/app/_ui/pending-button";
 import { signUp } from "../sign-in/actions";
 import { safeNext, withNext } from "@/lib/signup";
+import { Captcha } from "@/app/_ui/captcha";
 
 const PROBLEMS: Record<string, string> = {
   signup: SIGNUP_CLOSED,
@@ -34,6 +35,7 @@ export default async function Page({ searchParams }: PageProps<"/sign-up">) {
       <label htmlFor="email">Email</label>
       <input id="email" name="email" type="email" required autoComplete="email" />
       <PasswordPair min={MIN_PASSWORD} hint={SIGNUP_PAGE.hint} labels={{ password: SIGNUP_PAGE.password, again: ACCOUNT.again, match: ACCOUNT.match }} />
+      <Captcha />
       <div className="row">
         <PendingButton label="Create account" busy={BUSY.signUp} />
       </div>

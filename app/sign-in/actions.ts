@@ -2,6 +2,7 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { captchaToken } from "@/lib/captcha";
 import { MIN_PASSWORD } from "@/lib/passwords";
 import { RESET_COOKIE, safeNext, signUpProblem, withNext } from "@/lib/signup";
 import { siteUrl } from "@/lib/site-url";
@@ -17,7 +18,7 @@ function fields(form: FormData) {
 export async function signIn(form: FormData) {
   const next = safeNext(String(form.get("next") ?? ""));
   const supabase = await visitorClient();
-  const { error } = await supabase.auth.signInWithPassword(fields(form));
+  const { error } = await supabase.auth.signInWithPassword({ ...fields(form), options: { captchaToken: captchaToken(form) } });
   if (error) redirect(withNext("/sign-in?problem=wrong", next));
   redirect(next ?? "/");
 }
@@ -31,7 +32,7 @@ export async function signUp(form: FormData) {
   if (password.length < MIN_PASSWORD) redirect(withNext("/sign-up?problem=weak", next));
   if (form.has("again") && String(form.get("again")) !== password) redirect(withNext("/sign-up?problem=match", next));
   const supabase = await visitorClient();
-  const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: withNext(`${siteUrl()}/auth/callback`, next) } });
+  const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: withNext(`${siteUrl()}/auth/callback`, next), captchaToken: captchaToken(form) } });
   if (error) redirect(withNext(`/sign-up?problem=${signUpProblem(error.code)}`, next));
   if (!data.session) redirect("/sign-in?problem=confirm");
   redirect(next ?? "/");
@@ -42,7 +43,7 @@ export async function sendReset(form: FormData) {
   const email = String(form.get("email") ?? "").trim();
   if (email) {
     const supabase = await visitorClient();
-    await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${siteUrl()}/auth/callback?next=/account/reset` });
+    await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${siteUrl()}/auth/callback?next=/account/reset`, captchaToken: captchaToken(form) });
   }
   redirect("/sign-in/forgot?sent=1");
 }
