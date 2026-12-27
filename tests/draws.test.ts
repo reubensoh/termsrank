@@ -32,7 +32,7 @@ describe("the table of every reading (the PO, 25 Dec 2026)", () => {
       for (const c of ["cache_write_tokens", "cache_read_tokens"]) expect(sql).toContain(`alter table public.${t} add column if not exists ${c}`);
   });
 
-  it("is never read by the site: only written, so a dropped quote reaches no page, export or post (counsel, 25 Dec 2026)", () => {
+  it("is never read by the site: only written, so a dropped quote reaches no page, export or post (25 Dec 2026)", () => {
     const code = [...files("app"), ...files("lib")].filter((f) => f !== join("lib", "draws.ts"));
     for (const f of code) expect(readFileSync(f, "utf8"), f).not.toContain("reading_draws");
     const draws = readFileSync("lib/draws.ts", "utf8");

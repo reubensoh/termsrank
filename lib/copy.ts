@@ -9,7 +9,7 @@ export const BANNER = "Readings are made by AI.";
 export const SITE_AI_LINE = "Readings are made by AI.";
 export const checkLine = (on: string | null) =>
   on ? `Made by AI. A person checked its findings on ${on}.` : "Made by AI. No person has checked this reading.";
-// Signed by the PO (25 Dec 2026): counsel's rewording, so the page never reads as if a person checks every
+// Signed by the PO (25 Dec 2026): reworded, so the page never reads as if a person checks every
 // reading. The third line is the signed one, unchanged.
 export const METHOD_CHECK = [
   "A reading says whether a person checked it.",
@@ -21,7 +21,7 @@ export const METHOD_CHECK = [
 export const ORIGIN_LINE = "Built at Supabase Builder Day, Singapore, 10 December 2026.";
 export const MAKER = { name: "Regal Pines", url: "https://www.regal-pines.com/" };
 export const MADE_BY = "Made by Regal Pines."; // the whole footer. Signed by the PO, 11 Dec 2026.
-// Under the Gambling list only, before its table. Signed by the PO, 7 Dec 2026 (counsel's scope line).
+// Under the Gambling list only, before its table. Signed by the PO, 7 Dec 2026 (the scope line).
 export const GAMBLING_SCOPE = "These points do not check licences or safer gambling tools.";
 // Signed by the PO, 21 Dec 2026: the CMO's pick, 13 Dec. A document the public guard hides (brief 5).
 export const HELD_LINE = "We do not show this type of document yet.";
@@ -338,7 +338,7 @@ export const ADMIN_HELD_KIND = {
 } as const;
 // Signed by the PO, 21 Dec 2026 ("merge if no issues"): the method page, what we rank.
 export const METHOD_SCOPE = ["We rank each service's main terms and privacy policy.", "Other documents it has are not ranked."] as const;
-// Signed by the PO, 21 Dec 2026: admins only. A person's check of one reading (counsel's attestation).
+// Signed by the PO, 21 Dec 2026: admins only. A person's check of one reading.
 export const ADMIN_CHECK = {
   attest: "I compared every finding, and each Not found, with the document.",
   mark: "Mark as checked",
@@ -726,7 +726,7 @@ export const ADMIN_NUMBERS = {
 // Signed by the PO (25 Dec 2026): the masthead link to the mission page.
 export const MISSION_NAV = "Mission";
 
-// Signed by the PO (25 Dec 2026): reading twice. Counsel approved both. The unsteady line is counsel's
+// Signed by the PO (25 Dec 2026): reading twice. The unsteady line is
 // 14 words, split in two to keep the 10 word rule; the words are unchanged.
 export const UNSTEADY = "Our readings did not agree on this point. It is not scored yet.";
 export const METHOD_TWICE = [

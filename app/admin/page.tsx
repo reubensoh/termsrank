@@ -110,7 +110,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
         o.company.trim().toLowerCase() === d.company.trim().toLowerCase(),
     );
 
-  // Every document the system judged a sub-document, held now or shown by a person since (counsel's record, not a gate).
+  // Every document the system judged a sub-document, held now or shown by a person since (a record, not a gate).
   const systemHeld = (docs ?? []).filter((d) => !!d.kind && d.kind !== "main" && !!d.kind_checked_at);
   const waiting = (docs ?? []).filter(
     (d) => d.awaiting_check && d.status === "done",
@@ -823,7 +823,7 @@ const shortDate = (iso: string) =>
   });
 
 // An add-on's score with the points it leaves unsaid taken from the documents it names (the PO, 27 Dec 2026). For
-// admins and counsel to check the rule against both documents' quotes. Nothing here is public or ranked.
+// admins to check the rule against both documents' quotes. Nothing here is public or ranked.
 function AddOnPreview({ d, docs }: { d: WithPoints; docs: WithPoints[] }) {
   const p = preview(d, docs);
   if (!p.parents.length) return null;

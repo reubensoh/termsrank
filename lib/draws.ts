@@ -2,7 +2,7 @@ import { textHash } from "./repeats";
 import type { serverClient } from "./supabase/server";
 
 // Every AI reading is kept, and none is written over (the PO, 25 Dec 2026): the record if a company disputes a label.
-// The quotes the check dropped stay in this table only, never on a page, in an export or in a post (counsel, 25 Dec).
+// The quotes the check dropped stay in this table only, never on a page, in an export or in a post (25 Dec).
 export type DrawRole = "first" | "second" | "third" | "trial";
 export type Usage = {
   input_tokens?: number | null;
