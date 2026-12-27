@@ -29,7 +29,8 @@ export class HomePage extends Refused {
   }
 }
 
-export async function checkedUrl(raw: string) {
+// The checks that need no lookup: a full https address, no name, password or port, not a local name.
+export function plainUrl(raw: string) {
   let url: URL;
   try {
     url = new URL(raw.trim());
@@ -43,6 +44,12 @@ export async function checkedUrl(raw: string) {
   if (url.username || url.password || url.port || url.href.length > MAX_ADDRESS) throw new Refused("We cannot read that address.");
   const host = url.hostname;
   if (host === "localhost" || host.endsWith(".local") || host.endsWith(".internal")) throw new Refused("We cannot read that address.");
+  return url;
+}
+
+export async function checkedUrl(raw: string) {
+  const url = plainUrl(raw);
+  const host = url.hostname;
   const bare = host.replace(/^\[|\]$/g, "");
   const answer = lookup(host, { all: true }).catch(() => []);
   const late = new Promise<[]>((r) => setTimeout(() => r([]), DNS_MS).unref());

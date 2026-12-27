@@ -4,8 +4,8 @@ import { safeNext } from "@/lib/signup";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { isoDate } from "@/lib/dates";
-import { checkedUrl, countWords, Refused } from "@/lib/fetch-doc";
-import { ADMIN_INDUSTRIES } from "@/lib/industries";
+import { checkedUrl, countWords, plainUrl, Refused } from "@/lib/fetch-doc";
+import { ADMIN_INDUSTRIES, isSignedInOnly, seesAdult } from "@/lib/industries";
 import { PASTE_TRIES, SITE_DAILY } from "@/lib/questions";
 import { readingsLimit } from "@/lib/allowance";
 import { memberKey } from "@/lib/member-key";
@@ -43,9 +43,11 @@ export async function search(form: FormData) {
   if (!("link" in asked)) redirect(asked.words ? `/?q=${encodeURIComponent(asked.words)}` : "/");
   const q = asked.link;
 
+  // The address is only parsed here. Its name is looked up (DNS) only for a signed-in person about to add it, so a
+  // visitor cannot make the server look up names (the security audit).
   let url: URL;
   try {
-    url = new URL(cleanAddress((await checkedUrl(q)).toString()));
+    url = new URL(cleanAddress(plainUrl(q).toString()));
   } catch {
     redirect("/?problem=address");
   }
@@ -60,6 +62,11 @@ export async function search(form: FormData) {
 
   const viewer = await getViewer();
   if (!viewer) redirect("/sign-in?problem=needed");
+  try {
+    await checkedUrl(url.toString());
+  } catch {
+    redirect("/?problem=address");
+  }
   const slug = slugFor(url);
   // A member's links are counted by their email's key. Without the key's secret, nothing is counted loosely: the link
   // is refused (the PO, 27 Dec 2026).
@@ -182,12 +189,14 @@ export async function pasteOwn(form: FormData) {
   const db = serverClient();
   const { data: doc } = await db
     .from("documents")
-    .select("id, slug, url, created_by, site_refused, error, refusal_reason")
+    .select("id, slug, url, industry, created_by, site_refused, error, refusal_reason")
     .eq("id", String(form.get("id") ?? ""))
     .maybeSingle();
   // An admin pastes in /admin instead. A page whose site blocks our reader may be pasted by anyone signed in, and becomes
   // theirs (the PO, 22 Dec 2026).
   if (!doc || viewer.isAdmin || (doc.created_by !== viewer.id && !doc.site_refused)) redirect("/");
+  // A Gambling or Adult page is pasted only by someone who ticked 18 or over, as only they may see it (the security audit).
+  if (isSignedInOnly(doc.industry) && !seesAdult(viewer)) redirect(`/d/${doc.slug}`);
   // A site that reserves its text from machine reading is never pasted (the PO, 23 Dec 2026).
   if (leftOut(doc.url) || reservesText(doc)) redirect(`/d/${doc.slug}?problem=closed`);
   const text = String(form.get("text") ?? "").trim();

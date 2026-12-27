@@ -29,7 +29,7 @@ beforeEach(() => Object.assign(state, { held: {}, inserts: [], updates: [], read
 
 describe("a home page link (22 Dec 2026)", () => {
   it("reads the site's terms and privacy policy for the person who added it, and opens the terms", async () => {
-    const done = await followLinks(db as never, "home", { terms: "https://shop.test/terms", privacy: "https://shop.test/privacy" }, read);
+    const done = await followLinks(db as never, "home", { terms: "https://shop.test/terms", privacy: "https://shop.test/privacy" }, read, async () => true);
     expect(done).toBe(true);
     // With the person's key too, so the pages count as theirs after their account is gone (27 Dec 2026).
     expect(state.inserts.map((r) => [r.url, r.created_by, r.member_key, r.status])).toEqual([
@@ -51,6 +51,24 @@ describe("a home page link (22 Dec 2026)", () => {
   it("opens the privacy policy when there are no terms", async () => {
     await followLinks(db as never, "home", { terms: null, privacy: "https://shop.test/privacy" }, read);
     expect(state.updates[0]).toMatchObject({ same_as: "new-1" });
+  });
+
+  it("reads only the terms when one more reading does not fit (the security audit)", async () => {
+    const asked: unknown[] = [];
+    const room = async (owner: unknown) => (asked.push(owner), false);
+    expect(await followLinks(db as never, "home", { terms: "https://shop.test/terms", privacy: "https://shop.test/privacy" }, read, room)).toBe(true);
+    expect(state.inserts.map((r) => r.url)).toEqual(["https://shop.test/terms"]);
+    expect(state.reads).toEqual([["new-1", "https://shop.test/terms"]]);
+    expect(asked).toEqual([{ created_by: "tester", member_key: "tester-key" }]);
+  });
+
+  it("asks nothing when the first page is one we hold", async () => {
+    state.held["https://shop.test/terms"] = { id: "t1", slug: "shop-terms" };
+    const room = async () => {
+      throw new Error("not asked");
+    };
+    await followLinks(db as never, "home", { terms: "https://shop.test/terms", privacy: "https://shop.test/privacy" }, read, room);
+    expect(state.reads).toEqual([["new-1", "https://shop.test/privacy"]]);
   });
 
   it("does nothing when nothing was found", async () => {

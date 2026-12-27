@@ -548,7 +548,7 @@ async function progress(doc: { id: string; slug: string; url: string; status: st
   if (failed && doc.site_refused && countsAsView(await headers(), admin, { awaiting_check: false })) after(() => countView(doc.id));
     return (
       <div className="waiting">
-        {!failed && <Live id={doc.id} />}
+        {!failed && <Live />}
         {/* A reading that waits for the AI's spending limit says so, rather than seem stuck (26 Dec 2026). */}
         <h1>{failed ? "We could not read this one" : waiting ? WAIT_LIST.title : "Reading the small print"}</h1>
         {!failed && <div className="pulse" />}

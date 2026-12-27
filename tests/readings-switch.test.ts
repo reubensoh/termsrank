@@ -30,6 +30,8 @@ const state = vi.hoisted(() => ({
   made: "doc-1" as string | null,
   // Set to make an update not hold, as a paste's "reading" mark did not on 26 Dec 2026.
   markFails: false,
+  // Addresses whose name was looked up (DNS).
+  lookups: [] as string[],
 }));
 
 vi.mock("next/navigation", () => ({
@@ -43,7 +45,8 @@ vi.mock("@/lib/run-reading", () => ({ runReading: vi.fn() }));
 // The address we hold is the one the test sets (the repeat check's own rules are tested in repeats.test.ts).
 vi.mock("@/lib/repeats", async (real) => ({ ...(await real<typeof import("@/lib/repeats")>()), findByAddress: async () => state.existing }));
 vi.mock("@/lib/fetch-doc", () => ({
-  checkedUrl: async (raw: string) => new URL(raw),
+  plainUrl: (raw: string) => new URL(raw),
+  checkedUrl: async (raw: string) => (state.lookups.push(raw), new URL(raw)),
   countWords: (t: string) => t.split(/\s+/).filter(Boolean).length,
 }));
 vi.mock("@/lib/supabase/server", () => {
@@ -174,8 +177,21 @@ describe("with readings on", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   it("a signed-out visitor with a new link is asked to sign in, as before", async () => {
+    state.lookups = [];
     expect(await landing(search(form({ q: "https://example.com/terms" })))).toBe("/sign-in?problem=needed");
     expect(state.writes).toEqual([]);
+    // No name is looked up for someone not signed in (the security audit).
+    expect(state.lookups).toEqual([]);
+  });
+
+  it("a signed-in member's new link is looked up before it is added", async () => {
+    state.lookups = [];
+    state.calls = [];
+    state.viewer = { id: "u2", email: "member@example.test", isAdmin: false };
+    await landing(search(form({ q: "https://example.com/terms" })));
+    expect(state.lookups).toEqual(["https://example.com/terms"]);
+    state.calls = [];
+    state.payloads = [];
   });
 
   it("an admin's paste marks the document as being read before its page opens (21 Dec 2026)", async () => {
