@@ -24,6 +24,7 @@ const state = vi.hoisted(() => ({
   sameText: null as null | { id: string; slug: string },
   moved: null as null | { id: string; slug: string },
   page: {} as Record<string, unknown>,
+  industryBy: null as null | string,
   kindBy: null as null | string,
 }));
 vi.mock("@/lib/repeats", async (real) => ({
@@ -107,7 +108,7 @@ vi.mock("@/lib/supabase/server", () => ({
       select: () => {
         const q = {
           eq: () => q,
-          maybeSingle: async () => ({ data: table === "documents" ? { industry: state.before, kind_by: state.kindBy } : null }),
+          maybeSingle: async () => ({ data: table === "documents" ? { industry: state.before, industry_by: state.industryBy, kind_by: state.kindBy } : null }),
           then: (ok: (v: unknown) => void) => ok({ data: state.published }),
         };
         return q;
@@ -148,7 +149,7 @@ const read = () => runReading("doc-1", "https://shop.test/terms", "pasted text")
 beforeEach(() => {
   Object.assign(follow, { calls: [], result: true });
   Object.assign(facts, { kind: "main", fails: false, given: [] });
-  Object.assign(state, { before: null, answer: "Other", publicBody: false, raised: false, fail: false, limit: false, refuse: false, home: false, saveFails: false, drawFails: false, sequence: [], readCalls: 0, failAfter: null, published: [], calls: [], sameText: null, moved: null, page: {}, kindBy: null });
+  Object.assign(state, { before: null, answer: "Other", publicBody: false, raised: false, fail: false, limit: false, refuse: false, home: false, saveFails: false, drawFails: false, sequence: [], readCalls: 0, failAfter: null, published: [], calls: [], sameText: null, moved: null, page: {}, kindBy: null, industryBy: null });
 });
 
 describe("saving a reading", () => {
@@ -271,6 +272,24 @@ describe("reading a document again", () => {
     expect(saved().industry).toBe("Other");
   });
 
+  // 28 Dec 2026: an industry a person chose in /admin sticks, so a correction out of Government holds.
+  it("keeps an industry a person chose, whatever the reader says", async () => {
+    state.before = "Finance";
+    state.industryBy = "person";
+    state.publicBody = true;
+    await runReading("doc-1", "https://www.agency.gov.sg/terms", "pasted text");
+    expect(saved().industry).toBe("Finance");
+  });
+
+  it("keeps a person's choice in the database too, and records it from /admin", () => {
+    const sql = readFileSync("supabase/migrations/20261228010000_industry_by.sql", "utf8");
+    expect(sql).toContain("add column if not exists industry_by text");
+    expect(sql.indexOf("when d.industry_by = 'person' then d.industry")).toBeLessThan(sql.indexOf("in ('government', 'held') then d.industry"));
+    const actions = readFileSync("app/actions.ts", "utf8");
+    const at = actions.indexOf("export async function setIndustry");
+    expect(actions.slice(at, actions.indexOf("\n}\n", at))).toContain('industry_by: "person"');
+  });
+
   it("checks the same person-only industries in the database, under the row lock", () => {
     const sql = readFileSync("supabase/migrations/20261217160000_launch.sql", "utf8");
     const list = sql.match(/in \(([^)]*)\) then d\.industry/)![1];
@@ -279,6 +298,20 @@ describe("reading a document again", () => {
 });
 
 describe("a public body's own document", () => {
+  // The PO, 28 Dec 2026: from a government web address it goes straight to Government; from anywhere else it is Held.
+  it("goes to Government from a government web address", async () => {
+    state.publicBody = true;
+    state.answer = "Gambling";
+    await runReading("doc-1", "https://www.agency.gov.sg/terms", "pasted text");
+    expect(saved().industry).toBe("Government");
+  });
+
+  it("is Held from a lookalike address", async () => {
+    state.publicBody = true;
+    await runReading("doc-1", "https://www.gov-sg.com/terms", "pasted text");
+    expect(saved().industry).toBe("Held");
+  });
+
   it("is Held, and the reader's industry is never stored", async () => {
     state.publicBody = true;
     state.answer = "Gambling";

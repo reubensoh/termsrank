@@ -284,7 +284,8 @@ describe("the admin industry tag", () => {
     state.viewer = { id: "admin", isAdmin: true };
     await expect(setIndustry(form("Government"))).rejects.toMatchObject({ to: "/admin" });
     await expect(setIndustry(form("Gambling"))).rejects.toMatchObject({ to: "/admin" });
-    expect(state.updates).toEqual([{ industry: "Government" }, { industry: "Gambling" }]);
+    // 28 Dec 2026: a person's choice is recorded, so no reading moves it.
+    expect(state.updates).toEqual([{ industry: "Government", industry_by: "person" }, { industry: "Gambling", industry_by: "person" }]);
   });
 });
 

@@ -468,7 +468,8 @@ export async function setIndustry(form: FormData) {
   // Moving a document the system held out of Held is a person's choice: no later finding holds it again.
   const { data: doc } = await db.from("documents").select("held_from").eq("id", id).maybeSingle();
   const released = doc?.held_from != null && industry !== "Held" ? { held_from: null, kind_by: "person" } : {};
-  const { error } = await db.from("documents").update({ industry, ...released }).eq("id", id);
+  // A person's choice sticks: no later reading or change check moves it (28 Dec 2026).
+  const { error } = await db.from("documents").update({ industry, industry_by: "person", ...released }).eq("id", id);
   if (error) redirect("/admin?problem=save");
   after(() => noticeIfLive(db, id));
   // From a document's own page, back to that page (26 Dec 2026).
