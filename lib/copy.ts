@@ -566,6 +566,16 @@ export const NOT_READ_HOME = {
 } as const;
 
 // Signed by the PO, 21 Dec 2026. Documents held as not a main document, shown under the company's main document.
+// PENDING the PO's signature (27 Dec 2026): admins only. An add-on's score with the points it leaves unsaid taken from
+// the documents it names. A preview: never shown to the public or ranked.
+export const ADMIN_PREVIEW = {
+  summary: (alone: string, filled: string) => `Preview: ${alone} alone, ${filled} with what it names.`,
+  note: "Admins only. Never shown to the public or ranked.",
+  head: ["Point", "Its own label", "Used", "From", "Others say"],
+  own: "Its own",
+  differs: (points: string) => `Named documents differ on points ${points}. Read both.`,
+} as const;
+
 // Signed by the PO, 27 Dec 2026: a held document with the documents it names, matched from the reader's own
 // list of other documents that apply. On the held document's page, and on each page it names.
 export const READ_WITH = {
