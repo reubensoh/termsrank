@@ -44,6 +44,10 @@ export const EXPECTED: Record<DocType, number[]> = {
 };
 
 export const MIN_TO_RANK = 4;
+
+// A main document, or one read before kinds were found (28 Dec 2026). Every other kind ranks only on what it answers
+// itself, shows no number when it does not rank, and never moves a median or a parent.
+export const isMain = (d: { kind?: string | null }) => !d.kind || d.kind === "main";
 export const FREE_READINGS = 3; // for each person, in total, unless an admin sets theirs
 export const SITE_DAILY = 50; // new links a day from everyone but admins (the security audit, finding 4)
 export const PASTE_TRIES = 3; // for each failed link

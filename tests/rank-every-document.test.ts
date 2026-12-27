@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ADDS_TO, METHOD_SCOPE } from "@/lib/copy";
-import { isMain, medianFrom, splitLeagues, type Scored } from "@/lib/league";
+import { isMain, kindOrTitle, medianFrom, shownScore, splitLeagues, type Scored } from "@/lib/league";
+import { shareOf } from "@/lib/share";
 import { parentTable } from "@/lib/parents";
 import { score, type Label } from "@/lib/questions";
 
@@ -89,8 +90,40 @@ describe("ranking every document (28 Dec 2026)", () => {
     expect(page).not.toMatch(/<Named(By)? /);
   });
 
+  // Legal's two gaps, closed before merge (28 Dec 2026).
+  it("shows no number for a document that is not main and not ranked, anywhere", () => {
+    expect(shownScore({ kind: "rules", score: { value: 25, ranked: false } })).toBeNull();
+    expect(shownScore({ kind: "add_on", score: { value: 75, ranked: true } })).toBe("75.0");
+    expect(shownScore({ kind: "main", score: { value: 25, ranked: false } })).toBe("25.0");
+    const card = { slug: "s", company: "Sample", title: "Acceptable Use Policy", status: "done", industry: "Other", awaiting_check: false, doc_type: "terms", read_at: "2026-12-28T00:00:00Z", effective_on: null };
+    expect(shareOf({ ...card, kind: "rules", points: pts(["C", "N", "X", "X", "X", "X", "X", "X"]) })).toBeNull();
+    expect(shareOf({ ...card, kind: "rules", points: pts(["C", "N", "R", "CC", "X", "X", "X", "X"]) })).not.toBeNull();
+    expect(shareOf({ ...card, kind: "main", points: pts(["C", "N", "X", "X", "X", "X", "X", "X"]) })).not.toBeNull();
+    const page = readFileSync("app/d/[slug]/page.tsx", "utf8");
+    expect(page).toContain("const noNumber = !isMain(doc) && !s.ranked;");
+    expect(page).toContain("{ADDS_TO.tooFew}");
+    expect(ADDS_TO.tooFew).toBe("It answers too few points on its own to rank.");
+    const home = readFileSync("app/page.tsx", "utf8");
+    expect(home).not.toContain("<strong className=\"num\">{d.score.value.toFixed(1)}</strong>");
+  });
+
+  it("never lets an extra document pass for a company's main terms", () => {
+    expect(kindOrTitle({ kind: "add_on", title: "Supplemental Terms of Service", doc_type: "terms" })).toBe("Supplemental Terms of Service");
+    expect(kindOrTitle({ kind: "main", title: "Facebook Terms", doc_type: "terms" })).toBe("Terms of service");
+    expect(kindOrTitle({ kind: null, title: null, doc_type: "privacy" })).toBe("Privacy policy");
+    const home = readFileSync("app/page.tsx", "utf8");
+    expect(home).not.toMatch(/kindWords\(d\.doc_type\), d\.applies_to/);
+    expect(home).not.toMatch(/line: `\$\{flagsOf\(d\.applies_to\)\.length \? kindWords/);
+    expect(readFileSync("app/d/[slug]/card/route.tsx", "utf8")).toContain("kind: kindOrTitle(doc)");
+    // Every document its text names, linked only when we hold it.
+    const shown = readFileSync("lib/sub-shown.ts", "utf8");
+    expect(shown).toContain("const label = m.doc ? labelOf(m.doc) : m.name;");
+    expect(readFileSync("app/d/[slug]/page.tsx", "utf8")).toContain("{d.slug ? <Link href={`/d/${d.slug}`}>{d.label}</Link> : d.label}");
+  });
+
   it("says so on the method page", () => {
-    expect(METHOD_SCOPE).toContain("Extra terms rank if they answer 4 points on their own.");
+    expect(METHOD_SCOPE).toContain("Extra terms rank if they answer 4 points themselves.");
     expect(METHOD_SCOPE.join(" ")).not.toMatch(/main terms and privacy policy|not ranked/);
+    expect(readFileSync("app/method/page.tsx", "utf8")).toContain("A main document needs {MIN_TO_RANK} marked points to be ranked.");
   });
 });

@@ -1,7 +1,9 @@
 import { medianScore } from "./rounding";
 import { clarity, isMeasures } from "./clarity";
 import { replacedIds } from "./replaces";
-import { score, VALUE, type DocType, type Label } from "./questions";
+import { isMain, score, VALUE, type DocType, type Label } from "./questions";
+
+export { isMain };
 import { isUpcoming } from "./dates";
 import { seesAdult, showable } from "./industries";
 import { getViewer, publicClient, visitorClient } from "./supabase/server";
@@ -61,9 +63,8 @@ export const byName = (a: Scored, b: Scored) =>
 // Rounded to one decimal in whole tenths, so an exact half always rounds up (lib/rounding.ts).
 export const medianOf = medianScore;
 
-// A main document, or one read before kinds were found. Medians, group figures and the parent table count these only
-// (28 Dec 2026), so a company's add-ons never pull its own figures down or count it twice.
-export const isMain = (d: { kind?: string | null }) => !d.kind || d.kind === "main";
+// Medians, group figures and the parent table count main documents only (28 Dec 2026), so a company's add-ons never pull
+// its own figures down or count it twice.
 export function medianFrom(rows: { kind?: string | null; score: { value: number } }[]) {
   const main = rows.filter(isMain);
   return main.length >= MIN_FOR_MEDIAN ? medianOf(main.map((d) => d.score.value)) : null;
@@ -154,6 +155,16 @@ export function leagueFrom(data: LeagueRow[], adult: boolean) {
 }
 
 export const kindWords = (t: DocType) => (t === "privacy" ? "Privacy policy" : "Terms of service");
+
+// What a list calls a document: its kind for a main one, and its own title for any other, so extra terms never pass
+// for a company's main terms (28 Dec 2026).
+export const kindOrTitle = (d: { kind?: string | null; title: string | null; doc_type: DocType }) =>
+  isMain(d) ? kindWords(d.doc_type) : d.title?.trim() || kindWords(d.doc_type);
+
+// The number a list shows: none for a document that is not main and not ranked (28 Dec 2026). Its silent points would
+// make a low number that says nothing about the company's deal.
+export const shownScore = (d: { kind?: string | null; score: { value: number; ranked: boolean } }) =>
+  isMain(d) || d.score.ranked ? d.score.value.toFixed(1) : null;
 
 export function ordinal(n: number) {
   const s = ["th", "st", "nd", "rd"],

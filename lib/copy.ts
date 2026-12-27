@@ -342,7 +342,7 @@ export const ADMIN_HELD_KIND = {
 // signature (legal's meaning, the CMO's pass). The last, signed by the PO on 28 Dec 2026, says how a document joins
 // the Government group; lib/gov-address.ts keeps to it.
 export const METHOD_SCOPE = [
-  "Extra terms rank if they answer 4 points on their own.",
+  "Extra terms rank if they answer 4 points themselves.",
   "The median counts main documents only.",
   "So does the Parent companies table.",
   "That way a company's extra terms never count twice.",
@@ -660,6 +660,8 @@ export const ADMIN_BUNDLE = {
 export const ADDS_TO = {
   line: (names: string) => `These terms add to ${names}.`,
   together: "Read them together.",
+  // A document that is not main and answers fewer than 4 points itself: no number, in its place this line.
+  tooFew: "It answers too few points on its own to rank.",
 } as const;
 
 // Signed by the PO, 27 Dec 2026: a held document with the documents it names, matched from the reader's own

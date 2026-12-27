@@ -124,6 +124,7 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
   const type = doc.doc_type as DocType;
   const points = (doc.points as { n: number; label: Label; finding: string; quotes: Quote[] }[]).sort((a, b) => a.n - b.n);
   const s = score(type, points, VALUE, isMain(doc));
+  const noNumber = !isMain(doc) && !s.ranked;
   const measures = await measuresOf(doc);
   const clear = measures ? clarity(measures) : null;
   const share = shareOf(doc);
@@ -184,9 +185,9 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
             <b>
               {addsPre}
               {addsToList.map((d, j) => (
-                <Fragment key={d.slug}>
+                <Fragment key={d.label}>
                   {j > 0 && (j === addsToList.length - 1 ? " and " : ", ")}
-                  <Link href={`/d/${d.slug}`}>{d.label}</Link>
+                  {d.slug ? <Link href={`/d/${d.slug}`}>{d.label}</Link> : d.label}
                 </Fragment>
               ))}
               {addsPost}
@@ -263,21 +264,28 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
       <section className="band">
         <div>
           <p className="score-head">{MAIN_SCORE}</p>
-          <div className="big num">
-            {s.value.toFixed(1)}
-            <small> / 100</small>
-            <div className="bar">
-              <i style={{ width: `${s.value}%` }} />
-              {median != null && <u style={{ left: `${median}%` }} />}
+          {/* A document that is not main and not ranked shows no number (28 Dec 2026): its silent points would make a
+              low score that says nothing about the company's deal. */}
+          {noNumber ? (
+            <p className="scored too-few">{ADDS_TO.tooFew}</p>
+          ) : (
+            <div className="big num">
+              {s.value.toFixed(1)}
+              <small> / 100</small>
+              <div className="bar">
+                <i style={{ width: `${s.value}%` }} />
+                {median != null && <u style={{ left: `${median}%` }} />}
+              </div>
             </div>
-          </div>
-          {/* Every complete reading is ranked (see tests/ranking.test.ts), so a missing place means missing points. */}
+          )}
+          {/* A main document is ranked whenever its reading is complete (tests/ranking.test.ts); a document that is not
+              main is ranked when it answers 4 points itself. A missing place means too few points. */}
           {place ? (
             <p className="rank">
               <b>{rankedLine(ordinal(place), league.rows.length, key)}</b>
             </p>
           ) : null}
-          {median != null && <p className="scored">{industryMedianLine(median)}</p>}
+          {median != null && !noNumber && <p className="scored">{industryMedianLine(median)}</p>}
         </div>
         {clear && (
           <div className="clar">
