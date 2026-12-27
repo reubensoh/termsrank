@@ -33,6 +33,24 @@ describe("delete with account", () => {
     expect(actions).toContain('if (!gone) redirect("/account?problem=delete-failed#data");');
   });
 
+  it("refuses with no key, so the account stays and no used reading is lost", async () => {
+    const { db, calls } = fakeDb();
+    await expect(deleteUnseen(db, { id: "u1", email: "someone@example.com" }, "")).rejects.toThrow("No member key");
+    expect(calls).toHaveLength(0);
+    expect(SQL).toContain("if p_key is null then\n    raise exception 'no member key';");
+  });
+
+  it("gives documents added before keys the owner's key first, so those that stay keep counting", () => {
+    expect(SQL).toContain("update public.documents set member_key = p_key where created_by = p_owner and member_key is null;");
+  });
+
+  it("stops the nightly sweep when no members are listed", async () => {
+    const { db, calls } = fakeDb([]);
+    expect(await deleteOrphans(db, SECRET)).toBeNull();
+    expect(calls).toHaveLength(0);
+    expect(SQL).toContain("if p_live_keys is null or cardinality(p_live_keys) = 0 then");
+  });
+
   it("sweeps orphans with every live member's key, and does nothing without the secret", async () => {
     const { db, calls } = fakeDb([{ email: "a@example.com" }, { email: "b@example.com" }, {}]);
     expect(await deleteOrphans(db, SECRET)).toBe(2);
@@ -51,7 +69,7 @@ describe("delete with account", () => {
 
   it("skips shared documents, another member's paste, and orphans with no key", () => {
     expect(SQL.match(/and not exists \(select 1 from public\.documents o where o\.same_as = d\.id\)/g)).toHaveLength(2);
-    expect(SQL).toContain("and (d.member_key is null or d.member_key = p_key)");
+    expect(SQL).toContain("      and d.member_key = p_key\n");
     expect(SQL).toContain("where d.created_by is null\n      and d.member_key is not null");
   });
 
@@ -66,12 +84,14 @@ describe("delete with account", () => {
 
   it("a paste tried again after the AI answered counts each try", () => {
     expect(SQL).toContain("if spent.ai_used and spent.member_key is not null then");
+    expect(SQL).toContain("values (spent.member_key, spent.created_at);");
     expect(SQL).toContain("member_key = p_key, ai_used = false");
   });
 
   it("says so on the account page and in the privacy notice (PENDING the PO's signature)", () => {
     expect(ACCOUNT_PAGE.deleteLines).toContain("Published documents you added stay on the site.");
     expect(ACCOUNT_PAGE.deleteLines).toContain("Readings only you can see are deleted.");
-    expect(JSON.stringify(privacyNotice(LEGAL_FACTS))).toContain("Deleting your account deletes readings only you can see.");
+    const notice = JSON.stringify(privacyNotice(LEGAL_FACTS));
+    expect(notice).toContain('"Deleting your account deletes readings only you can see.","We still keep the scrambled email for its two years."');
   });
 });

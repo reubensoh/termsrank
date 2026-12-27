@@ -7,8 +7,11 @@ import { memberKey } from "./member-key";
 // so free readings never restart with a new account.
 
 // Before the account goes. A failure stops the deletion, so nothing is left behind unseen with no owner.
-export async function deleteUnseen(db: SupabaseClient, viewer: { id: string; email: string }) {
-  const { data, error } = await db.rpc("delete_unseen", { p_owner: viewer.id, p_key: memberKey(viewer.email) });
+// With no key (the secret missing), it refuses: the used readings could not be kept.
+export async function deleteUnseen(db: SupabaseClient, viewer: { id: string; email: string }, secret = process.env.MEMBER_KEY_SECRET) {
+  const key = memberKey(viewer.email, secret);
+  if (!key) throw new Error("No member key");
+  const { data, error } = await db.rpc("delete_unseen", { p_owner: viewer.id, p_key: key });
   if (error) throw new Error(`Delete unseen failed: ${error.message}`);
   return (data as number | null) ?? 0;
 }
@@ -27,6 +30,8 @@ export async function deleteOrphans(db: SupabaseClient, secret = process.env.MEM
     }
     if (data.users.length < 1000) break;
   }
+  // A safety stop: with no members listed, every unseen document would look orphaned.
+  if (!keys.length) return null;
   const { data, error } = await db.rpc("delete_orphans", { p_live_keys: keys });
   if (error) throw new Error(`Delete orphans failed: ${error.message}`);
   return (data as number | null) ?? 0;

@@ -66,6 +66,7 @@ export const privacyNotice = (f: LegalFacts): Section[] => [
       "We delete it two years after the document was added.",
       // PENDING the PO's signature (28 Dec 2026).
       "Deleting your account deletes readings only you can see.",
+      "We still keep the scrambled email for its two years.",
       "If you paste a document's text, we keep it.",
       // Signed by the PO, 22 Dec 2026.
       "We keep whether you ticked 18 or over, and when.",

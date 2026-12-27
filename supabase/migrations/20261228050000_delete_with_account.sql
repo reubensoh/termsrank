@@ -6,11 +6,12 @@
 -- 2. dispute_hold marks a document no deletion may touch while a dispute is open. Server only, set by the PO.
 -- 3. delete_unseen deletes what one owner added that the public cannot see at that moment: held, waiting for a check,
 --    or not read. Its text, kept readings, trials, views and queue row go with it. It skips a document another
---    reading points to (same_as), one on a dispute hold, and one whose reading someone else's paste spent.
+--    reading points to (same_as), one on a dispute hold, and one whose reading someone else's paste spent. With no
+--    key it refuses. Documents added before keys existed take the owner's key first, so those that stay keep counting.
 -- 4. delete_orphans does the same for documents left by accounts deleted before this step, given the keys of every
---    account that still exists. The nightly job runs it.
+--    account that still exists. The nightly job runs it. An empty list stops it.
 -- 5. A paste tried again after the AI was used counts each try (the security audit, L2): the earlier try is kept in
---    used_readings before the document is reset.
+--    used_readings, dated when the document was added, before the document is reset.
 begin;
 
 create table if not exists public.used_readings (
@@ -52,17 +53,24 @@ begin
   if p_owner is null then
     raise exception 'no owner';
   end if;
-  perform pg_advisory_xact_lock(hashtextextended(coalesce(p_key, p_owner::text), 0));
+  -- No key, no deletion: the used readings could not be kept, so the account stays.
+  if p_key is null then
+    raise exception 'no member key';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended(p_key, 0));
+  -- Documents added before keys existed take the owner's key now, so the ones that stay keep counting after the
+  -- account goes, and free readings never restart.
+  update public.documents set member_key = p_key where created_by = p_owner and member_key is null;
   with doomed as (
     select d.id, d.created_at, d.status, d.ai_used
     from public.documents d
     where d.created_by = p_owner
       and public.unseen_doc(d)
-      and (d.member_key is null or d.member_key = p_key)
+      and d.member_key = p_key
       and not exists (select 1 from public.documents o where o.same_as = d.id)
   ), kept as (
     insert into public.used_readings (member_key, used_at)
-    select p_key, created_at from doomed where p_key is not null and (status <> 'failed' or ai_used)
+    select p_key, created_at from doomed where status <> 'failed' or ai_used
   )
   delete from public.documents d using doomed where d.id = doomed.id;
   get diagnostics gone = row_count;
@@ -80,7 +88,8 @@ as $$
 declare
   gone int;
 begin
-  if p_live_keys is null then
+  -- A safety stop: an empty list would make every member's unseen documents look orphaned.
+  if p_live_keys is null or cardinality(p_live_keys) = 0 then
     raise exception 'no live keys';
   end if;
   with doomed as (
@@ -172,7 +181,8 @@ begin
     return 'closed';
   end if;
   if spent.ai_used and spent.member_key is not null then
-    insert into public.used_readings (member_key, used_at) values (spent.member_key, now());
+    -- The date the document was added, so the key is kept no longer than the privacy notice says.
+    insert into public.used_readings (member_key, used_at) values (spent.member_key, spent.created_at);
   end if;
   update public.documents
   set status = 'reading', error = null, awaiting_check = true, paste_count = paste_count + 1, member_key = p_key, ai_used = false
