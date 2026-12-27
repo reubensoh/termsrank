@@ -5,6 +5,7 @@ import { isHidden } from "./industries";
 import { leftOut } from "./left-out";
 import { replacementOf } from "./replacement-of";
 import { runReading } from "./run-reading";
+import { siteLinksTo } from "./site-links";
 import { serverClient } from "./supabase/server";
 
 // The change check (the PO, 22 Dec 2026, no cap for now: the spend is watched instead). Once a day, a seventh of the
@@ -39,7 +40,16 @@ export function changedSentences(before: string, after: string) {
   return n;
 }
 
-type Doc = { id: string; url: string; industry: string | null; paste_count: number; site_refused: boolean | null; reading_started_at: string | null };
+type Doc = {
+  id: string;
+  url: string;
+  industry: string | null;
+  paste_count: number;
+  site_refused: boolean | null;
+  reading_started_at: string | null;
+  created_by?: string | null;
+  member_key?: string | null;
+};
 export const mayCheck = (d: Doc) => d.paste_count === 0 && !d.site_refused && !isHidden(d.industry) && !leftOut(d.url) && !busyNow(d);
 
 export type CheckResult = { due: number; checked: number; changed: number; failed: number };
@@ -49,10 +59,14 @@ export async function runChangeCheck(now = new Date(), clock = () => Date.now())
   const db = serverClient();
   const { data, error } = await db
     .from("documents")
-    .select("id, url, industry, paste_count, site_refused, reading_started_at")
+    .select("id, url, industry, paste_count, site_refused, reading_started_at, created_by, member_key")
     .eq("status", "done")
     .eq("awaiting_check", false);
   if (error) throw new Error(`Change check failed: ${error.message}`);
+  const { data: admins } = await db.from("admins").select("user_id");
+  const isAdmin = new Set((admins ?? []).map((a) => a.user_id));
+  // A member's link, not an admin's: its new version is published on its own only if the site still links to it.
+  const members = (d: Doc) => !!d.member_key || (!!d.created_by && !isAdmin.has(d.created_by));
   const due = (data ?? []).filter((d) => mayCheck(d) && dueOn(d.id, now));
   const result: CheckResult = { due: due.length, checked: 0, changed: 0, failed: 0 };
 
@@ -65,7 +79,11 @@ export async function runChangeCheck(now = new Date(), clock = () => Date.now())
       // A newer version replaces this one: its page holds that version now.
       if (await replacementOf(db, d.id)) return;
       result.changed++;
-      await runReading(d.id, d.url, page.text, { again: true, changed: true });
+      // The page changed. If a member added it and its site no longer links to it, the new version waits for a person
+      // instead of going live (the PO, 27 Dec 2026): the page may now hold someone else's words.
+      const hold = members(d) && !(await siteLinksTo(page.url || d.url));
+      if (hold) console.log("change check: no longer linked from its site, held", d.url);
+      await runReading(d.id, d.url, page.text, { again: true, changed: true, ...(hold ? { awaiting: true } : {}) });
     } catch (e) {
       result.failed++;
       console.error("change check", d.url, e);

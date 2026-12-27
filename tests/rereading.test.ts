@@ -44,6 +44,11 @@ vi.mock("@/lib/follow-links", () => ({
     return follow.result;
   },
 }));
+// Whether the site links to the page (the PO, 27 Dec 2026). No site is fetched.
+const links = vi.hoisted(() => ({ yes: true, asked: [] as string[] }));
+vi.mock("@/lib/site-links", () => ({
+  siteLinksTo: async (url: string) => (links.asked.push(url), links.yes),
+}));
 vi.mock("@/lib/readings-switch", () => ({ readingsOn: () => true, READINGS_OFF: "off" }));
 vi.mock("@/lib/fetch-doc", () => ({ fetchDocument: async () => {
     if (state.refuse) throw new SiteRefused("The site refused our reader.");
@@ -199,6 +204,24 @@ describe("a link a visitor added", () => {
   it("publishes a site nobody has published when the name is the site's own address (22 Dec 2026)", async () => {
     await runReading("doc-1", "https://getsample.test/terms", "pasted text", { named: true });
     expect(saved()).toMatchObject({ company: "Sample", awaiting_check: false });
+  });
+
+  // The security audit, finding 2 (27 Dec 2026): a page anyone can post on a big site, such as a forum post.
+  it("waits for a person when the site itself does not link to the page, even under a known name", async () => {
+    state.published = [live("https://www.shop.test/privacy", "Shop Ltd")];
+    links.yes = false;
+    await runReading("doc-1", "https://forum.shop.test/thread/1", "pasted text", { named: true });
+    expect(saved()).toMatchObject({ company: "Shop Ltd", awaiting_check: true });
+    links.yes = true;
+  });
+
+  it("asks the site only for a member's link, and not for a page its home page led us to", async () => {
+    links.asked = [];
+    await runReading("doc-1", "https://getsample.test/terms", "pasted text", { named: true, followed: true });
+    await runReading("doc-1", "https://getsample.test/terms", "pasted text");
+    expect(links.asked).toEqual([]);
+    await runReading("doc-1", "https://getsample.test/terms", "pasted text", { named: true });
+    expect(links.asked).toHaveLength(1);
   });
 
   it("waits for a person on a host where anyone can publish, whoever else is published there", async () => {

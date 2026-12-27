@@ -9,7 +9,8 @@ type Db = ReturnType<typeof serverClient>;
 // already used (the PO, 22 Dec 2026). A page we hold already is not read again. The home page's own link then opens
 // the terms, or the privacy policy when there are no terms, like any repeat.
 export async function followLinks(db: Db, documentId: string, found: Found, read: (id: string, url: string) => Promise<void>) {
-  const { data: from } = await db.from("documents").select("created_by").eq("id", documentId).maybeSingle();
+  // The pages found carry the same person and the same key, so they count as theirs after their account is gone too.
+  const { data: from } = await db.from("documents").select("created_by, member_key").eq("id", documentId).maybeSingle();
   const targets: { id: string; url: string; fresh: boolean }[] = [];
   for (const url of [found.terms, found.privacy]) {
     if (!url) continue;
@@ -20,7 +21,7 @@ export async function followLinks(db: Db, documentId: string, found: Found, read
     }
     const { data: row } = await db
       .from("documents")
-      .insert({ slug: slugFor(new URL(url)), url, company: new URL(url).hostname.replace(/^www\./, ""), created_by: from?.created_by ?? null, status: "queued" })
+      .insert({ slug: slugFor(new URL(url)), url, company: new URL(url).hostname.replace(/^www\./, ""), created_by: from?.created_by ?? null, member_key: from?.member_key ?? null, status: "queued" })
       .select("id")
       .single();
     if (row) targets.push({ id: row.id, url, fresh: true });
