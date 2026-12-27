@@ -566,7 +566,7 @@ export const NOT_READ_HOME = {
 } as const;
 
 // Signed by the PO, 21 Dec 2026. Documents held as not a main document, shown under the company's main document.
-// PENDING the PO's signature (27 Dec 2026): admins only. An add-on's score with the points it leaves unsaid taken from
+// Signed by the PO, 27 Dec 2026: admins only. An add-on's score with the points it leaves unsaid taken from
 // the documents it names. A preview: never shown to the public or ranked.
 export const ADMIN_PREVIEW = {
   summary: (alone: string, filled: string) => `Preview: ${alone} alone, ${filled} with what it names.`,
