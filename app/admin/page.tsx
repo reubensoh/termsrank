@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ADMIN_SETTLE } from "@/lib/copy";
+import { ADMIN_SETTLE, ADMIN_BUNDLE } from "@/lib/copy";
 import { redirect } from "next/navigation";
 import {
   catchUp as catchUpAction,
@@ -191,6 +191,8 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
         <Link href="/admin/numbers">{ADMIN_NUMBERS.link}</Link>
         {" · "}
         <Link href="/admin/trial">Try the new instructions</Link>
+        {" · "}
+        <Link href="/admin/bundle">{ADMIN_BUNDLE.link}</Link>
         {" · "}
         <Link href="/admin/settle">{ADMIN_SETTLE.link}</Link>
         {" · "}

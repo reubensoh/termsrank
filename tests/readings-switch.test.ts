@@ -84,7 +84,7 @@ vi.mock("@/lib/supabase/server", () => {
   };
 });
 
-const { search, readMany, readPasted } = await import("@/app/actions");
+const { search, readMany, readPasted, runBundleTrial } = await import("@/app/actions");
 
 function form(fields: Record<string, string>) {
   const f = new FormData();
@@ -163,6 +163,13 @@ describe("with readings off", () => {
     state.viewer = { id: "u2", email: "member@example.test", isAdmin: false };
     expect(await landing(readMany(form({ links: "https://a.com/terms" })))).toBe("/");
     expect(await landing(readPasted(form({ url: "https://a.com/terms", text: LONG_TEXT, how: "reader" })))).toBe("/");
+    expect(await landing(runBundleTrial(form({ id: "a" })))).toBe("/");
+  });
+
+  it("the bundle trial reads nothing while readings are off (27 Dec 2026)", async () => {
+    state.viewer = { id: "u1", email: "", isAdmin: true };
+    expect(await landing(runBundleTrial(form({ id: "a" })))).toBe("/admin/bundle?problem=off");
+    expect(state.writes).toEqual([]);
   });
 });
 

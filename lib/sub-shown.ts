@@ -56,7 +56,7 @@ export async function mainOf(company: string): Promise<string | null> {
 
 // What a document is read with (the PO, 27 Dec 2026): the documents a held one names, and the held ones that name it.
 // Only documents the viewer may read are matched or listed, and only their slug and names leave this function.
-const LINK_FIELDS =
+export const LINK_FIELDS =
   "id, slug, company, parent, parent_by, title, doc_type, status, industry, held_from, kind, kind_by, awaiting_check, same_as, read_at, other_docs";
 export type ReadWith = { named: { name: string; slug: string | null; label: string | null }[]; namedBy: { slug: string; label: string }[] };
 export async function readWith(slug: string, adult: boolean): Promise<ReadWith> {
