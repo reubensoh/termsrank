@@ -23,7 +23,7 @@ describe("search", () => {
 
   it("lists documents too unranked to score by name, so a search never says Not read yet for them", () => {
     const home = readFileSync("app/page.tsx", "utf8");
-    expect(home).toContain("const unranked = term ? docs.filter((d) => !d.score.ranked && matches(d)).sort(byName) : [];");
+    expect(home).toContain("const unranked = term ? docs.filter((d) => !isMain(d) && !d.score.ranked && matches(d)).sort(byName) : [];");
     expect(home).toContain("found.length === 0 && unranked.length === 0 && denied.length === 0");
     expect(home).toContain("matchesAll(term, [d.company, d.title, d.industry, d.applies_to, d.url])");
   });

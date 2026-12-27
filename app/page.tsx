@@ -18,6 +18,7 @@ import {
   ordinal,
   industryOf,
   PAGE,
+  isMain,
   placeAll,
   readView,
   visibleRows,
@@ -158,9 +159,10 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         .sort((a, b) => b.score.value - a.score.value || byName(a, b))
     : [];
 
-  // A search finds documents we read that answer too few points to rank, by name and with no number (28 Dec 2026), so
+  // A search finds extra documents we read that answer too few points to rank, by name and with no number (28 Dec 2026), so
   // a search for one never says "Not read yet" and invites a second reading.
-  const unranked = term ? docs.filter((d) => !d.score.ranked && matches(d)).sort(byName) : [];
+  // Extra documents only: a main document left unranked is not short of points for the same reason.
+  const unranked = term ? docs.filter((d) => !isMain(d) && !d.score.ranked && matches(d)).sort(byName) : [];
 
   // A search finds the sites that blocked our reader too, with their paste link (the PO, 23 Dec 2026): a name search
   // that only said "Not read yet" hid a page waiting for a human reader. Every entry this visitor may see, old or new.
