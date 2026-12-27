@@ -1,4 +1,3 @@
-import { Fragment } from "react";
 import Link from "next/link";
 import { after } from "next/server";
 import { headers } from "next/headers";
@@ -151,8 +150,6 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
   const adult = seesAdult(viewer ?? (await getViewer()));
   const subs = await subDocumentsOf(doc.company, adult);
   const addsToList = isMain(doc) ? [] : await addsTo(slug, adult);
-  // The words around the names, so each name can be a link.
-  const [addsPre, addsPost] = ADDS_TO.line("\u0000").split("\u0000");
   const back = key === "consumer-terms" ? "/" : `/?${new URLSearchParams({ ...(key.startsWith("business") ? { for: "business" } : {}), ...(key.endsWith("privacy") ? { kind: "privacy" } : {}) })}`;
 
   return (
@@ -180,8 +177,9 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
         <h1>{doc.company}</h1>
         <p className="kind">{doc.title || kindWords(type)}</p>
         {/* A document that is not a main one says which main documents it adds to (28 Dec 2026). */}
-        {/* Three names or more read as a short lead line and a list (the CMO, 28 Dec 2026). */}
-        {addsToList.length >= 3 && (
+        {/* The documents its own text says also apply, as a lead line and a list (28 Dec 2026). The reader's list says
+            only that they also apply, never which is the main one. */}
+        {addsToList.length > 0 && (
           <div className="dates adds-to">
             <p>
               <b>{ADDS_TO.lead}</b>
@@ -193,21 +191,6 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
             </ul>
             <p>{ADDS_TO.together}</p>
           </div>
-        )}
-        {addsToList.length > 0 && addsToList.length < 3 && (
-          <p className="dates adds-to">
-            <b>
-              {addsPre}
-              {addsToList.map((d, j) => (
-                <Fragment key={d.label}>
-                  {j > 0 && (j === addsToList.length - 1 ? " and " : ", ")}
-                  {d.slug ? <Link href={`/d/${d.slug}`}>{d.label}</Link> : d.label}
-                </Fragment>
-              ))}
-              {addsPost}
-            </b>{" "}
-            {ADDS_TO.together}
-          </p>
         )}
         <a className="src" href={source} rel="noopener nofollow" target="_blank">
           {source}

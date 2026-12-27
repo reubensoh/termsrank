@@ -656,11 +656,11 @@ export const ADMIN_BUNDLE = {
 } as const;
 
 // PENDING the PO's signature (28 Dec 2026, legal's meaning, the CMO's pass): on the page of a document that is not a
-// main one, the main documents its own text names that we have read. Every document is ranked when it says enough.
+// main one, the documents its own text says also apply, one a line, linked where we have read them. The reader's list
+// says only that they also apply, so the line never says which one is the main one. Every document is ranked when it
+// says enough.
 export const ADDS_TO = {
-  line: (names: string) => `These terms add to ${names}.`,
-  // Three names or more: this lead line, then one name a line (the CMO, 28 Dec 2026).
-  lead: "These terms add to:",
+  lead: "It says these also apply:",
   together: "Read them together.",
   // A document that is not main and answers fewer than 4 points itself: no number, in its place this line.
   tooFew: "It answers too few points on its own to rank.",
