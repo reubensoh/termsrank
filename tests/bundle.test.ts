@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 // Made up text and .test hosts only. No model is called.
 vi.mock("@anthropic-ai/sdk", () => ({ default: class {} }));
-const { BUNDLE_RULE, bundlePrompt, checkBundle, withSources } = await import("@/lib/bundle");
+const { BUNDLE_RULE, bundlePrompt, checkBundle, isCut, withSources } = await import("@/lib/bundle");
 
 const addOn = { id: "a", title: "Shop AI Terms", url: "https://shop.test/ai-terms?x=1", text: "These AI terms add to the Shop Terms. We may use your prompts to improve our models unless you opt out." };
 const main = { id: "m", title: "Shop Terms", url: "https://shop.test/terms", text: "Disputes go to binding arbitration and you waive class actions. We may end your account at any time." };
@@ -31,6 +31,20 @@ describe("a bundle reading (27 Dec 2026)", () => {
     expect(out.points.find((p) => p.n === 8)).toMatchObject({ label: "X", finding: "We could not confirm a quote for this point." });
     expect(out.dropped.map((d) => [d.n, d.doc])).toEqual([[8, 1]]);
     expect(out.points.find((p) => p.n === 2)?.label).toBe("X");
+  });
+
+  it("never cuts a document: a bundle too long to read whole is not read", () => {
+    const long = { ...main, text: "a ".repeat(200_001) };
+    expect(isCut([addOn, long])).toBe(true);
+    expect(isCut([addOn, main])).toBe(false);
+    expect(() => bundlePrompt([addOn, long])).toThrow();
+    const whole = { ...main, text: "b ".repeat(150_000) };
+    expect(bundlePrompt([addOn, whole, whole])).toContain("b ".repeat(150_000).trim());
+  });
+
+  it("says the bundle section wins over the one-document lines", () => {
+    expect(BUNDLE_RULE).toContain("Where a rule above assumes there is one document, this section wins.");
+    expect(BUNDLE_RULE).toContain("Never use what you know of a document that is not given.");
   });
 
   it("names the document each quote came from by its id", () => {

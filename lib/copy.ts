@@ -602,6 +602,7 @@ export const ADMIN_BUNDLE = {
   failed: "The bundle reading failed.",
   notYet: "Not read together yet.",
   choose: (n: number) => `Up to ${n} at a time.`,
+  long: (n: number) => `${n} not read: a document is too long to read whole.`,
 } as const;
 
 // Signed by the PO, 27 Dec 2026: a held document with the documents it names, matched from the reader's own

@@ -18,14 +18,14 @@ type Quote = { text: string; section?: string; from?: string | null };
 type BundlePoint = { n: number; label: Label; finding: string; quotes: Quote[] };
 type Row = { document_id: string; points: BundlePoint[] | null; error: string | null; created_at: string };
 
-const PROBLEMS: Record<string, string> = { none: ADMIN_BUNDLE.none, off: ADMIN_BUNDLE.off };
+const PROBLEMS: Record<string, string> = { none: ADMIN_BUNDLE.none, off: ADMIN_BUNDLE.off, long: ADMIN_BUNDLE.long(1) };
 
 // Admins only (the PO, 27 Dec 2026): each add-on read in one call with the documents it names, beside its own labels
 // and the rule's preview. A trial: nothing here is shown to the public or ranked.
 export default async function Page({ searchParams }: PageProps<"/admin/bundle">) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
-  const { problem, started } = await searchParams;
+  const { problem, started, long } = await searchParams;
   const db = serverClient();
   const { data } = await db.from("documents").select(`${LINK_FIELDS}, url, points(n, label)`).eq("status", "done").order("company");
   const docs = (data ?? []) as unknown as Doc[];
@@ -60,6 +60,11 @@ export default async function Page({ searchParams }: PageProps<"/admin/bundle">)
       {typeof started === "string" && (
         <p className="problem" role="status">
           {ADMIN_BUNDLE.started(Number(started))}
+        </p>
+      )}
+      {typeof long === "string" && (
+        <p className="problem" role="status">
+          {ADMIN_BUNDLE.long(Number(long))}
         </p>
       )}
       {addOns.length === 0 && <p>{ADMIN_BUNDLE.noAddOns}</p>}

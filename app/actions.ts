@@ -29,7 +29,7 @@ import { NEXT_VERSION } from "@/lib/reading-next";
 import { loadHeld, payload } from "@/lib/settle-held";
 import { readerOf } from "@/lib/readers";
 import { TRIAL_AT_ONCE } from "@/lib/trial";
-import { BUNDLE_AT_ONCE, BUNDLE_VERSION, bundleOf, readBundle, withSources } from "@/lib/bundle";
+import { BUNDLE_AT_ONCE, BUNDLE_VERSION, bundleOf, isCut, readBundle, withSources } from "@/lib/bundle";
 import { leansOn, type WithPoints } from "@/lib/inherit";
 import { LINK_FIELDS } from "@/lib/sub-shown";
 import { readingsOn } from "@/lib/readings-switch";
@@ -574,8 +574,10 @@ export async function runBundleTrial(form: FormData) {
   const need = [...new Set(bundles.flat().map((d) => d.id))];
   const { data: texts } = await db.from("document_texts").select("document_id, body").in("document_id", need);
   const body = new Map((texts ?? []).map((t) => [t.document_id, t.body as string]));
-  const jobs = bundles.filter((b) => b.every((d) => body.has(d.id)));
-  if (!jobs.length) redirect("/admin/bundle?problem=none");
+  const held = bundles.filter((b) => b.every((d) => body.has(d.id)));
+  // A bundle with a document too long to read whole is not read, so no cut bundle is ever scored.
+  const jobs = held.filter((b) => !isCut(b.map((d) => ({ text: body.get(d.id)! }))));
+  if (!jobs.length) redirect(`/admin/bundle?problem=${held.length ? "long" : "none"}`);
   after(async () => {
     const one = async (b: (typeof jobs)[number]) => {
       const addOn = b[0];
@@ -592,7 +594,7 @@ export async function runBundleTrial(form: FormData) {
     };
     for (let i = 0; i < jobs.length; i += 3) await Promise.all(jobs.slice(i, i + 3).map(one));
   });
-  redirect(`/admin/bundle?started=${jobs.length}`);
+  redirect(`/admin/bundle?started=${jobs.length}${held.length > jobs.length ? `&long=${held.length - jobs.length}` : ""}`);
 }
 
 // Admin: settle the documents read before reading twice, all at once, from the readings already held (the PO, 25 Dec
