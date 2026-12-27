@@ -180,7 +180,21 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
         <h1>{doc.company}</h1>
         <p className="kind">{doc.title || kindWords(type)}</p>
         {/* A document that is not a main one says which main documents it adds to (28 Dec 2026). */}
-        {addsToList.length > 0 && (
+        {/* Three names or more read as a short lead line and a list (the CMO, 28 Dec 2026). */}
+        {addsToList.length >= 3 && (
+          <div className="dates adds-to">
+            <p>
+              <b>{ADDS_TO.lead}</b>
+            </p>
+            <ul>
+              {addsToList.map((d) => (
+                <li key={d.label}>{d.slug ? <Link href={`/d/${d.slug}`}>{d.label}</Link> : d.label}</li>
+              ))}
+            </ul>
+            <p>{ADDS_TO.together}</p>
+          </div>
+        )}
+        {addsToList.length > 0 && addsToList.length < 3 && (
           <p className="dates adds-to">
             <b>
               {addsPre}

@@ -84,6 +84,7 @@ describe("ranking every document (28 Dec 2026)", () => {
   it("says what a document that is not main adds to, from its own text, and no longer lists what to read together", () => {
     expect(ADDS_TO.line("Meta's Terms of Service")).toBe("These terms add to Meta's Terms of Service.");
     expect(ADDS_TO.together).toBe("Read them together.");
+    expect(ADDS_TO.lead).toBe("These terms add to:");
     const page = readFileSync("app/d/[slug]/page.tsx", "utf8");
     expect(page).toContain("isMain(doc) ? [] : await addsTo(slug, adult)");
     expect(page).not.toContain("READ_WITH");
@@ -118,7 +119,9 @@ describe("ranking every document (28 Dec 2026)", () => {
     // Every document its text names, linked only when we hold it.
     const shown = readFileSync("lib/sub-shown.ts", "utf8");
     expect(shown).toContain("const label = m.doc ? labelOf(m.doc) : m.name;");
-    expect(readFileSync("app/d/[slug]/page.tsx", "utf8")).toContain("{d.slug ? <Link href={`/d/${d.slug}`}>{d.label}</Link> : d.label}");
+    const page = readFileSync("app/d/[slug]/page.tsx", "utf8");
+    expect(page).toContain("{d.slug ? <Link href={`/d/${d.slug}`}>{d.label}</Link> : d.label}");
+    expect(page).toContain("addsToList.length >= 3 &&");
   });
 
   it("says so on the method page", () => {

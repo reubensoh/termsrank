@@ -659,6 +659,8 @@ export const ADMIN_BUNDLE = {
 // main one, the main documents its own text names that we have read. Every document is ranked when it says enough.
 export const ADDS_TO = {
   line: (names: string) => `These terms add to ${names}.`,
+  // Three names or more: this lead line, then one name a line (the CMO, 28 Dec 2026).
+  lead: "These terms add to:",
   together: "Read them together.",
   // A document that is not main and answers fewer than 4 points itself: no number, in its place this line.
   tooFew: "It answers too few points on its own to rank.",
