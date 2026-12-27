@@ -5,7 +5,8 @@ import { SITE } from "./copy";
 // "not found" and nothing links to them, so a blank can never show.
 export const LEGAL_FACTS = {
   // Signed by the PO, 22 Dec 2026: the terms' change rule.
-  // Signed by the PO, 27 Dec 2026: the scrambled email lines.
+  // Signed by the PO, 27 Dec 2026: the scrambled email lines, and the voice sweep (the more readings email, the terms'
+  // AI line).
   signed: "27 December 2026", // the latest change. Move it with every change to the words
   company: "Regal Pines Pte. Ltd., UEN 202603364D, Paya Lebar Square, 60 Paya Lebar Road, #06-028, Singapore 409051.",
   hostLogs: "one day", // Vercel Pro without Observability Plus, read in its docs on 17 Dec 2026
@@ -50,11 +51,13 @@ export const privacyNotice = (f: LegalFacts): Section[] => [
     lines: [
       "You make an account with your email and a password.",
       "We email you once to confirm your address.",
+      // Signed by the PO, 27 Dec 2026: the email when we raise your free readings, and later packs.
+      "We email you when we add readings to your account.",
       "Your password is stored only in a scrambled form.",
       "Signing in sets cookies that keep you signed in.",
       "We record which documents you add, with the date.",
       // Signed by the PO, 27 Dec 2026: the scrambled email that keeps the free readings from restarting. The first and
-      // last lines PENDING the PO's signature (27 Dec 2026): a paste keeps the paster's, never moving the document.
+      // last lines signed with PR 155: a paste keeps the paster's, never moving the document.
       "Documents you add or paste keep your scrambled email.",
       "It stops free readings restarting with a new account.",
       "It cannot be turned back into your email.",
@@ -135,7 +138,8 @@ export const termsOfUse = (f: LegalFacts): Section[] => [
       "A reading is our opinion on the quoted text.",
       "Scores follow our method, shown on the method page.",
       "A reading is not legal advice.",
-      "The AI and our team can make mistakes.",
+      // Signed by the PO, 27 Dec 2026 (the voice sweep).
+      "Readings use AI, and we can make mistakes.",
       "A company can change its document after we read it.",
       "Read the document itself before you rely on it.",
     ],

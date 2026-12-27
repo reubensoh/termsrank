@@ -201,7 +201,7 @@ describe("the words after a failed link", () => {
   const tester = { id: "tester", isAdmin: false };
 
   it("thank the person who added it, and say it cost nothing, only where the AI never answered", async () => {
-    expect(await open(failed, tester)).toContain("Thanks for trying. This didn&#x27;t use a free reading.");
+    expect(await open(failed, tester)).toContain("Thanks for trying. This cost you nothing.");
     expect(await open({ ...failed, ai_used: true }, tester)).not.toContain("free reading");
     expect(await open(failed, { id: "other", isAdmin: false })).not.toContain("free reading");
     expect(await open(failed)).not.toContain("free reading");
@@ -211,7 +211,7 @@ describe("the words after a failed link", () => {
     const html = await open(failed, tester);
     expect(html).toContain("That page has very little text on it.");
     expect(html).toContain("Got the page with the full text? Try that.");
-    expect(html).toContain(">Back to the rankings.</a>");
+    expect(html).toContain(">Back to the leaderboard.</a>");
     expect(html).not.toContain("We found too little text");
   });
 
@@ -224,7 +224,7 @@ describe("the words after a failed link", () => {
 
   it("point to the paste box under a site that kept our reader out", async () => {
     const html = await open({ ...failed, site_refused: true, error: "The site refused our reader." }, tester);
-    expect(html).toContain("The site turned our reader away at the door.");
+    expect(html).toContain("That site wouldn&#x27;t let us in.");
     expect(html).toContain("You can paste the text yourself below.");
     expect(await open({ ...failed, site_refused: true, error: "The site refused our reader." })).not.toContain("paste the text yourself");
   });
@@ -232,7 +232,7 @@ describe("the words after a failed link", () => {
   it("say no reading was used when the search box opens a link we held", async () => {
     Object.assign(current, { doc: reading("ct1", "terms", "consumer"), viewer: null });
     const html = renderToStaticMarkup(await Page({ params: Promise.resolve({ slug: "x" }), searchParams: Promise.resolve({ seen: "1" }) } as never));
-    expect(html).toContain("We&#x27;d read this one already, so no reading was used.");
+    expect(html).toContain("We&#x27;ve already read this one, so it&#x27;s free.");
     expect(await open(reading("ct1", "terms", "consumer"))).not.toContain("no reading was used");
   });
 });
@@ -243,7 +243,7 @@ describe("a reading that waits for an admin", () => {
     current.behind = { industry: "Other", awaiting_check: true };
     const html = await open(null);
     expect(html).toContain("This reading isn&#x27;t published yet.");
-    expect(html).toContain("A person checks the new version before it shows.");
+    expect(html).toContain("We check the new version before it shows.");
     expect(html).not.toContain("Sample");
     current.behind = null;
   });
@@ -429,16 +429,17 @@ describe("a link to a document we hold already (21 Dec 2026)", () => {
   });
 });
 
-describe("whether a person checked the reading (21 Dec 2026)", () => {
-  // Pin moved, 22 Dec 2026: the PO took the line out of the header. The banner says readings are made by AI, and the
-  // facts at the foot say who read it and whether a person checked it.
-  it("says so in the facts at the foot only, never who checked", async () => {
+describe("whether we checked the reading (21 Dec 2026)", () => {
+  // Pins moved, 27 Dec 2026 (the voice sweep): no banner and no model line. An unchecked reading says
+  // it is AI-made at the top of its findings; the facts at the foot say whether we checked it, never who.
+  it("says so at the top of the findings while unchecked, and in the facts at the foot", async () => {
     const plain = (await open(reading("ck1", "terms", "consumer"))).replace(/&#x27;/g, "'");
-    expect(plain).not.toContain("Made by AI.");
-    expect(plain).toContain("<dt>Checked by a person</dt><dd>No</dd>");
+    expect(plain).toMatch(/<h2 class="ask">[^<]*<\/h2><p class="unchecked">Made by AI\. Not checked by us\.<\/p>/);
+    expect(plain).toContain("<dt>Checked by us</dt><dd>No</dd>");
+    expect(plain).not.toContain("Read by");
     const checked = (await open({ ...reading("ck2", "terms", "consumer"), checked_at: "2026-12-21T13:00:00Z" })).replace(/&#x27;/g, "'");
     expect(checked).not.toContain("Made by AI.");
-    expect(checked).toContain("<dt>Checked by a person</dt><dd>21 December 2026</dd>");
+    expect(checked).toContain("<dt>Checked by us</dt><dd>21 December 2026</dd>");
   });
 
   it("gives the document's own date the British way in the facts too", async () => {

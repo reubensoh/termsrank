@@ -4,15 +4,15 @@ export const DESCRIPTION = "Discover companies that promise you more.";
 // Signed by the PO, 21 Dec 2026: the headline when the home page is shared, and on the site's share picture.
 export const SHARE_HEADLINE = "Know what you agree to.";
 export const SHARE_TITLE = `${SITE}: ${SHARE_HEADLINE}`;
-// Signed by the PO, 21 Dec 2026: the banner on every page. Each reading says for itself whether a person checked it.
-export const BANNER = "Readings are made by AI.";
-export const SITE_AI_LINE = "Readings are made by AI.";
-export const checkLine = (on: string | null) =>
-  on ? `Made by AI. A person checked its findings on ${on}.` : "Made by AI. No person has checked this reading.";
+// Signed by the PO, 27 Dec 2026 (the voice sweep): no banner, and no AI line on share cards. Each unchecked reading says it is AI-made, at the top of its
+// findings, wherever they show. A card shows the check line only when the check
+// stands, and never a check-sounding line on an unchecked card.
+export const UNCHECKED = "Made by AI. Not checked by us.";
+export const checkLine = (on: string | null) => (on ? `Checked by us on ${on}.` : null);
 // Signed by the PO (25 Dec 2026): reworded, so the page never reads as if a person checks every
-// reading. The third line is the signed one, unchanged.
+// reading. The third line is the signed one, unchanged. First line signed by the PO, 27 Dec 2026 (the voice sweep).
 export const METHOD_CHECK = [
-  "A reading says whether a person checked it.",
+  "A reading says whether we checked it.",
   "A check compares every finding with the document.",
   "A check covers the findings, not the marks.",
 ] as const;
@@ -78,13 +78,14 @@ export const WELCOME_EMAIL = {
 export const LIVE_EMAIL = {
   heading: "Emails",
   label: "Email me when a reading I added goes live after a wait.",
-  scope: "Most readings finish while you watch, and those send no email. Only a reading that waited for a person sends one.",
+  // Signed by the PO, 27 Dec 2026 (the voice sweep): "looked at", not "checked", as that is not the findings check.
+  scope: "Most readings finish while you watch, and those send no email. Only a reading that waited for us sends one.",
   subject: "Your reading is live on TermsRank",
-  preview: "Thank you for adding it. A person has looked at it. It is now on the site.",
+  preview: "Thank you for adding it. We've looked at it. It's now on the site.",
   title: "Your reading is live",
   // kind arrives lower case: "terms of service" or "privacy policy".
-  named: (company: string, kind: string) => `Thank you for adding the ${company} ${kind}. A person has looked at it. It is now on the site.`,
-  unnamed: "Thank you for the document you added. A person has looked at it. It is now on the site.",
+  named: (company: string, kind: string) => `Thank you for adding the ${company} ${kind}. We've looked at it. It's now on the site.`,
+  unnamed: "Thank you for the document you added. We've looked at it. It's now on the site.",
   seeReading: "See the reading",
   seeAdded: "See what you added",
   why: "You get this because you ticked the box in Your account.",
@@ -398,7 +399,8 @@ export const CLARITY_NOT_SCORED = "Not part of the score.";
 export const allOpenLabel = (allOpen: boolean) => (allOpen ? "Close all" : "Open all");
 
 // Clarity, measured in code. The old site's words, signed by the PO on 2 Dec 2026, brought back on 19 Dec 2026.
-export const CLARITY_METHOD_INTRO = ["Clarity says how clearly a document is written.", "We work it out in code, from the text alone.", "The AI plays no part in it."] as const;
+// Last line signed by the PO, 27 Dec 2026 (the voice sweep).
+export const CLARITY_METHOD_INTRO = ["Clarity says how clearly a document is written.", "We work it out in code, from the text alone.", "We measure clarity with a formula, not an opinion."] as const;
 export const clarityMeasureLines = (c: { gradeFull: number; gradeZero: number; sentFull: number; sentZero: number; minFull: number; minZero: number; wpm: number; headFull: number }) =>
   [
     ["Reading grade", `The Flesch Kincaid grade of the text. Grade ${c.gradeFull} or lower scores 100. Grade ${c.gradeZero} or higher scores 0.`],
@@ -511,6 +513,35 @@ export const ADMIN_READERS = {
   price: (input: number, output: number) => `US$${input} in, US$${output} out, a million tokens`,
 } as const;
 
+// Signed by the PO, 27 Dec 2026 (the voice sweep; drafted by the CMO): the email sent when an admin
+// raises a member's free readings. A service email about their own account, so no stop link: it must never offer,
+// ask, upsell or link to anything to buy, or it becomes marketing. Built as a template: a pack or a yearly
+// supporter later changes only the subject, preview, heading, the first and third body lines and the "why" line, and
+// those need their own review before any payment goes live.
+export const MORE_READINGS = {
+  subject: "You have more readings on TermsRank",
+  preview: (n: number) => `You now have ${n} free readings. Here's how they work.`,
+  heading: "You have more readings",
+  given: "We've given you more free readings.",
+  thanks: "Thank you for the links you've added so far.",
+  now: (n: number) => `You now have ${n} free readings.`,
+  left: (left: number) => `${left} of them are left to use.`,
+  rulesHeading: "How readings work",
+  rules: [
+    ["If we've already read it, it's free."],
+    ["If we can't open the page, it costs nothing."],
+    ["A reading is used once we start reading.", "It still counts if the reading fails after that.", "If it can't start at all, we give it back."],
+    ["Extra or feature-only terms use a reading.", "They're yours to read, but not on the main site."],
+    ["Government or public sector documents may show once we've looked."],
+    ["Pasted text uses a reading.", "We check the text before it's published.", "Only you see it until then."],
+    ["If something looks wrong, write to support@termsrank.com.", "Quote the section, and we'll check it."],
+  ],
+  button: "See your readings",
+  closing: ["Terms get clearer when more of us read them.", "Thank you for reading the small print with us."],
+  why: "You get this because we raised your free readings.",
+  notYou: "Not expecting this? Write to support@termsrank.com.",
+} as const;
+
 // Signed by the PO, 22 Dec 2026. Sites that block our reader, in public. The block is on our
 // reader, not on people, so anyone may copy a page by hand and we read it.
 export const NOT_READ = {
@@ -518,8 +549,9 @@ export const NOT_READ = {
   intro: [
     "These sites stop our reader from reading their terms.",
     "We follow their rules and do not get round them.",
-    "A person can still copy their terms by hand.",
-    "Signed in? Paste the text, and we will read it.",
+    // Signed by the PO, 27 Dec 2026 (the voice sweep): paste is closed for sites that reserve their text.
+    "You can still read their terms on their own site.",
+    "Signed in? Paste the text where we offer it.",
   ],
   reasons: {
     robots_all: "Its robots file shuts out every automated reader.",
@@ -783,6 +815,7 @@ export const industryMedianLine = (median: number) => `Industry median ${median.
 // Signed by the PO, 27 Dec 2026 ("Signed, build it"): every screen after a link is added, warmer, always with a reason,
 // thanking the person for their effort (drafted by the CMO). Each entry in a list is its own line on screen. No humour,
 // and no refund: a reading we hide is live for the person who added it alone (the PO's rulings, 27 Dec 2026).
+// Reworded in the voice sweep, signed by the PO, 27 Dec 2026: "we", no internal words.
 export const AFTER_LINK = {
   // A held document, seen by the person who added it: one boxed paragraph where the score would sit (the PO, 27 Dec
   // 2026: "our text cannot be fragmented like that"). Each entry is a sentence; they show together as one paragraph.
@@ -806,11 +839,12 @@ export const AFTER_LINK = {
     seeMain: (company: string) => `Read ${company}'s main terms.`,
   },
   heldOthers: {
-    addOn: ["This one reads as an add-on to a main document.", "We rank only each service's main terms and privacy policy."],
-    publicBody: ["This one reads as a public body's document.", "A person sorts those before they show.", "Once sorted, it may show here."],
+    // Signed by the PO, 27 Dec 2026 (the voice sweep).
+    addOn: ["This looks like extra terms, not the main ones.", "We rank only each service's main terms and privacy policy."],
+    publicBody: ["This looks like a government or public sector document.", "We look at these before they show.", "Once we've looked, it may go on the site."],
     seeMain: (company: string) => `Read ${company}'s main terms.`,
   },
-  back: "Back to the rankings.",
+  back: "Back to the leaderboard.",
   reading: {
     title: "Reading the small print",
     lines: ["This can take a minute or two.", "Long documents take longer.", "The page updates itself. No need to refresh."],
@@ -822,7 +856,7 @@ export const AFTER_LINK = {
   failed: {
     title: "We couldn't read that one.",
     // Only to the person who added it, and only where the AI never answered.
-    noCost: "Thanks for trying. This didn't use a free reading.",
+    noCost: "Thanks for trying. This cost you nothing.",
     footer: ["Some sites keep robots out, or need a browser.", "Got the page with the full text? Try that."],
     // Under a reason, only where a paste box follows.
     pasteBelow: "You can paste the text yourself below.",
@@ -832,48 +866,48 @@ export const AFTER_LINK = {
       notHttps: ["We only read https addresses. Most sites have one."],
       cannot: ["We couldn't make sense of that address."],
       redirects: ["That address sent us round in circles."],
-      robots: ["This site asks robots to leave that page alone."],
-      reserved: ["This site reserves its text from machine reading."],
+      robots: ["This site asks machines not to read that page."],
+      reserved: ["This site asks machines not to use its text."],
       timeout: ["The page took too long to answer. Try again later."],
       wontOpen: ["The page wouldn't open for us."],
-      refused: ["The site turned our reader away at the door."],
+      refused: ["That site wouldn't let us in."],
       notPage: ["That address doesn't lead to a web page."],
       noTerms: ["We looked, but couldn't find the terms on that page.", "Paste the link to the terms themselves."],
       little: ["That page has very little text on it.", "Try the page that holds the full terms."],
-      stopped: ["Our reader stopped partway. Sorry about that.", "Try again in a few minutes."],
-      off: ["New readings are off for a while.", "Every reading we hold is still open."],
+      stopped: ["We had to stop partway. Sorry about that.", "Try again in a few minutes."],
+      off: ["New readings are off for a while.", "You can still read anything already on the site."],
     },
   },
   paste: {
     short: ["That's a bit short. We need at least 200 words."],
     long: ["That's more than we can read in one go.", "Paste the terms on their own, without the rest."],
     // Why pasting is closed, one reason each.
-    reserved: ["This site reserves its text from machine reading.", "Pasting isn't open for it either."],
+    reserved: ["This site asks machines not to use its text.", "Pasting isn't open for it either."],
     neverRead: ["We've chosen not to read this site.", "Pasting isn't open for it either."],
-    usedUp: ["This page has had all its pastes for now.", "Every reading we hold is still open."],
+    usedUp: ["This page has had all its pastes for now.", "You can still read anything already on the site."],
     notYours: ["Only whoever added this link can paste for it."],
   },
   home: {
     address: ["We need a full link, starting with https."],
     save: ["Something went wrong on our side. Try once more."],
     busy: ["You've added plenty today, thank you.", "More tomorrow."],
-    full: ["Today's readings are all used up.", "Try again tomorrow. Every reading we hold is still open."],
-    off: ["New readings are off for a while.", "Every reading we hold is still open."],
-    limit: ["You've used your free readings.", "Every reading we hold is still open to you."],
+    full: ["Today's readings are all used up.", "Try again tomorrow.", "You can still read anything already on the site."],
+    off: ["New readings are off for a while.", "You can still read anything already on the site."],
+    limit: ["You've used your free readings.", "You can still read anything already on the site."],
   },
   signIn: "Sign in and we'll read it. It's free.",
   // A reading waiting for a person's check, for anyone; the last line only to the person who added it.
   notPublished: {
     first: "This reading isn't published yet.",
-    pasted: ["It was read from pasted text.", "A person compares it with the page before it shows.", "No fixed time for that, but soon."],
+    pasted: ["It was read from pasted text.", "We compare it with the page before it shows.", "No fixed time for that, but soon."],
     changed: [
       "The page has changed since we last read it.",
       "The company's site no longer links to it.",
-      "A person checks the new version before it shows.",
+      "We check the new version before it shows.",
       "No fixed time for that, but soon.",
     ],
     own: "You can see it because you added it. Thank you.",
   },
   // A link we already held, opened from the search box.
-  seen: "We'd read this one already, so no reading was used.",
+  seen: "We've already read this one, so it's free.",
 } as const;

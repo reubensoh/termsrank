@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { isoDate } from "@/lib/dates";
 import { checkedUrl, countWords, plainUrl, Refused } from "@/lib/fetch-doc";
 import { ADMIN_INDUSTRIES, isSignedInOnly, seesAdult } from "@/lib/industries";
-import { PASTE_TRIES, SITE_DAILY } from "@/lib/questions";
+import { FREE_READINGS, PASTE_TRIES, SITE_DAILY } from "@/lib/questions";
 import { readingsLimit } from "@/lib/allowance";
 import { memberKey } from "@/lib/member-key";
 import { busyNow } from "@/lib/busy";
@@ -37,6 +37,7 @@ import { getViewer, serverClient } from "@/lib/supabase/server";
 import { slugFor } from "@/lib/slug";
 import { checkPaste } from "@/lib/paste-check";
 import { noticeIfLive } from "@/lib/live-email";
+import { accountByEmail, noticeMoreReadings } from "@/lib/more-readings-email";
 import { reservesText } from "@/lib/not-read";
 
 
@@ -363,7 +364,13 @@ export async function setAllowance(form: FormData) {
   const email = String(form.get("email") ?? "").trim();
   const readings = Number(form.get("readings"));
   if (!email || !Number.isInteger(readings) || readings < 0 || readings > 1000) redirect("/admin?problem=allowance#allowances");
-  const { data, error } = await serverClient().rpc("set_allowance", { p_email: email, p_readings: readings });
+  const db = serverClient();
+  // What they had before, so the email goes only when their readings went up (signed by the PO, 27 Dec 2026).
+  const account = await accountByEmail(db, email);
+  const had = account ? (await db.from("allowances").select("free_readings").eq("user_id", account.id).maybeSingle()).data : null;
+  const before = typeof had?.free_readings === "number" ? had.free_readings : FREE_READINGS;
+  const { data, error } = await db.rpc("set_allowance", { p_email: email, p_readings: readings });
+  if (!error && data && account) await noticeMoreReadings(db, account, before, readings);
   redirect(error ? "/admin?problem=allowance-save#allowances" : data ? "/admin?saved=allowance#allowances" : "/admin?problem=no-account#allowances");
 }
 

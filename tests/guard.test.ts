@@ -197,14 +197,14 @@ describe("a hidden document's page", () => {
     state.behind = { industry: "Held" };
     const html = await render();
     // Reworded with a reason, signed 27 Dec 2026: held by a person or as a public body's document.
-    expect(html).toContain("This one reads as a public body&#x27;s document.");
+    expect(html).toContain("This looks like a government or public sector document.");
     expect(html).not.toContain("Pending");
   });
 
   it("shows the public the same line, even before the database rule is in place", async () => {
     state.visible = doc("Pending", "C", "Held");
     const html = await render();
-    expect(html).toContain("This one reads as an add-on to a main document.");
+    expect(html).toContain("This looks like extra terms, not the main ones.");
     expect(html).not.toContain("Pending");
     expect(html).not.toContain("It says this.");
   });
