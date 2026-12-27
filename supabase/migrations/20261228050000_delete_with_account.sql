@@ -41,6 +41,7 @@ as $$
     );
 $$;
 revoke execute on function public.unseen_doc(public.documents) from public, anon, authenticated;
+grant execute on function public.unseen_doc(public.documents) to service_role;
 
 create or replace function public.delete_unseen(p_owner uuid, p_key text)
 returns int
