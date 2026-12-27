@@ -306,6 +306,19 @@ describe("a public body's own document", () => {
     expect(saved().industry).toBe("Government");
   });
 
+  // An address proves where fetched text came from, never pasted text. A member's paste at a government address is
+  // filed in Government but waits for an admin, who compares it with the live page before it shows (28 Dec 2026).
+  it("waits for an admin when a member pasted it, even at a government address", async () => {
+    state.publicBody = true;
+    await runReading("doc-1", "https://www.agency.gov.sg/terms", "pasted text", { awaiting: true });
+    expect(saved()).toMatchObject({ industry: "Government", awaiting_check: true });
+    const actions = readFileSync("app/actions.ts", "utf8");
+    const at = actions.indexOf("export async function pasteOwn");
+    expect(actions.slice(at, actions.indexOf("\n}\n", at))).toContain("{ awaiting: true }");
+    const sql = readFileSync("supabase/migrations/20261228010000_industry_by.sql", "utf8");
+    expect(sql).toContain("awaiting_check = d.awaiting_check or coalesce((p_doc->>'awaiting_check')::boolean, false)");
+  });
+
   it("is Held from a lookalike address", async () => {
     state.publicBody = true;
     await runReading("doc-1", "https://www.gov-sg.com/terms", "pasted text");

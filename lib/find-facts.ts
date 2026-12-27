@@ -14,7 +14,7 @@ export async function findFacts(documentId: string, url: string, text: string, o
   const db = serverClient();
   const { data: doc } = await db
     .from("documents")
-    .select("company, doc_type, industry, parent, region_by, parent_by, kind_by, held_from, region_checked_at, parent_checked_at, kind_checked_at")
+    .select("company, doc_type, industry, industry_by, parent, region_by, parent_by, kind_by, held_from, region_checked_at, parent_checked_at, kind_checked_at")
     .eq("id", documentId)
     .maybeSingle();
   const regionFree = doc?.region_by !== "person" && !(opts.missingOnly && doc?.region_checked_at);
@@ -29,7 +29,9 @@ export async function findFacts(documentId: string, url: string, text: string, o
     const { kind, kind_quote } = decideKind(answer, doc?.doc_type ?? null, text);
     const systemHeld = doc?.held_from != null;
     const hold = kind !== "main" && doc?.industry !== "Held" ? { industry: "Held", held_from: doc?.industry ?? "Other" } : {};
-    const release = kind === "main" && systemHeld && doc?.industry === "Held" ? { industry: doc!.held_from, held_from: null } : {};
+    // A Held a person chose in /admin is theirs even when the system had held it first (28 Dec 2026).
+    const personHeld = (doc as { industry_by?: string | null } | null)?.industry_by === "person";
+    const release = kind === "main" && systemHeld && doc?.industry === "Held" && !personHeld ? { industry: doc!.held_from, held_from: null } : {};
     await db
       .from("documents")
       .update({ kind, kind_quote, kind_by: "reader", kind_checked_at: now, kind_version: KIND_VERSION, ...hold, ...release })
