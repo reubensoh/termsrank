@@ -25,7 +25,7 @@ import { CARD, CARD_COLUMNS, shareOf } from "@/lib/share";
 import { DOC_COLUMNS, HELD_COLUMNS } from "@/lib/columns";
 import { getViewer, serverClient, visitorClient } from "@/lib/supabase/server";
 import { heldReading, mainOf, readWith, shownSub, subDocumentsOf, type ReadWith } from "@/lib/sub-shown";
-import { ADMIN_HELD_HERE, ADMIN_HELD_KIND, ADMIN_PROBLEMS, PASTE_HOW, READ_WITH, SEE_OTHER, SUB_DOCS } from "@/lib/copy";
+import { UNCHECKED, ADMIN_HELD_HERE, ADMIN_HELD_KIND, ADMIN_PROBLEMS, PASTE_HOW, READ_WITH, SEE_OTHER, SUB_DOCS } from "@/lib/copy";
 import { otherReading } from "@/lib/other-reading";
 import { heldBySystem, SUB_KINDS } from "@/lib/sub-documents";
 import { isWaiting } from "@/lib/wait-list";
@@ -274,6 +274,8 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
       </section>
 
       <h2 className="ask">{pointsHeading(s.applying)}</h2>
+      {/* The PO, 27 Dec 2026: an unchecked reading says it is AI-made at the top of its findings. */}
+      {!doc.checked_at && <p className="unchecked">{UNCHECKED}</p>}
       <div className="strip">
         {points.map((p) => (
           <div key={p.n}>
@@ -412,9 +414,7 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
           <dd>{doc.own_date ? tidyDate(doc.own_date) : "No date given"}</dd>
           <dt>Length</dt>
           <dd>{Number(doc.word_count).toLocaleString("en-GB")} words</dd>
-          <dt>Read by</dt>
-          <dd>{doc.model}, prompt {doc.prompt_version}</dd>
-          <dt>Checked by a person</dt>
+          <dt>Checked by us</dt>
           <dd>{doc.checked_at ? longDate(doc.checked_at.slice(0, 10)) : "No"}</dd>
         </dl>
         <p className="small">
@@ -497,6 +497,7 @@ async function subPage(d: Record<string, unknown>, own?: "addOn" | "publicBody")
       {points.length > 0 && (
         <>
           <h2 className="ask">{SUB_DOCS.points}</h2>
+          {!checkedAt && <p className="unchecked">{UNCHECKED}</p>}
           <section className="points sub">
             {points.map((p, i) => (
               <details key={p.n} open={i === 0}>
@@ -539,11 +540,7 @@ async function subPage(d: Record<string, unknown>, own?: "addOn" | "publicBody")
           <dd>{d.own_date ? tidyDate(String(d.own_date)) : "No date given"}</dd>
           <dt>Length</dt>
           <dd>{Number(d.word_count).toLocaleString("en-GB")} words</dd>
-          <dt>Read by</dt>
-          <dd>
-            {String(d.model)}, prompt {String(d.prompt_version)}
-          </dd>
-          <dt>Checked by a person</dt>
+          <dt>Checked by us</dt>
           <dd>{checkedAt ? longDate(checkedAt.slice(0, 10)) : "No"}</dd>
         </dl>
         <p className="small">

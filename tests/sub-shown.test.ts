@@ -87,7 +87,7 @@ describe("documents held as not main ones (21 Dec 2026)", () => {
   it("stay behind the held line when they are not shown", async () => {
     state.held = { ...sub, held_from: null };
     state.sub = null;
-    expect(await render()).toContain("This one reads as a public body&#x27;s document."); // signed 27 Dec 2026
+    expect(await render()).toContain("This looks like a government or public sector document."); // signed 27 Dec 2026
   });
 
   // The PO, 27 Dec 2026: no refund for a reading we hide. The person who added it sees it, live for them alone.
@@ -108,7 +108,7 @@ describe("documents held as not main ones (21 Dec 2026)", () => {
 
     state.viewer = { id: "p2", isAdmin: false };
     const other = await render();
-    expect(other).toContain("This one reads as an add-on to a main document.");
+    expect(other).toContain("This looks like extra terms, not the main ones.");
     expect(other).toContain('href="/d/sample-terms">Read Sample&#x27;s main terms.</a>');
     expect(other).not.toContain("You keep your content.");
     expect(other).not.toContain("held-box");

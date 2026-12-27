@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { BANNER, checkLine, METHOD_CHECK, SITE_AI_LINE } from "@/lib/copy";
+import { checkLine, METHOD_CHECK, UNCHECKED } from "@/lib/copy";
 
 // Made up documents only. Nothing is fetched and no model is called.
 const state = vi.hoisted(() => ({
@@ -91,13 +91,14 @@ describe("a person's check of a reading (21 Dec 2026)", () => {
 });
 
 describe("the words about checks (21 Dec 2026)", () => {
+  // The voice sweep, signed 27 Dec 2026: no banner or card AI line; "us", never "a person"; an
+  // unchecked reading says it is AI-made, and an unchecked card carries no check line at all.
   it("say each reading's state, never who checked, and never the words ruled out", () => {
-    expect(BANNER).toBe("Readings are made by AI.");
-    expect(SITE_AI_LINE).toBe("Readings are made by AI.");
-    expect(checkLine(null)).toBe("Made by AI. No person has checked this reading.");
-    expect(checkLine("21 December 2026")).toBe("Made by AI. A person checked its findings on 21 December 2026.");
-    const all = [BANNER, SITE_AI_LINE, checkLine(null), checkLine("1 May 2027"), ...METHOD_CHECK].join(" ");
-    expect(all).not.toMatch(/\b(verified|approved|certified|accurate|expert|reviewed|lawyer|legal team|yet)\b/i);
+    expect(UNCHECKED).toBe("Made by AI. Not checked by us.");
+    expect(checkLine(null)).toBeNull();
+    expect(checkLine("21 December 2026")).toBe("Checked by us on 21 December 2026.");
+    const all = [UNCHECKED, checkLine("1 May 2027"), ...METHOD_CHECK].join(" ");
+    expect(all).not.toMatch(/\b(verified|approved|certified|accurate|expert|reviewed|lawyer|legal team|yet|person)\b/i);
   });
 
   it("explain a check on the method page, where the old line was", async () => {
@@ -105,7 +106,7 @@ describe("the words about checks (21 Dec 2026)", () => {
     const html = renderToStaticMarkup(Method()).replace(/&#x27;/g, "'");
     expect(html).toContain(METHOD_CHECK.map((l) => `<p>${l}</p>`).join(""));
     // 25 Dec 2026: the page never says a person checks every reading.
-    expect(METHOD_CHECK).toEqual(["A reading says whether a person checked it.", "A check compares every finding with the document.", "A check covers the findings, not the marks."]);
+    expect(METHOD_CHECK).toEqual(["A reading says whether we checked it.", "A check compares every finding with the document.", "A check covers the findings, not the marks."]);
     expect(html).not.toContain("A person compares every finding");
     expect(html).not.toContain("No person has checked these readings yet.");
   });

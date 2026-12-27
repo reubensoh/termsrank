@@ -102,7 +102,7 @@ describe("where clarity comes from", () => {
   });
 
   it("uses the old site's signed words", () => {
-    expect(copy.CLARITY_METHOD_INTRO).toEqual(["Clarity says how clearly a document is written.", "We work it out in code, from the text alone.", "The AI plays no part in it."]);
+    expect(copy.CLARITY_METHOD_INTRO).toEqual(["Clarity says how clearly a document is written.", "We work it out in code, from the text alone.", "We measure clarity with a formula, not an opinion."]);
     expect(copy.clarityWeightsLine(2, 0.5)).toBe("The reading grade counts twice. Defined terms count half. The others count once each.");
     expect(copy.CLARITY_METHOD_CURVE).toBe("Between those points, the score moves in a straight line.");
   });

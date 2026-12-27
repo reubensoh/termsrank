@@ -74,7 +74,7 @@ describe("the free readings left", () => {
     // The PO, 23 Dec 2026: the limit line gives a way on. Reworded and signed, 27 Dec 2026 (AFTER_LINK.home.limit).
     const limit = await page({ problem: "limit" });
     expect(limit).toContain("You&#x27;ve used your free readings.");
-    expect(limit).toContain("Every reading we hold is still open to you.");
+    expect(limit).toContain("You can still read anything already on the site.");
     state.viewer = { id: "a1", isAdmin: true };
     expect(await page()).not.toContain("free reading");
     state.viewer = null;
