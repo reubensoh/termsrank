@@ -1,4 +1,4 @@
-import { addressHint, askFacts, decideParent, decideRegion, KIND_VERSION } from "./region";
+import { addressHint, askFacts, decideParent, decideRegion, KIND_VERSION, type RegionAnswer } from "./region";
 import { decideKind } from "./sub-documents";
 import { regionFromAddress } from "./region-address";
 import { busyNow } from "./busy";
@@ -9,29 +9,31 @@ import { serverClient } from "./supabase/server";
 // hold, in one small AI call. Never replaces a region, a parent or a kind a person set. "missingOnly" finds only what
 // was never looked for, so a catch-up changes nothing already found. A failure here is no failed reading: the document
 // waits in the admin page's list of facts to find.
-export async function findFacts(documentId: string, url: string, text: string, opts: { missingOnly?: boolean } = {}) {
+// "answer" is the same call already asked by the reading, so it is asked once.
+export async function findFacts(documentId: string, url: string, text: string, opts: { missingOnly?: boolean; answer?: RegionAnswer } = {}) {
   const db = serverClient();
   const { data: doc } = await db
     .from("documents")
-    .select("company, doc_type, industry, parent, region_by, parent_by, kind_by, held_from, region_checked_at, parent_checked_at, kind_checked_at")
+    .select("company, doc_type, industry, industry_by, parent, region_by, parent_by, kind_by, held_from, region_checked_at, parent_checked_at, kind_checked_at")
     .eq("id", documentId)
     .maybeSingle();
   const regionFree = doc?.region_by !== "person" && !(opts.missingOnly && doc?.region_checked_at);
   const parentFree = doc?.parent_by !== "person" && !(opts.missingOnly && doc?.parent_checked_at);
   const kindFree = doc?.kind_by !== "person" && !(opts.missingOnly && doc?.kind_checked_at);
   if (!regionFree && !parentFree && !kindFree) return;
-  const answer = await askFacts(text);
+  const answer = opts.answer ?? (await askFacts(text));
   const now = new Date().toISOString();
   if (kindFree) {
-    // A sub-document leaves every public list at once through the Held industry, and keeps the industry it had, so
-    // "Show it anyway" puts it back. A document a person had already put in Held keeps that hold as theirs.
+    // The kind is recorded, and no longer holds a document: every document is ranked when it says enough (the PO, 28 Dec
+    // 2026). One the system held before that goes back to its own industry once found to be main.
     const { kind, kind_quote } = decideKind(answer, doc?.doc_type ?? null, text);
     const systemHeld = doc?.held_from != null;
-    const hold = kind !== "main" && doc?.industry !== "Held" ? { industry: "Held", held_from: doc?.industry ?? "Other" } : {};
-    const release = kind === "main" && systemHeld && doc?.industry === "Held" ? { industry: doc!.held_from, held_from: null } : {};
+    // A Held a person chose in /admin is theirs even when the system had held it first (28 Dec 2026).
+    const personHeld = (doc as { industry_by?: string | null } | null)?.industry_by === "person";
+    const release = kind === "main" && systemHeld && doc?.industry === "Held" && !personHeld ? { industry: doc!.held_from, held_from: null } : {};
     await db
       .from("documents")
-      .update({ kind, kind_quote, kind_by: "reader", kind_checked_at: now, kind_version: KIND_VERSION, ...hold, ...release })
+      .update({ kind, kind_quote, kind_by: "reader", kind_checked_at: now, kind_version: KIND_VERSION, ...release })
       .eq("id", documentId)
       .or("kind_by.is.null,kind_by.neq.person");
   }

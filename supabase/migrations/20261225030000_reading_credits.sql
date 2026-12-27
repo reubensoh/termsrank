@@ -6,7 +6,7 @@ begin;
 create table if not exists public.reading_credits (
   id uuid primary key default gen_random_uuid(),
   -- When an account is deleted, the row stays and loses its link to the person: payment records must be kept for the
-  -- years the law sets (counsel, 25 Dec 2026). A row with no person gives nobody readings.
+  -- years the law sets (25 Dec 2026). A row with no person gives nobody readings.
   user_id uuid references auth.users (id) on delete set null,
   amount int not null check (amount between 1 and 1000),
   source text not null check (source in ('admin', 'monthly', 'pack', 'supporter', 'paste_reward', 'refund')),

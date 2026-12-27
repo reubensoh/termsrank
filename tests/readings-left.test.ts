@@ -1,15 +1,19 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { freeLeft, FREE_STILL, FREE_USED } from "@/lib/copy";
+import { freeLeft, FREE_USED } from "@/lib/copy";
 
 // Made up people and documents only.
 const state = vi.hoisted(() => ({ viewer: null as null | { id: string; isAdmin: boolean }, allowance: null as null | number, used: 0, filters: [] as string[] }));
 const db = {
+  rpc: async (fn: string, args: Record<string, unknown>) => (
+    state.filters.push(`${fn}(${args.p_viewer},${args.p_key})`), { data: Array.from({ length: state.used }, () => "2026-12-27T00:00:00Z") }
+  ),
   from: (table: string) => {
     const q = {
       select: () => q,
       eq: (c: string, v: string) => (state.filters.push(`${table}.${c}=${v}`), q),
-      or: (f: string) => (state.filters.push(`${table}.or(${f})`), Promise.resolve({ count: state.used })),
+      or: (f: string) => (state.filters.push(`${table}.or(${f})`), q),
+      then: (ok: (v: unknown) => void) => ok({ count: state.used }),
       maybeSingle: async () => ({ data: state.allowance === null ? null : { free_readings: state.allowance } }),
     };
     return q;
@@ -33,8 +37,16 @@ describe("the free readings left", () => {
     state.filters = [];
     state.used = 1;
     expect(await freeReadingsLeft(db as never, { id: "p1", isAdmin: false })).toBe(2);
-    expect(state.filters).toContain("documents.created_by=p1");
-    expect(state.filters).toContain("documents.or(status.neq.failed,ai_used.is.true)");
+    expect(state.filters).toContain("member_used(p1,null)");
+  });
+
+  it("count links added under the same email by an account since deleted (27 Dec 2026)", async () => {
+    const { memberKey } = await import("@/lib/member-key");
+    state.filters = [];
+    await freeReadingsLeft(db as never, { id: "p1", isAdmin: false, email: "Sam.Person+new@googlemail.com" });
+    expect(state.filters).toContain(`member_used(p1,${memberKey("samperson@gmail.com")})`);
+    // Never in a filter, which would put it in the request's address.
+    expect(state.filters.some((f) => f.startsWith("documents."))).toBe(false);
   });
 
   it("follow what an admin set for the person, never below none, and are not counted for admins", async () => {
@@ -59,8 +71,10 @@ describe("the free readings left", () => {
     expect(await page()).toContain("You have 3 free readings left.");
     // The limit line already says it once.
     expect(await page({ problem: "limit" })).not.toContain(`<p class="small">${FREE_USED}</p>`);
-    // The PO, 23 Dec 2026: the limit line gives a way on.
-    expect(await page({ problem: "limit" })).toContain(`${FREE_USED} ${FREE_STILL}`);
+    // The PO, 23 Dec 2026: the limit line gives a way on. Reworded and signed, 27 Dec 2026 (AFTER_LINK.home.limit).
+    const limit = await page({ problem: "limit" });
+    expect(limit).toContain("You&#x27;ve used your free readings.");
+    expect(limit).toContain("You can still read anything already on the site.");
     state.viewer = { id: "a1", isAdmin: true };
     expect(await page()).not.toContain("free reading");
     state.viewer = null;

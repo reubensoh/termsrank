@@ -77,6 +77,7 @@ describe("the readings left and the limit the database checks", async () => {
   // A fake database: made up rows only.
   const rows: Record<string, unknown[]> = { reading_credits: [], documents: [] };
   const db = {
+    rpc: async () => ({ data: (rows.documents as { created_at: string }[]).map((d) => d.created_at) }),
     from: (table: string) => {
       const result = () => ({ data: rows[table], count: rows[table].length });
       const q = {

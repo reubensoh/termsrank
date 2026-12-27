@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ACCOUNT_PAGE, BUSY, SIGNUP, SIGNUP_CLOSED, SIGNUP_PAGE } from "@/lib/copy";
+import { ACCOUNT_PAGE, AFTER_LINK, BUSY, SIGNUP, SIGNUP_CLOSED, SIGNUP_PAGE } from "@/lib/copy";
 import { PendingButton } from "@/app/_ui/pending-button";
 import { signIn } from "./actions";
 import { safeNext, withNext } from "@/lib/signup";
@@ -10,7 +10,7 @@ const PROBLEMS: Record<string, string> = {
   confirm: SIGNUP.confirm,
   confirmed: SIGNUP.confirmed,
   link: SIGNUP.link,
-  needed: "Sign in to read a new link. It is free.",
+  needed: AFTER_LINK.signIn, // Signed by the PO, 27 Dec 2026
   deleted: ACCOUNT_PAGE.deleted,
 };
 

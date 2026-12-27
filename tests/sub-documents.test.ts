@@ -76,20 +76,23 @@ describe("what kind of document it is (21 Dec 2026)", () => {
   });
 });
 
-describe("holding a sub-document without a person (21 Dec 2026)", () => {
-  it("holds it from every public list through Held, keeping the industry it had and its quote", async () => {
+describe("finding a sub-document without a person (21 Dec 2026; no longer held, 28 Dec 2026)", () => {
+  // The PO, 28 Dec 2026: every document is ranked when it says enough. The kind is recorded and holds nothing.
+  it("records its kind and quote, and leaves it in its own industry", async () => {
     state.answer = answer({ kind: "rules", kind_quote: "Acceptable Use Policy." });
     await findFacts("d1", "https://sample.test/aup", TEXT);
-    expect(kindUpdate().value).toMatchObject({ kind: "rules", kind_quote: "Acceptable Use Policy.", kind_by: "reader", kind_version: "kind-1", industry: "Held", held_from: "Games" });
+    expect(kindUpdate().value).toMatchObject({ kind: "rules", kind_quote: "Acceptable Use Policy.", kind_by: "reader", kind_version: "kind-1" });
+    expect(kindUpdate().value).not.toHaveProperty("industry");
+    expect(kindUpdate().value).not.toHaveProperty("held_from");
     expect(kindUpdate().value.kind_checked_at).toEqual(expect.any(String));
     // Never over a person's choice, even if one lands while the AI answers.
     expect(kindUpdate().guard).toBe("kind_by.is.null,kind_by.neq.person");
   });
 
-  it("changes no reading: only its kind and whether it is listed", async () => {
+  it("changes no reading: only its kind", async () => {
     state.answer = answer({ kind: "rules", kind_quote: "Acceptable Use Policy." });
     await findFacts("d1", "https://sample.test/aup", TEXT);
-    expect(Object.keys(kindUpdate().value).sort()).toEqual(["held_from", "industry", "kind", "kind_by", "kind_checked_at", "kind_quote", "kind_version"]);
+    expect(Object.keys(kindUpdate().value).sort()).toEqual(["kind", "kind_by", "kind_checked_at", "kind_quote", "kind_version"]);
   });
 
   it("shows a document it held again, in its own industry, once it is found to be main", async () => {
@@ -106,6 +109,14 @@ describe("holding a sub-document without a person (21 Dec 2026)", () => {
     state.updates = [];
     state.answer = answer();
     await findFacts("d1", "https://sample.test/aup", TEXT);
+    expect(kindUpdate().value).not.toHaveProperty("industry");
+  });
+
+  // 28 Dec 2026: a person who picks Held in /admin after the system held it as an add-on keeps their Held.
+  it("leaves a person's Held alone even when the system held it first", async () => {
+    state.doc = { ...state.doc, industry: "Held", industry_by: "person", held_from: "Games", kind: "rules", kind_by: "reader" };
+    await findFacts("d1", "https://sample.test/terms", TEXT);
+    expect(kindUpdate().value).toMatchObject({ kind: "main" });
     expect(kindUpdate().value).not.toHaveProperty("industry");
   });
 
@@ -147,7 +158,7 @@ describe("showing it anyway (21 Dec 2026)", () => {
     const { setIndustry } = await import("@/app/actions");
     state.doc = { held_from: "Games" };
     await landing(setIndustry(form({ id: "d1", industry: "Education" })));
-    expect(state.updates.at(-1)!.value).toEqual({ industry: "Education", held_from: null, kind_by: "person" });
+    expect(state.updates.at(-1)!.value).toEqual({ industry: "Education", industry_by: "person", held_from: null, kind_by: "person" });
     await Promise.all(state.jobs.map((f) => f()));
     expect(state.noticed).toEqual(["d1"]);
   });

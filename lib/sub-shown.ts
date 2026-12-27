@@ -1,12 +1,11 @@
 import { DOC_COLUMNS } from "./columns";
-import { isHidden, isSignedInOnly } from "./industries";
 import { same } from "./region";
-import { SUB_KINDS } from "./sub-documents";
+import { isShownSub, isVisible, labelOf, namedBy, namesOf, type Linkable } from "./sub-documents";
 import { serverClient } from "./supabase/server";
 
 // A document the system held because it is not a main document (rules, an extra agreement, an add-on, website terms).
 // It shows under its company's main document, and on its own page, without a score, a place or a median, and never in
-// any table, count, search or share card. The database rule still hides it, so only these two server reads show it.
+// any table, count, search or share card. The database rule still hides it, so only the server reads below show it.
 export type SubRow = {
   slug: string;
   company: string;
@@ -22,18 +21,7 @@ export type SubRow = {
   same_as: string | null;
 };
 
-// Shown only when the system held it as a sub-document (never a hold a person set), it is finished and checked like any
-// reading, and the viewer may see its old industry: Gambling and Adult only for those who ticked 18 or over.
-export const isShownSub = (d: SubRow, adult: boolean) =>
-  d.status === "done" &&
-  isHidden(d.industry) &&
-  !!d.held_from &&
-  !isHidden(d.held_from) &&
-  (SUB_KINDS as readonly string[]).includes(d.kind ?? "") &&
-  d.kind_by !== "person" &&
-  !d.awaiting_check &&
-  !d.same_as &&
-  (adult || !isSignedInOnly(d.held_from));
+export { isShownSub };
 
 const SUB_FIELDS = "slug, company, title, doc_type, status, industry, held_from, kind, kind_by, awaiting_check, site_refused, same_as";
 
@@ -64,4 +52,45 @@ export async function mainOf(company: string): Promise<string | null> {
     .filter((d) => same(d.company, company))
     .sort((a, b) => String(b.read_at).localeCompare(String(a.read_at)));
   return mine[0]?.slug ?? null;
+}
+
+// What a document is read with (the PO, 27 Dec 2026): the documents a held one names, and the held ones that name it.
+// Only documents the viewer may read are matched or listed, and only their slug and names leave this function.
+export const LINK_FIELDS =
+  "id, slug, company, parent, parent_by, title, doc_type, status, industry, held_from, kind, kind_by, awaiting_check, same_as, read_at, other_docs";
+export type ReadWith = { named: { name: string; slug: string | null; label: string | null }[]; namedBy: { slug: string; label: string }[] };
+export async function readWith(slug: string, adult: boolean): Promise<ReadWith> {
+  const { data } = await serverClient().from("documents").select(LINK_FIELDS).eq("status", "done");
+  const docs = ((data ?? []) as (Linkable & { slug: string })[]).filter((d) => isVisible(d, adult));
+  const doc = docs.find((d) => d.slug === slug);
+  if (!doc) return { named: [], namedBy: [] };
+  const label = labelOf;
+  return {
+    named: isShownSub(doc, adult) ? namesOf(doc, docs).map((m) => ({ name: m.name, slug: m.doc?.slug ?? null, label: m.doc ? label(m.doc) : null })) : [],
+    namedBy: namedBy(doc, docs, adult).map((d) => ({ slug: d.slug, label: label(d) })),
+  };
+}
+
+// What a document that is not main adds to (28 Dec 2026): every document its own text names, so it never passes for the
+// company's main terms, even when we hold none of them. Those we have read and the viewer may see are linked, matched
+// as readWith matches them. None for a main document.
+export async function addsTo(slug: string, adult: boolean): Promise<{ slug: string | null; label: string }[]> {
+  const { data } = await serverClient().from("documents").select(LINK_FIELDS).eq("status", "done");
+  const docs = ((data ?? []) as (Linkable & { slug: string })[]).filter((d) => isVisible(d, adult));
+  const doc = docs.find((d) => d.slug === slug);
+  if (!doc || !doc.kind || doc.kind === "main") return [];
+  const out = new Map<string, { slug: string | null; label: string }>();
+  for (const m of namesOf(doc, docs)) {
+    if (m.doc?.slug === doc.slug) continue;
+    const label = m.doc ? labelOf(m.doc) : m.name;
+    out.set(m.doc?.slug ?? `name:${label}`, { slug: m.doc?.slug ?? null, label });
+  }
+  return [...out.values()];
+}
+
+// A held document's reading, for the person who added it only (the PO, 27 Dec 2026): we paid for it and they asked
+// for it, so it is live for them alone, never on the main site. The caller checks who is asking. Null until finished.
+export async function heldReading(slug: string) {
+  const { data } = await serverClient().from("documents").select(ONE_FIELDS).eq("slug", slug).maybeSingle();
+  return data && (data as unknown as SubRow).status === "done" ? (data as unknown as SubRow & Record<string, unknown>) : null;
 }

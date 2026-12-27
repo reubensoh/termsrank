@@ -1,11 +1,13 @@
 import { SITE } from "./copy";
 
-// Our own privacy notice and terms of use. Counsel's drafts of 7 Dec 2026, with the facts brought up to date.
+// Our own privacy notice and terms of use. Drafts of 7 Dec 2026, with the facts brought up to date.
 // Read and signed by the PO on 17 Dec 2026; Damien reads them next. If a fact is ever emptied, both pages answer
 // "not found" and nothing links to them, so a blank can never show.
 export const LEGAL_FACTS = {
   // Signed by the PO, 22 Dec 2026: the terms' change rule.
-  signed: "22 December 2026", // the latest change. Move it with every change to the words
+  // Signed by the PO, 27 Dec 2026: the scrambled email lines, and the voice sweep (the more readings email, the terms'
+  // AI line).
+  signed: "27 December 2026", // the latest change. Move it with every change to the words
   company: "Regal Pines Pte. Ltd., UEN 202603364D, Paya Lebar Square, 60 Paya Lebar Road, #06-028, Singapore 409051.",
   hostLogs: "one day", // Vercel Pro without Observability Plus, read in its docs on 17 Dec 2026
   keepEmails: "two years", // this and the next two are kept by hand: nothing deletes on a timer
@@ -53,13 +55,23 @@ export const privacyNotice = (f: LegalFacts): Section[] => [
     heading: "If you make an account",
     lines: [
       "You make an account with your email and a password.",
-      // PENDING the PO's signature (26 Dec 2026), to the end of this section.
+      // PENDING the PO's signature (26 Dec 2026): this line, and the last two of this group.
       "We email you to confirm your address.",
+      // Signed by the PO, 27 Dec 2026: the email when we raise your free readings, and later packs.
+      "We email you when we add readings to your account.",
+      // PENDING the PO's signature (26 Dec 2026), to the end of this section.
       "We email you about changes that cut your rights.",
       "We email you before we close or delete your account.",
       "Your password is stored only in a scrambled form.",
       "Signing in sets cookies that keep you signed in.",
       "We record which documents you add, with the date.",
+      // Signed by the PO, 27 Dec 2026: the scrambled email that keeps the free readings from restarting. The first and
+      // last lines signed with PR 155: a paste keeps the paster's, never moving the document.
+      "Documents you add or paste keep your scrambled email.",
+      "It stops free readings restarting with a new account.",
+      "It cannot be turned back into your email.",
+      "We can only match it to the same email later.",
+      "We delete it two years after the document was added.",
       "If you paste a document's text, we keep it.",
       "We use it only to make, show and check readings.",
       // Signed by the PO, 22 Dec 2026.
@@ -84,7 +96,6 @@ export const privacyNotice = (f: LegalFacts): Section[] => [
       "It shows what the page said when we read it.",
       "When a page changes, we keep the earlier copy too.",
       `We delete copies ${f.keepCopies} after a reading stops showing.`,
-      "An AI model, Claude, made by Anthropic, reads each document.",
     ],
   },
   // PENDING the PO's signature (26 Dec 2026): point 1, AI training.
@@ -171,7 +182,8 @@ export const termsOfUse = (f: LegalFacts): Section[] => [
       "A reading is our opinion on the quoted text.",
       "Scores follow our method, shown on the method page.",
       "A reading is not legal advice.",
-      "The AI and our team can make mistakes.",
+      // Signed by the PO, 27 Dec 2026 (the voice sweep).
+      "Readings use AI, and we can make mistakes.",
       "A company can change its document after we read it.",
       "Read the document itself before you rely on it.",
     ],

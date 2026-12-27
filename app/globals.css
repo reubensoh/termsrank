@@ -38,8 +38,9 @@ mark { color: inherit; background-color: transparent; background-image: linear-g
 .num, table { font-variant-numeric: tabular-nums lining-nums; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-.banner { background: var(--paper-2); border-bottom: 1px solid var(--rule); font-size: 14px; color: var(--ink-2); padding: 7px 0; text-align: center; }
 .mast { border-bottom: 1px solid var(--rule); }
+/* The PO, 28 Dec 2026: one banner on every page, in the page itself, never dismissed, in place of a line on each reading. */
+.banner { background: var(--paper-2); border-bottom: 1px solid var(--rule); font-size: 14px; color: var(--ink-2); padding: 7px 0; text-align: center; }
 .mast .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; min-height: 60px; gap: 0 24px; }
 .brand { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-family: var(--serif), Georgia, serif; font-weight: 700; font-size: 24px; line-height: 1; text-decoration: none; letter-spacing: -0.014em; padding: 8px 0; }
 .logo-mark { display: block; flex: none; }
@@ -66,6 +67,11 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
 .btn { padding: 11px 20px; border: 1px solid var(--ink); }
 .btn.ghost { background: transparent; color: var(--ink); }
 .problem { max-width: 640px; margin: 16px auto 0; border-left: 2px solid var(--ink); padding: 4px 12px; text-align: left; font-size: 15px; }
+/* A notice of several signed lines (27 Dec 2026): one block, its lines close together. */
+div.problem > p { margin: 0 0 4px; }
+div.problem > p:last-child { margin-bottom: 0; }
+.waiting > p { margin: 6px 0; }
+.waiting > .problem, .waiting > p.back { margin-top: 20px; }
 
 .sec { margin-top: 48px; }
 .sec > h2 { font-size: 30px; letter-spacing: -0.012em; padding-bottom: 14px; border-bottom: 2px solid var(--ink); display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
@@ -150,6 +156,11 @@ table.board { --bx: 84px; --gap: 18px; --pad: 12px; width: 100%; table-layout: f
 .doc-head .co { font-size: 14px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); }
 .doc-head h1 { font-size: 58px; line-height: 1.03; margin: 6px 0 12px; letter-spacing: -0.024em; overflow-wrap: break-word; }
 .doc-head .src { font-size: 15px; color: var(--ink-2); word-break: break-all; }
+/* A member's own hidden reading: one boxed note where the score would sit, then a rule before the reading (27 Dec 2026). */
+.held-box { max-width: 640px; margin: 4px 0 30px; border: 1px solid var(--ink); padding: 16px 20px; font-size: 16.5px; line-height: 1.5; }
+.held-box > p { margin: 0; }
+.held-box > p + p { margin-top: 10px; }
+hr.reading-rule { border: 0; border-top: 2px solid var(--ink); margin: 0; }
 .band { display: grid; grid-template-columns: 1.45fr 1fr; gap: 56px; align-items: start; padding: 28px 0 30px; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); }
 .band .big { font-family: var(--serif), serif; font-size: 88px; line-height: 0.84; font-weight: 600; letter-spacing: -0.02em; }
 .band .big small { font-family: var(--sans), sans-serif; font-size: 16px; color: var(--ink-2); font-weight: 400; letter-spacing: 0; }
@@ -273,6 +284,10 @@ table.board { --bx: 84px; --gap: 18px; --pad: 12px; width: 100%; table-layout: f
 .back a.arrow { display: inline-block; font-size: 24px; line-height: 1; padding: 8px 12px 8px 0; color: var(--ink-2); }
 .doc-head .kind { font-family: var(--serif), serif; font-size: 20px; color: var(--ink-2); margin: 0 0 8px; }
 .doc-head .dates { font-size: 15px; color: var(--ink-2); margin: 10px 0 0; }
+/* What an extra document adds to, as a list when it names three or more (28 Dec 2026). */
+.doc-head .adds-to p { margin: 0; }
+.doc-head .adds-to ul { margin: 4px 0; padding-left: 20px; }
+.doc-head .adds-to li { margin: 2px 0; }
 .band .big .bar { display: block; height: 12px; margin-top: 22px; min-width: 220px; max-width: 520px; }
 .band .big .bar u { width: 2px; margin-left: -1px; background: var(--ink); box-shadow: 0 0 0 1.5px var(--paper); }
 .band .big .med { display: block; font-family: var(--sans), sans-serif; font-size: 14px; font-weight: 400; letter-spacing: 0; color: var(--ink-2); margin-top: 10px; }
@@ -531,6 +546,7 @@ main.wrap > .problem { margin-left: 0; }
 .held-kinds { list-style: none; padding: 0; margin: 12px 0 0; }
 .held-kinds li { padding: 10px 0; border-top: 1px solid var(--rule); font-size: 15px; }
 .held-kinds q { display: block; color: var(--ink-2); margin-top: 4px; }
+.held-kinds .where-shown { display: block; margin-top: 4px; font-weight: 600; }
 .held-kinds .when { display: block; color: var(--ink-3); font-size: 13px; margin-top: 4px; }
 /* Admin: a person's check of one reading. */
 .admin-check { margin-top: 10px; font-size: 15px; }
@@ -650,3 +666,22 @@ form.admin-check { display: flex; flex-direction: column; gap: 8px; }
   .mission .aim { font-size: 21px; }
 }
 
+.read-with .subdocs small { display: block; margin-top: 2px; color: var(--ink-2); font-size: 14px; }
+.held-kinds .addon-preview { margin-top: 8px; }
+.held-kinds .addon-preview summary { cursor: pointer; font-weight: 600; }
+.held-kinds .addon-preview table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
+.held-kinds .addon-preview th, .held-kinds .addon-preview td { text-align: left; vertical-align: top; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--rule); }
+
+/* The admin page that combines add-ons with their main documents (27 Dec 2026). */
+.bundle-pick table, .addon-preview table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 15px; }
+.bundle-pick th, .bundle-pick td, .addon-preview th, .addon-preview td { text-align: left; vertical-align: top; padding: 10px 12px 10px 0; border-bottom: 1px solid var(--rule); }
+.bundle-pick thead th, .addon-preview thead th { border-bottom: 2px solid var(--ink); font-weight: 600; }
+.bundle-pick td:first-child, .bundle-pick th:first-child { width: 64px; }
+.bundle-pick tbody tr { cursor: pointer; }
+.bundle-pick tbody tr:hover, .bundle-pick tbody tr[aria-selected="true"] { background: var(--paper-2); }
+.bundle-pick input[type="checkbox"] { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--ink); }
+.bundle-pick label { font-weight: 600; cursor: pointer; }
+.bundle-go { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 16px 0; border-bottom: 1px solid var(--rule); }
+.bundle-go p { margin: 0; }
+.bundle-go .btn:disabled { opacity: .5; cursor: not-allowed; }
+.bundle-results { margin-top: 56px; }

@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { ADMIN_SETTLE } from "@/lib/copy";
+import { ADMIN_SETTLE, ADMIN_BUNDLE } from "@/lib/copy";
 import { redirect } from "next/navigation";
 import {
   catchUp as catchUpAction,
+  readWaitingNow,
   showAnyway,
   markChecked,
   removeCheck,
@@ -18,9 +19,11 @@ import {
 } from "../actions";
 import { ADMIN_INDUSTRIES, isHidden } from "@/lib/industries";
 import { CATCH_UP_AT_ONCE, catchUpList } from "@/lib/catch-up";
+import { waitingCount, WAITING_AT_ONCE } from "@/lib/wait-list";
 import {
   ADMIN_APPLIES_TO,
   ADMIN_CATCH_UP,
+  WAIT_LIST,
   ADMIN_CONFIRM,
   ADMIN_LIST,
   ADMIN_SUGGESTED,
@@ -33,13 +36,15 @@ import {
   ADMIN_RECENT,
   ADMIN_REPEAT,
   ADMIN_HELD_KIND,
+  ADMIN_PREVIEW,
   ADMIN_CHECK,
   PASTE_HOW,
 } from "@/lib/copy";
-import { heldBySystem, SUB_KINDS } from "@/lib/sub-documents";
+import { docName, heldBySystem, labelOf, SUB_KINDS, whereShown } from "@/lib/sub-documents";
+import { preview, type WithPoints } from "@/lib/inherit";
 import { getViewer, serverClient } from "@/lib/supabase/server";
 import { ADMIN_NUMBERS, ADMIN_PROBLEMS, ALLOWANCE_LEFT, NOT_READ } from "@/lib/copy";
-import { FREE_READINGS } from "@/lib/questions";
+import { FREE_READINGS, labelWords, POINTS } from "@/lib/questions";
 import { PROMPT_VERSION } from "@/lib/versions";
 import { kindWords } from "@/lib/league";
 import { versionLines } from "@/lib/admin-versions";
@@ -78,7 +83,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
   const { data: docs, error } = await serverClient()
     .from("documents")
     .select(
-      "id, slug, company, url, status, error, industry, parent, applies_to, region_by, region_flag, region_quote, parent_quote, region_suggested, parent_suggested, site_refused, same_as, kind, kind_quote, kind_by, kind_checked_at, kind_version, held_from, checked_at, checked_by_name, region_checked_at, parent_by, parent_flag, parent_checked_at, reading_started_at, effective_on, awaiting_check, paste_count, read_at, doc_type, replaces, prompt_version, points(n, raised_by_rule)",
+      "id, slug, company, title, other_docs, url, status, error, industry, parent, applies_to, region_by, region_flag, region_quote, parent_quote, region_suggested, parent_suggested, site_refused, same_as, kind, kind_quote, kind_by, kind_checked_at, kind_version, held_from, checked_at, checked_by_name, region_checked_at, parent_by, parent_flag, parent_checked_at, reading_started_at, effective_on, awaiting_check, paste_count, read_at, doc_type, replaces, prompt_version, points(n, label, raised_by_rule)",
     )
     .order("created_at", { ascending: false });
   // Never an empty list that looks real: a failed query (a migration not yet run, say) stops the page.
@@ -105,13 +110,15 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
         o.company.trim().toLowerCase() === d.company.trim().toLowerCase(),
     );
 
-  // Every document the system judged a sub-document, held now or shown by a person since (counsel's record, not a gate).
+  // Every document the system judged a sub-document, held now or shown by a person since (a record, not a gate).
   const systemHeld = (docs ?? []).filter((d) => !!d.kind && d.kind !== "main" && !!d.kind_checked_at);
   const waiting = (docs ?? []).filter(
     (d) => d.awaiting_check && d.status === "done",
   );
   // One list of documents to bring up to date. Only those whose text we hold can be done in a batch.
   const pending = catchUpList(docs ?? [], PROMPT_VERSION);
+  // Readings waiting for the AI's spending limit to reset (26 Dec 2026).
+  const waitingForAi = await waitingCount(serverClient());
   const { data: held } = pending.length
     ? await serverClient()
         .from("document_texts")
@@ -185,6 +192,8 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
         {" · "}
         <Link href="/admin/trial">Try the new instructions</Link>
         {" · "}
+        <Link href="/admin/bundle">{ADMIN_BUNDLE.link}</Link>
+        {" · "}
         <Link href="/admin/settle">{ADMIN_SETTLE.link}</Link>
         {" · "}
         <Link href="/not-read">{NOT_READ.link}</Link>
@@ -226,6 +235,17 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
             )}
           </ul>
           {needsYou.length > 0 && <List docs={needsYou} />}
+        </section>
+      )}
+      {waitingForAi > 0 && (
+        <section className="sec" id="waiting">
+          <h2>{WAIT_LIST.heading(waitingForAi)}</h2>
+          <form action={readWaitingNow} className="admin-tool">
+            <p>
+              {WAIT_LIST.how} {WAIT_LIST.nightly}
+            </p>
+            <PendingButton label={WAIT_LIST.button(Math.min(WAITING_AT_ONCE, waitingForAi))} busy={BUSY.save} className="btn" />
+          </form>
         </section>
       )}
       {(catchUp.length > 0 || noText > 0) && (
@@ -376,6 +396,18 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                   {d.kind && d.kind !== "main" ? ADMIN_HELD_KIND.kinds[d.kind as (typeof SUB_KINDS)[number]] : null}
                   {d.kind_by === "person" ? ` ${ADMIN_HELD_KIND.shown}` : ""}
                   {d.kind_quote && <q>{d.kind_quote}</q>}
+                  {d.kind_by !== "person" &&
+                    (() => {
+                      const { under, missing } = whereShown(d, docs ?? []);
+                      const names = [...new Set(under.map(docName))].join(", ");
+                      return (
+                        <span className="where-shown">
+                          {under.length ? ADMIN_HELD_KIND.under(names) : ADMIN_HELD_KIND.nowhere}
+                          {missing.length > 0 ? ` ${ADMIN_HELD_KIND.missing(missing.join(", "))}` : ""}
+                        </span>
+                      );
+                    })()}
+                  {d.kind === "add_on" && d.kind_by !== "person" && <AddOnPreview d={d as unknown as WithPoints} docs={(docs ?? []) as unknown as WithPoints[]} />}
                   <span className="when">
                     {d.kind_checked_at ? shortDate(d.kind_checked_at) : ""} · {d.kind_version}
                   </span>
@@ -789,3 +821,44 @@ const shortDate = (iso: string) =>
     year: "numeric",
     timeZone: "Asia/Singapore",
   });
+
+// An add-on's score with the points it leaves unsaid taken from the documents it names (the PO, 27 Dec 2026). For
+// admins to check the rule against both documents' quotes. Nothing here is public or ranked.
+function AddOnPreview({ d, docs }: { d: WithPoints; docs: WithPoints[] }) {
+  const p = preview(d, docs);
+  if (!p.parents.length) return null;
+  const name = (x: WithPoints) => labelOf(x);
+  return (
+    <details className="addon-preview">
+      <summary>{ADMIN_PREVIEW.summary(p.alone.value.toFixed(1), p.filled.value.toFixed(1))}</summary>
+      <p className="small">{ADMIN_PREVIEW.note}</p>
+      {p.differs.length > 0 && <p className="small">{ADMIN_PREVIEW.differs(p.differs.join(", "))}</p>}
+      <table>
+        <thead>
+          <tr>
+            {ADMIN_PREVIEW.head.map((h) => (
+              <th key={h} scope="col">
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {p.points.map((x) => (
+            <tr key={x.n}>
+              <td>
+                {x.n} {POINTS[x.n - 1].short}
+              </td>
+              <td>{labelWords(x.own, x.n)}</td>
+              <td>{labelWords(x.label, x.n)}</td>
+              <td>{x.from ? <Link href={`/d/${x.from.slug}`} target="_blank">{name(x.from)}</Link> : x.own === "X" ? "" : ADMIN_PREVIEW.own}</td>
+              <td>
+                {x.others.map((o) => `${name(o.doc)}: ${labelWords(o.label, x.n)}`).join("; ")}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </details>
+  );
+}

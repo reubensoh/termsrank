@@ -10,10 +10,11 @@ import {
   AUDIENCES,
   byName,
   KINDS,
+  kindOrTitle,
   kindWords,
+  shownScore,
   loadLeague,
-  medianOf,
-  MIN_FOR_MEDIAN,
+  medianFrom,
   ordinal,
   industryOf,
   PAGE,
@@ -34,7 +35,7 @@ import { brandOf, siteOf } from "@/lib/sites";
 import { withNext } from "@/lib/signup";
 import { flagsOf } from "@/lib/region-address";
 import { parentTable } from "@/lib/parents";
-import { READINGS_OFF, readingsOn } from "@/lib/readings-switch";
+import { readingsOn } from "@/lib/readings-switch";
 import { freeReadingsLeft } from "@/lib/allowance";
 import { getViewer, serverClient } from "@/lib/supabase/server";
 import { trending, TRENDING_SHOWN } from "@/lib/trending";
@@ -48,10 +49,7 @@ import {
   BY_PARENT,
   BY_PARENT_NOTE,
   COMING_SOON,
-  FREE_USED,
-  FREE_STILL,
   freeLeft,
-  SITE_FULL,
   GAMBLING_SCOPE,
   HOME_HEADLINE,
   HOME_SUBHEAD,
@@ -72,11 +70,11 @@ import {
   TABLE_CAPTION_LOW,
   TABLE_CAPTION_CLEAR,
   CLARITY_COLUMN,
-  TOO_MANY_LINKS,
   UNDER_TABLE,
   withRegion,
   NOT_READ,
   NOT_READ_HOME,
+  AFTER_LINK,
 } from "@/lib/copy";
 
 export const maxDuration = 300;
@@ -91,14 +89,8 @@ export const metadata: Metadata = {
 const RECENT = 12; // cards in "Recently read"
 const INDUSTRIES = 6; // two rows of three, a page at a time
 
-const PROBLEMS: Record<string, string> = {
-  address: "We could not use that address. Paste a full https link.",
-  limit: `${FREE_USED} ${FREE_STILL}`,
-  save: "We could not save that. Try again.",
-  busy: TOO_MANY_LINKS,
-  full: SITE_FULL,
-  off: READINGS_OFF,
-};
+// Signed by the PO, 27 Dec 2026: what the home page says after a link, each entry its own line (AFTER_LINK.home).
+const PROBLEMS: Record<string, readonly string[]> = AFTER_LINK.home;
 
 type Row = Placed<Awaited<ReturnType<typeof loadLeague>>["docs"][number]> & { median: number | null };
 
@@ -150,7 +142,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   // Only a name we know, so an address cannot put its own words in a heading.
   const industry = typeof i === "string" && ((ADMIN_INDUSTRIES as readonly string[]).includes(i) || docs.some((d) => industryOf(d) === i)) ? i : "";
   const inIndustry = industry ? placeAll(league.rows.filter((d) => industryOf(d) === industry)) : league.rows;
-  const industryMedian = inIndustry.length >= MIN_FOR_MEDIAN ? medianOf(inIndustry.map((d) => d.score.value)) : null;
+  const industryMedian = medianFrom(inIndustry);
   const median = industry ? industryMedian : league.median;
   const { rows, more } = visibleRows({ key, rows: inIndustry, median }, view);
 
@@ -211,7 +203,13 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         <h1>{HOME_HEADLINE}</h1>
         <p>{HOME_SUBHEAD}</p>
         <SearchForm q={typeof q === "string" ? q : ""} />
-        {typeof problem === "string" && Object.hasOwn(PROBLEMS, problem) && <p className="problem">{PROBLEMS[problem]}</p>}
+        {typeof problem === "string" && Object.hasOwn(PROBLEMS, problem) && (
+          <div className="problem">
+            {PROBLEMS[problem].map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </div>
+        )}
         {left !== null && problem !== "limit" && <p className="small">{freeLeft(left)}</p>}
       </section>
 
@@ -222,8 +220,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             {docs.slice(0, RECENT).map((d) => (
               <Link key={d.id} href={`/d/${d.slug}`}>
                 <b>{d.company}</b>
-                <i>{withRegion(kindWords(d.doc_type), d.applies_to)}</i>
-                <strong className="num">{d.score.value.toFixed(1)}</strong>
+                <i>{withRegion(kindOrTitle(d), d.applies_to)}</i>
+                {shownScore(d) != null && <strong className="num">{shownScore(d)}</strong>}
               </Link>
             ))}
           </Carousel>
@@ -238,7 +236,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           {denied.length > 0 && (
             <div className="deny-found" id="not-read-found">
               <h3>{NOT_READ_HOME.heading}</h3>
-              <p>{viewer ? NOT_READ_HOME.member : NOT_READ_HOME.visitor}</p>
+              <p>{viewer ? NOT_READ_HOME.member.join(" ") : NOT_READ_HOME.visitor}</p>
               <DenyCards label={NOT_READ_HOME.heading} cards={cardsOf(denied)} words={cardWords} />
             </div>
           )}
@@ -306,8 +304,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             {mostRead.map((d) => (
               <Link key={d.id} href={`/d/${d.slug}`}>
                 <b>{d.company}</b>
-                <i>{withRegion(kindWords(d.doc_type), d.applies_to)}</i>
-                <strong className="num">{d.score.value.toFixed(1)}</strong>
+                <i>{withRegion(kindOrTitle(d), d.applies_to)}</i>
+                {shownScore(d) != null && <strong className="num">{shownScore(d)}</strong>}
               </Link>
             ))}
           </Carousel>
@@ -321,9 +319,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             {soon.map((d) => (
               <Link key={d.id} href={`/d/${d.slug}`}>
                 <b>{d.company}</b>
-                <i>{withRegion(kindWords(d.doc_type), d.applies_to)}</i>
+                <i>{withRegion(kindOrTitle(d), d.applies_to)}</i>
                 <span className="from">{startsOn(longDate(d.effective_on!))}</span>
-                <strong className="num">{d.score.value.toFixed(1)}</strong>
+                {shownScore(d) != null && <strong className="num">{shownScore(d)}</strong>}
               </Link>
             ))}
           </Carousel>
@@ -376,7 +374,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                   <Link href={href({ audience: iview.audience, kind: iview.kind, i: name })}>{name}</Link>
                   <span>
                     {list.length} ranked
-                    {list.length >= MIN_FOR_MEDIAN && ` · median ${medianOf(list.map((d) => d.score.value)).toFixed(1)}`}
+                    {medianFrom(list) != null && ` · median ${medianFrom(list)!.toFixed(1)}`}
                   </span>
                 </h3>
                 <ol>
@@ -387,7 +385,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                       </i>
                       <Link href={`/d/${d.slug}`}>
                         {d.company}
-                        <small>{withRegion(kindWords(d.doc_type), d.applies_to)}</small>
+                        <small>{withRegion(kindOrTitle(d), d.applies_to)}</small>
                       </Link>
                       <b className="num">{d.score.value.toFixed(1)}</b>
                     </li>
@@ -429,7 +427,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           {/* A section of its own, centred, with the join button above the cards, so it never sits below a long list
               (the PO and Grace, 24 Dec 2026). Most looked up first. */}
           <h2>{NOT_READ_HOME.heading}</h2>
-          <p className="lede">{viewer ? NOT_READ_HOME.member : NOT_READ_HOME.visitor}</p>
+          <p className="lede">{viewer ? NOT_READ_HOME.member.join(" ") : NOT_READ_HOME.visitor}</p>
           {!viewer && readingsOn() && (
             <Link className="btn join" href="/sign-up">
               {NOT_READ_HOME.join}
@@ -475,7 +473,7 @@ function boardRow(d: Row, withLeague?: boolean): BoardRow {
     company: d.company,
     // The row's flag says the place, so its line names the kind alone (the PO, 24 Dec 2026). A place with no flag keeps
     // its words.
-    line: `${flagsOf(d.applies_to).length ? kindWords(d.doc_type) : withRegion(kindWords(d.doc_type), d.applies_to)}${withLeague ? ` · ${AUDIENCE_WORDS[d.service_kind === "business" ? "business" : "consumer"]}` : ""} · ${d.industry}`,
+    line: `${flagsOf(d.applies_to).length ? kindOrTitle(d) : withRegion(kindOrTitle(d), d.applies_to)}${withLeague ? ` · ${AUDIENCE_WORDS[d.service_kind === "business" ? "business" : "consumer"]}` : ""} · ${d.industry}`,
     rank: d.rank,
     shared: d.shared,
     joint: jointPlace(ordinal(d.rank)),

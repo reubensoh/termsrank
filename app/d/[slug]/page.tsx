@@ -3,7 +3,7 @@ import { after } from "next/server";
 import { headers } from "next/headers";
 import { countsAsView, countView } from "@/lib/views";
 import { CLARITY_WEIGHTS, clarity, isMeasures, measure, type ClarityMeasures, type ClarityPart } from "@/lib/clarity";
-import { BUSY, CLARITY_HEADING, CLARITY_NOT_RANKED, CLARITY_TABLE, clarityWeightsLine, CLARITY_SCORE, CLARITY_NOT_SCORED, FREE_USED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, SHARE, shareText, SITE, startsOn, adminHidden, AWAITING_OTHERS, AWAITING_OWN, HELD_LINE, SIGN_IN_TO_SEE, OVER_18, notYetInForce, companyLine, appliesLine, PASTE_OWN, UNSTEADY, MAIN_SCORE, rankedLine, industryMedianLine, pointsHeading } from "@/lib/copy";
+import { BUSY, CLARITY_HEADING, CLARITY_NOT_RANKED, CLARITY_TABLE, clarityWeightsLine, CLARITY_SCORE, CLARITY_NOT_SCORED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, SHARE, shareText, SITE, startsOn, adminHidden, SIGN_IN_TO_SEE, OVER_18, notYetInForce, companyLine, appliesLine, PASTE_OWN, UNSTEADY, MAIN_SCORE, rankedLine, industryMedianLine, pointsHeading } from "@/lib/copy";
 import { isUpcoming, longDate, tidyDate } from "@/lib/dates";
 import { pasteOwn, readPasted, showAnyway } from "@/app/actions";
 import { RegionFlags } from "@/app/_ui/region-flags";
@@ -18,15 +18,20 @@ import { PendingButton } from "@/app/_ui/pending-button";
 import { LinkedInIcon, XIcon } from "@/app/_ui/share-icons";
 import { OpenAll } from "@/app/_ui/open-all";
 import { LineMark } from "@/app/_ui/linemark";
-import { industryOf, kindWords, leagueOf, loadLeague, medianOf, MIN_FOR_MEDIAN, ordinal } from "@/lib/league";
-import { applies, labelWords, NOT_COVERED, PASTE_TRIES, POINTS, score, type DocType, type Label } from "@/lib/questions";
+import { industryOf, isMain, kindWords, leagueOf, loadLeague, medianFrom, medianOf, MIN_FOR_MEDIAN, ordinal } from "@/lib/league";
+import { applies, labelWords, NOT_COVERED, PASTE_TRIES, POINTS, score, VALUE, type DocType, type Label } from "@/lib/questions";
 import { sourceOf, versionsOf } from "@/lib/replaces";
 import { CARD, CARD_COLUMNS, shareOf } from "@/lib/share";
 import { DOC_COLUMNS, HELD_COLUMNS } from "@/lib/columns";
 import { getViewer, serverClient, visitorClient } from "@/lib/supabase/server";
-import { mainOf, shownSub, subDocumentsOf } from "@/lib/sub-shown";
-import { ADMIN_HELD_HERE, ADMIN_HELD_KIND, ADMIN_PROBLEMS, PASTE_HOW, SUB_DOCS } from "@/lib/copy";
+import { addsTo, heldReading, mainOf, shownSub, subDocumentsOf } from "@/lib/sub-shown";
+import { ADDS_TO, ADMIN_HELD_HERE, ADMIN_HELD_KIND, ADMIN_PROBLEMS, PASTE_HOW, SEE_OTHER, SUB_DOCS } from "@/lib/copy";
+import { otherReading } from "@/lib/other-reading";
 import { heldBySystem, SUB_KINDS } from "@/lib/sub-documents";
+import { isWaiting } from "@/lib/wait-list";
+import { AFTER_LINK } from "@/lib/copy";
+import { failureWords, heldAs, pasteClosed } from "@/lib/after-link";
+import { leftOut } from "@/lib/left-out";
 
 type Quote = { text: string; section: string };
 
@@ -60,11 +65,11 @@ export async function generateMetadata({ params }: PageProps<"/d/[slug]">) {
 
 export const maxDuration = 300; // a pasted text is read from here
 
-const PASTE_PROBLEMS: Record<string, string> = { short: PASTE_OWN.short, long: PASTE_OWN.long, closed: PASTE_OWN.closed, limit: FREE_USED };
+const PASTE_PROBLEMS: Record<string, readonly string[]> = { short: AFTER_LINK.paste.short, long: AFTER_LINK.paste.long, limit: AFTER_LINK.home.limit };
 
 export default async function Page({ params, searchParams }: PageProps<"/d/[slug]">) {
   const { slug } = await params;
-  const { problem } = await searchParams;
+  const { problem, seen } = await searchParams;
   const supabase = await visitorClient();
   // Only the columns the public may read: who added a link, its error and its tries stay behind the server key.
   const { data: doc } = await supabase.from("documents").select(DOC_COLUMNS).eq("slug", slug).maybeSingle();
@@ -81,16 +86,24 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
     if (!doc) {
       // A document held as not a main one shows without a score, a place or a median (subPage).
       if (isHidden(held.industry)) {
-        const sub = await shownSub(slug, seesAdult(await getViewer()));
+        const viewer = await getViewer();
+        const sub = await shownSub(slug, seesAdult(viewer));
         if (sub) return await subPage(sub);
-        return <Notice line={HELD_LINE} />;
+        // The person who added it sees its reading, live for them alone (the PO, 27 Dec 2026). Gambling and Adult still
+        // need the 18 or over tick.
+        if (viewer && viewer.id === held.created_by && held.status === "done") {
+          if (isSignedInOnly(held.held_from) && !seesAdult(viewer)) return <Over18Notice />;
+          const mine = await heldReading(slug);
+          if (mine) return await subPage(mine, heldAs(held));
+        }
+        return await heldNotice(heldAs(held), held.company);
       }
       if (isSignedInOnly(held.industry)) {
         const viewer = await getViewer();
-        if (!viewer) return <Notice line={SIGN_IN_TO_SEE} signIn />;
+        if (!viewer) return <Notice lines={[SIGN_IN_TO_SEE]} signIn />;
         if (!seesAdult(viewer)) return <Over18Notice />;
       }
-      if (held.awaiting_check) return <Notice line={AWAITING_OTHERS} />;
+      if (held.awaiting_check) return <Notice lines={notPublished(held.paste_count > 0)} />;
     }
     if (held.status !== "done") return await progress({ ...held, slug }, problem);
     // The reading finished between our two looks at it: the first saw it unfinished, the second finished. Open the
@@ -101,25 +114,27 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
   const hidden = isHidden(doc.industry);
   const signedInOnly = isSignedInOnly(doc.industry);
   const viewer = hidden || signedInOnly ? await getViewer() : null;
-  if (hidden && !viewer?.isAdmin) return <Notice line={HELD_LINE} />;
-  if (signedInOnly && !viewer) return <Notice line={SIGN_IN_TO_SEE} signIn />;
+  if (hidden && !viewer?.isAdmin) return await heldNotice("addOn", doc.company);
+  if (signedInOnly && !viewer) return <Notice lines={[SIGN_IN_TO_SEE]} signIn />;
   if (signedInOnly && !seesAdult(viewer)) return <Over18Notice />;
   // Counted after the page is sent. Only the document and the day are kept, never who viewed it.
   if (countsAsView(await headers(), viewer ?? (await getViewer()), doc)) after(() => countView(doc.id));
 
   const type = doc.doc_type as DocType;
   const points = (doc.points as { n: number; label: Label; finding: string; quotes: Quote[] }[]).sort((a, b) => a.n - b.n);
-  const s = score(type, points);
+  const s = score(type, points, VALUE, isMain(doc));
+  const noNumber = !isMain(doc) && !s.ranked;
   const measures = await measuresOf(doc);
   const clear = measures ? clarity(measures) : null;
   const share = shareOf(doc);
   const others = (doc.other_docs ?? []) as { name: string; quote: string }[];
   // The document's own league gives its place and its median.
-  const { all, leagues } = await loadLeague();
+  const { all, docs: current, leagues } = await loadLeague();
   const { older, newer } = versionsOf(doc, all);
   const upcoming = isUpcoming(doc);
   const replaced = !!newer && !isUpcoming(newer);
   const source = sourceOf(doc, all);
+  const otherDoc = otherReading(doc, current);
   const key = leagueOf({ service_kind: doc.service_kind ?? null, doc_type: type });
   const league = leagues[key];
   const readOn = new Date(doc.read_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
@@ -128,11 +143,13 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
   // on the home page's industry tables. A document with no industry has no industry median.
   const industry = (doc.industry ?? "").trim();
   const inIndustry = industry ? league.rows.filter((d) => industryOf(d) === industry) : [];
-  const median = inIndustry.length >= MIN_FOR_MEDIAN ? medianOf(inIndustry.map((d) => d.score.value)) : null;
-  const clarities = inIndustry.map((d) => d.clarity).filter((c): c is number => c != null);
+  const median = medianFrom(inIndustry);
+  const clarities = inIndustry.filter(isMain).map((d) => d.clarity).filter((c): c is number => c != null);
   const clarityMedian = clarities.length >= MIN_FOR_MEDIAN ? medianOf(clarities) : null;
   // The same company's documents held as not main ones, linked by name only, never ranked.
-  const subs = await subDocumentsOf(doc.company, seesAdult(viewer ?? (await getViewer())));
+  const adult = seesAdult(viewer ?? (await getViewer()));
+  const subs = await subDocumentsOf(doc.company, adult);
+  const addsToList = isMain(doc) ? [] : await addsTo(slug, adult);
   const back = key === "consumer-terms" ? "/" : `/?${new URLSearchParams({ ...(key.startsWith("business") ? { for: "business" } : {}), ...(key.endsWith("privacy") ? { kind: "privacy" } : {}) })}`;
 
   return (
@@ -144,7 +161,13 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
         </Link>
       </p>
       {hidden && <p className="problem">{adminHidden(doc.industry)}</p>}
-      {doc.awaiting_check && <p className="problem">{AWAITING_OWN}</p>}
+      {/* Why it waits, and thanks, for the person who added it: only they see it until it is published. */}
+      {doc.awaiting_check && (
+        <div className="problem">
+          <Lines lines={[...notPublished(await pastedFor(doc.id)), AFTER_LINK.notPublished.own]} />
+        </div>
+      )}
+      {seen === "1" && <p className="problem">{AFTER_LINK.seen}</p>}
       <header className="doc-head">
         <div className="co">
           {doc.industry} · {doc.service_kind === "business" ? "For businesses" : "For consumers"}
@@ -153,6 +176,22 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
         </div>
         <h1>{doc.company}</h1>
         <p className="kind">{doc.title || kindWords(type)}</p>
+        {/* A document that is not a main one says which main documents it adds to (28 Dec 2026). */}
+        {/* The documents its own text says also apply, as a lead line and a list (28 Dec 2026). The reader's list says
+            only that they also apply, never which is the main one. */}
+        {addsToList.length > 0 && (
+          <div className="dates adds-to">
+            <p>
+              <b>{ADDS_TO.lead}</b>
+            </p>
+            <ul>
+              {addsToList.map((d) => (
+                <li key={d.label}>{d.slug ? <Link href={`/d/${d.slug}`}>{d.label}</Link> : d.label}</li>
+              ))}
+            </ul>
+            <p>{ADDS_TO.together}</p>
+          </div>
+        )}
         <a className="src" href={source} rel="noopener nofollow" target="_blank">
           {source}
         </a>
@@ -222,21 +261,28 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
       <section className="band">
         <div>
           <p className="score-head">{MAIN_SCORE}</p>
-          <div className="big num">
-            {s.value.toFixed(1)}
-            <small> / 100</small>
-            <div className="bar">
-              <i style={{ width: `${s.value}%` }} />
-              {median != null && <u style={{ left: `${median}%` }} />}
+          {/* A document that is not main and not ranked shows no number (28 Dec 2026): its silent points would make a
+              low score that says nothing about the company's deal. */}
+          {noNumber ? (
+            <p className="scored too-few">{ADDS_TO.tooFew}</p>
+          ) : (
+            <div className="big num">
+              {s.value.toFixed(1)}
+              <small> / 100</small>
+              <div className="bar">
+                <i style={{ width: `${s.value}%` }} />
+                {median != null && <u style={{ left: `${median}%` }} />}
+              </div>
             </div>
-          </div>
-          {/* Every complete reading is ranked (see tests/ranking.test.ts), so a missing place means missing points. */}
+          )}
+          {/* A main document is ranked whenever its reading is complete (tests/ranking.test.ts); a document that is not
+              main is ranked when it answers 4 points itself. A missing place means too few points. */}
           {place ? (
             <p className="rank">
               <b>{rankedLine(ordinal(place), league.rows.length, key)}</b>
             </p>
           ) : null}
-          {median != null && <p className="scored">{industryMedianLine(median)}</p>}
+          {median != null && !noNumber && <p className="scored">{industryMedianLine(median)}</p>}
         </div>
         {clear && (
           <div className="clar">
@@ -285,6 +331,11 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
               </summary>
               <div className="body">
                 {p.quotes.length === 0 && <p className="small">{p.label === "U" ? UNSTEADY : "No quote for this point."}</p>}
+                {!counts && p.label !== "U" && otherDoc && (
+                  <p className="small see-other">
+                    <Link href={`/d/${otherDoc.slug}`}>{otherDoc.doc_type === "privacy" ? SEE_OTHER.privacy(doc.company) : SEE_OTHER.terms(doc.company)}</Link>
+                  </p>
+                )}
                 <div className={p.label === "R" || p.label === "N" ? "quotes lg" : "quotes"}>
                   {p.quotes.map((q, i) => (
                     <blockquote key={i}>
@@ -317,6 +368,7 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
           </ul>
         </section>
       )}
+
 
       {others.length > 0 && (
         <section className="sec">
@@ -383,9 +435,7 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
           <dd>{doc.own_date ? tidyDate(doc.own_date) : "No date given"}</dd>
           <dt>Length</dt>
           <dd>{Number(doc.word_count).toLocaleString("en-GB")} words</dd>
-          <dt>Read by</dt>
-          <dd>{doc.model}, prompt {doc.prompt_version}</dd>
-          <dt>Checked by a person</dt>
+          <dt>Checked by us</dt>
           <dd>{doc.checked_at ? longDate(doc.checked_at.slice(0, 10)) : "No"}</dd>
         </dl>
         <p className="small">
@@ -398,7 +448,7 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
 
 // A document held as not a main one: its findings and quotes only. No score, place, median, marks, eight-point strip
 // or "Not found" rows, since such a document is not meant to cover most of the eight points. No share row.
-async function subPage(d: Record<string, unknown>) {
+async function subPage(d: Record<string, unknown>, own?: "addOn" | "publicBody") {
   const company = String(d.company);
   const type = d.doc_type as DocType;
   const url = String(d.url);
@@ -441,14 +491,28 @@ async function subPage(d: Record<string, unknown>) {
         <a className="src" href={url} rel="noopener nofollow" target="_blank">
           {url}
         </a>
-        <p className="dates sub-line">
-          {SUB_DOCS.line[0]} {SUB_DOCS.line[1]}
-        </p>
+        {!own && (
+          <p className="dates sub-line">
+            {SUB_DOCS.line[0]} {SUB_DOCS.line[1]}
+          </p>
+        )}
         <p className="dates">
           Think we got something wrong? Tell us at{" "}
           <a href="mailto:support@termsrank.com">support@termsrank.com</a>. Quote the section and we will check.
         </p>
       </header>
+      {/* The person who added a held document: why it isn't on the rankings, boxed where the score would sit. */}
+      {own && (
+        <div className="held-box">
+          <p>{(own === "addOn" ? AFTER_LINK.heldOwn.addOn(company) : AFTER_LINK.heldOwn.publicBody).join(" ")}</p>
+          {own === "addOn" && main && (
+            <p>
+              <Link href={`/d/${main}`}>{AFTER_LINK.heldOwn.seeMain(company)}</Link>
+            </p>
+          )}
+        </div>
+      )}
+      <hr className="reading-rule" />
       {points.length > 0 && (
         <>
           <h2 className="ask">{SUB_DOCS.points}</h2>
@@ -493,11 +557,7 @@ async function subPage(d: Record<string, unknown>) {
           <dd>{d.own_date ? tidyDate(String(d.own_date)) : "No date given"}</dd>
           <dt>Length</dt>
           <dd>{Number(d.word_count).toLocaleString("en-GB")} words</dd>
-          <dt>Read by</dt>
-          <dd>
-            {String(d.model)}, prompt {String(d.prompt_version)}
-          </dd>
-          <dt>Checked by a person</dt>
+          <dt>Checked by us</dt>
           <dd>{checkedAt ? longDate(checkedAt.slice(0, 10)) : "No"}</dd>
         </dl>
         <p className="small">
@@ -520,84 +580,126 @@ const SUMS: [ClarityPart, string, (m: ClarityMeasures) => string][] = [
 // The measures behind a document's clarity. A reading made before they were kept is measured once from the text we
 // hold, and the result kept. No AI is used.
 // A link still being read, or one that failed. Only the person who added it may paste its text.
-async function progress(doc: { id: string; slug: string; url: string; status: string; error: string | null; created_by: string | null; paste_count: number; site_refused?: boolean | null }, problem: unknown) {
+async function progress(
+  doc: { id: string; slug: string; url: string; status: string; error: string | null; created_by: string | null; paste_count: number; site_refused?: boolean | null; ai_used?: boolean | null },
+  problem: unknown,
+) {
   const failed = doc.status === "failed";
-  const admin = failed ? await getViewer() : null;
+  const waiting = isWaiting(doc);
+  const viewer = failed ? await getViewer() : null;
+  const mine = !!viewer && viewer.id === doc.created_by;
+  const member = !!viewer && !viewer.isAdmin;
   // Anyone signed in may paste a page whose site blocks our reader: the block is on our reader, not on people (the PO,
   // 22 Dec 2026). Any other failed link is pasted only by the person who added it.
   // A site that reserves its text from machine reading is never pasted (the PO, 23 Dec 2026).
-  const own = failed && !!admin && !admin.isAdmin && (admin.id === doc.created_by || !!doc.site_refused) && !reservesText(doc) && doc.paste_count < PASTE_TRIES && readingsOn();
+  const closed = failed && member && readingsOn()
+    ? pasteClosed({ reserves: reservesText(doc), neverRead: leftOut(doc.url), tries: doc.paste_count, maxTries: PASTE_TRIES, mine, siteRefused: !!doc.site_refused })
+    : null;
+  const own = failed && member && readingsOn() && !closed;
+  const adminPaste = failed && !!viewer?.isAdmin && readingsOn() && !reservesText(doc);
+  const why = failed ? failureWords(doc.error) : null;
   // A page our reader could not get in to counts its lookups, which order the list of such sites (the PO, 23 Dec 2026).
   // Only the document and the day are kept, never who looked.
-  if (failed && doc.site_refused && countsAsView(await headers(), admin, { awaiting_check: false })) after(() => countView(doc.id));
-    return (
-      <div className="waiting">
-        {!failed && <Live id={doc.id} />}
-        <h1>{failed ? "We could not read this one" : "Reading the small print"}</h1>
-        {!failed && <div className="pulse" />}
-        <p>{failed ? doc.error : "This takes about half a minute. The page updates itself."}</p>
-        <p className="small">
-          {/* The page itself, to open and copy from (the PO, 23 Dec 2026). */}
-          <a href={doc.url} target="_blank" rel="noopener nofollow">
-            {doc.url}
-          </a>
-        </p>
-        {failed && <p>Some sites block robots, or need a browser to load.</p>}
-        {/* An admin pastes here too, with no detour through /admin (the PO, 23 Dec 2026). The same action, so the way
-            the text was got is still kept. Never for a site that reserves its text. */}
-        {failed && admin?.isAdmin && readingsOn() && !reservesText(doc) && (
-          <form action={readPasted} className="paste" id="paste">
-            <h2>{PASTE_OWN.heading}</h2>
-            {/* Copy from the address above, so the reading is of that page (26 Dec 2026). */}
-            <p>{PASTE_OWN.how}</p>
-            {typeof problem === "string" && Object.hasOwn(ADMIN_PROBLEMS, problem) && (
-              <p className="problem" role="alert">
-                {ADMIN_PROBLEMS[problem]}
-              </p>
-            )}
-            <input type="hidden" name="url" value={doc.url} />
-            <input type="hidden" name="back" value={`/d/${doc.slug}`} />
-            <textarea name="text" rows={10} required aria-label={PASTE_OWN.label} />
-            <label className="paste-how">
-              {PASTE_HOW.label}
-              <select name="how" required defaultValue="">
-                <option value="" disabled>
-                  {PASTE_HOW.choose}
+  if (failed && doc.site_refused && countsAsView(await headers(), viewer, { awaiting_check: false })) after(() => countView(doc.id));
+  const words = waiting ? AFTER_LINK.waiting : AFTER_LINK.reading;
+  return (
+    <div className="waiting">
+      {!failed && <Live />}
+      {/* A reading that waits for the AI's spending limit says so, rather than seem stuck (26 Dec 2026). */}
+      <h1>{failed ? AFTER_LINK.failed.title : words.title}</h1>
+      {!failed && <div className="pulse" />}
+      {failed ? (
+        <>
+          {/* Thanked, and told it cost nothing, only where the AI never answered (the PO, 27 Dec 2026). */}
+          {mine && member && !doc.ai_used && <p>{AFTER_LINK.failed.noCost}</p>}
+          <Lines lines={why!.lines} />
+          {why!.paste && (own || adminPaste) && <p>{AFTER_LINK.failed.pasteBelow}</p>}
+        </>
+      ) : (
+        <Lines lines={words.lines} />
+      )}
+      <p className="small">
+        {/* The page itself, to open and copy from (the PO, 23 Dec 2026). */}
+        <a href={doc.url} target="_blank" rel="noopener nofollow">
+          {doc.url}
+        </a>
+      </p>
+      {failed && <Lines lines={viewer?.isAdmin ? AFTER_LINK.failed.footer.slice(0, 1) : AFTER_LINK.failed.footer} />}
+      {/* An admin pastes here too, with no detour through /admin (the PO, 23 Dec 2026). The same action, so the way
+          the text was got is still kept. Never for a site that reserves its text. */}
+      {adminPaste && (
+        <form action={readPasted} className="paste" id="paste">
+          <h2>{PASTE_OWN.heading}</h2>
+          {/* Copy from the address above, so the reading is of that page (26 Dec 2026). */}
+          <p>{PASTE_OWN.how}</p>
+          {typeof problem === "string" && Object.hasOwn(ADMIN_PROBLEMS, problem) && (
+            <p className="problem" role="alert">
+              {ADMIN_PROBLEMS[problem]}
+            </p>
+          )}
+          <input type="hidden" name="url" value={doc.url} />
+          <input type="hidden" name="back" value={`/d/${doc.slug}`} />
+          <textarea name="text" rows={10} required aria-label={PASTE_OWN.label} />
+          <label className="paste-how">
+            {PASTE_HOW.label}
+            <select name="how" required defaultValue="">
+              <option value="" disabled>
+                {PASTE_HOW.choose}
+              </option>
+              {Object.entries(PASTE_HOW.ways).map(([v, words]) => (
+                <option key={v} value={v}>
+                  {words}
                 </option>
-                {Object.entries(PASTE_HOW.ways).map(([v, words]) => (
-                  <option key={v} value={v}>
-                    {words}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <p>
-              <PendingButton label={PASTE_OWN.button} busy={BUSY.read} />
-            </p>
-          </form>
-        )}
-        {failed && !admin?.isAdmin && <p>Try the page that holds the full text.</p>}
-        {own && (
-          <form action={pasteOwn} className="paste" id="paste">
-            <h2>{PASTE_OWN.heading}</h2>
-            <p>
-              {PASTE_OWN.how} {PASTE_OWN.who}
-            </p>
-            {typeof problem === "string" && Object.hasOwn(PASTE_PROBLEMS, problem) && (
-              <p className="problem" role="alert">
-                {PASTE_PROBLEMS[problem]}
-              </p>
-            )}
-            <input type="hidden" name="id" value={doc.id} />
-            <textarea name="text" rows={10} required aria-label={PASTE_OWN.label} />
-            <p>
-              <PendingButton label={PASTE_OWN.button} busy={BUSY.read} />
-            </p>
-          </form>
-        )}
-        {failed && <Link href="/">Back to the table</Link>}
-      </div>
-    );
+              ))}
+            </select>
+          </label>
+          <p>
+            <PendingButton label={PASTE_OWN.button} busy={BUSY.read} />
+          </p>
+        </form>
+      )}
+      {/* Why a member cannot paste here, so the page is never a silent dead end (the PO, 27 Dec 2026). */}
+      {closed && (
+        <div className="problem" role="status">
+          <Lines lines={closed} />
+        </div>
+      )}
+      {own && (
+        <form action={pasteOwn} className="paste" id="paste">
+          <h2>{PASTE_OWN.heading}</h2>
+          <p>
+            {PASTE_OWN.how} {PASTE_OWN.who}
+          </p>
+          {typeof problem === "string" && Object.hasOwn(PASTE_PROBLEMS, problem) && (
+            <div className="problem" role="alert">
+              <Lines lines={PASTE_PROBLEMS[problem]} />
+            </div>
+          )}
+          <input type="hidden" name="id" value={doc.id} />
+          <textarea name="text" rows={10} required aria-label={PASTE_OWN.label} />
+          <p>
+            <PendingButton label={PASTE_OWN.button} busy={BUSY.read} />
+          </p>
+        </form>
+      )}
+      {failed && (
+        <p className="back">
+          <Link href="/">{AFTER_LINK.back}</Link>
+        </p>
+      )}
+    </div>
+  );
+}
+
+// Signed words come as lines: each its own paragraph on screen.
+function Lines({ lines }: { lines: readonly string[] }) {
+  return (
+    <>
+      {lines.map((l) => (
+        <p key={l}>{l}</p>
+      ))}
+    </>
+  );
 }
 
 async function measuresOf(doc: { id: string; clarity_measures?: unknown }) {
@@ -623,28 +725,49 @@ function Over18Notice() {
         {OVER_18.gate[2]}
       </p>
       <p className="back">
-        <Link href="/" aria-label="Back" className="arrow">
-          ←
-        </Link>
+        <Link href="/">{AFTER_LINK.back}</Link>
       </p>
     </div>
   );
 }
 
-function Notice({ line, signIn }: { line: string; signIn?: boolean }) {
+function Notice({ lines, signIn, children }: { lines: readonly string[]; signIn?: boolean; children?: React.ReactNode }) {
   return (
     <div className="waiting">
-      <p>{line}</p>
+      <Lines lines={lines} />
+      {children}
       {signIn && (
         <p>
           <Link href="/sign-in">Sign in</Link>
         </p>
       )}
+      {/* Words, not a lone arrow (the PO, 27 Dec 2026). */}
       <p className="back">
-        <Link href="/" aria-label="Back" className="arrow">
-          ←
-        </Link>
+        <Link href="/">{AFTER_LINK.back}</Link>
       </p>
     </div>
   );
 }
+
+// A held document, for anyone but the person who added it: why it is not on the main site, and its company's main
+// terms where the public may read them.
+async function heldNotice(as: "addOn" | "publicBody", company: string | null) {
+  const main = as === "addOn" && company ? await mainOf(company) : null;
+  return (
+    <Notice lines={AFTER_LINK.heldOthers[as]}>
+      {main && (
+        <p>
+          <Link href={`/d/${main}`}>{AFTER_LINK.heldOthers.seeMain(company!)}</Link>
+        </p>
+      )}
+    </Notice>
+  );
+}
+
+// Why a reading waits for a person: read from pasted text, or its page changed and its site no longer links to it.
+const notPublished = (pasted: boolean) => [AFTER_LINK.notPublished.first, ...(pasted ? AFTER_LINK.notPublished.pasted : AFTER_LINK.notPublished.changed)];
+async function pastedFor(id: string) {
+  const { data } = await serverClient().from("documents").select("paste_count").eq("id", id).maybeSingle();
+  return (data?.paste_count ?? 0) > 0;
+}
+

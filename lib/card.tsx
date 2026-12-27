@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import type { ReactNode } from "react";
-import { SHARE_HEADLINE, SITE, SITE_AI_LINE } from "./copy";
+import { SHARE_HEADLINE, SITE } from "./copy";
 import { CARD } from "./share";
 
 // The picture a shared link shows. The site's own paper, ink and type.
@@ -25,7 +25,9 @@ const Mark = ({ size }: { size: number }) => (
 );
 
 // "header" puts the small mark and name at the top, for a document's card. The site's own card carries them large.
-async function render(body: ReactNode, footer: string, header = true) {
+// The footer line shows only when there is one: the voice sweep (signed 27 Dec 2026) dropped the AI line, and an
+// unchecked card carries no check line.
+async function render(body: ReactNode, footer: string | null, header = true) {
   const [serif, sans, bold] = await Promise.all([font("source-serif-4", 600), font("public-sans", 400), font("public-sans", 600)]);
   return new ImageResponse(
     (
@@ -37,7 +39,7 @@ async function render(body: ReactNode, footer: string, header = true) {
           </div>
         )}
         {body}
-        <div style={{ display: "flex", borderTop: `3px solid ${INK}`, paddingTop: 20, fontSize: 24, color: INK_2 }}>{footer}</div>
+        {footer && <div style={{ display: "flex", borderTop: `3px solid ${INK}`, paddingTop: 20, fontSize: 24, color: INK_2 }}>{footer}</div>}
       </div>
     ),
     {
@@ -62,12 +64,12 @@ export const siteCard = () =>
       </div>
       <div style={{ display: "flex", marginTop: 44, fontFamily: "Serif", fontSize: 64, lineHeight: 1.1, letterSpacing: -1, color: INK_2, whiteSpace: "nowrap" }}>{SHARE_HEADLINE}</div>
     </div>,
-    SITE_AI_LINE,
+    null,
     false,
   );
 
-// "check" is the line that says whether a person checked this reading, as it stands when the card is made.
-type DocCard = { company: string; kind: string; value: string; readOn: string; from: string | null; check: string };
+// "check" says we checked this reading, as it stands when the card is made; null when it is unchecked.
+type DocCard = { company: string; kind: string; value: string; readOn: string; from: string | null; check: string | null };
 export const docCard = (d: DocCard) =>
   render(
     <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, justifyContent: "center" }}>

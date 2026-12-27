@@ -4,16 +4,19 @@ import { safeNext } from "@/lib/signup";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { isoDate } from "@/lib/dates";
-import { checkedUrl, countWords, Refused } from "@/lib/fetch-doc";
-import { ADMIN_INDUSTRIES } from "@/lib/industries";
-import { PASTE_TRIES, SITE_DAILY } from "@/lib/questions";
+import { checkedUrl, countWords, plainUrl, Refused } from "@/lib/fetch-doc";
+import { ADMIN_INDUSTRIES, isSignedInOnly, seesAdult } from "@/lib/industries";
+import { FREE_READINGS, PASTE_TRIES, SITE_DAILY } from "@/lib/questions";
 import { readingsLimit } from "@/lib/allowance";
+import { memberKey } from "@/lib/member-key";
 import { busyNow } from "@/lib/busy";
 import { leftOut } from "@/lib/left-out";
-import { PROMPT_VERSION } from "@/lib/versions";
+import { MODEL, PROMPT_VERSION } from "@/lib/versions";
 import { replacementOf } from "@/lib/replacement-of";
 import { circles } from "@/lib/replaces";
 import { runReading } from "@/lib/run-reading";
+import { readWaiting } from "@/lib/read-waiting";
+import { waitingCount, WAITING_AT_ONCE } from "@/lib/wait-list";
 import { findFacts } from "@/lib/find-facts";
 import { kindFor, same } from "@/lib/region";
 import { searchQuery } from "@/lib/search-query";
@@ -26,11 +29,15 @@ import { NEXT_VERSION } from "@/lib/reading-next";
 import { loadHeld, payload } from "@/lib/settle-held";
 import { readerOf } from "@/lib/readers";
 import { TRIAL_AT_ONCE } from "@/lib/trial";
+import { BUNDLE_AT_ONCE, BUNDLE_VERSION, bundleOf, isCut, readBundle, withSources } from "@/lib/bundle";
+import { leansOn, type WithPoints } from "@/lib/inherit";
+import { LINK_FIELDS } from "@/lib/sub-shown";
 import { readingsOn } from "@/lib/readings-switch";
 import { getViewer, serverClient } from "@/lib/supabase/server";
 import { slugFor } from "@/lib/slug";
 import { checkPaste } from "@/lib/paste-check";
 import { noticeIfLive } from "@/lib/live-email";
+import { accountByEmail, noticeMoreReadings } from "@/lib/more-readings-email";
 import { reservesText } from "@/lib/not-read";
 
 
@@ -40,9 +47,11 @@ export async function search(form: FormData) {
   if (!("link" in asked)) redirect(asked.words ? `/?q=${encodeURIComponent(asked.words)}` : "/");
   const q = asked.link;
 
+  // The address is only parsed here. Its name is looked up (DNS) only for a signed-in person about to add it, so a
+  // visitor cannot make the server look up names (the security audit).
   let url: URL;
   try {
-    url = new URL(cleanAddress((await checkedUrl(q)).toString()));
+    url = new URL(cleanAddress(plainUrl(q).toString()));
   } catch {
     redirect("/?problem=address");
   }
@@ -50,14 +59,27 @@ export async function search(form: FormData) {
   // The same page at a slightly different address is the document we hold (the repeat check).
   const existing = await findByAddress(db, url.toString());
   // A link to the plain page opens the version in force.
-  if (existing) redirect(`/d/${((await replacementOf(db, existing.id)) ?? existing).slug}`);
+  // "?seen=1": the page says no reading was used (the PO, 27 Dec 2026).
+  if (existing) redirect(`/d/${((await replacementOf(db, existing.id)) ?? existing).slug}?seen=1`);
   if (leftOut(url.toString())) redirect("/?problem=address");
   // Nothing is written while readings are off, and nobody is sent to sign in.
   if (!readingsOn()) redirect("/?problem=off");
 
   const viewer = await getViewer();
   if (!viewer) redirect("/sign-in?problem=needed");
+  try {
+    await checkedUrl(url.toString());
+  } catch {
+    redirect("/?problem=address");
+  }
   const slug = slugFor(url);
+  // A member's links are counted by their email's key. Without the key's secret, nothing is counted loosely: the link
+  // is refused (the PO, 27 Dec 2026).
+  const key = viewer.isAdmin ? null : memberKey(viewer.email);
+  if (!viewer.isAdmin && !key) {
+    console.error("addDocument: MEMBER_KEY_SECRET is not set");
+    redirect("/?problem=save");
+  }
   // The database counts and adds in one step, so many requests at once cannot pass the limit.
   const { data: id, error } = await db.rpc("add_document", {
     p_slug: slug,
@@ -66,6 +88,7 @@ export async function search(form: FormData) {
     p_viewer: viewer.id,
     p_limit: await readingsLimit(db, viewer),
     p_site_limit: SITE_DAILY,
+    p_key: key,
   });
   if (error) redirect(error.message.includes("too many links") ? "/?problem=busy" : error.message.includes("site full") ? "/?problem=full" : "/?problem=save");
   if (!id) redirect("/?problem=limit");
@@ -120,7 +143,7 @@ export async function readPasted(form: FormData) {
   }
   if (leftOut(url.toString())) fail("left-out");
   if (countWords(text) < 200) fail("short");
-  // How the text was got is kept as the record of the method (the PO, 21 Dec 2026, on the lawyer's conditions).
+  // How the text was got is kept as the record of the method (the PO, 21 Dec 2026).
   const how = form.get("how");
   if (!isPasteHow(how)) fail("how");
   const db = serverClient();
@@ -162,7 +185,7 @@ const MIN_WORDS = 200;
 const MAX_PASTE = 400_000; // characters: what the reader reads at most
 
 // A tester: paste the text of a link they added, when the page itself could not be read. This covers sites that
-// refuse our reader (the PO, 17 Dec, on the lawyer's guidance): a person opens the page and copies it. Our reader
+// refuse our reader (the PO, 17 Dec): a person opens the page and copies it. Our reader
 // still obeys the refusal. Only the tester and admins see the reading until an admin publishes it.
 export async function pasteOwn(form: FormData) {
   const viewer = await getViewer();
@@ -171,23 +194,31 @@ export async function pasteOwn(form: FormData) {
   const db = serverClient();
   const { data: doc } = await db
     .from("documents")
-    .select("id, slug, url, created_by, site_refused, error, refusal_reason")
+    .select("id, slug, url, industry, created_by, site_refused, error, refusal_reason")
     .eq("id", String(form.get("id") ?? ""))
     .maybeSingle();
   // An admin pastes in /admin instead. A page whose site blocks our reader may be pasted by anyone signed in, and becomes
   // theirs (the PO, 22 Dec 2026).
   if (!doc || viewer.isAdmin || (doc.created_by !== viewer.id && !doc.site_refused)) redirect("/");
+  // A Gambling or Adult page is pasted only by someone who ticked 18 or over, as only they may see it (the security audit).
+  if (isSignedInOnly(doc.industry) && !seesAdult(viewer)) redirect(`/d/${doc.slug}`);
   // A site that reserves its text from machine reading is never pasted (the PO, 23 Dec 2026).
   if (leftOut(doc.url) || reservesText(doc)) redirect(`/d/${doc.slug}?problem=closed`);
   const text = String(form.get("text") ?? "").trim();
   if (countWords(text) < MIN_WORDS) redirect(`/d/${doc.slug}?problem=short`);
   if (text.length > MAX_PASTE) redirect(`/d/${doc.slug}?problem=long`);
+  const key = memberKey(viewer.email);
+  if (!key) {
+    console.error("pasteOwn: MEMBER_KEY_SECRET is not set");
+    redirect(`/d/${doc.slug}?problem=closed`);
+  }
   // The database checks and claims in one step, so two clicks start one reading. Hidden before the reading starts.
   const { data: claim, error } = await db.rpc("start_paste", {
     p_document_id: doc.id,
     p_viewer: viewer.id,
     p_limit: (await readingsLimit(db, viewer)) ?? 0,
     p_tries: PASTE_TRIES,
+    p_key: key,
   });
   if (error || claim !== "ok") redirect(`/d/${doc.slug}?problem=${claim === "limit" ? "limit" : "closed"}`);
   after(() => runReading(doc.id, doc.url, text, { awaiting: true }));
@@ -313,6 +344,19 @@ export async function catchUp() {
   redirect(`/admin?queued=${jobs.length}`);
 }
 
+// Admin: read the readings that wait for the AI's spending limit (the PO, 26 Dec 2026). The oldest first, up to six;
+// if the limit is still reached, they go back on the list without more calls.
+export async function readWaitingNow() {
+  const viewer = await getViewer();
+  if (!viewer?.isAdmin) redirect("/");
+  if (!readingsOn()) redirect("/admin?problem=off");
+  const db = serverClient();
+  const n = Math.min(WAITING_AT_ONCE, await waitingCount(db));
+  if (!n) redirect("/admin");
+  after(() => readWaiting().then((r) => console.log("waiting read", r)).catch((e) => console.error("waiting failed", e)));
+  redirect(`/admin?queued=${n}`);
+}
+
 // Admin: one person's free readings, by their email. Testers get more than everyone's three; 0 stops new readings.
 export async function setAllowance(form: FormData) {
   const viewer = await getViewer();
@@ -320,7 +364,13 @@ export async function setAllowance(form: FormData) {
   const email = String(form.get("email") ?? "").trim();
   const readings = Number(form.get("readings"));
   if (!email || !Number.isInteger(readings) || readings < 0 || readings > 1000) redirect("/admin?problem=allowance#allowances");
-  const { data, error } = await serverClient().rpc("set_allowance", { p_email: email, p_readings: readings });
+  const db = serverClient();
+  // What they had before, so the email goes only when their readings went up (signed by the PO, 27 Dec 2026).
+  const account = await accountByEmail(db, email);
+  const had = account ? (await db.from("allowances").select("free_readings").eq("user_id", account.id).maybeSingle()).data : null;
+  const before = typeof had?.free_readings === "number" ? had.free_readings : FREE_READINGS;
+  const { data, error } = await db.rpc("set_allowance", { p_email: email, p_readings: readings });
+  if (!error && data && account) await noticeMoreReadings(db, account, before, readings);
   redirect(error ? "/admin?problem=allowance-save#allowances" : data ? "/admin?saved=allowance#allowances" : "/admin?problem=no-account#allowances");
 }
 
@@ -418,7 +468,8 @@ export async function setIndustry(form: FormData) {
   // Moving a document the system held out of Held is a person's choice: no later finding holds it again.
   const { data: doc } = await db.from("documents").select("held_from").eq("id", id).maybeSingle();
   const released = doc?.held_from != null && industry !== "Held" ? { held_from: null, kind_by: "person" } : {};
-  const { error } = await db.from("documents").update({ industry, ...released }).eq("id", id);
+  // A person's choice sticks: no later reading or change check moves it (28 Dec 2026).
+  const { error } = await db.from("documents").update({ industry, industry_by: "person", ...released }).eq("id", id);
   if (error) redirect("/admin?problem=save");
   after(() => noticeIfLive(db, id));
   // From a document's own page, back to that page (26 Dec 2026).
@@ -511,6 +562,50 @@ export async function runTrial(form: FormData) {
     for (let i = 0; i < jobs.length; i += 3) await Promise.all(jobs.slice(i, i + 3).map(one));
   });
   redirect(`/admin/trial?started=${jobs.length}&reader=${encodeURIComponent(reader.model)}`);
+}
+
+// Admin: read chosen add-ons in one call each with the documents they name, and keep the answers beside the rule's
+// preview (the PO, 27 Dec 2026). A trial only: nothing the public sees changes, and nothing is ranked.
+export async function runBundleTrial(form: FormData) {
+  const viewer = await getViewer();
+  if (!viewer?.isAdmin) redirect("/");
+  if (!readingsOn()) redirect("/admin/bundle?problem=off");
+  const ids = form.getAll("id").map(String).slice(0, BUNDLE_AT_ONCE);
+  if (!ids.length) redirect("/admin/bundle?problem=none");
+  const db = serverClient();
+  const { data: rows } = await db.from("documents").select(`${LINK_FIELDS}, url`).eq("status", "done");
+  const docs = (rows ?? []) as unknown as (WithPoints & { id: string; url: string; title: string | null; company: string; doc_type: string; kind: string | null; kind_by: string | null })[];
+  const bundles = ids
+    .map((id) => docs.find((d) => d.id === id && d.kind === "add_on"))
+    .flatMap((a) => (a ? [bundleOf(a, docs, (x, all) => leansOn(x, all) as typeof all)] : []))
+    .filter((b) => b.length > 1 && b.every((d) => !leftOut(d.url)));
+  if (!bundles.length) redirect("/admin/bundle?problem=none");
+  const need = [...new Set(bundles.flat().map((d) => d.id))];
+  const { data: texts } = await db.from("document_texts").select("document_id, body").in("document_id", need);
+  const body = new Map((texts ?? []).map((t) => [t.document_id, t.body as string]));
+  const held = bundles.filter((b) => b.every((d) => body.has(d.id)));
+  // A bundle with a document too long to read whole is not read, so no cut bundle is ever scored.
+  const jobs = held.filter((b) => !isCut(b.map((d) => ({ text: body.get(d.id)! }))));
+  if (!jobs.length) redirect(`/admin/bundle?problem=${held.length ? "long" : "none"}`);
+  after(async () => {
+    const one = async (b: (typeof jobs)[number]) => {
+      const addOn = b[0];
+      const given = b.map((d) => ({ id: d.id, title: d.title ?? d.company, url: d.url, text: body.get(d.id)! }));
+      try {
+        const r = await readBundle(given);
+        const points = withSources(r.points, given.map((d) => d.id));
+        await db.from("reader_trials").insert({ document_id: addOn.id, version: BUNDLE_VERSION, model: MODEL, points, ...tokens(r.usage) });
+        // Kept with every other reading, as every reading is.
+        await keepDraw(db, drawRow(addOn.id, { ...r, points } as never, { role: "trial", model: MODEL, promptVersion: BUNDLE_VERSION, text: given.map((d) => d.text).join("\n\n") }));
+      } catch {
+        await db.from("reader_trials").insert({ document_id: addOn.id, version: BUNDLE_VERSION, model: MODEL, error: "The bundle reading failed." });
+      }
+    };
+    for (let i = 0; i < jobs.length; i += 3) await Promise.all(jobs.slice(i, i + 3).map(one));
+  });
+  // Which add-ons are being read, and since when, so their rows say "Reading now…" until their results land.
+  const reading = `&ids=${jobs.map((b) => b[0].id).join(",")}&at=${Date.now()}`;
+  redirect(`/admin/bundle?started=${jobs.length}${reading}${held.length > jobs.length ? `&long=${held.length - jobs.length}` : ""}`);
 }
 
 // Admin: settle the documents read before reading twice, all at once, from the readings already held (the PO, 25 Dec

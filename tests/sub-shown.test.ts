@@ -47,7 +47,7 @@ vi.mock("@/lib/sub-shown", async (real) => {
 
 const { isShownSub } = await import("@/lib/sub-shown");
 const { default: Page } = await import("@/app/d/[slug]/page");
-const { SUB_DOCS, HELD_LINE } = await import("@/lib/copy");
+const { SUB_DOCS } = await import("@/lib/copy");
 
 const render = async () => renderToStaticMarkup(await Page({ params: Promise.resolve({ slug: sub.slug }), searchParams: Promise.resolve({}) } as never));
 
@@ -87,7 +87,56 @@ describe("documents held as not main ones (21 Dec 2026)", () => {
   it("stay behind the held line when they are not shown", async () => {
     state.held = { ...sub, held_from: null };
     state.sub = null;
-    expect(await render()).toContain(HELD_LINE);
+    expect(await render()).toContain("This looks like a government or public sector document."); // signed 27 Dec 2026
+  });
+
+  // The PO, 27 Dec 2026: no refund for a reading we hide. The person who added it sees it, live for them alone.
+  it("show their reading to the person who added them, with why it is held, and to nobody else", async () => {
+    state.sub = null;
+    state.held = { ...sub, kind_by: "person", created_by: "p1" };
+    state.viewer = { id: "p1", isAdmin: false };
+    const own = await render();
+    // One boxed paragraph where the score would sit, then a rule before the reading (the PO, 27 Dec 2026).
+    expect(own).toContain(
+      '<div class="held-box"><p>It seems this document isn&#x27;t Sample&#x27;s main terms or privacy policy. We cannot score this document alone and neither can this reading appear on the leaderboard. Thank you for contributing. You can still access this reading anytime in Your account.</p>',
+    );
+    expect(own).toContain('href="/d/sample-terms">Read Sample&#x27;s main terms.</a>');
+    expect(own).toContain('<hr class="reading-rule"/>');
+    expect(own).not.toContain("We do not rank this document.");
+    expect(own).toContain("You keep your content.");
+    expect(own).not.toMatch(/\/ 100|Median|class="band"/);
+
+    state.viewer = { id: "p2", isAdmin: false };
+    const other = await render();
+    expect(other).toContain("This looks like extra terms, not the main ones.");
+    expect(other).toContain('href="/d/sample-terms">Read Sample&#x27;s main terms.</a>');
+    expect(other).not.toContain("You keep your content.");
+    expect(other).not.toContain("held-box");
+
+    state.viewer = null;
+    expect(await render()).not.toContain("You keep your content.");
+  });
+
+  it("tell the person who added a public sector document that we look at these first", async () => {
+    state.sub = null;
+    state.held = { ...sub, held_from: null, created_by: "p1" };
+    state.viewer = { id: "p1", isAdmin: false };
+    const own = await render();
+    expect(own).toContain(
+      "Thank you for adding this. It looks like a government or public sector document. We look at these before they go on the leaderboard. Until then, you can open it from Your account.",
+    );
+    expect(own).toContain("You keep your content.");
+    state.viewer = null;
+  });
+
+  it("keep Gambling and Adult behind the 18 or over tick, even for the person who added them", async () => {
+    state.sub = null;
+    state.held = { ...sub, kind_by: "person", held_from: "Gambling", created_by: "p1" };
+    state.viewer = { id: "p1", isAdmin: false };
+    const own = await render();
+    expect(own).not.toContain("You keep your content.");
+    expect(own).toContain("Your account");
+    state.viewer = null;
   });
 
   it("use short words", () => {

@@ -323,7 +323,7 @@ describe("our own privacy notice and terms", () => {
       "If you disagree, you can delete your account, free.",
       "The date at the top shows the latest change.",
     ]);
-    expect(LEGAL_FACTS.signed).toBe("22 December 2026");
+    expect(LEGAL_FACTS.signed).toBe("27 December 2026");
   });
 
   it("never carry a blank or a drafting note once filled", () => {

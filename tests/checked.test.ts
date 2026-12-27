@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { BANNER, checkLine, METHOD_CHECK, SITE_AI_LINE } from "@/lib/copy";
+import { BANNER, checkLine, METHOD_CHECK } from "@/lib/copy";
 
 // Made up documents only. Nothing is fetched and no model is called.
 const state = vi.hoisted(() => ({
@@ -91,21 +91,27 @@ describe("a person's check of a reading (21 Dec 2026)", () => {
 });
 
 describe("the words about checks (21 Dec 2026)", () => {
-  it("say each reading's state, never who checked, and never the words counsel ruled out", () => {
-    expect(BANNER).toBe("Readings are made by AI.");
-    expect(SITE_AI_LINE).toBe("Readings are made by AI.");
-    expect(checkLine(null)).toBe("Made by AI. No person has checked this reading.");
-    expect(checkLine("21 December 2026")).toBe("Made by AI. A person checked its findings on 21 December 2026.");
-    const all = [BANNER, SITE_AI_LINE, checkLine(null), checkLine("1 May 2027"), ...METHOD_CHECK].join(" ");
-    expect(all).not.toMatch(/\b(verified|approved|certified|accurate|expert|reviewed|lawyer|legal team|yet)\b/i);
+  // The banner is back, signed by the PO, 28 Dec 2026, in place of a line on each unchecked reading. It names the
+  // readings and says AI makes them; "us", never "a person"; an unchecked card carries no check line at all.
+  it("say each reading's state, never who checked, and never the words ruled out", () => {
+    expect(BANNER).toBe("Our readings are made by AI.");
+    expect(checkLine(null)).toBeNull();
+    expect(checkLine("21 December 2026")).toBe("Checked by us on 21 December 2026.");
+    const all = [BANNER, checkLine("1 May 2027"), ...METHOD_CHECK].join(" ");
+    expect(all).not.toMatch(/\b(verified|approved|certified|accurate|expert|reviewed|lawyer|legal team|yet|person|with AI|powered|assisted)\b/i);
+  });
+
+  it("show the banner at the top of every page, in the page itself", () => {
+    const layout = readFileSync("app/layout.tsx", "utf8");
+    expect(layout).toMatch(/<body>\s*<div className="banner">\{BANNER\}<\/div>/);
   });
 
   it("explain a check on the method page, where the old line was", async () => {
     const { default: Method } = await import("@/app/method/page");
     const html = renderToStaticMarkup(Method()).replace(/&#x27;/g, "'");
     expect(html).toContain(METHOD_CHECK.map((l) => `<p>${l}</p>`).join(""));
-    // Counsel, 25 Dec 2026: the page never says a person checks every reading.
-    expect(METHOD_CHECK).toEqual(["A reading says whether a person checked it.", "A check compares every finding with the document.", "A check covers the findings, not the marks."]);
+    // 25 Dec 2026: the page never says a person checks every reading.
+    expect(METHOD_CHECK).toEqual(["A reading says whether we checked it.", "A check compares every finding with the document.", "A check covers the findings, not the marks."]);
     expect(html).not.toContain("A person compares every finding");
     expect(html).not.toContain("No person has checked these readings yet.");
   });

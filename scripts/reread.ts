@@ -1,5 +1,5 @@
 // Reads every finished document once more, from the text we already hold. No page is fetched.
-// Counsel (a6b68adbe): one re-read, stored text only, Telegram left out. A person then checks every point 7 the
+// The ruling (brief 5): one re-read, stored text only, Telegram left out. A person then checks every point 7 the
 // recourse rule set, and Telegram's point 7, by eye, the same day.
 //
 // Usage, from the project folder (readings stay off on the site; this run alone may read):
@@ -19,7 +19,7 @@ async function main() {
   if (error || !data) throw error ?? new Error("No documents.");
   const rows = (data as Row[]).filter((d) => d.prompt_version !== PROMPT_VERSION);
   const todo = rows.filter((d) => !leftOut(d.url));
-  for (const d of rows.filter((d) => leftOut(d.url))) console.log("left out (counsel):", d.company, d.url);
+  for (const d of rows.filter((d) => leftOut(d.url))) console.log("left out:", d.company, d.url);
   console.log(`${todo.length} to read again on ${PROMPT_VERSION}.`);
   if (process.argv.includes("--dry")) return todo.forEach((d) => console.log("would read:", d.company, d.url));
 

@@ -60,6 +60,8 @@ vi.mock("@/lib/supabase/server", () => ({
         },
       },
     },
+    // Readings used, as the database function lists them: when each was added.
+    rpc: async () => ({ data: (state.docs as { created_at?: string }[]).map((d) => d.created_at ?? "2026-12-27T00:00:00Z"), error: null }),
     from: (table: string) => {
       const q = {
         select: () => q,
@@ -252,25 +254,25 @@ describe("the account page in four parts (22 Dec 2026)", () => {
     expect(admin).not.toContain(ACCOUNT_PAGE.deleteButton);
   });
 
-  it("says where each added document stands, and links only those worth opening", () => {
+  it("says where each added document stands, and links every one to its page (27 Dec 2026)", () => {
     const s = ACCOUNT_PAGE.states;
     expect(addedState(doc({}))).toEqual({ words: s.read, link: true, paste: false });
-    expect(addedState(doc({ awaiting_check: true }))).toEqual({ words: s.waiting, link: false, paste: false });
-    expect(addedState(doc({ status: "queued" }))).toEqual({ words: s.reading, link: false, paste: false });
-    expect(addedState(doc({ status: "failed" }))).toEqual({ words: s.failed, link: false, paste: true });
+    expect(addedState(doc({ awaiting_check: true }))).toEqual({ words: s.waiting, link: true, paste: false });
+    expect(addedState(doc({ status: "queued" }))).toEqual({ words: s.reading, link: true, paste: false });
+    expect(addedState(doc({ status: "failed" }))).toEqual({ words: s.failed, link: true, paste: true });
     expect(addedState(doc({ status: "failed", same_as: "d0" }))).toEqual({ words: s.repeat, link: true, paste: false });
   });
 
   it("says Not shown yet for a document the system held, even while it waits for a check (22 Dec 2026)", () => {
     const s = ACCOUNT_PAGE.states;
-    expect(addedState(doc({ industry: "Held", awaiting_check: true }))).toEqual({ words: s.held, link: false, paste: false });
-    expect(addedState(doc({ industry: "Held" }))).toEqual({ words: s.held, link: false, paste: false });
+    expect(addedState(doc({ industry: "Held", awaiting_check: true }))).toEqual({ words: s.held, link: true, paste: false });
+    expect(addedState(doc({ industry: "Held" }))).toEqual({ words: s.held, link: true, paste: false });
     // One shown on its own page, under its company, opens like any reading.
     const sub = doc({ industry: "Held", held_from: "Design tools", kind: "rules", kind_by: "system" });
     expect(addedState(sub)).toEqual({ words: s.read, link: true, paste: false });
     expect(addedIndustry(sub)).toBe("Design tools");
     // Its old industry decides who sees it: Adult only for someone who ticked 18 or over.
-    expect(addedState({ ...sub, held_from: "Adult" })).toEqual({ words: s.held, link: false, paste: false });
+    expect(addedState({ ...sub, held_from: "Adult" })).toEqual({ words: s.held, link: true, paste: false });
     expect(addedState({ ...sub, held_from: "Adult" }, true)).toEqual({ words: s.read, link: true, paste: false });
   });
 

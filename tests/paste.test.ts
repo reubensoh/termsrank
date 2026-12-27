@@ -8,7 +8,7 @@ class Redirect extends Error {
 }
 const state = vi.hoisted(() => ({
   on: true,
-  viewer: null as null | { id: string; isAdmin: boolean },
+  viewer: null as null | { id: string; isAdmin: boolean; email?: string },
   doc: null as null | Record<string, unknown>,
   claim: true,
   newer: null as null | { slug: string },
@@ -72,12 +72,31 @@ const form = (fields: Record<string, string>) => {
 const landing = async (p: Promise<unknown>) => p.then(() => "none", (e) => { if (e instanceof Redirect) return e.to; throw e; });
 const failed = { id: "doc-1", slug: "shop", url: "https://shop.test/terms", status: "failed", created_by: "tester", site_refused: false, paste_count: 0 };
 
-beforeEach(() => Object.assign(state, { on: true, viewer: { id: "tester", isAdmin: false }, doc: { ...failed }, claim: true, newer: null, all: [], answer: "ok", rpcs: [], updates: [], jobs: [], runs: [], fail: null, held: null }));
+beforeEach(() => Object.assign(state, { on: true, viewer: { id: "tester", isAdmin: false, email: "tester@example.test" }, doc: { ...failed }, claim: true, newer: null, all: [], answer: "ok", rpcs: [], updates: [], jobs: [], runs: [], fail: null, held: null }));
+
+const { memberKey } = await import("@/lib/member-key");
+
+describe("a Gambling or Adult page (the security audit)", () => {
+  it("is not pasted by someone who has not ticked 18 or over", async () => {
+    state.doc = { ...failed, industry: "Gambling" };
+    state.viewer = { id: "tester", isAdmin: false, email: "tester@example.test", over18: false } as never;
+    expect(await landing(pasteOwn(form({ text: words(400) })))).toBe("/d/shop");
+    expect(state.rpcs).toEqual([]);
+    expect(state.jobs).toEqual([]);
+  });
+
+  it("is pasted by someone who has", async () => {
+    state.doc = { ...failed, industry: "Adult" };
+    state.viewer = { id: "tester", isAdmin: false, email: "tester@example.test", over18: true } as never;
+    await landing(pasteOwn(form({ text: words(400) })));
+    expect(state.rpcs.map(([fn]) => fn)).toContain("start_paste");
+  });
+});
 
 describe("a tester pasting the text of their own failed link", () => {
   it("hides the reading before it starts, then reads the pasted text", async () => {
     expect(await landing(pasteOwn(form({ text: words(250) })))).toBe("/d/shop");
-    expect(state.rpcs).toEqual([["start_paste", { p_document_id: "doc-1", p_viewer: "tester", p_limit: 3, p_tries: 3 }]]);
+    expect(state.rpcs).toEqual([["start_paste", { p_document_id: "doc-1", p_viewer: "tester", p_limit: 3, p_tries: 3, p_key: memberKey("tester@example.test") }]]);
     expect(state.runs).toEqual([]);
     await state.jobs[0]();
     expect(state.runs).toEqual([["doc-1", "https://shop.test/terms", words(250), { awaiting: true }]]);
@@ -92,13 +111,13 @@ describe("a tester pasting the text of their own failed link", () => {
   it("lets anyone signed in paste a page whose site blocks our reader (22 Dec 2026)", async () => {
     state.doc = { ...failed, created_by: "other", site_refused: true };
     expect(await landing(pasteOwn(form({ text: words(250) })))).toBe("/d/shop");
-    expect(state.rpcs).toEqual([["start_paste", { p_document_id: "doc-1", p_viewer: "tester", p_limit: 3, p_tries: 3 }]]);
+    expect(state.rpcs).toEqual([["start_paste", { p_document_id: "doc-1", p_viewer: "tester", p_limit: 3, p_tries: 3, p_key: memberKey("tester@example.test") }]]);
     expect(state.jobs).toHaveLength(1);
   });
 
   it.each([
     ["someone else added the link", { created_by: "other" }, "/"],
-    ["the document is left out until the lawyer answers", { url: "https://telegram.org/tos" }, "/d/shop?problem=closed"],
+    ["the document is left out for now", { url: "https://telegram.org/tos" }, "/d/shop?problem=closed"],
     // The PO, 23 Dec 2026: a site that reserves its text from machine reading is never pasted.
     ["its site reserves its text, as the reading found", { created_by: "other", site_refused: true, error: "This site reserves its text from machine reading." }, "/d/shop?problem=closed"],
     ["its site reserves its text, as the last check found", { site_refused: true, refusal_reason: "tdm" }, "/d/shop?problem=closed"],

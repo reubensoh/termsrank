@@ -1,4 +1,4 @@
--- Point 7's recourse rule (brief 5, counsel a6b68adbe). Run before the code that uses it. All or nothing.
+-- Point 7's recourse rule (brief 5). Run before the code that uses it. All or nothing.
 begin;
 
 -- The answers that stood on a checked quote are kept with each reading, and a point the rule set to R is marked, so
@@ -8,7 +8,7 @@ alter table public.points add column if not exists raised_by_rule boolean not nu
 
 -- Saves a whole reading in one transaction: the document and its eight points change together or not at all. A
 -- failed save leaves the old reading as it was, and visitors never see a document without its points. The industry
--- is written with the points, never after (counsel's Q3 condition 3). An industry only a person sets (Government,
+-- is written with the points, never after. An industry only a person sets (Government,
 -- Held) is kept, read under the row lock, so a re-read never undoes a person's choice made while it ran.
 create or replace function public.save_reading(p_document_id uuid, p_doc jsonb, p_points jsonb)
 returns void

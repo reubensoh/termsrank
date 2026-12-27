@@ -7,7 +7,7 @@ import { METHOD_TWICE, UNSTEADY } from "@/lib/copy";
 const read = (labels: Label[]): ReadPoint[] =>
   labels.map((label, i) => ({ n: i + 1, label, finding: `It says reading ${label}.`, quotes: label === "X" ? [] : [{ text: `Quote ${label}.`, section: "" }] }));
 
-describe("settling readings (the PO, 25 Dec 2026, with counsel's conditions)", () => {
+describe("settling readings (the PO, 25 Dec 2026)", () => {
   it("shows the label two readings agree on", () => {
     const a = read(["C", "N", "R", "X", "X", "X", "X", "X"]);
     expect(splits(a, a)).toEqual([]);
@@ -47,7 +47,7 @@ describe("an unsteady point", () => {
     expect(steady.applying).toBe(4);
   });
 
-  it("says so in counsel's words, and the method page says how readings are settled", () => {
+  it("says so in the signed words, and the method page says how readings are settled", () => {
     expect(UNSTEADY).toBe("Our readings did not agree on this point. It is not scored yet.");
     expect(labelWords("U", 3)).toBe(UNSTEADY);
     expect(METHOD_TWICE.join(" ")).toBe("Each document is read at least twice by AI. A label shows only where two readings agree. If all three readings differ, that point is not scored.");

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { HELD_LINE, OVER_18, SIGN_IN_TO_SEE } from "@/lib/copy";
+import { OVER_18, SIGN_IN_TO_SEE } from "@/lib/copy";
 import { ADMIN_INDUSTRIES, HIDDEN_INDUSTRIES, INDUSTRIES, isHidden, isSignedInOnly, PERSON_ONLY, showable, SIGNED_IN_INDUSTRIES } from "@/lib/industries";
 import { shareOf } from "@/lib/share";
 
@@ -196,14 +196,15 @@ describe("a hidden document's page", () => {
   it("shows the public one line and nothing of the document, when the database hides the row", async () => {
     state.behind = { industry: "Held" };
     const html = await render();
-    expect(html).toContain(HELD_LINE);
+    // Reworded with a reason, signed 27 Dec 2026: held by a person or as a public body's document.
+    expect(html).toContain("This looks like a government or public sector document.");
     expect(html).not.toContain("Pending");
   });
 
   it("shows the public the same line, even before the database rule is in place", async () => {
     state.visible = doc("Pending", "C", "Held");
     const html = await render();
-    expect(html).toContain(HELD_LINE);
+    expect(html).toContain("This looks like extra terms, not the main ones.");
     expect(html).not.toContain("Pending");
     expect(html).not.toContain("It says this.");
   });
@@ -283,7 +284,8 @@ describe("the admin industry tag", () => {
     state.viewer = { id: "admin", isAdmin: true };
     await expect(setIndustry(form("Government"))).rejects.toMatchObject({ to: "/admin" });
     await expect(setIndustry(form("Gambling"))).rejects.toMatchObject({ to: "/admin" });
-    expect(state.updates).toEqual([{ industry: "Government" }, { industry: "Gambling" }]);
+    // 28 Dec 2026: a person's choice is recorded, so no reading moves it.
+    expect(state.updates).toEqual([{ industry: "Government", industry_by: "person" }, { industry: "Gambling", industry_by: "person" }]);
   });
 });
 

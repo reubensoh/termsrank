@@ -4,15 +4,21 @@ import { clarity, measure } from "./clarity";
 import { cleanText } from "./html";
 import { leftOut } from "./left-out";
 import { knownName, nameFitsSite } from "./sites";
+import { siteLinksTo } from "./site-links";
+import { APIError } from "@anthropic-ai/sdk";
+import { askFacts } from "./region";
+import { dropCompany } from "./title";
 import { readDocument } from "./reading";
 import { findFacts } from "./find-facts";
 import { serverClient } from "./supabase/server";
 import { MODEL, PROMPT_VERSION } from "./versions";
 import { READINGS_OFF, readingsOn } from "./readings-switch";
+import { isGovernmentAddress } from "./gov-address";
 import { PERSON_ONLY } from "./industries";
 import { addressKey, findByAddress, findSameText, textHash } from "./repeats";
 import { drawRow, keepDraw, tokens, type Usage } from "./draws";
 import { settle, splits } from "./settle";
+import { addToWaiting, anyWaiting, spendLimitReached } from "./wait-list";
 
 async function logReading(db: ReturnType<typeof serverClient>, documentId: string, why: "first" | "again" | "change", usage: Usage) {
   try {
@@ -34,13 +40,16 @@ export async function runReading(
   documentId: string,
   url: string,
   pasted?: string,
-  opts: { again?: boolean; awaiting?: boolean; named?: boolean; followed?: boolean; changed?: boolean } = {},
+  opts: { again?: boolean; awaiting?: boolean; named?: boolean; followed?: boolean; changed?: boolean; draining?: boolean } = {},
 ) {
   const db = serverClient();
   try {
     if (!readingsOn()) throw new Refused(READINGS_OFF);
     if (leftOut(url)) throw new Refused("We cannot read that address.");
     if (pasted) pasted = cleanText(pasted);
+    // While readings wait for the spending limit to reset, a new one joins the list without calling the AI
+    // (the PO, 26 Dec 2026). Reading the list itself ("draining") goes ahead.
+    if (!opts.again && !opts.draining && (await anyWaiting(db)) && (await addToWaiting(db, documentId, pasted ?? null, opts))) return;
     if (!opts.again) await db.from("documents").update({ status: "reading", error: null }).eq("id", documentId);
 
     const page = pasted ? { url, title: "", text: pasted, words: countWords(pasted) } : await fetchDocument(url);
@@ -63,9 +72,24 @@ export async function runReading(
     const roles = ["first", "second", "third"] as const;
     const readings: Awaited<ReturnType<typeof readDocument>>[] = [];
     const readOnce = async () => {
-      const r = await readDocument(page.text, url, "current", MODEL, { cacheText: true });
-      // The AI has answered: this reading counts as used, even if saving it fails.
-      if (!readings.length) await db.from("documents").update({ ai_used: true }).eq("id", documentId);
+      // A new reading counts as used the moment it is sent, so tokens spent on a reading that then fails are counted
+      // too (the security audit, finding 4). An error the API itself returned was not billed, so it is taken back.
+      // A reading again is an admin's, and is never counted.
+      let marked = false;
+      if (!readings.length && !opts.again) {
+        const { data: was } = await db.from("documents").select("ai_used").eq("id", documentId).maybeSingle();
+        if (!was?.ai_used) {
+          await db.from("documents").update({ ai_used: true }).eq("id", documentId);
+          marked = true;
+        }
+      }
+      let r: Awaited<ReturnType<typeof readDocument>>;
+      try {
+        r = await readDocument(page.text, url, "current", MODEL, { cacheText: true });
+      } catch (e) {
+        if (marked && e instanceof APIError) await db.from("documents").update({ ai_used: false }).eq("id", documentId);
+        throw e;
+      }
       console.log("reading", roles[readings.length], url, r.usage.input_tokens, r.usage.output_tokens, r.usage.cache_read_input_tokens ?? 0);
       // What each reading costs, kept so the spend can be watched (the PO, 22 Dec 2026). A failure here is no failed reading.
       await logReading(db, documentId, why, r.usage);
@@ -83,12 +107,22 @@ export async function runReading(
     const sevenFrom = settled[6].from;
     const raised = sevenFrom !== null && readings[sevenFrom].raised;
 
-    // A reading never moves a document out of an industry only a person sets (Government, Held). A person does that,
-    // in /admin. A public body's own document is Held, and the reader's industry answer is not used (counsel,
-    // a6b68adbe, Q3 condition 1). save_reading checks the person-set industry again under its row lock.
-    const { data: before } = await db.from("documents").select("industry").eq("id", documentId).maybeSingle();
-    const personSet = (PERSON_ONLY as readonly string[]).includes(before?.industry ?? "");
-    const industry = personSet ? before!.industry : reading.public_body ? "Held" : reading.industry;
+    // A reading never changes an industry a person chose in /admin, nor moves a document out of Government or Held.
+    // A public body's own document from a government web address goes straight to Government (the PO, 28 Dec 2026);
+    // from anywhere else it is Held for a person. save_reading checks both again under its row lock.
+    // Until the industry_by column exists (its migration runs before this code), fall back to the old read.
+    const first = await db.from("documents").select("industry, industry_by, kind_by").eq("id", documentId).maybeSingle();
+    const before: { industry: string | null; industry_by?: string | null; kind_by: string | null } | null = first.error
+      ? (await db.from("documents").select("industry, kind_by").eq("id", documentId).maybeSingle()).data
+      : first.data;
+    const personSet = before?.industry_by === "person" || (PERSON_ONLY as readonly string[]).includes(before?.industry ?? "");
+    const industry = personSet
+      ? before!.industry
+      : reading.public_body
+        ? isGovernmentAddress(page.url || url)
+          ? "Government"
+          : "Held"
+        : reading.industry;
 
     // Clarity is measured from the text, never taken from the AI (the PO, 19 Dec).
     const measures = measure(page.text);
@@ -104,9 +138,19 @@ export async function runReading(
       if (known) company = known;
       // A site nobody has published waits for a person, unless the name is the site's own address (22 Dec 2026).
       else if (!nameFitsSite(company, url)) awaiting = true;
+      // And it publishes on its own only when the site itself links to the page, from its home page or its legal pages
+      // (the PO, 27 Dec 2026). A page the home page led us to is linked already.
+      if (!awaiting && !opts.followed && !(await siteLinksTo(page.url || url))) awaiting = true;
     }
     let title = reading.title.trim() || page.title;
-    if (company && title.toLowerCase().startsWith(company.toLowerCase())) title = title.slice(company.length).replace(/^[\s:|-]+/, "") || title;
+    title = dropCompany(company, title);
+    // The small call that finds the facts (its kind among them) is asked once, here, and its answer goes to findFacts
+    // below. If it fails, findFacts asks again. A document that is not a main one is no longer held: every document is
+    // ranked when it says enough (the PO, 28 Dec 2026).
+    const facts = await askFacts(page.text).catch((e) => {
+      console.error("facts failed", url, e);
+      return null;
+    });
 
     // One transaction: the text, the document, its industry and its points change together or not at all (Q3
     // condition 3). When the text differs from the one we hold, the old version is kept.
@@ -134,9 +178,12 @@ export async function runReading(
     if (error) throw error;
     // The sums behind the score, for its page. Shown only, never ranked, so a failure here is no failed reading.
     // The text's fingerprint goes with it, for the repeat check.
-    await db.from("documents").update({ clarity_measures: measures, ...(typeof page.text === "string" ? { text_hash: textHash(page.text) } : {}) }).eq("id", documentId);
+    await db
+      .from("documents")
+      .update({ clarity_measures: measures, ...(typeof page.text === "string" ? { text_hash: textHash(page.text) } : {}) })
+      .eq("id", documentId);
     // Where the document applies and who provides the service, found from the same text. A failure here is no failed reading.
-    await findFacts(documentId, url, page.text).catch((e) => console.error("facts failed", url, e));
+    await findFacts(documentId, url, page.text, { answer: facts ?? undefined }).catch((e) => console.error("facts failed", url, e));
   } catch (e) {
     // A home page: its terms and privacy policy are read instead, for the reading already used.
     if (e instanceof HomePage && !opts.again && !opts.followed) {
@@ -145,6 +192,8 @@ export async function runReading(
     }
     console.error("reading failed", url, e);
     if (opts.again) throw e;
+    // The spending limit is reached: the reading waits, with its pasted text, instead of failing (the PO, 26 Dec 2026).
+    if (spendLimitReached(e) && (await addToWaiting(db, documentId, pasted ?? null, opts))) return;
     const message = e instanceof Refused ? e.message : "The reading did not finish. Try again later.";
     await db.from("documents").update({ status: "failed", error: message, ...(e instanceof SiteRefused ? { site_refused: true } : {}) }).eq("id", documentId);
   } finally {

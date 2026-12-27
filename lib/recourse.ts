@@ -1,4 +1,4 @@
-// Point 7's recourse rule (counsel, filed a6b68adbe; earlier e6d820868 and bb0fb8582). The reader answers the two
+// Point 7's recourse rule (brief 5, 14 Dec 2026). The reader answers the two
 // recourse questions as fields, each with tagged quotes. An answer stands only on a quote found in the text. When a
 // stance-setting answer stands (a waiver that reaches beyond the service, or binds others, or an exclusion of
 // liability for death or personal injury), point 7 is R, whatever label the reader gave.
@@ -50,7 +50,7 @@ export function settingQuote(r: Recourse) {
 
 type Point = { n: number; label: "C" | "CC" | "N" | "R" | "X"; finding: string; quotes: { text: string; section: string }[] };
 
-// Sets point 7 to R when a stance-setting answer stands. Counsel's conditions (a6b68adbe, Q2):
+// Sets point 7 to R when a stance-setting answer stands. The conditions:
 // an X from the reader, or one the code set for want of a quote, becomes R too; no X finding ever shows under R;
 // the setting quote shows first and alone, so the two-quote cap can never drop it. That holds when the reader said R
 // too; "raised" is true only when the rule changed the label.

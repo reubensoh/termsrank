@@ -44,6 +44,10 @@ export const EXPECTED: Record<DocType, number[]> = {
 };
 
 export const MIN_TO_RANK = 4;
+
+// A main document, or one read before kinds were found (28 Dec 2026). Every other kind ranks only on what it answers
+// itself, shows no number when it does not rank, and never moves a median or a parent.
+export const isMain = (d: { kind?: string | null }) => !d.kind || d.kind === "main";
 export const FREE_READINGS = 3; // for each person, in total, unless an admin sets theirs
 export const SITE_DAILY = 50; // new links a day from everyone but admins (the security audit, finding 4)
 export const PASTE_TRIES = 3; // for each failed link
@@ -53,12 +57,15 @@ export function applies(type: DocType, n: number, label: Label) {
   return EXPECTED[type].includes(n) || label !== "X";
 }
 
-export function score(type: DocType, points: { n: number; label: Label }[], values: Record<Label, number> = VALUE) {
+// A main document ranks on the points it ought to answer, found or not: its silence is worth reporting. Any other
+// document (an add-on, extra terms, rules) ranks only on what it answers itself, since its silence usually means the
+// main document covers it (the PO, 28 Dec 2026: every document is ranked when it says enough).
+export function score(type: DocType, points: { n: number; label: Label }[], values: Record<Label, number> = VALUE, main = true) {
   const used = points.filter((p) => applies(type, p.n, p.label));
   // Counted in whole hundredths, so a score that falls exactly on a half always rounds up (26.25 and 16.25 both).
   // In fractions of one, the same half could land just under or just over and round either way (26 Dec 2026).
   const earned = used.reduce((s, p) => s + Math.round(values[p.label] * 100), 0);
   const found = points.filter((p) => p.label !== "X" && p.label !== "U").length;
   const value = used.length ? Math.round((earned * 10) / used.length) / 10 : 0;
-  return { value, found, applying: used.length, ranked: used.length >= MIN_TO_RANK };
+  return { value, found, applying: used.length, ranked: (main ? used.length : found) >= MIN_TO_RANK };
 }

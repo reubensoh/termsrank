@@ -30,6 +30,8 @@ const state = vi.hoisted(() => ({
   made: "doc-1" as string | null,
   // Set to make an update not hold, as a paste's "reading" mark did not on 26 Dec 2026.
   markFails: false,
+  // Addresses whose name was looked up (DNS).
+  lookups: [] as string[],
 }));
 
 vi.mock("next/navigation", () => ({
@@ -43,7 +45,8 @@ vi.mock("@/lib/run-reading", () => ({ runReading: vi.fn() }));
 // The address we hold is the one the test sets (the repeat check's own rules are tested in repeats.test.ts).
 vi.mock("@/lib/repeats", async (real) => ({ ...(await real<typeof import("@/lib/repeats")>()), findByAddress: async () => state.existing }));
 vi.mock("@/lib/fetch-doc", () => ({
-  checkedUrl: async (raw: string) => new URL(raw),
+  plainUrl: (raw: string) => new URL(raw),
+  checkedUrl: async (raw: string) => (state.lookups.push(raw), new URL(raw)),
   countWords: (t: string) => t.split(/\s+/).filter(Boolean).length,
 }));
 vi.mock("@/lib/supabase/server", () => {
@@ -81,7 +84,7 @@ vi.mock("@/lib/supabase/server", () => {
   };
 });
 
-const { search, readMany, readPasted } = await import("@/app/actions");
+const { search, readMany, readPasted, runBundleTrial } = await import("@/app/actions");
 
 function form(fields: Record<string, string>) {
   const f = new FormData();
@@ -121,23 +124,23 @@ describe("with readings off", () => {
   });
 
   it("a signed-in non-admin with a new link also writes nothing", async () => {
-    state.viewer = { id: "u2", email: "", isAdmin: false };
+    state.viewer = { id: "u2", email: "member@example.test", isAdmin: false };
     expect(await landing(search(form({ q: "https://example.com/terms" })))).toBe("/?problem=off");
     expect(state.writes).toEqual([]);
   });
 
   it("a link already read still opens its page", async () => {
     state.existing = { slug: "example-com-terms-ab12" };
-    expect(await landing(search(form({ q: "https://example.com/terms" })))).toBe("/d/example-com-terms-ab12");
+    expect(await landing(search(form({ q: "https://example.com/terms" })))).toBe("/d/example-com-terms-ab12?seen=1");
     expect(state.writes).toEqual([]);
   });
 
   it("a link to a page whose newer version is in force opens the newer one", async () => {
     state.existing = { id: "old", slug: "shop-terms" };
     state.newer = { slug: "shop-terms2026" };
-    expect(await landing(search(form({ q: "https://example.com/terms" })))).toBe("/d/shop-terms2026");
+    expect(await landing(search(form({ q: "https://example.com/terms" })))).toBe("/d/shop-terms2026?seen=1");
     state.newer = null;
-    expect(await landing(search(form({ q: "https://example.com/terms" })))).toBe("/d/shop-terms");
+    expect(await landing(search(form({ q: "https://example.com/terms" })))).toBe("/d/shop-terms?seen=1");
   });
 
   it("a name still searches the table", async () => {
@@ -157,9 +160,16 @@ describe("with readings off", () => {
   });
 
   it("a non-admin still cannot reach the admin actions", async () => {
-    state.viewer = { id: "u2", email: "", isAdmin: false };
+    state.viewer = { id: "u2", email: "member@example.test", isAdmin: false };
     expect(await landing(readMany(form({ links: "https://a.com/terms" })))).toBe("/");
     expect(await landing(readPasted(form({ url: "https://a.com/terms", text: LONG_TEXT, how: "reader" })))).toBe("/");
+    expect(await landing(runBundleTrial(form({ id: "a" })))).toBe("/");
+  });
+
+  it("the bundle trial reads nothing while readings are off (27 Dec 2026)", async () => {
+    state.viewer = { id: "u1", email: "", isAdmin: true };
+    expect(await landing(runBundleTrial(form({ id: "a" })))).toBe("/admin/bundle?problem=off");
+    expect(state.writes).toEqual([]);
   });
 });
 
@@ -174,8 +184,21 @@ describe("with readings on", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   it("a signed-out visitor with a new link is asked to sign in, as before", async () => {
+    state.lookups = [];
     expect(await landing(search(form({ q: "https://example.com/terms" })))).toBe("/sign-in?problem=needed");
     expect(state.writes).toEqual([]);
+    // No name is looked up for someone not signed in (the security audit).
+    expect(state.lookups).toEqual([]);
+  });
+
+  it("a signed-in member's new link is looked up before it is added", async () => {
+    state.lookups = [];
+    state.calls = [];
+    state.viewer = { id: "u2", email: "member@example.test", isAdmin: false };
+    await landing(search(form({ q: "https://example.com/terms" })));
+    expect(state.lookups).toEqual(["https://example.com/terms"]);
+    state.calls = [];
+    state.payloads = [];
   });
 
   it("an admin's paste marks the document as being read before its page opens (21 Dec 2026)", async () => {
@@ -237,7 +260,7 @@ describe("with readings on", () => {
     state.existing = { id: "doc-9", slug: "a-terms" };
     state.writes = [];
     expect(await landing(readMany(form({ links: "https://www.a.com/terms/?utm_source=x" })))).toBe("/admin?queued=0");
-    expect(await landing(search(form({ q: "https://www.a.com/terms/?utm_source=x" })))).toBe("/d/a-terms");
+    expect(await landing(search(form({ q: "https://www.a.com/terms/?utm_source=x" })))).toBe("/d/a-terms?seen=1");
     expect(state.writes).toEqual([]);
   });
 
@@ -251,7 +274,7 @@ describe("with readings on", () => {
   it("a new link is counted and added in one database step, with no limit for an admin", async () => {
     state.calls = [];
     state.made = "doc-1";
-    state.viewer = { id: "u2", email: "", isAdmin: false };
+    state.viewer = { id: "u2", email: "member@example.test", isAdmin: false };
     expect(await landing(search(form({ q: "https://example.com/terms" })))).toMatch(/^\/d\/example\.com-terms-/);
     state.viewer = { id: "u1", email: "", isAdmin: true };
     await landing(search(form({ q: "https://example.com/terms" })));
@@ -266,7 +289,7 @@ describe("with readings on", () => {
     const { after } = await import("next/server");
     vi.mocked(after).mockClear();
     state.made = null;
-    state.viewer = { id: "u2", email: "", isAdmin: false };
+    state.viewer = { id: "u2", email: "member@example.test", isAdmin: false };
     expect(await landing(search(form({ q: "https://example.com/terms" })))).toBe("/?problem=limit");
     expect(after).not.toHaveBeenCalled();
   });

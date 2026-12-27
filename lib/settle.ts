@@ -1,6 +1,6 @@
 import type { Label } from "./questions";
 
-// Reading twice (the PO, 25 Dec 2026, with counsel's conditions). Each document is read at least twice. A label shows
+// Reading twice (the PO, 25 Dec 2026). Each document is read at least twice. A label shows
 // only where two readings agree. Where the first two differ on any point, a third reading is made, and a label two
 // of the three share shows. Where all three differ, the point is unsteady: it shows no label and is not scored.
 // The finding and quotes shown always come from a reading that gave the label shown, never from the odd one out.

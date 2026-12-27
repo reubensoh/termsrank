@@ -1,5 +1,5 @@
-// event-2 (14 Dec): the reader may answer Gambling, with counsel's instruction for betting, casino and lottery.
-// event-3 (14 Dec): point 7 to counsel's rule, with the recourse answers and public bodies (counsel, a6b68adbe).
+// event-2 (14 Dec): the reader may answer Gambling, with an instruction for betting, casino and lottery.
+// event-3 (14 Dec): point 7 to the recourse rule, with the recourse answers and public bodies.
 // event-4 (17 Dec): the reader also gives the date a version takes effect. No question or label changed.
 // event-5 (19 Dec): point 8 covers leaving and what it costs, as well as closing; a fee to delete counts on point 4 (the PO).
 // event-6 (20 Dec): the reader may answer Adult; betting on sport and games played for money count as Gambling (the PO).
@@ -15,6 +15,6 @@
 // after the person's serious breach. Findings open with the clause that sets the label (the PO).
 // event-10 (24 Dec): three sentences added to question 6, none removed. When an assignment clause sets the cap, one of
 // the two quotes is that clause; using the person's content in the company's own advertising is R unless they opt
-// in; a name, trademark or logo is not the person's content (the PO, counsel and the c-suite).
+// in; a name, trademark or logo is not the person's content (the PO and the team).
 export const PROMPT_VERSION = "event-10";
 export const MODEL = process.env.ANTHROPIC_MODEL || "claude-opus-5-5";

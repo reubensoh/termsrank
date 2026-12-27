@@ -1,6 +1,6 @@
 // The reader's instructions (event-10): every document is judged against one fair deal for the person, wherever they
 // live (the PO, 20 Dec 2026). event-9 added sentences to questions 2, 3, 5 and 8 and to the findings, and removed none
-// (the PO and counsel, 24 Dec 2026). event-10 added three sentences to question 6, and removed none (24 Dec 2026).
+// (the PO, 24 Dec 2026). event-10 added three sentences to question 6, and removed none (24 Dec 2026).
 // A change here needs the PO's yes before it is built, and makes every reading stale.
 // Try a change first on the admin trial page, through lib/reading-next.ts.
 export const SYSTEM = `You read one legal document from a company: either its terms of service or its privacy policy. You answer eight fixed questions about it, from the point of view of an ordinary person who uses the service. You report what the document says. You do not give legal advice and you do not give an overall verdict or score.

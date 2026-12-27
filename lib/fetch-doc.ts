@@ -29,7 +29,8 @@ export class HomePage extends Refused {
   }
 }
 
-export async function checkedUrl(raw: string) {
+// The checks that need no lookup: a full https address, no name, password or port, not a local name.
+export function plainUrl(raw: string) {
   let url: URL;
   try {
     url = new URL(raw.trim());
@@ -43,6 +44,12 @@ export async function checkedUrl(raw: string) {
   if (url.username || url.password || url.port || url.href.length > MAX_ADDRESS) throw new Refused("We cannot read that address.");
   const host = url.hostname;
   if (host === "localhost" || host.endsWith(".local") || host.endsWith(".internal")) throw new Refused("We cannot read that address.");
+  return url;
+}
+
+export async function checkedUrl(raw: string) {
+  const url = plainUrl(raw);
+  const host = url.hostname;
   const bare = host.replace(/^\[|\]$/g, "");
   const answer = lookup(host, { all: true }).catch(() => []);
   const late = new Promise<[]>((r) => setTimeout(() => r([]), DNS_MS).unref());
@@ -222,7 +229,9 @@ export const countWords = (text: string) => text.split(/\s+/).filter(Boolean).le
 // One polite fetch. No scripts are run. Every address on the way, redirects included, passes the same checks:
 // https, not a private address (checked again as we connect), robots.txt and the site's text and data mining file.
 // A refusal stops the attempt. The whole attempt has one time budget.
-export async function fetchDocument(raw: string) {
+// A page's address after any redirects, its type and its HTML, fetched as our reader fetches: the robots file, the
+// text and data mining reservation, the private address guard and the size limit all apply.
+export async function openPage(raw: string) {
   const a = attempt();
   let url = await checkedUrl(raw);
   let res: Got | null = null;
@@ -255,6 +264,11 @@ export async function fetchDocument(raw: string) {
     throw new Refused("The page did not answer in time.");
   }
   if (metaReserved(html)) throw new SiteRefused(TDM_REFUSAL);
+  return { url, type, html };
+}
+
+export async function fetchDocument(raw: string) {
+  const { url, type, html } = await openPage(raw);
   const title = titleOf(html);
   const text = type.includes("plain") ? cleanText(html) : htmlToText(html);
   // A page that is not terms or a privacy policy is never read: its own legal pages are, or nothing is.

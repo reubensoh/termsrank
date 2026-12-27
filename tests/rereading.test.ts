@@ -11,6 +11,7 @@ const state = vi.hoisted(() => ({
   publicBody: false,
   raised: false,
   fail: false,
+  limit: false,
   refuse: false,
   home: false,
   saveFails: false,
@@ -23,6 +24,8 @@ const state = vi.hoisted(() => ({
   sameText: null as null | { id: string; slug: string },
   moved: null as null | { id: string; slug: string },
   page: {} as Record<string, unknown>,
+  industryBy: null as null | string,
+  kindBy: null as null | string,
 }));
 vi.mock("@/lib/repeats", async (real) => ({
   ...(await real<typeof import("@/lib/repeats")>()),
@@ -43,6 +46,23 @@ vi.mock("@/lib/follow-links", () => ({
     return follow.result;
   },
 }));
+// Whether the site links to the page (the PO, 27 Dec 2026). No site is fetched.
+const links = vi.hoisted(() => ({ yes: true, asked: [] as string[] }));
+vi.mock("@/lib/site-links", () => ({
+  siteLinksTo: async (url: string) => (links.asked.push(url), links.yes),
+}));
+// The small call that finds the facts and the kind (27 Dec 2026). No model is called.
+const facts = vi.hoisted(() => ({ kind: "main", fails: false, given: [] as unknown[] }));
+vi.mock("@/lib/region", async (real) => ({
+  ...(await real<typeof import("@/lib/region")>()),
+  askFacts: async () => {
+    if (facts.fails) throw new Error("the model did not answer");
+    return { kind: facts.kind, kind_quote: "pasted text" };
+  },
+}));
+vi.mock("@/lib/find-facts", () => ({
+  findFacts: async (_id: string, _url: string, _text: string, opts: { answer?: unknown } = {}) => void facts.given.push(opts.answer),
+}));
 vi.mock("@/lib/readings-switch", () => ({ readingsOn: () => true, READINGS_OFF: "off" }));
 vi.mock("@/lib/fetch-doc", () => ({ fetchDocument: async () => {
     if (state.refuse) throw new SiteRefused("The site refused our reader.");
@@ -53,6 +73,10 @@ vi.mock("@/lib/reading", () => ({
   readDocument: async (_text: string, _url: string, _version: string, _model: string, opts: { cacheText?: boolean }) => {
     state.readCalls++;
     if (!opts?.cacheText) throw new Error("a live reading caches the text");
+    if (state.limit) {
+      const { APIError } = await import("@anthropic-ai/sdk");
+      throw new APIError(400, { type: "error", error: { type: "invalid_request_error", message: "You have reached your specified API usage limits." } }, "usage limits", new Headers());
+    }
     if (state.fail || (state.failAfter !== null && state.readCalls > state.failAfter)) throw new Error("the model did not answer");
     return {
       company: "Sample",
@@ -84,7 +108,7 @@ vi.mock("@/lib/supabase/server", () => ({
       select: () => {
         const q = {
           eq: () => q,
-          maybeSingle: async () => ({ data: table === "documents" ? { industry: state.before } : null }),
+          maybeSingle: async () => ({ data: table === "documents" ? { industry: state.before, industry_by: state.industryBy, kind_by: state.kindBy } : null }),
           then: (ok: (v: unknown) => void) => ok({ data: state.published }),
         };
         return q;
@@ -95,8 +119,8 @@ vi.mock("@/lib/supabase/server", () => ({
           return { error: null };
         },
       }),
-      upsert: async () => {
-        state.calls.push({ table, op: "upsert" });
+      upsert: async (value: unknown) => {
+        state.calls.push({ table, op: "upsert", value });
         return { error: null };
       },
       delete: () => ({
@@ -124,7 +148,8 @@ const read = () => runReading("doc-1", "https://shop.test/terms", "pasted text")
 
 beforeEach(() => {
   Object.assign(follow, { calls: [], result: true });
-  Object.assign(state, { before: null, answer: "Other", publicBody: false, raised: false, fail: false, refuse: false, home: false, saveFails: false, drawFails: false, sequence: [], readCalls: 0, failAfter: null, published: [], calls: [], sameText: null, moved: null, page: {} });
+  Object.assign(facts, { kind: "main", fails: false, given: [] });
+  Object.assign(state, { before: null, answer: "Other", publicBody: false, raised: false, fail: false, limit: false, refuse: false, home: false, saveFails: false, drawFails: false, sequence: [], readCalls: 0, failAfter: null, published: [], calls: [], sameText: null, moved: null, page: {}, kindBy: null, industryBy: null });
 });
 
 describe("saving a reading", () => {
@@ -160,10 +185,19 @@ describe("a reading the AI answered", () => {
     expect(updates().at(-1)).toMatchObject({ status: "failed" });
   });
 
-  it("does not count when the AI never answered", async () => {
+  // The security audit, finding 4 (27 Dec 2026): counted the moment it is sent, so tokens spent on a failure count.
+  it("counts from the moment it is sent, so a reading that fails after the AI answered still counts", async () => {
     state.fail = true;
     await runReading("doc-1", "https://shop.test/terms", "pasted text");
-    expect(updates().some((u) => "ai_used" in u)).toBe(false);
+    expect(updates().filter((u) => "ai_used" in u)).toEqual([{ ai_used: true }]);
+    expect(updates().at(-1)).toMatchObject({ status: "failed" });
+  });
+
+  it("is taken back when the API itself refused the request, which is not billed", async () => {
+    state.limit = true;
+    await runReading("doc-1", "https://shop.test/terms", "pasted text");
+    expect(updates().filter((u) => "ai_used" in u)).toEqual([{ ai_used: true }, { ai_used: false }]);
+    state.limit = false;
   });
 });
 
@@ -185,6 +219,24 @@ describe("a link a visitor added", () => {
   it("publishes a site nobody has published when the name is the site's own address (22 Dec 2026)", async () => {
     await runReading("doc-1", "https://getsample.test/terms", "pasted text", { named: true });
     expect(saved()).toMatchObject({ company: "Sample", awaiting_check: false });
+  });
+
+  // The security audit, finding 2 (27 Dec 2026): a page anyone can post on a big site, such as a forum post.
+  it("waits for a person when the site itself does not link to the page, even under a known name", async () => {
+    state.published = [live("https://www.shop.test/privacy", "Shop Ltd")];
+    links.yes = false;
+    await runReading("doc-1", "https://forum.shop.test/thread/1", "pasted text", { named: true });
+    expect(saved()).toMatchObject({ company: "Shop Ltd", awaiting_check: true });
+    links.yes = true;
+  });
+
+  it("asks the site only for a member's link, and not for a page its home page led us to", async () => {
+    links.asked = [];
+    await runReading("doc-1", "https://getsample.test/terms", "pasted text", { named: true, followed: true });
+    await runReading("doc-1", "https://getsample.test/terms", "pasted text");
+    expect(links.asked).toEqual([]);
+    await runReading("doc-1", "https://getsample.test/terms", "pasted text", { named: true });
+    expect(links.asked).toHaveLength(1);
   });
 
   it("waits for a person on a host where anyone can publish, whoever else is published there", async () => {
@@ -220,6 +272,24 @@ describe("reading a document again", () => {
     expect(saved().industry).toBe("Other");
   });
 
+  // 28 Dec 2026: an industry a person chose in /admin sticks, so a correction out of Government holds.
+  it("keeps an industry a person chose, whatever the reader says", async () => {
+    state.before = "Finance";
+    state.industryBy = "person";
+    state.publicBody = true;
+    await runReading("doc-1", "https://www.agency.gov.sg/terms", "pasted text");
+    expect(saved().industry).toBe("Finance");
+  });
+
+  it("keeps a person's choice in the database too, and records it from /admin", () => {
+    const sql = readFileSync("supabase/migrations/20261228010000_industry_by.sql", "utf8");
+    expect(sql).toContain("add column if not exists industry_by text");
+    expect(sql.indexOf("when d.industry_by = 'person' then d.industry")).toBeLessThan(sql.indexOf("in ('government', 'held') then d.industry"));
+    const actions = readFileSync("app/actions.ts", "utf8");
+    const at = actions.indexOf("export async function setIndustry");
+    expect(actions.slice(at, actions.indexOf("\n}\n", at))).toContain('industry_by: "person"');
+  });
+
   it("checks the same person-only industries in the database, under the row lock", () => {
     const sql = readFileSync("supabase/migrations/20261217160000_launch.sql", "utf8");
     const list = sql.match(/in \(([^)]*)\) then d\.industry/)![1];
@@ -228,6 +298,33 @@ describe("reading a document again", () => {
 });
 
 describe("a public body's own document", () => {
+  // The PO, 28 Dec 2026: from a government web address it goes straight to Government; from anywhere else it is Held.
+  it("goes to Government from a government web address", async () => {
+    state.publicBody = true;
+    state.answer = "Gambling";
+    await runReading("doc-1", "https://www.agency.gov.sg/terms", "pasted text");
+    expect(saved().industry).toBe("Government");
+  });
+
+  // An address proves where fetched text came from, never pasted text. A member's paste at a government address is
+  // filed in Government but waits for an admin, who compares it with the live page before it shows (28 Dec 2026).
+  it("waits for an admin when a member pasted it, even at a government address", async () => {
+    state.publicBody = true;
+    await runReading("doc-1", "https://www.agency.gov.sg/terms", "pasted text", { awaiting: true });
+    expect(saved()).toMatchObject({ industry: "Government", awaiting_check: true });
+    const actions = readFileSync("app/actions.ts", "utf8");
+    const at = actions.indexOf("export async function pasteOwn");
+    expect(actions.slice(at, actions.indexOf("\n}\n", at))).toContain("{ awaiting: true }");
+    const sql = readFileSync("supabase/migrations/20261228010000_industry_by.sql", "utf8");
+    expect(sql).toContain("awaiting_check = d.awaiting_check or coalesce((p_doc->>'awaiting_check')::boolean, false)");
+  });
+
+  it("is Held from a lookalike address", async () => {
+    state.publicBody = true;
+    await runReading("doc-1", "https://www.gov-sg.com/terms", "pasted text");
+    expect(saved().industry).toBe("Held");
+  });
+
   it("is Held, and the reader's industry is never stored", async () => {
     state.publicBody = true;
     state.answer = "Gambling";
@@ -263,8 +360,8 @@ describe("a re-read of a finished document", () => {
   it("leaves the old reading as it was when the save fails", async () => {
     state.saveFails = true;
     await expect(runReading("doc-1", "https://shop.test/terms", "stored text", { again: true })).rejects.toBeTruthy();
-    // Only the note that the AI answered, which counts the reading as used. The reading itself is untouched.
-    expect(updates()).toEqual([{ ai_used: true }]);
+    // A reading again is an admin's and is never counted (27 Dec 2026). The reading itself is untouched.
+    expect(updates()).toEqual([]);
     expect(state.calls.filter((c) => c.table === "points")).toEqual([]);
   });
 
@@ -436,3 +533,63 @@ describe("reading twice (the PO, 25 Dec 2026)", () => {
   });
 });
 
+
+describe("the spending limit (26 Dec 2026)", () => {
+  it("puts a reading on the wait list, with its pasted text, instead of failing it", async () => {
+    state.limit = true;
+    await read();
+    const listed = state.calls.find((c) => c.table === "reading_queue" && c.op === "upsert");
+    expect(listed?.value).toMatchObject({ document_id: "doc-1", body: "pasted text" });
+    expect(updates()).toContainEqual({ status: "queued", error: "Waiting for the spending limit to reset." });
+    expect(updates().some((u) => u.status === "failed")).toBe(false);
+    expect(saves()).toHaveLength(0);
+  });
+
+  it("still fails a reading for any other error", async () => {
+    state.fail = true;
+    await read();
+    expect(state.calls.some((c) => c.table === "reading_queue")).toBe(false);
+    expect(updates().at(-1)).toMatchObject({ status: "failed" });
+  });
+
+  it("leaves a reading again as it was: its old reading stays on show", async () => {
+    state.limit = true;
+    await expect(runReading("doc-1", "https://shop.test/terms", "pasted text", { again: true })).rejects.toThrow();
+    expect(state.calls.some((c) => c.table === "reading_queue")).toBe(false);
+  });
+});
+
+describe("a sub-document is saved in its own industry (28 Dec 2026)", () => {
+  // The PO, 28 Dec 2026: every document is ranked when it says enough, so rules or an add-on are no longer held.
+  it("saves rules or an add-on in the industry the reader gave", async () => {
+    facts.kind = "add_on";
+    state.answer = "AI tools";
+    await read();
+    expect(saved().industry).toBe("AI tools");
+    expect(updates().some((u) => "held_from" in u)).toBe(false);
+  });
+
+  it("saves a main document in its industry, and asks the facts once", async () => {
+    state.answer = "AI tools";
+    await read();
+    expect(saved().industry).toBe("AI tools");
+    expect(updates().some((u) => "held_from" in u)).toBe(false);
+    expect(facts.given).toEqual([{ kind: "main", kind_quote: "pasted text" }]);
+  });
+
+  it("never holds a document whose kind a person set", async () => {
+    facts.kind = "add_on";
+    state.kindBy = "person";
+    state.answer = "AI tools";
+    await read();
+    expect(saved().industry).toBe("AI tools");
+  });
+
+  it("saves as before when the facts call fails, and findFacts asks again", async () => {
+    facts.fails = true;
+    state.answer = "AI tools";
+    await read();
+    expect(saved().industry).toBe("AI tools");
+    expect(facts.given).toEqual([undefined]);
+  });
+});

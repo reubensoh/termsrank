@@ -148,7 +148,11 @@ export async function loadNotRead(db: SupabaseClient, opts: { lookups?: boolean 
 // The nightly job: checks again the entries whose check is old, a few at a time.
 export const RECHECK_AT_ONCE = 10;
 export async function recheckOld(db: SupabaseClient, now = Date.now()) {
-  const old = (await loadNotRead(db)).filter((d) => mayList(d) && !isHomePage(d.url) && isStale(d.refusal_checked_at, now)).slice(0, RECHECK_AT_ONCE);
+  // Never checked first, so a new entry is listed by the next night; then the oldest checks.
+  const old = (await loadNotRead(db))
+    .filter((d) => mayList(d) && !isHomePage(d.url) && isStale(d.refusal_checked_at, now))
+    .sort((a, b) => (a.refusal_checked_at ? Date.parse(a.refusal_checked_at) : 0) - (b.refusal_checked_at ? Date.parse(b.refusal_checked_at) : 0))
+    .slice(0, RECHECK_AT_ONCE);
   for (const d of old) await recheck(db, d, now);
   return old.length;
 }

@@ -9,7 +9,7 @@ vi.mock("@/lib/supabase/server", () => {
 vi.mock("next/server", async (real) => ({ ...(await real<typeof import("next/server")>()), connection: async () => {} }));
 vi.mock("@/lib/site-url", () => ({ siteUrl: () => "https://termsrank.com" }));
 
-const { default: robots, PRIVATE_PATHS } = await import("@/app/robots");
+const { default: robots, PRIVATE_PATHS, TRAINING_CRAWLERS } = await import("@/app/robots");
 const { default: sitemap, PUBLIC_PAGES } = await import("@/app/sitemap");
 const { generateMetadata } = await import("@/app/d/[slug]/page");
 const config = (await import("@/next.config")).default;
@@ -36,9 +36,20 @@ const row = (company: string, more: Record<string, unknown> = {}) => ({
 describe("search engines", () => {
   it("may read the public pages, never accounts or admin", () => {
     const r = robots();
-    expect(r.rules).toEqual({ userAgent: "*", allow: "/", disallow: PRIVATE_PATHS });
+    expect(r.rules).toEqual([
+      { userAgent: "*", allow: "/", disallow: PRIVATE_PATHS },
+      { userAgent: TRAINING_CRAWLERS, disallow: "/" },
+    ]);
     for (const p of ["/admin", "/account", "/sign-in", "/sign-up", "/api/", "/auth/"]) expect(PRIVATE_PATHS).toContain(p);
     expect(r.sitemap).toBe("https://termsrank.com/sitemap.xml");
+  });
+
+  it("let search and answer engines in, and turn away crawlers that train AI models (26 Dec 2026)", () => {
+    for (const bot of ["GPTBot", "ClaudeBot", "Google-Extended", "CCBot", "Applebot-Extended"]) expect(TRAINING_CRAWLERS).toContain(bot);
+    // Search crawlers are never refused, so a reading can be found from ChatGPT, Claude, Perplexity, Google and Apple.
+    for (const bot of ["Googlebot", "Bingbot", "OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Applebot"]) {
+      expect(TRAINING_CRAWLERS).not.toContain(bot);
+    }
   });
 
   it("are told of the public pages and of each document a signed-out visitor sees", async () => {

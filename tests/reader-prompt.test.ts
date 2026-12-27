@@ -28,13 +28,13 @@ describe("the reader's instructions", async () => {
   const request = sent.request!;
   const schema = JSON.stringify(request.output_config.format);
 
-  it("tell it to answer Gambling for betting, casino and lottery businesses, in counsel's words", () => {
+  it("tell it to answer Gambling for betting, casino and lottery businesses, in the signed words", () => {
     expect(request.system).toContain(
       "If the business offers betting, casino or lottery services, answer Gambling, whatever else it does and whatever this document covers.",
     );
   });
 
-  it("count betting on sport and games played for money as Gambling, and keep counsel's sentence whole", () => {
+  it("count betting on sport and games played for money as Gambling, and keep the sentence whole", () => {
     expect(request.system).toContain("whatever this document covers. Betting on sport, and games played for money, count as Gambling.");
   });
 
