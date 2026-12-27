@@ -583,7 +583,7 @@ export const ADMIN_PREVIEW = {
   differs: (points: string) => `Named documents differ on points ${points}. Read both.`,
 } as const;
 
-// PENDING the PO's signature: the bundle trial page, reworded with action verbs (27 Dec 2026). Admins only.
+// Signed by the PO, 27 Dec 2026: the bundle trial page, reworded with action verbs. Admins only.
 export const ADMIN_BUNDLE = {
   link: "Combine add-ons with their main documents",
   title: "Combine add-ons with their main documents",
