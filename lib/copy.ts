@@ -4,10 +4,10 @@ export const DESCRIPTION = "Discover companies that promise you more.";
 // Signed by the PO, 21 Dec 2026: the headline when the home page is shared, and on the site's share picture.
 export const SHARE_HEADLINE = "Know what you agree to.";
 export const SHARE_TITLE = `${SITE}: ${SHARE_HEADLINE}`;
-// Signed by the PO, 27 Dec 2026 (the voice sweep): no banner, and no AI line on share cards. Each unchecked reading says it is AI-made, at the top of its
-// findings, wherever they show. A card shows the check line only when the check
-// stands, and never a check-sounding line on an unchecked card.
-export const UNCHECKED = "Made by AI. Not checked by us.";
+// Signed by the PO, 28 Dec 2026: one banner on every page, in place of a line on each unchecked reading. It names the
+// readings and says AI makes them, so it labels every reading, checked or not. Share cards carry no AI line, and show
+// the check line only when the check stands.
+export const BANNER = "Our readings are made by AI.";
 export const checkLine = (on: string | null) => (on ? `Checked by us on ${on}.` : null);
 // Signed by the PO (25 Dec 2026): reworded, so the page never reads as if a person checks every
 // reading. The third line is the signed one, unchanged. First line signed by the PO, 27 Dec 2026 (the voice sweep).

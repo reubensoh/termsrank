@@ -25,7 +25,7 @@ import { CARD, CARD_COLUMNS, shareOf } from "@/lib/share";
 import { DOC_COLUMNS, HELD_COLUMNS } from "@/lib/columns";
 import { getViewer, serverClient, visitorClient } from "@/lib/supabase/server";
 import { heldReading, mainOf, readWith, shownSub, subDocumentsOf, type ReadWith } from "@/lib/sub-shown";
-import { UNCHECKED, ADMIN_HELD_HERE, ADMIN_HELD_KIND, ADMIN_PROBLEMS, PASTE_HOW, READ_WITH, SEE_OTHER, SUB_DOCS } from "@/lib/copy";
+import { ADMIN_HELD_HERE, ADMIN_HELD_KIND, ADMIN_PROBLEMS, PASTE_HOW, READ_WITH, SEE_OTHER, SUB_DOCS } from "@/lib/copy";
 import { otherReading } from "@/lib/other-reading";
 import { heldBySystem, SUB_KINDS } from "@/lib/sub-documents";
 import { isWaiting } from "@/lib/wait-list";
@@ -274,8 +274,6 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
       </section>
 
       <h2 className="ask">{pointsHeading(s.applying)}</h2>
-      {/* The PO, 27 Dec 2026: an unchecked reading says it is AI-made at the top of its findings. */}
-      {!doc.checked_at && <p className="unchecked">{UNCHECKED}</p>}
       <div className="strip">
         {points.map((p) => (
           <div key={p.n}>
@@ -497,7 +495,6 @@ async function subPage(d: Record<string, unknown>, own?: "addOn" | "publicBody")
       {points.length > 0 && (
         <>
           <h2 className="ask">{SUB_DOCS.points}</h2>
-          {!checkedAt && <p className="unchecked">{UNCHECKED}</p>}
           <section className="points sub">
             {points.map((p, i) => (
               <details key={p.n} open={i === 0}>
