@@ -157,7 +157,7 @@ export const ACCOUNT_PAGE = {
   data: "Your data",
   deleteLines: [
     "Deleting your account cannot be undone.",
-    // PENDING the PO's signature (28 Dec 2026): the next two lines replace "The documents you added stay on the site."
+    // Signed by the PO, 28 Dec 2026: the next two lines replace "The documents you added stay on the site."
     "Published documents you added stay on the site.",
     "Readings only you can see are deleted.",
     // Signed by the PO, 27 Dec 2026: the last two lines.
@@ -340,9 +340,8 @@ export const ADMIN_HELD_KIND = {
   missing: (names: string) => `It names these, which we do not show: ${names}.`,
 } as const;
 // Signed by the PO, 21 Dec 2026 ("merge if no issues"): the method page, what we rank.
-// Every document is ranked when it says enough (the PO, 28 Dec 2026). The first four lines are PENDING the PO's
-// signature (legal's meaning, the CMO's pass). The last, signed by the PO on 28 Dec 2026, says how a document joins
-// the Government group; lib/gov-address.ts keeps to it.
+// Every document is ranked when it says enough (the PO, 28 Dec 2026). All five lines signed by the PO, 28 Dec 2026.
+// The last says how a document joins the Government group; lib/gov-address.ts keeps to it.
 export const METHOD_SCOPE = [
   "Extra terms rank if they answer 4 points themselves.",
   "The median counts main documents only.",
@@ -542,7 +541,7 @@ export const MORE_READINGS = {
     ["If we've already read it, it's free."],
     ["If we can't open the page, it costs nothing."],
     ["A reading is used once we start reading.", "It still counts if the reading fails after that.", "If it can't start at all, we give it back."],
-    // Rule 4, on extra terms kept off the site, dropped (28 Dec 2026, PENDING the PO's signature): every document is
+    // Rule 4, on extra terms kept off the site, dropped (signed by the PO, 28 Dec 2026): every document is
     // now ranked when it says enough.
     // Signed by the PO, 28 Dec 2026: government addresses now go up on their own.
     ["Some public sector documents wait until we've looked."],
@@ -657,11 +656,11 @@ export const ADMIN_BUNDLE = {
   resultHead: ["Point", "Its own label", "By the rule", "Combined", "Taken from", "What it says"],
 } as const;
 
-// PENDING the PO's signature (28 Dec 2026, legal's meaning, the CMO's pass): on the page of a document that is not a
+// Signed by the PO, 28 Dec 2026: on the page of a document that is not a
 // main one, the documents its own text says also apply, one a line, linked where we have read them. The reader's list
 // says only that they also apply, so the line never says which one is the main one. Every document is ranked when it
 // says enough.
-// PENDING the PO's signature (28 Dec 2026): in search results, over documents we read that answer too few points to
+// Signed by the PO, 28 Dec 2026: in search results, over documents we read that answer too few points to
 // rank. They are listed by name, with no number.
 export const SEARCH_UNRANKED = "We read these, but they answer too few points.";
 

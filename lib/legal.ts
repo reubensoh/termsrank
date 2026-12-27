@@ -7,7 +7,7 @@ export const LEGAL_FACTS = {
   // Signed by the PO, 22 Dec 2026: the terms' change rule.
   // Signed by the PO, 27 Dec 2026: the scrambled email lines, and the voice sweep (the more readings email, the terms'
   // AI line).
-  // PENDING the PO's signature, 28 Dec 2026: deleting an account deletes readings only its owner can see.
+  // Signed by the PO, 28 Dec 2026: deleting an account deletes readings only its owner can see.
   signed: "28 December 2026", // the latest change. Move it with every change to the words
   company: "Regal Pines Pte. Ltd., UEN 202603364D, Paya Lebar Square, 60 Paya Lebar Road, #06-028, Singapore 409051.",
   hostLogs: "one day", // Vercel Pro without Observability Plus, read in its docs on 17 Dec 2026
@@ -64,7 +64,7 @@ export const privacyNotice = (f: LegalFacts): Section[] => [
       "It cannot be turned back into your email.",
       "We can only match it to the same email later.",
       "We delete it two years after the document was added.",
-      // PENDING the PO's signature (28 Dec 2026).
+      // Signed by the PO, 28 Dec 2026.
       "Deleting your account deletes readings only you can see.",
       "We still keep the scrambled email for its two years.",
       "If you paste a document's text, we keep it.",
