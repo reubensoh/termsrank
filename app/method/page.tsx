@@ -54,8 +54,7 @@ export default function Page() {
           <p>Score = marks earned ÷ points marked. Out of 100.</p>
           <p>{METHOD_ENDS.join(" ")}</p>
           <p>All questions weigh the same. {EQUAL_SCORES}</p>
-          {/* "main": PENDING the PO's signature, 28 Dec 2026. Other documents rank on the points they answer themselves. */}
-          <p>A main document needs {MIN_TO_RANK} marked points to be ranked.</p>
+          <p>A document needs {MIN_TO_RANK} marked points to be ranked.</p>
         </div>
 
         <h2>{METHOD_PAGE.questions}</h2>

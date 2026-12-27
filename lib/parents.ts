@@ -1,5 +1,5 @@
 import { meanOfMeans } from "./rounding";
-import { isMain, placeAll, type Placed, type Scored } from "./league";
+import { placeAll, type Placed, type Scored } from "./league";
 
 // Parent companies, by the average score of their services' terms. A parent needs two services or more, and the
 // table needs three parents or more, or it says too little to show.
@@ -12,8 +12,7 @@ export type ParentRow = Scored & { services: string[] };
 export function parentTable(docs: Doc[]): Placed<ParentRow>[] {
   const families = new Map<string, { name: string; services: Map<string, { name: string; scores: number[] }> }>();
   for (const d of docs) {
-    // Main documents only (28 Dec 2026): a service's add-ons never move its parent's average.
-    if (d.doc_type !== "terms" || !d.score.ranked || !isMain(d)) continue;
+    if (d.doc_type !== "terms" || !d.score.ranked) continue;
     const name = (d.parent ?? "").trim() || d.company.trim();
     const family = families.get(name.toLowerCase()) ?? { name, services: new Map() };
     const service = family.services.get(d.company.trim().toLowerCase()) ?? { name: d.company.trim(), scores: [] };

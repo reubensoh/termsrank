@@ -76,23 +76,20 @@ describe("what kind of document it is (21 Dec 2026)", () => {
   });
 });
 
-describe("finding a sub-document without a person (21 Dec 2026; no longer held, 28 Dec 2026)", () => {
-  // The PO, 28 Dec 2026: every document is ranked when it says enough. The kind is recorded and holds nothing.
-  it("records its kind and quote, and leaves it in its own industry", async () => {
+describe("holding a sub-document without a person (21 Dec 2026)", () => {
+  it("holds it from every public list through Held, keeping the industry it had and its quote", async () => {
     state.answer = answer({ kind: "rules", kind_quote: "Acceptable Use Policy." });
     await findFacts("d1", "https://sample.test/aup", TEXT);
-    expect(kindUpdate().value).toMatchObject({ kind: "rules", kind_quote: "Acceptable Use Policy.", kind_by: "reader", kind_version: "kind-1" });
-    expect(kindUpdate().value).not.toHaveProperty("industry");
-    expect(kindUpdate().value).not.toHaveProperty("held_from");
+    expect(kindUpdate().value).toMatchObject({ kind: "rules", kind_quote: "Acceptable Use Policy.", kind_by: "reader", kind_version: "kind-1", industry: "Held", held_from: "Games" });
     expect(kindUpdate().value.kind_checked_at).toEqual(expect.any(String));
     // Never over a person's choice, even if one lands while the AI answers.
     expect(kindUpdate().guard).toBe("kind_by.is.null,kind_by.neq.person");
   });
 
-  it("changes no reading: only its kind", async () => {
+  it("changes no reading: only its kind and whether it is listed", async () => {
     state.answer = answer({ kind: "rules", kind_quote: "Acceptable Use Policy." });
     await findFacts("d1", "https://sample.test/aup", TEXT);
-    expect(Object.keys(kindUpdate().value).sort()).toEqual(["kind", "kind_by", "kind_checked_at", "kind_quote", "kind_version"]);
+    expect(Object.keys(kindUpdate().value).sort()).toEqual(["held_from", "industry", "kind", "kind_by", "kind_checked_at", "kind_quote", "kind_version"]);
   });
 
   it("shows a document it held again, in its own industry, once it is found to be main", async () => {

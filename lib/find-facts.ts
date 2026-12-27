@@ -24,16 +24,17 @@ export async function findFacts(documentId: string, url: string, text: string, o
   const answer = opts.answer ?? (await askFacts(text));
   const now = new Date().toISOString();
   if (kindFree) {
-    // The kind is recorded, and no longer holds a document: every document is ranked when it says enough (the PO, 28 Dec
-    // 2026). One the system held before that goes back to its own industry once found to be main.
+    // A sub-document leaves every public list at once through the Held industry, and keeps the industry it had, so
+    // "Show it anyway" puts it back. A document a person had already put in Held keeps that hold as theirs.
     const { kind, kind_quote } = decideKind(answer, doc?.doc_type ?? null, text);
     const systemHeld = doc?.held_from != null;
+    const hold = kind !== "main" && doc?.industry !== "Held" ? { industry: "Held", held_from: doc?.industry ?? "Other" } : {};
     // A Held a person chose in /admin is theirs even when the system had held it first (28 Dec 2026).
     const personHeld = (doc as { industry_by?: string | null } | null)?.industry_by === "person";
     const release = kind === "main" && systemHeld && doc?.industry === "Held" && !personHeld ? { industry: doc!.held_from, held_from: null } : {};
     await db
       .from("documents")
-      .update({ kind, kind_quote, kind_by: "reader", kind_checked_at: now, kind_version: KIND_VERSION, ...release })
+      .update({ kind, kind_quote, kind_by: "reader", kind_checked_at: now, kind_version: KIND_VERSION, ...hold, ...release })
       .eq("id", documentId)
       .or("kind_by.is.null,kind_by.neq.person");
   }

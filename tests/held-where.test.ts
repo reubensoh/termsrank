@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ADMIN_HELD_KIND } from "@/lib/copy";
+import { ADMIN_HELD_KIND, READ_WITH } from "@/lib/copy";
 import { canon, docName, labelOf, namedBy, namedDoc, namesOf, whereShown, type Linkable } from "@/lib/sub-documents";
 
 // Made up companies only. Held documents with the documents they name (the PO, 27 Dec 2026).
@@ -117,6 +117,10 @@ describe("where a held document shows, for admins", () => {
     expect(ADMIN_HELD_KIND.under("Shopco Terms")).toBe("Shown under Shopco Terms.");
     expect(ADMIN_HELD_KIND.nowhere).toBe("Shown nowhere yet.");
     expect(ADMIN_HELD_KIND.missing("Shopco Privacy Policy")).toBe("It names these, which we do not show: Shopco Privacy Policy.");
+    for (const line of [READ_WITH.heading, READ_WITH.line, READ_WITH.notHere, READ_WITH.byHeading, READ_WITH.byLine]) {
+      expect(line.split(/\s+/).length).toBeLessThanOrEqual(10);
+      expect(line).not.toMatch(/[–—]| - /);
+    }
   });
 });
 

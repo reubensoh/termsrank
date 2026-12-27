@@ -19,7 +19,7 @@ const columnsOf = (select: string) => {
   const split = (s: string) => s.split(",").map((c) => c.trim()).filter(Boolean);
   return { own: split(own), points: split(inner) };
 };
-const INNER = ["created_by", "member_key", "error", "paste_count", "ai_used", "recourse", "created_at", "site_refused", "same_as", "text_hash", "kind_quote", "kind_by", "kind_checked_at", "kind_version", "held_from"];
+const INNER = ["created_by", "member_key", "error", "paste_count", "ai_used", "recourse", "created_at", "site_refused", "same_as", "text_hash", "kind", "kind_quote", "kind_by", "kind_checked_at", "kind_version", "held_from"];
 
 describe("the columns the public key may read", () => {
   it("let the public read a document's region, revoking the rest first (21 Dec 2026)", () => {
@@ -33,15 +33,6 @@ describe("the columns the public key may read", () => {
     expect(granted("points")).toEqual([...PUBLIC_POINT_COLUMNS]);
     expect(sql).toContain("revoke all on public.documents from anon, authenticated;");
     expect(sql).toContain("revoke all on public.points from anon, authenticated;");
-  });
-
-  // 28 Dec 2026: every document is ranked when it says enough, so the public tables read each document's kind. Who found
-  // it and its quote stay inner.
-  it("let the public read a document's kind, and nothing else about how it was found", () => {
-    expect(PUBLIC_DOCUMENT_COLUMNS).toContain("kind");
-    const sql = readFileSync("supabase/migrations/20261228030000_rank_every_document.sql", "utf8");
-    expect(sql).toContain("revoke all on public.documents from anon, authenticated;");
-    expect(sql).toMatch(/parent_quote, parent_kind, checked_at, kind\)\s+on public\.documents to anon, authenticated;/);
   });
 
   it("leave out who added a link, its error, its tries and the inner answers", () => {

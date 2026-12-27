@@ -1,7 +1,7 @@
 import { ADMIN_NUMBERS } from "./copy";
 import { groupStats, type GroupRow, type GroupStat } from "./group-stats";
 import { isSignedInOnly } from "./industries";
-import { isMain, leagueFrom, queryLeague, type LeagueKey } from "./league";
+import { leagueFrom, queryLeague, type LeagueKey } from "./league";
 import type { SeenBy } from "./places";
 import { costOf } from "./readers";
 import { flagsOf } from "./region-address";
@@ -116,7 +116,6 @@ type Doc = {
   read_at: string | null;
   created_at: string;
   status: string;
-  kind?: string | null;
 };
 
 export type Named = { id: string; slug: string; company: string; title: string | null; doc_type: string; industry: string | null };
@@ -180,8 +179,7 @@ async function loadGroups(docs: Map<string, Doc>, leagueName: (k: LeagueKey) => 
   if (error) throw new Error(`Numbers failed: ${error.message}`);
   type Kept = { day: string; document_id: string; league: LeagueKey; score: number | string; version: string | null };
   const rows = ((data ?? []) as Kept[]).map((r) => ({ ...r, score: Number(r.score), doc_type: r.league.endsWith("privacy") ? "privacy" : "terms" }));
-  // Main documents only, as on the public tables (28 Dec 2026).
-  const on = (day: string): GroupRow[] => rows.filter((r) => r.day === day && isMain(docs.get(r.document_id) ?? {}));
+  const on = (day: string): GroupRow[] => rows.filter((r) => r.day === day);
   const before = days.length === 2 ? on(days[0]) : null;
   const league = new Map(rows.map((r) => [r.document_id, r.league]));
   const doc = (id: string) => docs.get(id);
@@ -223,7 +221,7 @@ export async function loadNumbers(now = new Date(), leagueName: (k: LeagueKey) =
   const db = serverClient();
   const weekAgo = new Date(now.getTime() - 7 * 24 * HOUR).toISOString();
   const [docsRes, runsRes, over18Res, viewsRes, members, days, signedOut, trialsRes] = await Promise.all([
-    db.from("documents").select("id, slug, company, title, doc_type, industry, applies_to, replaces, read_at, created_at, status, kind"),
+    db.from("documents").select("id, slug, company, title, doc_type, industry, applies_to, replaces, read_at, created_at, status"),
     db.from("reading_log").select("at, input_tokens, output_tokens, cache_write_tokens, cache_read_tokens"),
     db.from("over_18").select("ticked_at"),
     db.from("document_views").select("document_id, day, views").gte("day", firstDay(now)),

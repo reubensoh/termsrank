@@ -559,14 +559,13 @@ describe("the spending limit (26 Dec 2026)", () => {
   });
 });
 
-describe("a sub-document is saved in its own industry (28 Dec 2026)", () => {
-  // The PO, 28 Dec 2026: every document is ranked when it says enough, so rules or an add-on are no longer held.
-  it("saves rules or an add-on in the industry the reader gave", async () => {
+describe("a sub-document is held from the moment it is saved", () => {
+  it("saves rules or an add-on as Held, keeping the industry it would have had", async () => {
     facts.kind = "add_on";
     state.answer = "AI tools";
     await read();
-    expect(saved().industry).toBe("AI tools");
-    expect(updates().some((u) => "held_from" in u)).toBe(false);
+    expect(saved().industry).toBe("Held");
+    expect(updates().some((u) => u.held_from === "AI tools")).toBe(true);
   });
 
   it("saves a main document in its industry, and asks the facts once", async () => {

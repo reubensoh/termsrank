@@ -1,7 +1,7 @@
 import { docCard, siteCard } from "@/lib/card";
 import { checkLine, readOnCard, replacedOn, startsOn } from "@/lib/copy";
 import { longDate } from "@/lib/dates";
-import { kindOrTitle } from "@/lib/league";
+import { kindWords } from "@/lib/league";
 import { CARD_COLUMNS, shareOf } from "@/lib/share";
 import { replacementOf } from "@/lib/replacement-of";
 import { publicClient } from "@/lib/supabase/server";
@@ -17,8 +17,7 @@ export async function GET(_: Request, { params }: RouteContext<"/d/[slug]/card">
   const newer = await replacementOf(db, doc.id);
   return docCard({
     company: doc.company,
-    // Its own title for a document that is not main, so extra terms never pass for the main ones (28 Dec 2026).
-    kind: kindOrTitle(doc),
+    kind: kindWords(doc.doc_type),
     value: share.value,
     readOn: readOnCard(longDate(doc.read_at.slice(0, 10))),
     from: share.upcoming ? startsOn(longDate(doc.effective_on)) : newer ? replacedOn(newer.effective_on && longDate(newer.effective_on)) : null,

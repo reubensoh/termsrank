@@ -10,11 +10,10 @@ import {
   AUDIENCES,
   byName,
   KINDS,
-  kindOrTitle,
   kindWords,
-  shownScore,
   loadLeague,
-  medianFrom,
+  medianOf,
+  MIN_FOR_MEDIAN,
   ordinal,
   industryOf,
   PAGE,
@@ -142,7 +141,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   // Only a name we know, so an address cannot put its own words in a heading.
   const industry = typeof i === "string" && ((ADMIN_INDUSTRIES as readonly string[]).includes(i) || docs.some((d) => industryOf(d) === i)) ? i : "";
   const inIndustry = industry ? placeAll(league.rows.filter((d) => industryOf(d) === industry)) : league.rows;
-  const industryMedian = medianFrom(inIndustry);
+  const industryMedian = inIndustry.length >= MIN_FOR_MEDIAN ? medianOf(inIndustry.map((d) => d.score.value)) : null;
   const median = industry ? industryMedian : league.median;
   const { rows, more } = visibleRows({ key, rows: inIndustry, median }, view);
 
@@ -220,8 +219,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             {docs.slice(0, RECENT).map((d) => (
               <Link key={d.id} href={`/d/${d.slug}`}>
                 <b>{d.company}</b>
-                <i>{withRegion(kindOrTitle(d), d.applies_to)}</i>
-                {shownScore(d) != null && <strong className="num">{shownScore(d)}</strong>}
+                <i>{withRegion(kindWords(d.doc_type), d.applies_to)}</i>
+                <strong className="num">{d.score.value.toFixed(1)}</strong>
               </Link>
             ))}
           </Carousel>
@@ -304,8 +303,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             {mostRead.map((d) => (
               <Link key={d.id} href={`/d/${d.slug}`}>
                 <b>{d.company}</b>
-                <i>{withRegion(kindOrTitle(d), d.applies_to)}</i>
-                {shownScore(d) != null && <strong className="num">{shownScore(d)}</strong>}
+                <i>{withRegion(kindWords(d.doc_type), d.applies_to)}</i>
+                <strong className="num">{d.score.value.toFixed(1)}</strong>
               </Link>
             ))}
           </Carousel>
@@ -319,9 +318,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             {soon.map((d) => (
               <Link key={d.id} href={`/d/${d.slug}`}>
                 <b>{d.company}</b>
-                <i>{withRegion(kindOrTitle(d), d.applies_to)}</i>
+                <i>{withRegion(kindWords(d.doc_type), d.applies_to)}</i>
                 <span className="from">{startsOn(longDate(d.effective_on!))}</span>
-                {shownScore(d) != null && <strong className="num">{shownScore(d)}</strong>}
+                <strong className="num">{d.score.value.toFixed(1)}</strong>
               </Link>
             ))}
           </Carousel>
@@ -374,7 +373,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                   <Link href={href({ audience: iview.audience, kind: iview.kind, i: name })}>{name}</Link>
                   <span>
                     {list.length} ranked
-                    {medianFrom(list) != null && ` · median ${medianFrom(list)!.toFixed(1)}`}
+                    {list.length >= MIN_FOR_MEDIAN && ` · median ${medianOf(list.map((d) => d.score.value)).toFixed(1)}`}
                   </span>
                 </h3>
                 <ol>
@@ -385,7 +384,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                       </i>
                       <Link href={`/d/${d.slug}`}>
                         {d.company}
-                        <small>{withRegion(kindOrTitle(d), d.applies_to)}</small>
+                        <small>{withRegion(kindWords(d.doc_type), d.applies_to)}</small>
                       </Link>
                       <b className="num">{d.score.value.toFixed(1)}</b>
                     </li>
@@ -473,7 +472,7 @@ function boardRow(d: Row, withLeague?: boolean): BoardRow {
     company: d.company,
     // The row's flag says the place, so its line names the kind alone (the PO, 24 Dec 2026). A place with no flag keeps
     // its words.
-    line: `${flagsOf(d.applies_to).length ? kindOrTitle(d) : withRegion(kindOrTitle(d), d.applies_to)}${withLeague ? ` · ${AUDIENCE_WORDS[d.service_kind === "business" ? "business" : "consumer"]}` : ""} · ${d.industry}`,
+    line: `${flagsOf(d.applies_to).length ? kindWords(d.doc_type) : withRegion(kindWords(d.doc_type), d.applies_to)}${withLeague ? ` · ${AUDIENCE_WORDS[d.service_kind === "business" ? "business" : "consumer"]}` : ""} · ${d.industry}`,
     rank: d.rank,
     shared: d.shared,
     joint: jointPlace(ordinal(d.rank)),
