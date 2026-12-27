@@ -284,6 +284,10 @@ hr.reading-rule { border: 0; border-top: 2px solid var(--ink); margin: 0; }
 .back a.arrow { display: inline-block; font-size: 24px; line-height: 1; padding: 8px 12px 8px 0; color: var(--ink-2); }
 .doc-head .kind { font-family: var(--serif), serif; font-size: 20px; color: var(--ink-2); margin: 0 0 8px; }
 .doc-head .dates { font-size: 15px; color: var(--ink-2); margin: 10px 0 0; }
+/* What an extra document adds to, as a list when it names three or more (28 Dec 2026). */
+.doc-head .adds-to p { margin: 0; }
+.doc-head .adds-to ul { margin: 4px 0; padding-left: 20px; }
+.doc-head .adds-to li { margin: 2px 0; }
 .band .big .bar { display: block; height: 12px; margin-top: 22px; min-width: 220px; max-width: 520px; }
 .band .big .bar u { width: 2px; margin-left: -1px; background: var(--ink); box-shadow: 0 0 0 1.5px var(--paper); }
 .band .big .med { display: block; font-family: var(--sans), sans-serif; font-size: 14px; font-weight: 400; letter-spacing: 0; color: var(--ink-2); margin-top: 10px; }
