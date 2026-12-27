@@ -12,8 +12,7 @@ import {
   KINDS,
   kindWords,
   loadLeague,
-  medianOf,
-  MIN_FOR_MEDIAN,
+  medianFrom,
   ordinal,
   industryOf,
   PAGE,
@@ -141,7 +140,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   // Only a name we know, so an address cannot put its own words in a heading.
   const industry = typeof i === "string" && ((ADMIN_INDUSTRIES as readonly string[]).includes(i) || docs.some((d) => industryOf(d) === i)) ? i : "";
   const inIndustry = industry ? placeAll(league.rows.filter((d) => industryOf(d) === industry)) : league.rows;
-  const industryMedian = inIndustry.length >= MIN_FOR_MEDIAN ? medianOf(inIndustry.map((d) => d.score.value)) : null;
+  const industryMedian = medianFrom(inIndustry);
   const median = industry ? industryMedian : league.median;
   const { rows, more } = visibleRows({ key, rows: inIndustry, median }, view);
 
@@ -373,7 +372,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                   <Link href={href({ audience: iview.audience, kind: iview.kind, i: name })}>{name}</Link>
                   <span>
                     {list.length} ranked
-                    {list.length >= MIN_FOR_MEDIAN && ` · median ${medianOf(list.map((d) => d.score.value)).toFixed(1)}`}
+                    {medianFrom(list) != null && ` · median ${medianFrom(list)!.toFixed(1)}`}
                   </span>
                 </h3>
                 <ol>

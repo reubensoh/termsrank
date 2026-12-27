@@ -338,10 +338,14 @@ export const ADMIN_HELD_KIND = {
   missing: (names: string) => `It names these, which we do not show: ${names}.`,
 } as const;
 // Signed by the PO, 21 Dec 2026 ("merge if no issues"): the method page, what we rank.
-// Third line signed by the PO, 28 Dec 2026: how a document joins the Government group. lib/gov-address.ts keeps to it.
+// Every document is ranked when it says enough (the PO, 28 Dec 2026). The first four lines are PENDING the PO's
+// signature (legal's meaning, the CMO's pass). The last, signed by the PO on 28 Dec 2026, says how a document joins
+// the Government group; lib/gov-address.ts keeps to it.
 export const METHOD_SCOPE = [
-  "We rank each service's main terms and privacy policy.",
-  "Other documents it has are not ranked.",
+  "Extra terms rank if they answer 4 points on their own.",
+  "The median counts main documents only.",
+  "So does the Parent companies table.",
+  "That way a company's extra terms never count twice.",
   "Government documents come from government web addresses.",
 ] as const;
 // Signed by the PO, 21 Dec 2026: admins only. A person's check of one reading.
@@ -536,7 +540,8 @@ export const MORE_READINGS = {
     ["If we've already read it, it's free."],
     ["If we can't open the page, it costs nothing."],
     ["A reading is used once we start reading.", "It still counts if the reading fails after that.", "If it can't start at all, we give it back."],
-    ["Extra or feature-only terms use a reading.", "They're yours to read, but not on the main site."],
+    // Rule 4, on extra terms kept off the site, dropped (28 Dec 2026, PENDING the PO's signature): every document is
+    // now ranked when it says enough.
     // Signed by the PO, 28 Dec 2026: government addresses now go up on their own.
     ["Some public sector documents wait until we've looked."],
     ["Pasted text uses a reading.", "We check the text before it's published.", "Only you see it until then."],
@@ -648,6 +653,13 @@ export const ADMIN_BUNDLE = {
   summary: (alone: string, rule: string, together: string) => `${alone} alone, ${rule} by the rule, ${together} combined.`,
   results: "Combined readings",
   resultHead: ["Point", "Its own label", "By the rule", "Combined", "Taken from", "What it says"],
+} as const;
+
+// PENDING the PO's signature (28 Dec 2026, legal's meaning, the CMO's pass): on the page of a document that is not a
+// main one, the main documents its own text names that we have read. Every document is ranked when it says enough.
+export const ADDS_TO = {
+  line: (names: string) => `These terms add to ${names}.`,
+  together: "Read them together.",
 } as const;
 
 // Signed by the PO, 27 Dec 2026: a held document with the documents it names, matched from the reader's own

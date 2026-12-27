@@ -71,6 +71,19 @@ export async function readWith(slug: string, adult: boolean): Promise<ReadWith> 
   };
 }
 
+// The main documents a document that is not main adds to (28 Dec 2026): only those its own text names that we have
+// read and the viewer may see, matched as readWith matches them. None for a main document.
+export async function addsTo(slug: string, adult: boolean): Promise<{ slug: string; label: string }[]> {
+  const { data } = await serverClient().from("documents").select(LINK_FIELDS).eq("status", "done");
+  const docs = ((data ?? []) as (Linkable & { slug: string })[]).filter((d) => isVisible(d, adult));
+  const doc = docs.find((d) => d.slug === slug);
+  if (!doc || !doc.kind || doc.kind === "main") return [];
+  const out = new Map<string, { slug: string; label: string }>();
+  for (const m of namesOf(doc, docs))
+    if (m.doc && m.doc.slug !== doc.slug && (!m.doc.kind || m.doc.kind === "main")) out.set(m.doc.slug, { slug: m.doc.slug, label: labelOf(m.doc) });
+  return [...out.values()];
+}
+
 // A held document's reading, for the person who added it only (the PO, 27 Dec 2026): we paid for it and they asked
 // for it, so it is live for them alone, never on the main site. The caller checks who is asking. Null until finished.
 export async function heldReading(slug: string) {

@@ -1,7 +1,7 @@
 import { medianScore } from "./rounding";
 import { clarity, isMeasures } from "./clarity";
 import { replacedIds } from "./replaces";
-import { score, type DocType, type Label } from "./questions";
+import { score, VALUE, type DocType, type Label } from "./questions";
 import { isUpcoming } from "./dates";
 import { seesAdult, showable } from "./industries";
 import { getViewer, publicClient, visitorClient } from "./supabase/server";
@@ -26,6 +26,7 @@ export type Scored = {
   title: string | null;
   doc_type: DocType;
   service_kind: string | null;
+  kind?: string | null; // main, add_on, extra_agreement, rules or website_only; none before kinds were found
   score: { value: number; ranked: boolean };
   clarity?: number | null; // measured in code; none until measured (lib/clarity.ts)
 };
@@ -60,6 +61,14 @@ export const byName = (a: Scored, b: Scored) =>
 // Rounded to one decimal in whole tenths, so an exact half always rounds up (lib/rounding.ts).
 export const medianOf = medianScore;
 
+// A main document, or one read before kinds were found. Medians, group figures and the parent table count these only
+// (28 Dec 2026), so a company's add-ons never pull its own figures down or count it twice.
+export const isMain = (d: { kind?: string | null }) => !d.kind || d.kind === "main";
+export function medianFrom(rows: { kind?: string | null; score: { value: number } }[]) {
+  const main = rows.filter(isMain);
+  return main.length >= MIN_FOR_MEDIAN ? medianOf(main.map((d) => d.score.value)) : null;
+}
+
 export type League<T extends Scored> = { key: LeagueKey; rows: Placed<T>[]; median: number | null };
 
 // Every document lands in exactly one league.
@@ -69,7 +78,7 @@ export function splitLeagues<T extends Scored>(docs: T[]): Record<LeagueKey, Lea
     for (const k of KINDS) {
       const key: LeagueKey = `${a}-${k}`;
       const rows = placeAll(docs.filter((d) => leagueOf(d) === key));
-      out[key] = { key, rows, median: rows.length >= MIN_FOR_MEDIAN ? medianOf(rows.map((d) => d.score.value)) : null };
+      out[key] = { key, rows, median: medianFrom(rows) };
     }
   return out;
 }
@@ -112,7 +121,7 @@ export function visibleRows<T extends Scored>(league: League<T>, view: Pick<View
 }
 
 // What the tables read, all of it open to the public key (lib/columns.ts).
-export const LEAGUE_COLUMNS = "id, slug, url, replaces, company, title, doc_type, industry, service_kind, read_at, effective_on, parent, applies_to, clarity_measures, prompt_version, points(n, label)";
+export const LEAGUE_COLUMNS = "id, slug, url, replaces, company, title, doc_type, industry, service_kind, read_at, effective_on, parent, applies_to, clarity_measures, prompt_version, kind, points(n, label)";
 
 // The documents the tables are made from, as the given client may see them.
 export const queryLeague = (supabase: Pick<ReturnType<typeof publicClient>, "from">) =>
@@ -133,7 +142,7 @@ export function leagueFrom(data: LeagueRow[], adult: boolean) {
   const all = showable(data, adult).map((d) => ({
     ...d,
     doc_type: d.doc_type as DocType,
-    score: score(d.doc_type as DocType, d.points as { n: number; label: Label }[]),
+    score: score(d.doc_type as DocType, d.points as { n: number; label: Label }[], VALUE, isMain(d)),
     clarity: isMeasures(d.clarity_measures) ? clarity(d.clarity_measures).score : null,
   }));
   // A document not yet in force has its own section, and takes no place in a table until its date.

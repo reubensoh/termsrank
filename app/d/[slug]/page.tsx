@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { after } from "next/server";
 import { headers } from "next/headers";
@@ -18,14 +19,14 @@ import { PendingButton } from "@/app/_ui/pending-button";
 import { LinkedInIcon, XIcon } from "@/app/_ui/share-icons";
 import { OpenAll } from "@/app/_ui/open-all";
 import { LineMark } from "@/app/_ui/linemark";
-import { industryOf, kindWords, leagueOf, loadLeague, medianOf, MIN_FOR_MEDIAN, ordinal } from "@/lib/league";
-import { applies, labelWords, NOT_COVERED, PASTE_TRIES, POINTS, score, type DocType, type Label } from "@/lib/questions";
+import { industryOf, isMain, kindWords, leagueOf, loadLeague, medianFrom, medianOf, MIN_FOR_MEDIAN, ordinal } from "@/lib/league";
+import { applies, labelWords, NOT_COVERED, PASTE_TRIES, POINTS, score, VALUE, type DocType, type Label } from "@/lib/questions";
 import { sourceOf, versionsOf } from "@/lib/replaces";
 import { CARD, CARD_COLUMNS, shareOf } from "@/lib/share";
 import { DOC_COLUMNS, HELD_COLUMNS } from "@/lib/columns";
 import { getViewer, serverClient, visitorClient } from "@/lib/supabase/server";
-import { heldReading, mainOf, readWith, shownSub, subDocumentsOf, type ReadWith } from "@/lib/sub-shown";
-import { ADMIN_HELD_HERE, ADMIN_HELD_KIND, ADMIN_PROBLEMS, PASTE_HOW, READ_WITH, SEE_OTHER, SUB_DOCS } from "@/lib/copy";
+import { addsTo, heldReading, mainOf, shownSub, subDocumentsOf } from "@/lib/sub-shown";
+import { ADDS_TO, ADMIN_HELD_HERE, ADMIN_HELD_KIND, ADMIN_PROBLEMS, PASTE_HOW, SEE_OTHER, SUB_DOCS } from "@/lib/copy";
 import { otherReading } from "@/lib/other-reading";
 import { heldBySystem, SUB_KINDS } from "@/lib/sub-documents";
 import { isWaiting } from "@/lib/wait-list";
@@ -122,7 +123,7 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
 
   const type = doc.doc_type as DocType;
   const points = (doc.points as { n: number; label: Label; finding: string; quotes: Quote[] }[]).sort((a, b) => a.n - b.n);
-  const s = score(type, points);
+  const s = score(type, points, VALUE, isMain(doc));
   const measures = await measuresOf(doc);
   const clear = measures ? clarity(measures) : null;
   const share = shareOf(doc);
@@ -142,13 +143,15 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
   // on the home page's industry tables. A document with no industry has no industry median.
   const industry = (doc.industry ?? "").trim();
   const inIndustry = industry ? league.rows.filter((d) => industryOf(d) === industry) : [];
-  const median = inIndustry.length >= MIN_FOR_MEDIAN ? medianOf(inIndustry.map((d) => d.score.value)) : null;
-  const clarities = inIndustry.map((d) => d.clarity).filter((c): c is number => c != null);
+  const median = medianFrom(inIndustry);
+  const clarities = inIndustry.filter(isMain).map((d) => d.clarity).filter((c): c is number => c != null);
   const clarityMedian = clarities.length >= MIN_FOR_MEDIAN ? medianOf(clarities) : null;
   // The same company's documents held as not main ones, linked by name only, never ranked.
   const adult = seesAdult(viewer ?? (await getViewer()));
   const subs = await subDocumentsOf(doc.company, adult);
-  const withThis = await readWith(slug, adult);
+  const addsToList = isMain(doc) ? [] : await addsTo(slug, adult);
+  // The words around the names, so each name can be a link.
+  const [addsPre, addsPost] = ADDS_TO.line("\u0000").split("\u0000");
   const back = key === "consumer-terms" ? "/" : `/?${new URLSearchParams({ ...(key.startsWith("business") ? { for: "business" } : {}), ...(key.endsWith("privacy") ? { kind: "privacy" } : {}) })}`;
 
   return (
@@ -175,6 +178,22 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
         </div>
         <h1>{doc.company}</h1>
         <p className="kind">{doc.title || kindWords(type)}</p>
+        {/* A document that is not a main one says which main documents it adds to (28 Dec 2026). */}
+        {addsToList.length > 0 && (
+          <p className="dates adds-to">
+            <b>
+              {addsPre}
+              {addsToList.map((d, j) => (
+                <Fragment key={d.slug}>
+                  {j > 0 && (j === addsToList.length - 1 ? " and " : ", ")}
+                  <Link href={`/d/${d.slug}`}>{d.label}</Link>
+                </Fragment>
+              ))}
+              {addsPost}
+            </b>{" "}
+            {ADDS_TO.together}
+          </p>
+        )}
         <a className="src" href={source} rel="noopener nofollow" target="_blank">
           {source}
         </a>
@@ -345,7 +364,6 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
         </section>
       )}
 
-      <NamedBy list={withThis.namedBy} />
 
       {others.length > 0 && (
         <section className="sec">
@@ -437,7 +455,6 @@ async function subPage(d: Record<string, unknown>, own?: "addOn" | "publicBody")
   // An admin sees why the system held it, and can show it from here (26 Dec 2026): a pasted reading that came out
   // held seemed to vanish, as it is in no table and only in a closed list on /admin.
   const viewer = await getViewer();
-  const withThis = await readWith(String(d.slug), seesAdult(viewer));
   const held = viewer?.isAdmin
     ? (await serverClient().from("documents").select("id, slug, kind, kind_by, kind_quote, held_from").eq("slug", String(d.slug)).maybeSingle()).data
     : null;
@@ -491,7 +508,6 @@ async function subPage(d: Record<string, unknown>, own?: "addOn" | "publicBody")
         </div>
       )}
       <hr className="reading-rule" />
-      <Named list={withThis.named} />
       {points.length > 0 && (
         <>
           <h2 className="ask">{SUB_DOCS.points}</h2>
@@ -527,7 +543,6 @@ async function subPage(d: Record<string, unknown>, own?: "addOn" | "publicBody")
           </section>
         </>
       )}
-      <NamedBy list={withThis.namedBy} />
       <section className="sec">
         <h2>About this reading</h2>
         <dl className="facts">
@@ -751,41 +766,3 @@ async function pastedFor(id: string) {
   return (data?.paste_count ?? 0) > 0;
 }
 
-// The documents a held document names, linked where the viewer can read our reading of them (the PO, 27 Dec 2026).
-function Named({ list }: { list: ReadWith["named"] }) {
-  if (!list.length) return null;
-  return (
-    <section className="sec read-with">
-      <h2>{READ_WITH.heading}</h2>
-      <p className="small">{READ_WITH.line}</p>
-      <ul className="subdocs">
-        {list.map((m) => (
-          <li key={m.name}>
-            {m.slug ? <Link href={`/d/${m.slug}`}>{m.name}</Link> : m.name}
-            <small>{m.slug ? m.label : READ_WITH.notHere}</small>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-// The held documents that name this one, on its page.
-function NamedBy({ list }: { list: ReadWith["namedBy"] }) {
-  if (!list.length) return null;
-  return (
-    <section className="sec read-with">
-      <h2>{READ_WITH.byHeading}</h2>
-      <p className="small">
-        {READ_WITH.byLine} {SUB_DOCS.intro}
-      </p>
-      <ul className="subdocs">
-        {list.map((d) => (
-          <li key={d.slug}>
-            <Link href={`/d/${d.slug}`}>{d.label}</Link>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
