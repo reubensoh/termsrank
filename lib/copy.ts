@@ -566,7 +566,7 @@ export const NOT_READ_HOME = {
 } as const;
 
 // Signed by the PO, 21 Dec 2026. Documents held as not a main document, shown under the company's main document.
-// PENDING the PO's signature (27 Dec 2026): under a point this kind of document is not expected to answer, a link to
+// Signed by the PO, 27 Dec 2026: under a point this kind of document is not expected to answer, a link to
 // our reading of the company's other main document.
 export const SEE_OTHER = {
   privacy: (company: string) => `See our reading of ${company}'s privacy policy.`,
