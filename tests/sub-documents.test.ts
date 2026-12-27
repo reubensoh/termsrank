@@ -147,7 +147,7 @@ describe("showing it anyway (21 Dec 2026)", () => {
     const { setIndustry } = await import("@/app/actions");
     state.doc = { held_from: "Games" };
     await landing(setIndustry(form({ id: "d1", industry: "Education" })));
-    expect(state.updates.at(-1)!.value).toEqual({ industry: "Education", held_from: null, kind_by: "person" });
+    expect(state.updates.at(-1)!.value).toEqual({ industry: "Education", industry_by: "person", held_from: null, kind_by: "person" });
     await Promise.all(state.jobs.map((f) => f()));
     expect(state.noticed).toEqual(["d1"]);
   });

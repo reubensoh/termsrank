@@ -14,6 +14,7 @@ import { findFacts } from "./find-facts";
 import { serverClient } from "./supabase/server";
 import { MODEL, PROMPT_VERSION } from "./versions";
 import { READINGS_OFF, readingsOn } from "./readings-switch";
+import { isGovernmentAddress } from "./gov-address";
 import { PERSON_ONLY } from "./industries";
 import { addressKey, findByAddress, findSameText, textHash } from "./repeats";
 import { drawRow, keepDraw, tokens, type Usage } from "./draws";
@@ -107,12 +108,22 @@ export async function runReading(
     const sevenFrom = settled[6].from;
     const raised = sevenFrom !== null && readings[sevenFrom].raised;
 
-    // A reading never moves a document out of an industry only a person sets (Government, Held). A person does that,
-    // in /admin. A public body's own document is Held, and the reader's industry answer is not used.
-    // save_reading checks the person-set industry again under its row lock.
-    const { data: before } = await db.from("documents").select("industry, kind_by").eq("id", documentId).maybeSingle();
-    const personSet = (PERSON_ONLY as readonly string[]).includes(before?.industry ?? "");
-    const industry = personSet ? before!.industry : reading.public_body ? "Held" : reading.industry;
+    // A reading never changes an industry a person chose in /admin, nor moves a document out of Government or Held.
+    // A public body's own document from a government web address goes straight to Government (the PO, 28 Dec 2026);
+    // from anywhere else it is Held for a person. save_reading checks both again under its row lock.
+    // Until the industry_by column exists (its migration runs before this code), fall back to the old read.
+    const first = await db.from("documents").select("industry, industry_by, kind_by").eq("id", documentId).maybeSingle();
+    const before: { industry: string | null; industry_by?: string | null; kind_by: string | null } | null = first.error
+      ? (await db.from("documents").select("industry, kind_by").eq("id", documentId).maybeSingle()).data
+      : first.data;
+    const personSet = before?.industry_by === "person" || (PERSON_ONLY as readonly string[]).includes(before?.industry ?? "");
+    const industry = personSet
+      ? before!.industry
+      : reading.public_body
+        ? isGovernmentAddress(page.url || url)
+          ? "Government"
+          : "Held"
+        : reading.industry;
 
     // Clarity is measured from the text, never taken from the AI (the PO, 19 Dec).
     const measures = measure(page.text);

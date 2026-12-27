@@ -338,7 +338,12 @@ export const ADMIN_HELD_KIND = {
   missing: (names: string) => `It names these, which we do not show: ${names}.`,
 } as const;
 // Signed by the PO, 21 Dec 2026 ("merge if no issues"): the method page, what we rank.
-export const METHOD_SCOPE = ["We rank each service's main terms and privacy policy.", "Other documents it has are not ranked."] as const;
+// Third line signed by the PO, 28 Dec 2026: how a document joins the Government group. lib/gov-address.ts keeps to it.
+export const METHOD_SCOPE = [
+  "We rank each service's main terms and privacy policy.",
+  "Other documents it has are not ranked.",
+  "Government documents come from government web addresses.",
+] as const;
 // Signed by the PO, 21 Dec 2026: admins only. A person's check of one reading.
 export const ADMIN_CHECK = {
   attest: "I compared every finding, and each Not found, with the document.",
@@ -532,7 +537,8 @@ export const MORE_READINGS = {
     ["If we can't open the page, it costs nothing."],
     ["A reading is used once we start reading.", "It still counts if the reading fails after that.", "If it can't start at all, we give it back."],
     ["Extra or feature-only terms use a reading.", "They're yours to read, but not on the main site."],
-    ["Government or public sector documents may show once we've looked."],
+    // Signed by the PO, 28 Dec 2026: government addresses now go up on their own.
+    ["Some public sector documents wait until we've looked."],
     ["Pasted text uses a reading.", "We check the text before it's published.", "Only you see it until then."],
     ["If something looks wrong, write to support@termsrank.com.", "Quote the section, and we'll check it."],
   ],

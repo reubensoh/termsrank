@@ -62,8 +62,10 @@ This repository is public. Write nothing here that you would not show a stranger
 - **For Gambling and Adult, never promote:** no offer, bonus or sign-up text; no logo, image or share image; link only
   to the document itself; never an affiliate link or paid placement; never in an email. Ask the PO before changing any
   of this.
-- **Government documents are public** (the PO, 14 Dec). Only a person sets Government. A document waiting for a person
-  to sort it (Held) stays hidden from the public and out of every count.
+- **Government documents are public** (the PO, 14 Dec). A public body's own document from a government web address
+  (`lib/gov-address.ts`) is filed in Government on its own (the PO, 28 Dec). From any other address it is Held: it
+  stays hidden from the public and out of every count until a person sorts it. An industry a person sets in /admin
+  sticks, and no reading changes it.
 
 ## Fetching
 - Before reading, `lib/fetch-doc.ts` checks robots.txt and the page's `tdm-reservation` signal. **When a site refuses
