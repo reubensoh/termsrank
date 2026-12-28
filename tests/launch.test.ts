@@ -155,6 +155,14 @@ describe("the home page rows and filters", () => {
     expect(html).toMatch(/Terms of service<\/a><span class="slash" aria-hidden="true">\/<\/span><a href="\/\?kind=privacy">Privacy policies/);
   });
 
+  it("counts the median's own documents beside it: main documents only (the reviewer, 29 Dec 2026)", async () => {
+    // Five main documents and one extra that ranks on its own: the median is of five, so the line says five.
+    state.list = [..."ABCDE"].map((c) => row(`Main ${c}`, "C")).concat(row("Extra", "C", { kind: "other", title: "Extra terms" }));
+    const html = await home();
+    expect(html).toMatch(/Median [\d.]+ across 5 documents\./);
+    expect(html).not.toMatch(/across 6 documents/);
+  });
+
   it("keeps the reader's place on the page when a filter changes", async () => {
     state.list = [row("Now", "N")];
     await home();
@@ -163,7 +171,8 @@ describe("the home page rows and filters", () => {
     // (the art director), so its switches are here too. Every one keeps the reader's place.
     // Pin moved 28 Dec 2026 (the site walkthrough): "For businesses" leaves the industry switch until one of its
     // industries has three ranked documents, so seven.
-    expect(filters).toHaveLength(7);
+    // Pin moved 29 Dec 2026 (the reviewer): with one audience left, the industry switch drops that line, so six.
+    expect(filters).toHaveLength(6);
     for (const l of filters.slice(0, 4)) expect(l).toMatchObject({ scroll: false, prefetch: true });
     for (const l of filters.slice(4)) expect(l).toMatchObject({ scroll: false });
   });

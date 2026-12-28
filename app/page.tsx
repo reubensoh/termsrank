@@ -306,12 +306,13 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               ))}
             </p>
           </div>
+          {/* The count is the median's own: main documents only, as /method says (29 Dec 2026). */}
           <h2>
             {industry ? `${industry} league` : leagueHeading(key)}
             <span>
               {industry && <Link href={href({})} scroll={false}>All industries</Link>}
               {industry && median != null && " · "}
-              {median != null && leagueSummary(median, inIndustry.length)}
+              {median != null && leagueSummary(median, inIndustry.filter(isMain).length)}
             </span>
           </h2>
           {industry === "Gambling" && <p className="small">{GAMBLING_SCOPE}</p>}
@@ -374,16 +375,19 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       {!term && (
         <section className="sec" id="industries">
           <div className="switches">
-            <p>
-              {iAudiences.map((a, n) => (
-                <Fragment key={a}>
-                  {n > 0 && <Slash />}
-                  <Link href={href({ order: view.order, show: view.show, i: industry || undefined, iview: { ...iview, audience: a } })} scroll={false} aria-current={a === iview.audience ? "true" : undefined}>
-                    {AUDIENCE_WORDS[a]}
-                  </Link>
-                </Fragment>
-              ))}
-            </p>
+            {/* One audience is no choice: the line shows only when there are two (29 Dec 2026). */}
+            {iAudiences.length > 1 && (
+              <p>
+                {iAudiences.map((a, n) => (
+                  <Fragment key={a}>
+                    {n > 0 && <Slash />}
+                    <Link href={href({ order: view.order, show: view.show, i: industry || undefined, iview: { ...iview, audience: a } })} scroll={false} aria-current={a === iview.audience ? "true" : undefined}>
+                      {AUDIENCE_WORDS[a]}
+                    </Link>
+                  </Fragment>
+                ))}
+              </p>
+            )}
             <p>
               {KINDS.map((k, n) => (
                 <Fragment key={k}>

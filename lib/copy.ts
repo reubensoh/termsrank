@@ -361,7 +361,8 @@ export const ADMIN_HELD_KIND = {
 export const METHOD_SCOPE = [
   "Extra terms rank if they answer 4 points themselves.",
   "The median counts main documents only.",
-  "So does the Parent companies table.",
+  // PENDING the PO's signature (29 Dec 2026): the table is called "By company" on the home page.
+  "So does the By company table.",
   "That way a company's extra terms never count twice.",
   "Government documents come from government web addresses.",
 ] as const;
@@ -702,7 +703,12 @@ export const SEARCH_UNRANKED = "We read these, but they answer too few points.";
 export const searchNone = (q: string) => [`We haven't read anything called “${q}” yet.`, "Paste a link to its terms and we'll read it."];
 export const LEAGUE_EMPTY = ["We haven't ranked any of these yet.", "Know one? Sign in and paste its link."];
 // The 404 page, and the skip link at the top of every page.
-export const NOT_FOUND = { line: ["We can't find that page.", "It may have moved."], back: "Back to the leaderboard" };
+export const NOT_FOUND = {
+  line: ["We can't find that page.", "It may have moved."],
+  back: "Back to the leaderboard",
+  // PENDING the PO's signature (29 Dec 2026): the tab title of a page that isn't there.
+  title: "Page not found",
+};
 export const SKIP = "Skip to the leaderboard";
 // On /not-read, the server's own words sit under this.
 export const SITE_SENT = "What the site sent";

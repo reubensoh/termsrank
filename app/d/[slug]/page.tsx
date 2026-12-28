@@ -4,7 +4,7 @@ import { after } from "next/server";
 import { headers } from "next/headers";
 import { countsAsView, countView } from "@/lib/views";
 import { CLARITY_WEIGHTS, clarity, isMeasures, measure, type ClarityMeasures, type ClarityPart } from "@/lib/clarity";
-import { checkLine, MARK_KEY, NOT_CHECKED, READING_AI } from "@/lib/copy";
+import { checkLine, MARK_KEY, NOT_CHECKED, NOT_FOUND, READING_AI } from "@/lib/copy";
 import { BUSY, CLARITY_HEADING, CLARITY_NOT_RANKED, CLARITY_TABLE, clarityWeightsLine, CLARITY_SCORE, CLARITY_NOT_SCORED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, shareText, SITE, startsOn, adminHidden, SIGN_IN_TO_SEE, OVER_18, notYetInForce, companyLine, appliesLine, PASTE_OWN, UNSTEADY, MAIN_SCORE, rankedLine, industryMedianLine, pointsHeading, answersHeading } from "@/lib/copy";
 import { isUpcoming, longDate, tidyDate } from "@/lib/dates";
 import { pasteOwn, readPasted, showAnyway } from "@/app/actions";
@@ -50,6 +50,12 @@ export async function generateMetadata({ params }: PageProps<"/d/[slug]">) {
   const { slug } = await params;
   const supabase = await visitorClient();
   const { data } = await supabase.from("documents").select(CARD_COLUMNS).eq("slug", slug).maybeSingle();
+  // An address we hold nothing at is a 404, and its tab says so (29 Dec 2026). A held or unfinished document keeps
+  // "Reading": its page exists, though the public sees nothing of it.
+  if (!data) {
+    const { data: held } = await serverClient().from("documents").select("id").eq("slug", slug).maybeSingle();
+    if (!held) return { title: NOT_FOUND.title, robots: { index: false } };
+  }
   // A link preview never names a company shown to signed-in people only.
   const title = data && !isHidden(data.industry) && !isSignedInOnly(data.industry) ? `${data.company} ${data.title}`.trim() : "Reading";
   const share = shareOf(data);

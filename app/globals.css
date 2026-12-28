@@ -701,8 +701,18 @@ form.admin-check { display: flex; flex-direction: column; gap: 8px; }
 /* Short pages keep the footer at the foot of the screen. */
 body { min-height: 100vh; display: flex; flex-direction: column; }
 body > main { flex: 1 0 auto; width: 100%; box-sizing: border-box; }
-/* The open row's eight points wrap to fit, never squeezing a name into a run of letters. */
-.det-points .strip { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+/* The open row's eight points sit four to a line, two lines even, so point 8 never wraps alone (29 Dec 2026). Two to a
+   line on a phone, one on the narrowest, so a name never squeezes into a run of letters. */
+.det-points .strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 640px) { .det-points .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 340px) { .det-points .strip { grid-template-columns: minmax(0, 1fr); } }
+/* On a phone, small links get a finger-sized target without moving the text (29 Dec 2026): the table's sort links,
+   and the links under the sign-in form. The mission's paragraphs read left-aligned; its headings stay centred. */
+@media (max-width: 640px) {
+  .board th .sort { display: inline-block; padding: 14px 0; margin: -14px 0; }
+  .form p.small > a { display: inline-block; padding: 6px 0; margin: -6px 0; }
+  .mission p { text-align: left; }
+}
 /* On a phone: the not-read table becomes one card a site, each cell with its column name. */
 @media (max-width: 640px) {
   .not-read-list thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
