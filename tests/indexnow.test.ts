@@ -145,16 +145,25 @@ describe("IndexNow", () => {
     expect(state.sent.some((s) => s.url.endsWith("/d/gone"))).toBe(false);
   });
 
-  it("never sends a page that left because it is now Gambling or Adult, even to say it has gone", async () => {
+  it("sends one leaving ping for a page that moved to Gambling, and none for a Gambling page we never sent", async () => {
     const was = [
       { url: `${BASE}/d/bets`, mark: "x", sent_at: ago(ONCE_PER_MS + 1) },
       ...PAGES.map((url) => ({ url, mark: "page", sent_at: ago(ONCE_PER_MS + 1) })),
     ];
-    const { db, state } = fakeDb([], was, [{ slug: "bets", industry: "Gambling" }]);
+    const moved = fakeDb([row("Bets", { industry: "Gambling" })], was);
     const f = fakeFetch(200);
-    expect(await syncIndexNow(db, opts(f.get))).toEqual({ sent: 0 });
-    expect(f.calls).toHaveLength(0);
-    expect(state.sent.some((s) => s.url.endsWith("/d/bets"))).toBe(false);
+    expect(await syncIndexNow(moved.db, opts(f.get))).toEqual({ sent: 1 });
+    expect(body(f.calls[0]).urlList).toEqual([`${BASE}/d/bets`]);
+    expect(moved.state.sent.some((s) => s.url.endsWith("/d/bets"))).toBe(false);
+    // Once forgotten, never again.
+    const later = fakeFetch(200);
+    expect(await syncIndexNow(moved.db, opts(later.get, { now: NOW + ONCE_PER_MS + 1 }))).toEqual({ sent: 0 });
+    expect(later.calls).toHaveLength(0);
+
+    const never = fakeDb([row("Wager", { industry: "Gambling" }), row("Grown", { industry: "Adult" })], PAGES.map((url) => ({ url, mark: "page", sent_at: ago(ONCE_PER_MS + 1) })));
+    const g = fakeFetch(200);
+    expect(await syncIndexNow(never.db, opts(g.get))).toEqual({ sent: 0 });
+    expect(g.calls).toHaveLength(0);
   });
 
   it("sends each address at most once in ten minutes", async () => {

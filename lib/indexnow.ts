@@ -1,5 +1,4 @@
 import { inBackground } from "./archive-copy";
-import { isSignedInOnly } from "./industries";
 import { leagueFrom, queryLeague } from "./league";
 import { PUBLIC_PAGES } from "./public-pages";
 import { shareOf } from "./share";
@@ -80,13 +79,9 @@ export async function syncIndexNow(db: Db = serverClient(), opts: Opts = {}) {
 
   // New or changed pages, and pages no longer in public view. One sent in the last ten minutes waits for the next run.
   const going = [...pages].filter(([url, mark]) => sent.get(url)?.mark !== mark && !recent(sent.get(url)));
-  let leaving = [...sent.values()].filter((s) => !pages.has(s.url) && !recent(s));
-  // A page that left because it is now Gambling or Adult is never sent, even to say it has gone: we forget it quietly.
-  const quiet = await signedInOnlyNow(db, leaving.map((s) => s.url), base);
-  if (quiet.length) {
-    await db.from("indexnow_sent").delete().in("url", quiet);
-    leaving = leaving.filter((s) => !quiet.includes(s.url));
-  }
+  // Only an address we already sent while it was public can leave, so a Gambling or Adult page is never sent to be
+  // indexed. One that moved there gets its one "gone" ping like any other, so search engines drop it soon.
+  const leaving = [...sent.values()].filter((s) => !pages.has(s.url) && !recent(s));
   const urlList = [...going.map(([url]) => url), ...leaving.map((s) => s.url)].slice(0, MOST_URLS);
   if (!urlList.length) return { sent: 0 };
 
@@ -107,15 +102,6 @@ export async function syncIndexNow(db: Db = serverClient(), opts: Opts = {}) {
   }
   // Anything else is dropped. Nothing is marked as sent, so the next run tries again.
   return { sent: 0, status: status.code };
-}
-
-// Addresses of our document pages whose document is now Gambling or Adult.
-async function signedInOnlyNow(db: Db, urls: string[], base: string) {
-  const prefix = `${base}/d/`;
-  const slugs = urls.filter((u) => u.startsWith(prefix)).map((u) => u.slice(prefix.length));
-  if (!slugs.length) return [];
-  const { data } = await db.from("documents").select("slug, industry").in("slug", slugs);
-  return (data ?? []).filter((d: { industry: string | null }) => isSignedInOnly(d.industry)).map((d: { slug: string }) => `${prefix}${d.slug}`);
 }
 
 type Body = { host: string; key: string; keyLocation: string; urlList: string[] };
