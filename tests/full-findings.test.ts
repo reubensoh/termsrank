@@ -20,7 +20,8 @@ describe("the clipped re-read's log (legal, 28 Dec 2026)", () => {
   const src = readFileSync("scripts/reread.ts", "utf8");
   it("skips a document under dispute, logs every moved mark, and lists cleared checks", () => {
     expect(src).toContain("const todo = rows.filter((d) => !leftOut(d.url) && !d.dispute_hold);");
-    expect(src).toContain("console.log(`  point ${p.n}: ${before.get(p.n) ?? \"X\"} -> ${p.label}`);");
+    expect(src).toContain('${p.label === "R" ? " (moved to R: check by eye)" : ""}');
+    expect(src).toContain("an Anthropic document: run the provider check on every label");
     expect(src).toContain("if (d.checked_at) console.log(");
   });
 });
