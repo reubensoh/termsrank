@@ -602,14 +602,14 @@ export const NOT_READ = {
 export const NOT_READ_HOME = {
   // Signed by the PO, 24 Dec 2026: the heading and the visitor's line, for the cards (option A).
   // Heading, member line and reasons signed by the PO, 28 Dec 2026 (the reader lines).
-  // PENDING the PO's signature (28 Dec 2026, the mobile feedback): "can't", as the lines under it say. Not "can't read
+  // Signed by the PO, 28 Dec 2026 (the mobile feedback): "can't", as the lines under it say. Not "can't read
   // ourselves": that hints at a way round for sites that reserve their text, which have no paste box.
   heading: "Pages we can't read",
   // Signed by the PO, 28 Dec 2026 (the site walkthrough, the CMO's pass). Was one line: "Contribute to TermsRank. Make a free account, paste
   // the text, and we will score it for everyone." The heading line stays first.
   // Every paste waits for our check before it is published.
   visitor: ["Contribute to TermsRank.", "Make a free account and paste the text.", "We'll read it.", "Once we've checked it, everyone can see it."],
-  // Third line PENDING the PO's signature (28 Dec 2026): every paste waits for our check, as the visitor's line says.
+  // Third line signed by the PO, 28 Dec 2026: every paste waits for our check, as the visitor's line says.
   member: ["These sites don't let us read their terms.", "Where we offer a paste box, paste the text.", "Once we've checked it, everyone can see it."],
   // Signed by the PO, 24 Dec 2026: short, since the line above already says the account is free.
   join: "Join TermsRank",
