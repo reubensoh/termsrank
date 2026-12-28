@@ -109,7 +109,12 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
         if (!viewer) return <Notice lines={[SIGN_IN_TO_SEE]} signIn />;
         if (!seesAdult(viewer)) return <Over18Notice />;
       }
-      if (held.awaiting_check) return <Notice lines={notPublished(held.paste_count > 0)} />;
+      if (held.awaiting_check)
+        return (
+          <div className="waiting">
+            <NotPublished pasted={held.paste_count > 0} />
+          </div>
+        );
     }
     if (held.status !== "done") return await progress({ ...held, slug }, problem);
     // The reading finished between our two looks at it: the first saw it unfinished, the second finished. Open the
@@ -170,7 +175,7 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
       {/* Why it waits, and thanks, for the person who added it: only they see it until it is published. */}
       {doc.awaiting_check && (
         <div className="problem">
-          <Lines lines={[...notPublished(await pastedFor(doc.id)), AFTER_LINK.notPublished.own]} />
+          <NotPublished pasted={await pastedFor(doc.id)} own />
         </div>
       )}
       <header className="doc-head">
@@ -776,8 +781,19 @@ async function heldNotice(as: "addOn" | "publicBody", company: string | null) {
   );
 }
 
-// Why a reading waits for a person: read from pasted text, or its page changed and its site no longer links to it.
-const notPublished = (pasted: boolean) => [AFTER_LINK.notPublished.first, ...(pasted ? AFTER_LINK.notPublished.pasted : AFTER_LINK.notPublished.changed)];
+// Why a reading waits for our check, as a heading and one paragraph (28 Dec 2026): read from pasted text, or a linked
+// page we want to be sure of. The thanks only to the member who added it.
+function NotPublished({ pasted, own }: { pasted: boolean; own?: boolean }) {
+  const n = AFTER_LINK.notPublished;
+  return (
+    <>
+      <p>
+        <strong>{n.heading}</strong>
+      </p>
+      <p>{[...(pasted ? n.pasted : n.link), ...(own ? n.own : [])].join(" ")}</p>
+    </>
+  );
+}
 async function pastedFor(id: string) {
   const { data } = await serverClient().from("documents").select("paste_count").eq("id", id).maybeSingle();
   return (data?.paste_count ?? 0) > 0;
