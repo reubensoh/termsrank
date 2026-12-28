@@ -185,6 +185,8 @@ export const barLabel = (score: number) => `Protection score ${score.toFixed(1)}
 // Signed by the PO, 28 Dec 2026 (the site walkthrough, the CMO's pick): one name for the score. "Protection" heads the
 // table's column, and "Protection score" names it everywhere else, the share card included.
 export const SCORE_HEAD = "Protection";
+// PENDING the PO's signature (28 Dec 2026, legal's wording): the day a share card's place was true, after the place.
+export const placeOn = (date: string) => `Place on ${date}.`;
 
 // Brief 4, the leagues and the home page. Drafted by the CMO, signed by the PO, 13 Dec 2026.
 export const HOME_HEADLINE = "Terms and policies, ranked"; // the PO's words, 18 Dec 2026

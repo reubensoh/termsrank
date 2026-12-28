@@ -1,3 +1,4 @@
+import { cardPlace } from "@/lib/card-place";
 import Link from "next/link";
 import { after } from "next/server";
 import { headers } from "next/headers";
@@ -24,7 +25,8 @@ import { applies, labelWords, notCovered, PASTE_TRIES, POINTS, score, VALUE, typ
 import { sourceOf, versionsOf } from "@/lib/replaces";
 import { CARD, CARD_COLUMNS, shareOf } from "@/lib/share";
 import { DOC_COLUMNS, HELD_COLUMNS } from "@/lib/columns";
-import { getViewer, serverClient, visitorClient } from "@/lib/supabase/server";
+import { getViewer, publicClient, serverClient, visitorClient } from "@/lib/supabase/server";
+import { replacementOf } from "@/lib/replacement-of";
 import { addsTo, heldReading, mainOf, shownSub, subDocumentsOf } from "@/lib/sub-shown";
 import { ADDS_TO, ADMIN_HELD_HERE, ADMIN_HELD_KIND, ADMIN_PROBLEMS, PASTE_HOW, SEE_OTHER, SUB_DOCS } from "@/lib/copy";
 import { otherReading } from "@/lib/other-reading";
@@ -54,7 +56,10 @@ export async function generateMetadata({ params }: PageProps<"/d/[slug]">) {
   // Search engines index a document only where a share link may name it (the PO, 26 Dec 2026): read, published, and
   // in an industry everyone may see. Never Gambling or Adult, a held or unfinished one, or a failed link.
   if (!share) return { title, robots: { index: false } };
-  const image = { url: share.card, ...CARD, alt: shareText(share.name, share.value) };
+  // The place and its day are in the picture's address too, so a new place makes a new picture (legal, 28 Dec 2026).
+  const newer = await replacementOf(publicClient(), data!.id);
+  const place = await cardPlace(data!, !!newer && !isUpcoming(newer));
+  const image = { url: place ? `${share.card}-${place.key}` : share.card, ...CARD, alt: shareText(share.name, share.value) };
   return {
     title,
     description: share.description,
