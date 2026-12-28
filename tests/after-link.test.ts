@@ -13,7 +13,7 @@ describe("the words after a link is added (signed 27 Dec 2026)", () => {
     const all = lines(AFTER_LINK);
     expect(all.length).toBeGreaterThan(40);
     // Signed longer by the PO, 28 Dec 2026 (the held box, and the reading screen, in the PO's own words).
-    const signedLonger = new Set(["It seems this document isn't Sample's main terms or privacy policy.", "We cannot score this document alone and neither can this reading appear on the leaderboard.", "We're taking a closer look at what you've been asked to agree to.", "It'll take a minute or two. Your reading will be ready here shortly."]);
+    const signedLonger = new Set(["It seems this document isn't Sample's main terms or privacy policy.", "We cannot score this document alone and neither can this reading appear on the leaderboard.", "We're taking a closer look at what you've been asked to agree to.", "It can take a few minutes. Your reading will be ready here shortly."]);
     for (const line of all) {
       if (!signedLonger.has(line)) expect(line.split(/\s+/).length, line).toBeLessThanOrEqual(10);
       expect(line, line).not.toMatch(/[—–]/);
