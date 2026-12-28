@@ -68,7 +68,9 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
 /* A notice of several signed lines (27 Dec 2026): one block, its lines close together. */
 div.problem > p { margin: 0 0 4px; }
 div.problem > p:last-child { margin-bottom: 0; }
-.waiting > p { margin: 6px 0; }
+.waiting > p { margin: 12px auto; max-width: 620px; }
+/* The address under a failed reading's title, as its caption; the paragraph below it has room (29 Dec 2026). */
+.waiting > p.caption { margin: 2px auto 16px; overflow-wrap: anywhere; }
 .waiting > .problem, .waiting > p.back { margin-top: 20px; }
 
 .sec { margin-top: 48px; }

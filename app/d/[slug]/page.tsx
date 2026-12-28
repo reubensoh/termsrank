@@ -33,7 +33,7 @@ import { otherReading } from "@/lib/other-reading";
 import { heldBySystem, SUB_KINDS } from "@/lib/sub-documents";
 import { isWaiting } from "@/lib/wait-list";
 import { AFTER_LINK } from "@/lib/copy";
-import { failureWords, heldAs, pasteClosed } from "@/lib/after-link";
+import { failedParagraph, failureWords, heldAs, pasteClosed } from "@/lib/after-link";
 import { leftOut } from "@/lib/left-out";
 
 type Quote = { text: string; section: string };
@@ -625,30 +625,39 @@ async function progress(
       {!failed && <div className="pulse" />}
       {failed ? (
         <>
-          {/* Thanked, and told it cost nothing, only where the AI never answered (the PO, 27 Dec 2026). */}
-          {mine && member && !doc.ai_used && <p>{AFTER_LINK.failed.noCost}</p>}
-          <Lines lines={why!.lines} />
-          {why!.paste && (own || adminPaste) && <p>{AFTER_LINK.failed.pasteBelow}</p>}
+          {/* The page itself, to open and copy from (the PO, 23 Dec 2026), as a caption under the title (29 Dec). */}
+          <p className="small caption">
+            <a href={doc.url} target="_blank" rel="noopener nofollow">
+              {doc.url}
+            </a>
+          </p>
+          {/* One paragraph, not loose lines (the PO, 29 Dec 2026): what happened and what to do, then the thanks, which
+              comes only where the AI never answered (the PO, 27 Dec 2026). */}
+          <p>{failedParagraph(why!.lines, { thanks: mine && member && !doc.ai_used, pasteFollows: own || adminPaste })}</p>
         </>
       ) : (
-        <Lines lines={words.lines} />
+        <>
+          <Lines lines={words.lines} />
+          <p className="small">
+            <a href={doc.url} target="_blank" rel="noopener nofollow">
+              {shortUrl(doc.url)}
+            </a>
+          </p>
+        </>
       )}
-      <p className="small">
-        {/* The page itself, to open and copy from (the PO, 23 Dec 2026). */}
-        <a href={doc.url} target="_blank" rel="noopener nofollow">
-          {failed ? doc.url : shortUrl(doc.url)}
-        </a>
-      </p>
-      {failed && <Lines lines={AFTER_LINK.failed.footer} />}
-      {/* Signed out, where anyone signed in may paste this page: say so (the site walkthrough, 28 Dec 2026). */}
-      {failed && !viewer && why!.paste && doc.site_refused && !reservesText(doc) && readingsOn() && <Lines lines={AFTER_LINK.failed.signInPaste} />}
+      {/* Signed out, where anyone signed in may paste this page: say why, and so (the site walkthrough, 28 Dec 2026). */}
+      {failed && !viewer && why!.paste && doc.site_refused && !reservesText(doc) && readingsOn() && (
+        <p>{[...AFTER_LINK.failed.footer, ...AFTER_LINK.failed.signInPaste].join(" ")}</p>
+      )}
       {/* An admin pastes here too, with no detour through /admin (the PO, 23 Dec 2026). The same action, so the way
           the text was got is still kept. Never for a site that reserves its text. */}
       {adminPaste && (
         <form action={readPasted} className="paste" id="paste">
           <h2>{PASTE_OWN.heading}</h2>
-          {/* Copy from the address above, so the reading is of that page (26 Dec 2026). */}
-          <p>{PASTE_OWN.how}</p>
+          {/* Copy from the address above, so the reading is of that page (26 Dec 2026). Why pasting helps opens it. */}
+          <p>
+            {AFTER_LINK.failed.footer.join(" ")} {PASTE_OWN.how}
+          </p>
           {typeof problem === "string" && Object.hasOwn(ADMIN_PROBLEMS, problem) && (
             <p className="problem" role="alert">
               {ADMIN_PROBLEMS[problem]}
@@ -684,8 +693,9 @@ async function progress(
       {own && (
         <form action={pasteOwn} className="paste" id="paste">
           <h2>{PASTE_OWN.heading}</h2>
+          {/* Why pasting helps, then how (29 Dec 2026). */}
           <p>
-            {PASTE_OWN.how} {PASTE_OWN.who}
+            {AFTER_LINK.failed.footer.join(" ")} {PASTE_OWN.how} {PASTE_OWN.who}
           </p>
           {typeof problem === "string" && Object.hasOwn(PASTE_PROBLEMS, problem) && (
             <div className="problem" role="alert">

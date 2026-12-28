@@ -18,7 +18,9 @@ describe("the screen while a reading runs (the PO, 28 Dec 2026)", () => {
   it("shows the address without its https while reading, and links the full one", () => {
     expect(shortUrl("https://www.calm.com/terms")).toBe("www.calm.com/terms");
     expect(shortUrl("http://example.com/legal/")).toBe("example.com/legal");
-    expect(page).toContain("{failed ? doc.url : shortUrl(doc.url)}");
+    // Pin moved 29 Dec 2026: a failed link's address is its caption, under the title; a running one shows it short.
+    expect(page).toContain('<p className="small caption">');
+    expect(page).toContain("{shortUrl(doc.url)}");
     expect(page).toContain('<a href={doc.url} target="_blank" rel="noopener nofollow">');
   });
 });

@@ -32,6 +32,19 @@ export function failureWords(error: string | null | undefined): { lines: readonl
   return hit ? { lines: hit.lines, paste: !!hit.paste } : { lines: [error], paste: false };
 }
 
+// The reasons whose last line is the next step, not part of what happened.
+const STEPS: readonly string[] = [R.noTerms[1], R.little[1], R.stopped[1], R.off[1]];
+
+// A failed link's words as one paragraph (the PO, 29 Dec 2026; the CMO's order): what happened, then the thanks, then
+// the next step, so the eye lands on it. Where a paste box follows, the step points to it too.
+export function failedParagraph(lines: readonly string[], o: { thanks: boolean; pasteFollows: boolean }) {
+  const last = lines.length > 1 ? lines[lines.length - 1] : null;
+  const step = last && STEPS.includes(last) ? last : null;
+  const facts = step ? lines.slice(0, -1) : lines;
+  const next = step && o.pasteFollows ? step.replace(/\.$/, `${AFTER_LINK.failed.orPaste}.`) : step;
+  return [...facts, ...(o.thanks ? [AFTER_LINK.failed.noCost] : []), ...(next ? [next] : [])].join(" ");
+}
+
 // Why a held document is held, in the words a person sees: an add-on (the system held it as not a main document), or
 // otherwise a public body's document, which a person sorts.
 export const heldAs = (d: { held_from: string | null }) => (d.held_from ? "addOn" : "publicBody");
