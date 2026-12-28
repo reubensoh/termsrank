@@ -185,7 +185,7 @@ export const barLabel = (score: number) => `Protection score ${score.toFixed(1)}
 // Signed by the PO, 28 Dec 2026 (the site walkthrough, the CMO's pick): one name for the score. "Protection" heads the
 // table's column, and "Protection score" names it everywhere else, the share card included.
 export const SCORE_HEAD = "Protection";
-// PENDING the PO's signature (28 Dec 2026, the CMO's wording on legal's rule): the day a share card's place was
+// Signed by the PO, 28 Dec 2026 (the CMO's wording on legal's rule): the day a share card's place was
 // true, after the place. "Stood" says the place may have moved since.
 export const placeOn = (date: string) => `Where it stood on ${date}.`;
 
