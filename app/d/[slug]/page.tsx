@@ -187,6 +187,8 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
             {doc.title || kindWords(type)}
           </a>
           {domainOf(source) && <span className="site"> · {domainOf(source)}</span>}
+          {/* A replaced version keeps its reading date beside the link: the live page may now say something else. */}
+          {replaced && <span className="site"> · Read on {readOn}</span>}
         </p>
         {/* A document that is not a main one says which main documents it adds to (28 Dec 2026). */}
         {/* The documents its own text says also apply, as a lead line and a list (28 Dec 2026). The reader's list says

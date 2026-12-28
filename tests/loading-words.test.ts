@@ -32,6 +32,10 @@ describe("the reading's title links the page we read (the PO, 28 Dec 2026)", () 
     expect(page.match(/<span className="site"> · \{domainOf\(/g)?.length).toBe(2);
   });
 
+  it("keeps the reading date beside the link on a replaced version", () => {
+    expect(page).toContain("{replaced && <span className=\"site\"> · Read on {readOn}</span>}");
+  });
+
   it("links only to the document itself, with no referrer trail kept", () => {
     expect(page).toMatch(/<p className="kind">\s*<a href=\{source\} rel="noopener nofollow" target="_blank">/);
   });
