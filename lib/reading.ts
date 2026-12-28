@@ -68,6 +68,8 @@ function startDate(value: string | null) {
 }
 
 // What the reader writes in its own words is kept short, and a heading stands only if the document has it.
+// FINDING_MAX was 500 until 28 Dec 2026: a finding that lists every item on point 7 was cut mid-word (the PO).
+export const FINDING_MAX = 1500;
 function tidy(out: ReadingResult, hay: string): ReadingResult {
   const heading = <Q extends { section: string }>(q: Q): Q => ({ ...q, section: q.section.length <= 200 && hay.includes(flat(q.section)) ? q.section : "" });
   return {
@@ -77,7 +79,7 @@ function tidy(out: ReadingResult, hay: string): ReadingResult {
     own_date: out.own_date && clip(out.own_date.trim(), 120),
     other_docs: out.other_docs.map((d) => ({ ...d, name: clip(d.name.trim(), 120) })),
     recourse: { ...out.recourse, quotes: out.recourse.quotes.map(heading) },
-    points: out.points.map((p) => ({ ...p, finding: clip(p.finding.trim(), 500), quotes: p.quotes.map(heading) })),
+    points: out.points.map((p) => ({ ...p, finding: clip(p.finding.trim(), FINDING_MAX), quotes: p.quotes.map(heading) })),
   };
 }
 
