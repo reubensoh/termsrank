@@ -20,4 +20,10 @@ describe("layout metadata", () => {
     expect(metadata.openGraph).not.toHaveProperty("title");
     expect(metadata.description).toBe("Discover companies that promise you more.");
   });
+
+  it("carries Naver's ownership tag, and only Naver's (29 Dec 2026)", () => {
+    expect(metadata.verification).toEqual({
+      other: { "naver-site-verification": "1377161c8fd79b6ffeb125a0f1f7fe259f4c36c0" },
+    });
+  });
 });
