@@ -28,9 +28,12 @@ describe("the reviewer's fixes", () => {
   });
 
   it("gives small links on a phone a finger-sized target, and the mission's paragraphs a left edge", () => {
-    expect(css).toMatch(phone(".board th .sort { display: inline-block; padding: 14px 0; margin: -14px 0; }"));
+    // The target stops at the header cell's 9px foot, so it never covers the first row under the sticky header.
+    expect(css).toMatch(phone(".board th .sort { display: inline-block; padding: 14px 0 9px; margin: -14px 0 -9px; }"));
+    expect(css).toMatch(phone(".board th { height: 46px; padding-bottom: 9px;"));
     expect(css).toMatch(phone(".form p.small > a { display: inline-block; padding: 6px 0; margin: -6px 0; }"));
-    expect(css).toMatch(phone(".mission p { text-align: left; }"));
+    // The serif aim and close keep the centre, under their centred rule.
+    expect(css).toMatch(phone(".mission p:not(.aim):not(.close) { text-align: left; }"));
   });
 
   it("shows the industry audience line only when there is a choice", () => {
