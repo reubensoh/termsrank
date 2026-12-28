@@ -89,6 +89,16 @@ export const privacyNotice = (f: LegalFacts): Section[] => [
       "An AI model, Claude, made by Anthropic, reads each document.",
     ],
   },
+  // PENDING the PO's signature (29 Dec 2026): we never train AI on your data. Walk the talk: the first of our own eight
+  // points, which our own reader would look for in any privacy notice.
+  {
+    heading: "Training on your data",
+    lines: [
+      "We never use your data to train AI models.",
+      "That includes text you paste and emails you send.",
+      "Our terms with Anthropic bar it from training on them.",
+    ],
+  },
   {
     heading: "Who handles data for us",
     lines: [
@@ -150,6 +160,15 @@ export const termsOfUse = (f: LegalFacts): Section[] => [
       // Signed by the PO, 29 Dec 2026 (counsel's wording): the dated record, stated in advance.
       "A reading covers the text as it was that day.",
       "Read the document itself before you rely on it.",
+    ],
+  },
+  // PENDING the PO's signature (29 Dec 2026): we never train AI on your data or content, as in the privacy notice.
+  {
+    heading: "Training on your data",
+    lines: [
+      "We never train AI on your data or content.",
+      "That includes text you paste and emails you send.",
+      "Our terms with Anthropic bar it from training on them.",
     ],
   },
   {

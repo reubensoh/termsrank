@@ -343,6 +343,30 @@ describe("our own privacy notice and terms", () => {
     expect(LEGAL_FACTS.signed).toBe("29 December 2026"); // moved with the terms line, 29 Dec 2026
   });
 
+  it("say we never train AI on your data, in both documents, naming AI once in each (29 Dec 2026)", () => {
+    const n = privacyNotice(filled);
+    const t = termsOfUse(filled);
+    const after = (list: { heading: string }[], heading: string) => list[list.findIndex((s) => s.heading === heading) + 1].heading;
+    expect(after(n, "The documents we read")).toBe("Training on your data");
+    expect(after(t, "What a reading is")).toBe("Training on your data");
+    expect(n.find((s) => s.heading === "Training on your data")!.lines).toEqual([
+      "We never use your data to train AI models.",
+      "That includes text you paste and emails you send.",
+      "Our terms with Anthropic bar it from training on them.",
+    ]);
+    expect(t.find((s) => s.heading === "Training on your data")!.lines).toEqual([
+      "We never train AI on your data or content.",
+      "That includes text you paste and emails you send.",
+      "Our terms with Anthropic bar it from training on them.",
+    ]);
+    for (const list of [n, t]) {
+      const section = list.find((s) => s.heading === "Training on your data")!;
+      expect(`${section.heading} ${section.lines.join(" ")}`.match(/\bAI\b/g)).toHaveLength(1);
+    }
+    // Who reads the text stays named where it was.
+    expect(n.find((s) => s.heading === "The documents we read")!.lines.at(-1)).toBe("An AI model, Claude, made by Anthropic, reads each document.");
+  });
+
   it("never carry a blank or a drafting note once filled", () => {
     for (const s of [...privacyNotice(filled), ...termsOfUse(filled)]) {
       expect(s.lines.every((l) => l.trim().length > 0)).toBe(true);
