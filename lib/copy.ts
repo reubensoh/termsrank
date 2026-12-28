@@ -4,7 +4,7 @@ export const DESCRIPTION = "Discover companies that promise you more.";
 // Signed by the PO, 21 Dec 2026: the headline when the home page is shared, and on the site's share picture.
 export const SHARE_HEADLINE = "Know what you agree to.";
 export const SHARE_TITLE = `${SITE}: ${SHARE_HEADLINE}`;
-// PENDING the PO's signature (28 Dec 2026): the AI line moves off the banner on every page ("Our readings are made by
+// Signed by the PO, 28 Dec 2026: the AI line moves off the banner on every page ("Our readings are made by
 // AI.", signed 28 Dec) onto each reading, directly under its title, checked or not. An unchecked reading adds
 // NOT_CHECKED; a checked one adds checkLine. Pages that list scores carry LIST_AI once, before their first list, linked
 // to the method page. Share cards carry no AI line (no AI words on them), and show the check line only when the check

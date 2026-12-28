@@ -91,8 +91,8 @@ describe("a person's check of a reading (21 Dec 2026)", () => {
 });
 
 describe("the words about checks (21 Dec 2026)", () => {
-  // The AI line moved off the banner onto each reading, and once onto each page that lists scores (28 Dec 2026,
-  // PENDING the PO's signature). It says AI made the reading; "us", never "a person"; "not", never "not yet".
+  // The AI line moved off the banner onto each reading, and once onto each page that lists scores (signed by the PO,
+  // 28 Dec 2026). It says AI made the reading; "us", never "a person"; "not", never "not yet".
   it("say each reading's state, never who checked, and never the words ruled out", () => {
     expect(READING_AI).toBe("This reading was made by AI.");
     expect(NOT_CHECKED).toBe("Not checked by us.");
