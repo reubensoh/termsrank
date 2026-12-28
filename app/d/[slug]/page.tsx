@@ -20,7 +20,7 @@ import { PendingButton } from "@/app/_ui/pending-button";
 import { OpenAll } from "@/app/_ui/open-all";
 import { LineMark } from "@/app/_ui/linemark";
 import { industryOf, isMain, kindWords, leagueOf, loadLeague, medianFrom, medianOf, MIN_FOR_MEDIAN, ordinal } from "@/lib/league";
-import { domainOf, shortUrl, sourceHref } from "@/lib/show-url";
+import { shortUrl, sourceHref } from "@/lib/show-url";
 import { applies, labelWords, notCovered, PASTE_TRIES, POINTS, score, VALUE, type DocType, type Label } from "@/lib/questions";
 import { sourceOf, versionsOf } from "@/lib/replaces";
 import { CARD, CARD_COLUMNS, shareOf } from "@/lib/share";
@@ -180,18 +180,16 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
           {replaced && <span className="from">{replacedOn(newer.effective_on && longDate(newer.effective_on))}</span>}
         </div>
         <h1>{doc.company}</h1>
-        {/* The title is the link to the page we read, with its site beside it, in place of a line of its own (the PO,
-            28 Dec 2026). */}
+        {/* The title is the link to the page we read, in place of a line of its own (the PO, 28 Dec 2026). */}
         <p className="kind">
           <a href={source} rel="noopener nofollow" target="_blank">
             {doc.title || kindWords(type)}
           </a>
-          {domainOf(source) && <span className="site"> · {domainOf(source)}</span>}
           {/* A replaced version keeps its reading date beside the link: the live page may now say something else. */}
           {replaced && <span className="site"> · Read on {readOn}</span>}
         </p>
         {/* Every reading says AI made it, directly under its title, before any score, mark or finding (28 Dec 2026). */}
-        <p className="ai-line">
+        <p className="dates ai-line">
           {READING_AI} {checkLine(doc.checked_at ? longDate(doc.checked_at.slice(0, 10)) : null) ?? NOT_CHECKED}
         </p>
         {/* A document that is not a main one says which main documents it adds to (28 Dec 2026). */}
@@ -499,9 +497,8 @@ async function subPage(d: Record<string, unknown>, own?: "addOn" | "publicBody")
           <a href={sourceHref(url)} rel="noopener nofollow" target="_blank">
             {(d.title as string | null) || kindWords(type)}
           </a>
-          {domainOf(sourceHref(url)) && <span className="site"> · {domainOf(sourceHref(url))}</span>}
         </p>
-        <p className="ai-line">
+        <p className="dates ai-line">
           {READING_AI} {checkLine(checkedAt ? longDate(checkedAt.slice(0, 10)) : null) ?? NOT_CHECKED}
         </p>
         {!own && (

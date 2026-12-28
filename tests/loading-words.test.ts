@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { AFTER_LINK } from "@/lib/copy";
-import { domainOf, shortUrl, sourceHref } from "@/lib/show-url";
+import { shortUrl, sourceHref } from "@/lib/show-url";
 
 const page = readFileSync("app/d/[slug]/page.tsx", "utf8");
 
@@ -24,12 +24,9 @@ describe("the screen while a reading runs (the PO, 28 Dec 2026)", () => {
 });
 
 describe("the reading's title links the page we read (the PO, 28 Dec 2026)", () => {
-  it("puts the site beside the title, not on a line of its own", () => {
-    expect(domainOf("https://www.calm.com/terms")).toBe("calm.com");
-    expect(domainOf("https://www.facebook.com/legal/ai-terms")).toBe("facebook.com");
-    expect(domainOf("not a url")).toBeNull();
+  it("links from the title alone, with no address line and no site beside it (the PO, 28 Dec 2026)", () => {
     expect(page).not.toContain('className="src"');
-    expect(page.match(/<span className="site"> · \{domainOf\(/g)?.length).toBe(2);
+    expect(page).not.toContain("domainOf(");
   });
 
   it("keeps the reading date beside the link on a replaced version", () => {

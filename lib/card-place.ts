@@ -1,4 +1,4 @@
-import { placeOn, rankedLine } from "./copy";
+import { rankedOn } from "./copy";
 import { isUpcoming, longDate } from "./dates";
 import { leagueFrom, leagueOf, ordinal, queryLeague } from "./league";
 import { placesDay } from "./places";
@@ -16,5 +16,5 @@ export async function cardPlace(doc: { id: string; doc_type: string; service_kin
   const at = table.rows.find((d) => d.id === doc.id)?.rank;
   if (!at) return null;
   const day = placesDay(now);
-  return { line: `${rankedLine(ordinal(at), table.rows.length, key)} ${placeOn(longDate(day))}`, key: `p${at}of${table.rows.length}-${day}` };
+  return { line: rankedOn(ordinal(at), table.rows.length, key, longDate(day)), key: `p${at}of${table.rows.length}-${day}` };
 }

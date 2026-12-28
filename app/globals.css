@@ -282,11 +282,10 @@ hr.reading-rule { border: 0; border-top: 2px solid var(--ink); margin: 0; }
 .back a.arrow { display: inline-block; font-size: 24px; line-height: 1; padding: 8px 12px 8px 0; color: var(--ink-2); }
 .doc-head .kind { font-family: var(--serif), serif; font-size: 20px; color: var(--ink-2); margin: 0 0 8px; }
 .doc-head .kind a { color: inherit; text-underline-offset: 3px; }
-/* The AI line: normal size and full ink, never faint small print (28 Dec 2026). */
-.doc-head .ai-line { font-size: 16px; color: var(--ink); margin: 0 0 8px; }
+/* Only on a replaced version: its reading date beside the link. */
+.doc-head .kind .site { font-family: var(--sans), sans-serif; font-size: 15px; }
 .hero .ai-list { font-size: 16px; margin: 14px 0 0; }
 .hero .ai-list a { color: var(--ink); }
-.doc-head .kind .site { font-family: var(--sans), sans-serif; font-size: 15px; }
 .doc-head .dates { font-size: 15px; color: var(--ink-2); margin: 10px 0 0; }
 /* What an extra document adds to, as a list when it names three or more (28 Dec 2026). */
 .doc-head .adds-to p { margin: 0; }
