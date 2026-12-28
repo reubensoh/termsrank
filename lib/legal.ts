@@ -96,7 +96,7 @@ export const privacyNotice = (f: LegalFacts): Section[] => [
     lines: [
       "We never use your data to train AI models.",
       "That includes text you paste and emails you send.",
-      "Our terms with Anthropic bar it from training on them.",
+      "Anthropic may not train on anything we send it.",
     ],
   },
   {
@@ -168,7 +168,7 @@ export const termsOfUse = (f: LegalFacts): Section[] => [
     lines: [
       "We never train AI on your data or content.",
       "That includes text you paste and emails you send.",
-      "Our terms with Anthropic bar it from training on them.",
+      "Anthropic may not train on anything we send it.",
     ],
   },
   {

@@ -352,12 +352,12 @@ describe("our own privacy notice and terms", () => {
     expect(n.find((s) => s.heading === "Training on your data")!.lines).toEqual([
       "We never use your data to train AI models.",
       "That includes text you paste and emails you send.",
-      "Our terms with Anthropic bar it from training on them.",
+      "Anthropic may not train on anything we send it.",
     ]);
     expect(t.find((s) => s.heading === "Training on your data")!.lines).toEqual([
       "We never train AI on your data or content.",
       "That includes text you paste and emails you send.",
-      "Our terms with Anthropic bar it from training on them.",
+      "Anthropic may not train on anything we send it.",
     ]);
     for (const list of [n, t]) {
       const section = list.find((s) => s.heading === "Training on your data")!;
