@@ -5,11 +5,13 @@ import type { Label } from "@/lib/questions";
 // Counting shares for Trending (the PO, 28 Dec 2026), on four conditions: the count keeps only the document and the
 // day; shared links stay plain; shares only reorder documents listed on views, capped at each day's views; and the
 // privacy notice says so in the same release.
-const state = vi.hoisted(() => ({ doc: null as unknown, viewer: null as unknown, agent: "", counted: [] as string[] }));
+const state = vi.hoisted(() => ({ doc: null as unknown, viewer: null as unknown, agent: "", counted: [] as string[], asMember: false }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers(state.agent ? { "user-agent": state.agent } : {}) }));
 vi.mock("@/lib/supabase/server", () => ({
   serverClient: () => ({}),
   getViewer: async () => state.viewer,
+  // Signed out, a reading only its owner can see is not found; the member's own session would find it.
+  publicClient: () => ({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: state.asMember ? null : state.doc }) }) }) }) }),
   visitorClient: async () => ({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: state.doc }) }) }) }) }),
 }));
 vi.mock("@/lib/views", async (importOriginal) => ({
@@ -71,6 +73,7 @@ describe("counting a share", () => {
     state.viewer = null;
     state.agent = browser;
     state.counted = [];
+    state.asMember = false;
   });
 
   it("counts a person pressing share on a page that may be shared", async () => {
@@ -95,6 +98,16 @@ describe("counting a share", () => {
     state.doc = null;
     await shareCounted(published.slug);
     expect(state.counted).toEqual([]);
+  });
+
+  it("never counts a reading only its owner can see: the page is read signed out", async () => {
+    state.asMember = true;
+    state.viewer = { isAdmin: false };
+    await shareCounted(published.slug);
+    expect(state.counted).toEqual([]);
+    const action = readFileSync("app/share-action.ts", "utf8");
+    expect(action).toContain("await publicClient().from(\"documents\")");
+    expect(action).not.toContain("visitorClient");
   });
 
   it("takes nothing but a page address", async () => {
