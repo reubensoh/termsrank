@@ -10,6 +10,7 @@ import {
   clarityRows,
   EQUAL_SCORES,
   HEADINGS_FOUND,
+  METHOD_AI,
   METHOD_BUSINESS,
   METHOD_CHECK,
   METHOD_ENDS,
@@ -151,7 +152,7 @@ export default function Page() {
 
         <h2>{METHOD_PAGE.making}</h2>
         <div>
-          <p>Our readings are made with Anthropic&apos;s Claude.</p>
+          <p>{METHOD_AI}</p>
           {METHOD_TWICE.map((line) => (
             <p key={line}>{line}</p>
           ))}

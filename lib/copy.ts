@@ -4,10 +4,17 @@ export const DESCRIPTION = "Discover companies that promise you more.";
 // Signed by the PO, 21 Dec 2026: the headline when the home page is shared, and on the site's share picture.
 export const SHARE_HEADLINE = "Know what you agree to.";
 export const SHARE_TITLE = `${SITE}: ${SHARE_HEADLINE}`;
-// Signed by the PO, 28 Dec 2026: one banner on every page, in place of a line on each unchecked reading. It names the
-// readings and says AI makes them, so it labels every reading, checked or not. Share cards carry no AI line, and show
-// the check line only when the check stands.
-export const BANNER = "Our readings are made by AI.";
+// PENDING the PO's signature (28 Dec 2026): the AI line moves off the banner on every page ("Our readings are made by
+// AI.", signed 28 Dec) onto each reading, directly under its title, checked or not. An unchecked reading adds
+// NOT_CHECKED; a checked one adds checkLine. Pages that list scores carry LIST_AI once, before their first list, linked
+// to the method page. Share cards carry no AI line (no AI words on them), and show the check line only when the check
+// stands. Emails carry none while they show no score, mark or finding.
+export const READING_AI = "This reading was made by AI.";
+export const NOT_CHECKED = "Not checked by us.";
+export const LIST_AI = "Scores come from AI readings.";
+// Signed by the PO in the privacy notice (lib/legal.ts); on the method page in place of "Our readings are made with
+// Anthropic's Claude." now that the banner is gone (28 Dec 2026).
+export const METHOD_AI = "An AI model, Claude, made by Anthropic, reads each document.";
 export const checkLine = (on: string | null) => (on ? `Checked by us on ${on}.` : null);
 // Signed by the PO (25 Dec 2026): reworded, so the page never reads as if a person checks every
 // reading. The third line is the signed one, unchanged. First line signed by the PO, 27 Dec 2026 (the voice sweep).

@@ -69,6 +69,7 @@ import {
   industryEmpty,
   NOT_READ_OFF,
   RECENTLY_READ,
+  LIST_AI,
   CARD_TOO_FEW,
   MOST_READ,
   SHOW_MORE,
@@ -234,6 +235,10 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           </div>
         )}
         {left !== null && problem !== "limit" && <p className="small">{freeLeft(left)}</p>}
+        {/* Once on the page, before its first list: the scores below come from AI readings (28 Dec 2026). */}
+        <p className="ai-list">
+          <Link href="/method">{LIST_AI}</Link>
+        </p>
       </section>
 
       {!term && docs.length > 0 && (

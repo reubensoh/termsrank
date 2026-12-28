@@ -187,9 +187,12 @@ describe("the leagues on the home page", () => {
     expect(homeMeta.twitter).toMatchObject({ card: "summary_large_image", title: "TermsRank: Know what you agree to." });
   });
 
-  it("keeps the How we score link under the table, and not under the search box", () => {
-    expect(html.split('href="/method"')).toHaveLength(2);
-    expect(html.indexOf('href="/method"')).toBeGreaterThan(html.indexOf("</table>"));
+  // Pin moved 28 Dec 2026: the AI line ("Scores come from AI readings.") now links the method page once, before the
+  // first list. The How we score link still sits under the table.
+  it("keeps the How we score link under the table, and the AI line's link before the lists", () => {
+    expect(html.split('href="/method"')).toHaveLength(3);
+    expect(html.lastIndexOf('href="/method"')).toBeGreaterThan(html.indexOf("</table>"));
+    expect(html.indexOf('<p class="ai-list"><a href="/method">Scores come from AI readings.</a></p>')).toBeLessThan(html.indexOf("<table"));
   });
 });
 

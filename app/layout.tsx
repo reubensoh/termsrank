@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Public_Sans, Source_Serif_4 } from "next/font/google";
-import { ACCOUNT_PAGE, BANNER, BUSY, DESCRIPTION, LEGAL_LINKS, MADE_BY, MAKER, MISSION_NAV, SITE, TAB_TITLE } from "@/lib/copy";
+import { ACCOUNT_PAGE, BUSY, DESCRIPTION, LEGAL_LINKS, MADE_BY, MAKER, MISSION_NAV, SITE, TAB_TITLE } from "@/lib/copy";
 import { legalReady } from "@/lib/legal";
 import { OPEN_GRAPH } from "@/lib/share";
 import { siteUrl } from "@/lib/site-url";
@@ -29,7 +29,6 @@ export default async function Layout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en-GB" className={`${sans.variable} ${serif.variable}`}>
       <body>
-        <div className="banner">{BANNER}</div>
         <header className="mast">
           <div className="wrap">
             <Link href="/" className="brand">
