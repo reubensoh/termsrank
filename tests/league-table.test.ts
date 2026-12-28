@@ -72,6 +72,16 @@ describe("the league table", () => {
     const phone = css.match(/@media \(max-width: 640px\)\s*{[^@]*table\.board[^@]*}/)?.[0] ?? "";
     expect(phone).toMatch(/\.board \.bar, \.board td\.sc::after\s*{\s*display:\s*none/);
   });
+
+  it("starts an open row's words where the document's name starts, at every width (the PO, 29 Dec 2026)", () => {
+    const css = readFileSync("app/globals.css", "utf8");
+    // The rank column and the open row's indent are one value; the cell padding is the same on both rows.
+    expect(css).toMatch(/\.board th\.rank\s*{\s*width:\s*var\(--rank\)/);
+    expect(css.match(/\.det-in\s*{[^}]*}/)?.[0]).toContain("padding-left: var(--rank)");
+    expect(css).not.toMatch(/\.det-in\s*{[^}]*padding-left:\s*(0|calc)/);
+    expect(css).not.toMatch(/\.board th\.rank\s*{[^}]*width:\s*\d/);
+    for (const w of ["80px", "64px", "40px"]) expect(css).toContain(`--rank: ${w};`);
+  });
 });
 
 describe("the leagues on the home page", () => {
