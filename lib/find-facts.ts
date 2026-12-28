@@ -21,7 +21,7 @@ export async function findFacts(documentId: string, url: string, text: string, o
   const parentFree = doc?.parent_by !== "person" && !(opts.missingOnly && doc?.parent_checked_at);
   const kindFree = doc?.kind_by !== "person" && !(opts.missingOnly && doc?.kind_checked_at);
   if (!regionFree && !parentFree && !kindFree) return;
-  const answer = opts.answer ?? (await askFacts(text));
+  const answer = opts.answer ?? (await askFacts(text, documentId));
   const now = new Date().toISOString();
   if (kindFree) {
     // The kind is recorded, and no longer holds a document: every document is ranked when it says enough (the PO, 28 Dec

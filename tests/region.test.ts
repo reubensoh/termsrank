@@ -142,7 +142,7 @@ describe("which documents get a region", () => {
     const run = readFileSync("lib/run-reading.ts", "utf8");
     expect(run).toContain('await findFacts(documentId, url, page.text, { answer: facts ?? undefined }).catch((e) => console.error("facts failed", url, e));');
     // The kind is asked before the save, so a sub-document is never ranked for a moment (27 Dec 2026).
-    expect(run.indexOf("await askFacts(page.text)")).toBeLessThan(run.indexOf('db.rpc("save_reading"'));
+    expect(run.indexOf("await askFacts(page.text, documentId)")).toBeLessThan(run.indexOf('db.rpc("save_reading"'));
     expect(run.indexOf("findFacts(documentId")).toBeGreaterThan(run.indexOf('db.rpc("save_reading"'));
   });
 

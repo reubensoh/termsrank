@@ -3,6 +3,7 @@ import { withinLimit } from "./quote-limit";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { MODEL } from "./versions";
+import { logCost } from "./cost-log";
 
 // Where a document applies, when it says it is for one place only (the PO, 21 Dec 2026). Found without a person: the AI
 // must quote the document's own words, the quote must be in the text, and every place it names must be in the quote.
@@ -62,7 +63,8 @@ export type RegionAnswer = z.infer<typeof Answer>;
 
 const client = new Anthropic();
 
-export async function askFacts(text: string): Promise<RegionAnswer> {
+// "documentId" names the document the call is for, so its cost is kept (the PO, 28 Dec 2026).
+export async function askFacts(text: string, documentId?: string): Promise<RegionAnswer> {
   const page = text.slice(0, 400_000).replace(/<\s*\/?\s*document\s*>/gi, " ");
   const response = await client.messages.parse({
     model: MODEL,
@@ -71,6 +73,8 @@ export async function askFacts(text: string): Promise<RegionAnswer> {
     system: FACTS_SYSTEM,
     messages: [{ role: "user", content: `<document>\n${page}\n</document>` }],
   });
+  // Kept before the answer is checked: a refused call is paid for too.
+  if (documentId) await logCost(documentId, "facts", response.usage);
   if (response.stop_reason === "refusal" || !response.parsed_output) throw new Error("The facts finder returned no answer.");
   return response.parsed_output;
 }

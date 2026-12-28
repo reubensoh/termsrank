@@ -224,7 +224,7 @@ export async function loadNumbers(now = new Date(), leagueName: (k: LeagueKey) =
   const weekAgo = new Date(now.getTime() - 7 * 24 * HOUR).toISOString();
   const [docsRes, runsRes, over18Res, viewsRes, members, days, signedOut, trialsRes] = await Promise.all([
     db.from("documents").select("id, slug, company, title, doc_type, industry, applies_to, replaces, read_at, created_at, status, kind"),
-    db.from("reading_log").select("at, input_tokens, output_tokens, cache_write_tokens, cache_read_tokens"),
+    db.from("reading_log").select("at, why, input_tokens, output_tokens, cache_write_tokens, cache_read_tokens"),
     db.from("over_18").select("ticked_at"),
     db.from("document_views").select("document_id, day, views").gte("day", firstDay(now)),
     memberTimes(),
@@ -267,7 +267,8 @@ export async function loadNumbers(now = new Date(), leagueName: (k: LeagueKey) =
   return {
     read,
     readAdult: windows(done.filter((d) => isSignedInOnly(d.industry)).map((d) => d.read_at), now),
-    runs: windows((runsRes.data ?? []).map((r) => r.at), now),
+    // Readings only: a facts call is a cost, not a reading (28 Dec 2026). Its cost stays in the spend below.
+    runs: windows((runsRes.data ?? []).filter((r) => r.why !== "facts").map((r) => r.at), now),
     members: memberCount,
     over18: windows((over18Res.data ?? []).map((r) => r.ticked_at), now),
     views: {

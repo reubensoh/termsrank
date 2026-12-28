@@ -147,7 +147,7 @@ export async function runReading(
     // The small call that finds the facts (its kind among them) is asked once, here, and its answer goes to findFacts
     // below. If it fails, findFacts asks again. A document that is not a main one is no longer held: every document is
     // ranked when it says enough (the PO, 28 Dec 2026).
-    const facts = await askFacts(page.text).catch((e) => {
+    const facts = await askFacts(page.text, documentId).catch((e) => {
       console.error("facts failed", url, e);
       return null;
     });
