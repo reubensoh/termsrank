@@ -284,8 +284,9 @@ hr.reading-rule { border: 0; border-top: 2px solid var(--ink); margin: 0; }
 .doc-head .kind a { color: inherit; text-underline-offset: 3px; }
 /* Only on a replaced version: its reading date beside the link. */
 .doc-head .kind .site { font-family: var(--sans), sans-serif; font-size: 15px; }
-.hero .ai-list { font-size: 16px; margin: 14px 0 0; }
-.hero .ai-list a { color: var(--ink); }
+/* Centred under the search, like the line above it, in the same quiet type (the PO, 29 Dec 2026). */
+.hero .ai-list { font-size: 15px; margin: 8px auto 0; }
+.hero .ai-list a { color: var(--ink-2); text-underline-offset: 3px; }
 .doc-head .dates { font-size: 15px; color: var(--ink-2); margin: 10px 0 0; }
 /* What an extra document adds to, as a list when it names three or more (28 Dec 2026). */
 .doc-head .adds-to p { margin: 0; }
