@@ -95,6 +95,7 @@ div.problem > p:last-child { margin-bottom: 0; }
 .share button [aria-live] { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 4px; font-size: 13px; white-space: nowrap; color: var(--ink-2); }
 .doc-head .co:has(.from) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 8px; }
 .doc-head .from { margin: 0; }
+.carousel .few { font-size: 13px; color: var(--ink-3); display: block; margin-top: auto; padding-top: 6px; }
 .carousel strong { font-size: 28px; font-family: var(--serif), serif; display: block; margin-top: auto; padding-top: 6px; }
 
 .sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

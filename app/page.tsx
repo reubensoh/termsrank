@@ -69,6 +69,7 @@ import {
   industryEmpty,
   NOT_READ_OFF,
   RECENTLY_READ,
+  CARD_TOO_FEW,
   MOST_READ,
   SHOW_MORE,
   startsOn,
@@ -243,7 +244,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               <Link key={d.id} href={`/d/${d.slug}`}>
                 <b>{d.company}</b>
                 <i>{withRegion(kindOrTitle(d), d.applies_to)}</i>
-                {shownScore(d) != null && <strong className="num">{shownScore(d)}</strong>}
+                {shownScore(d) != null ? <strong className="num">{shownScore(d)}</strong> : <span className="few">{CARD_TOO_FEW}</span>}
               </Link>
             ))}
           </Carousel>
@@ -340,7 +341,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               <Link key={d.id} href={`/d/${d.slug}`}>
                 <b>{d.company}</b>
                 <i>{withRegion(kindOrTitle(d), d.applies_to)}</i>
-                {shownScore(d) != null && <strong className="num">{shownScore(d)}</strong>}
+                {shownScore(d) != null ? <strong className="num">{shownScore(d)}</strong> : <span className="few">{CARD_TOO_FEW}</span>}
               </Link>
             ))}
           </Carousel>
@@ -356,7 +357,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 <b>{d.company}</b>
                 <i>{withRegion(kindOrTitle(d), d.applies_to)}</i>
                 <span className="from">{startsOn(longDate(d.effective_on!))}</span>
-                {shownScore(d) != null && <strong className="num">{shownScore(d)}</strong>}
+                {shownScore(d) != null ? <strong className="num">{shownScore(d)}</strong> : <span className="few">{CARD_TOO_FEW}</span>}
               </Link>
             ))}
           </Carousel>
