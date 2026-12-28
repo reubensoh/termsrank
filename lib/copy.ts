@@ -193,7 +193,7 @@ export const barLabel = (score: number) => `Protection score ${score.toFixed(1)}
 // Signed by the PO, 28 Dec 2026 (the site walkthrough, the CMO's pick): one name for the score. "Protection" heads the
 // table's column, and "Protection score" names it everywhere else, the share card included.
 export const SCORE_HEAD = "Protection";
-// PENDING the PO's signature (28 Dec 2026, his words): a share card's place, with the day it was true. Was "{place}.
+// Signed by the PO, 28 Dec 2026 (his words, 12 words by his choice): a share card's place, with the day it was true. Was "{place}.
 // Where it stood on {date}." The date still says the place may have moved since.
 export const rankedOn = (ordinalPlace: string, count: number, key: keyof typeof LEAGUE_LONG, date: string) =>
   `Ranked ${ordinalPlace} of ${count} ${LEAGUE_LONG[key][0]} on ${date}.`;
