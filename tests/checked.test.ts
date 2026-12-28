@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { BANNER, checkLine, METHOD_CHECK } from "@/lib/copy";
+import { checkLine, LIST_AI, METHOD_AI, METHOD_CHECK, NOT_CHECKED, READING_AI } from "@/lib/copy";
 
 // Made up documents only. Nothing is fetched and no model is called.
 const state = vi.hoisted(() => ({
@@ -91,19 +91,44 @@ describe("a person's check of a reading (21 Dec 2026)", () => {
 });
 
 describe("the words about checks (21 Dec 2026)", () => {
-  // The banner is back, signed by the PO, 28 Dec 2026, in place of a line on each unchecked reading. It names the
-  // readings and says AI makes them; "us", never "a person"; an unchecked card carries no check line at all.
+  // The AI line moved off the banner onto each reading, and once onto each page that lists scores (signed by the PO,
+  // 28 Dec 2026). It says AI made the reading; "us", never "a person"; "not", never "not yet".
   it("say each reading's state, never who checked, and never the words ruled out", () => {
-    expect(BANNER).toBe("Our readings are made by AI.");
+    expect(READING_AI).toBe("This reading was made by AI.");
+    expect(NOT_CHECKED).toBe("Not checked by us.");
+    expect(LIST_AI).toBe("Scores come from AI readings.");
+    expect(METHOD_AI).toBe("An AI model, Claude, made by Anthropic, reads each document.");
     expect(checkLine(null)).toBeNull();
     expect(checkLine("21 December 2026")).toBe("Checked by us on 21 December 2026.");
-    const all = [BANNER, checkLine("1 May 2027"), ...METHOD_CHECK].join(" ");
+    const all = [READING_AI, NOT_CHECKED, LIST_AI, METHOD_AI, checkLine("1 May 2027"), ...METHOD_CHECK].join(" ");
     expect(all).not.toMatch(/\b(verified|approved|certified|accurate|expert|reviewed|lawyer|legal team|yet|person|with AI|powered|assisted)\b/i);
+    for (const l of [READING_AI, NOT_CHECKED, LIST_AI, METHOD_AI]) expect(l.split(/\s+/).length, l).toBeLessThanOrEqual(10);
   });
 
-  it("show the banner at the top of every page, in the page itself", () => {
+  it("put the reading line on every document page form, under the title, in the page itself", () => {
+    const page = readFileSync("app/d/[slug]/page.tsx", "utf8");
+    // The main page (main, extra, unranked, upcoming and replaced versions all render it) and the extra-document page.
+    expect(page.match(/<p className="ai-line">\s*\{READING_AI\} \{checkLine\(/g)?.length).toBe(2);
+    expect(page.match(/\?\? NOT_CHECKED\}/g)?.length).toBe(2);
+    // Directly after the title block, before the score band.
+    const main = page.slice(page.indexOf('<header className="doc-head">'));
+    expect(main.indexOf('className="ai-line"')).toBeLessThan(main.indexOf('className="band"'));
+    expect(main.indexOf('<p className="kind">')).toBeLessThan(main.indexOf('className="ai-line"'));
+  });
+
+  it("put the list line once on the home page, before its first list, linked to the method", () => {
+    const home = readFileSync("app/page.tsx", "utf8");
+    expect(home.match(/\{LIST_AI\}/g)?.length).toBe(1);
+    expect(home).toMatch(/<p className="ai-list">\s*<Link href="\/method">\{LIST_AI\}<\/Link>/);
+    expect(home.indexOf("{LIST_AI}")).toBeLessThan(home.indexOf("<Carousel"));
+    expect(home.indexOf("{LIST_AI}")).toBeLessThan(home.indexOf("<Board"));
+  });
+
+  it("no longer show a banner on every page, and say on the method page that Claude reads", () => {
     const layout = readFileSync("app/layout.tsx", "utf8");
-    expect(layout).toMatch(/<body>\s*<div className="banner">\{BANNER\}<\/div>/);
+    expect(layout).not.toContain('className="banner"');
+    expect(readFileSync("app/method/page.tsx", "utf8")).toContain("<p>{METHOD_AI}</p>");
+    expect(readFileSync("app/method/page.tsx", "utf8")).not.toContain("made with");
   });
 
   it("explain a check on the method page, where the old line was", async () => {

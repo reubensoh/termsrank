@@ -39,8 +39,6 @@ mark { color: inherit; background-color: transparent; background-image: linear-g
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 .mast { border-bottom: 1px solid var(--rule); }
-/* The PO, 28 Dec 2026: one banner on every page, in the page itself, never dismissed, in place of a line on each reading. */
-.banner { background: var(--paper-2); border-bottom: 1px solid var(--rule); font-size: 14px; color: var(--ink-2); padding: 7px 0; text-align: center; }
 .mast .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; min-height: 60px; gap: 0 24px; }
 .brand { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-family: var(--serif), Georgia, serif; font-weight: 700; font-size: 24px; line-height: 1; text-decoration: none; letter-spacing: -0.014em; padding: 8px 0; }
 .logo-mark { display: block; flex: none; }
@@ -284,6 +282,10 @@ hr.reading-rule { border: 0; border-top: 2px solid var(--ink); margin: 0; }
 .back a.arrow { display: inline-block; font-size: 24px; line-height: 1; padding: 8px 12px 8px 0; color: var(--ink-2); }
 .doc-head .kind { font-family: var(--serif), serif; font-size: 20px; color: var(--ink-2); margin: 0 0 8px; }
 .doc-head .kind a { color: inherit; text-underline-offset: 3px; }
+/* The AI line: normal size and full ink, never faint small print (28 Dec 2026). */
+.doc-head .ai-line { font-size: 16px; color: var(--ink); margin: 0 0 8px; }
+.hero .ai-list { font-size: 16px; margin: 14px 0 0; }
+.hero .ai-list a { color: var(--ink); }
 .doc-head .kind .site { font-family: var(--sans), sans-serif; font-size: 15px; }
 .doc-head .dates { font-size: 15px; color: var(--ink-2); margin: 10px 0 0; }
 /* What an extra document adds to, as a list when it names three or more (28 Dec 2026). */
@@ -324,7 +326,6 @@ hr.reading-rule { border: 0; border-top: 2px solid var(--ink); margin: 0; }
   .wrap { padding: 0 16px; }
   .sec > h2 { flex-wrap: wrap; }
   .sec > h2 span { flex-basis: 100%; }
-  .banner { font-size: 13px; padding: 7px 8px; }
 }
 @media (max-width: 380px) {
   .brand > span { font-size: 21px; }

@@ -4,7 +4,7 @@ import { after } from "next/server";
 import { headers } from "next/headers";
 import { countsAsView, countView } from "@/lib/views";
 import { CLARITY_WEIGHTS, clarity, isMeasures, measure, type ClarityMeasures, type ClarityPart } from "@/lib/clarity";
-import { MARK_KEY } from "@/lib/copy";
+import { checkLine, MARK_KEY, NOT_CHECKED, READING_AI } from "@/lib/copy";
 import { BUSY, CLARITY_HEADING, CLARITY_NOT_RANKED, CLARITY_TABLE, clarityWeightsLine, CLARITY_SCORE, CLARITY_NOT_SCORED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, shareText, SITE, startsOn, adminHidden, SIGN_IN_TO_SEE, OVER_18, notYetInForce, companyLine, appliesLine, PASTE_OWN, UNSTEADY, MAIN_SCORE, rankedLine, industryMedianLine, pointsHeading, answersHeading } from "@/lib/copy";
 import { isUpcoming, longDate, tidyDate } from "@/lib/dates";
 import { pasteOwn, readPasted, showAnyway } from "@/app/actions";
@@ -189,6 +189,10 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
           {domainOf(source) && <span className="site"> · {domainOf(source)}</span>}
           {/* A replaced version keeps its reading date beside the link: the live page may now say something else. */}
           {replaced && <span className="site"> · Read on {readOn}</span>}
+        </p>
+        {/* Every reading says AI made it, directly under its title, before any score, mark or finding (28 Dec 2026). */}
+        <p className="ai-line">
+          {READING_AI} {checkLine(doc.checked_at ? longDate(doc.checked_at.slice(0, 10)) : null) ?? NOT_CHECKED}
         </p>
         {/* A document that is not a main one says which main documents it adds to (28 Dec 2026). */}
         {/* The documents its own text says also apply, as a lead line and a list (28 Dec 2026). The reader's list says
@@ -496,6 +500,9 @@ async function subPage(d: Record<string, unknown>, own?: "addOn" | "publicBody")
             {(d.title as string | null) || kindWords(type)}
           </a>
           {domainOf(sourceHref(url)) && <span className="site"> · {domainOf(sourceHref(url))}</span>}
+        </p>
+        <p className="ai-line">
+          {READING_AI} {checkLine(checkedAt ? longDate(checkedAt.slice(0, 10)) : null) ?? NOT_CHECKED}
         </p>
         {!own && (
           <p className="dates sub-line">
