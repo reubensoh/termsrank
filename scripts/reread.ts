@@ -3,7 +3,7 @@
 // recourse rule set, and Telegram's point 7, by eye, the same day.
 //
 // Usage, from the project folder (readings stay off on the site; this run alone may read):
-//   READINGS_ENABLED=true npx tsx --env-file=.env.local scripts/reread.ts
+//   READINGS_ENABLED=true npx tsx --tsconfig scripts/tsconfig.json --env-file=.env.local scripts/reread.ts
 // Add --dry to list what it would read and stop.
 // Add --clipped to read again only documents with a finding cut at the old 500 characters (the PO, 28 Dec 2026),
 // whatever their prompt version.
