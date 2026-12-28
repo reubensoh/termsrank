@@ -240,11 +240,13 @@ describe("the words after a failed link", () => {
 
 describe("a reading that waits for an admin", () => {
   it("tells its owner, and shows everyone else one line", async () => {
-    expect(await open({ ...reading("ct1", "terms", "consumer"), awaiting_check: true }, { id: "tester", isAdmin: false })).toContain("You can see it because you added it. Thank you."); // signed 27 Dec 2026
+    expect(await open({ ...reading("ct1", "terms", "consumer"), awaiting_check: true }, { id: "tester", isAdmin: false })).toContain("Until then, you&#x27;ll find it in your account. Thank you for adding it.</p>"); // pin moved 28 Dec 2026
     current.behind = { industry: "Other", awaiting_check: true };
     const html = await open(null);
-    expect(html).toContain("This reading isn&#x27;t published yet.");
-    expect(html).toContain("We check the new version before it shows.");
+    // Pins moved 28 Dec 2026: the heading and one paragraph, and no thanks to anyone but the member who added it.
+    expect(html).toContain("<p><strong>Not published yet</strong></p>");
+    expect(html).toContain("Before we publish this reading, we&#x27;ll take a closer look at the page it came from. There&#x27;s no fixed time for this.</p>");
+    expect(html).not.toContain("Thank you for adding it.");
     expect(html).not.toContain("Sample");
     current.behind = null;
   });
@@ -472,5 +474,17 @@ describe("a company's documents held as not main ones (21 Dec 2026)", () => {
       subs.length = 0;
     }
     expect(await render(reading("ct1", "terms", "consumer"))).not.toContain("Other documents from");
+  });
+});
+
+describe("the not-published notice for pasted text (28 Dec 2026)", () => {
+  it("says how the reading was made, what happens next, and thanks only its adder", async () => {
+    const { AFTER_LINK } = await import("@/lib/copy");
+    const n = AFTER_LINK.notPublished;
+    expect([...n.pasted].join(" ")).toBe("This reading was made from pasted text. Before we publish it, we'll check that text against the company's own page. There's no fixed time for this.");
+    expect([...n.own].join(" ")).toBe("Until then, you'll find it in your account. Thank you for adding it.");
+    // Two sentences run over 10 words by the PO's choice (28 Dec 2026), as he may sign.
+    const longer = new Set<string>([n.pasted[1], n.link[0]]);
+    for (const line of [n.heading, ...n.pasted, ...n.link, ...n.own]) if (!longer.has(line)) expect(line.split(/\s+/).length).toBeLessThanOrEqual(10);
   });
 });
