@@ -121,6 +121,7 @@ describe("ranking every document (28 Dec 2026)", () => {
     expect(kindOrTitle({ kind: "other", title: "Figma Creator Agreement", doc_type: "terms", company: "Figma" })).toBe("Creator Agreement");
     expect(kindOrTitle({ kind: "other", title: "Metaverse Terms", doc_type: "terms", company: "Meta" })).toBe("Metaverse Terms");
     expect(kindOrTitle({ kind: "other", title: "Figma", doc_type: "terms", company: "Figma" })).toBe("Figma");
+    expect(kindOrTitle({ kind: "other", title: "Meta AI's Terms of Service", doc_type: "terms", company: "Meta" })).toBe("Meta AI's Terms of Service");
     expect(kindOrTitle({ kind: "other", title: "Muse\u2019s Supplemental Terms", doc_type: "terms", company: "Muse" })).toBe("Supplemental Terms");
     const home = readFileSync("app/page.tsx", "utf8");
     expect(home).not.toMatch(/kindWords\(d\.doc_type\), d\.applies_to/);

@@ -168,7 +168,9 @@ export function withoutCompany(title: string, company: string | null | undefined
   if (!name || title.slice(0, name.length).toLowerCase() !== name.toLowerCase()) return title;
   // Only a whole name: "Meta AI's Terms" or "Meta AI Terms", never "Metaverse Terms" under "Meta".
   const rest = title.slice(name.length).match(/^(?:['\u2019]s)?\s+(\S.*)$/)?.[1];
-  return rest ? rest.charAt(0).toUpperCase() + rest.slice(1) : title;
+  // Not when the rest is another name's: "Meta AI's Terms" under "Meta" stays whole, never "AI's Terms".
+  if (!rest || /^\S+['\u2019]s\b/.test(rest)) return title;
+  return rest.charAt(0).toUpperCase() + rest.slice(1);
 }
 
 // The number a list shows: none for a document that is not main and not ranked (28 Dec 2026). Its silent points would
