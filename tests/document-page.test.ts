@@ -282,7 +282,7 @@ describe("two versions of one document", () => {
     expect(before).not.toContain("Replaced");
     const coming = await at("2026-12-31", next);
     expect(coming).toContain('<a href="/d/ct1">See the version in force now</a>');
-    expect(coming).toContain('class="src" href="https://shop.test/terms2027"');
+    expect(coming).toContain('<p class="kind"><a href="https://shop.test/terms2027"');
   });
 
   it("swap on the date: the old says it is replaced, and the new points at the plain page", async () => {
@@ -290,7 +290,7 @@ describe("two versions of one document", () => {
     expect(was).toContain('<span class="from">Replaced on 1 January 2027</span>');
     expect(was).toContain("A newer version has replaced this one.");
     const now = await at("2027-01-01", next);
-    expect(now).toContain('class="src" href="https://shop.test/terms"');
+    expect(now).toContain('<p class="kind"><a href="https://shop.test/terms"');
     expect(now).toContain('<a href="/d/ct1">See the version it replaced</a>');
     expect(now).not.toContain("not ranked yet");
   });

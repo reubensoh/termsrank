@@ -1,0 +1,38 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { AFTER_LINK } from "@/lib/copy";
+import { domainOf, shortUrl } from "@/lib/show-url";
+
+const page = readFileSync("app/d/[slug]/page.tsx", "utf8");
+
+describe("the screen while a reading runs (the PO, 28 Dec 2026)", () => {
+  it("says the PO's words", () => {
+    expect(AFTER_LINK.reading.title).toBe("Reading the small print");
+    expect(AFTER_LINK.reading.lines).toEqual([
+      "We're taking a closer look at what you've been asked to agree to.",
+      "It'll take a minute or two. Your reading will be ready here shortly.",
+    ]);
+    expect(AFTER_LINK.reading.lines.join(" ")).not.toMatch(/refresh/i);
+  });
+
+  it("shows the address without its https while reading, and links the full one", () => {
+    expect(shortUrl("https://www.calm.com/terms")).toBe("www.calm.com/terms");
+    expect(shortUrl("http://example.com/legal/")).toBe("example.com/legal");
+    expect(page).toContain("{failed ? doc.url : shortUrl(doc.url)}");
+    expect(page).toContain('<a href={doc.url} target="_blank" rel="noopener nofollow">');
+  });
+});
+
+describe("the reading's title links the page we read (the PO, 28 Dec 2026)", () => {
+  it("puts the site beside the title, not on a line of its own", () => {
+    expect(domainOf("https://www.calm.com/terms")).toBe("calm.com");
+    expect(domainOf("https://www.facebook.com/legal/ai-terms")).toBe("facebook.com");
+    expect(domainOf("not a url")).toBeNull();
+    expect(page).not.toContain('className="src"');
+    expect(page.match(/<span className="site"> · \{domainOf\(/g)?.length).toBe(2);
+  });
+
+  it("links only to the document itself, with no referrer trail kept", () => {
+    expect(page).toMatch(/<p className="kind">\s*<a href=\{source\} rel="noopener nofollow" target="_blank">/);
+  });
+});

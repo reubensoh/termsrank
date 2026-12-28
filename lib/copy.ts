@@ -916,7 +916,9 @@ export const AFTER_LINK = {
   back: "Back to the leaderboard.",
   reading: {
     title: "Reading the small print",
-    lines: ["This can take a minute or two.", "Long documents take longer.", "The page updates itself. No need to refresh."],
+    // Written by the PO, 28 Dec 2026, PENDING his signature on merge. Was "This can take a minute or two.", "Long
+    // documents take longer." and "The page updates itself. No need to refresh."
+    lines: ["We're taking a closer look at what you've been asked to agree to.", "It'll take a minute or two. Your reading will be ready here shortly."],
   },
   waiting: {
     title: "Your link is in the queue",
