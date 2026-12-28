@@ -28,7 +28,9 @@ export function labelWords(label: Label, n: number) {
   return WORDS[label];
 }
 
-export const NOT_COVERED = "Not covered by this kind of document";
+// Signed by the PO, 28 Dec 2026 (the site walkthrough, the CMO's pass): was "Not covered by this kind of
+// document". It says which kind covers the point instead.
+export const notCovered = (type: DocType) => (type === "terms" ? "Usually in the privacy policy, not the terms." : "Usually in the terms, not the privacy policy.");
 
 // How much each answer earns. Labels are stored; scores are worked out on show.
 // Saying nothing firm earns 35, below the middle (the PO, 20 Dec 2026).

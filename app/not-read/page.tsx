@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { NOT_READ } from "@/lib/copy";
+import { NOT_READ, SITE_SENT } from "@/lib/copy";
 import { kindWords } from "@/lib/league";
 import { loadNotRead, reservesText, shownTo, type NotReadReason } from "@/lib/not-read";
 import { seesAdult } from "@/lib/industries";
@@ -53,7 +53,12 @@ export default async function Page() {
                   <td data-label={NOT_READ.cols.document}>{kindWords(d.doc_type)}</td>
                   <td data-label={NOT_READ.cols.reason}>
                     {d.refusal_reason === "robots_all" && d.refusal_others ? NOT_READ.others(d.refusal_others) : NOT_READ.reasons[d.refusal_reason as NotReadReason]}
-                    <small title={d.refusal_rule ?? undefined}>{d.refusal_rule}</small>
+                    {d.refusal_rule && (
+                      <details className="sent">
+                        <summary>{SITE_SENT}</summary>
+                        <small>{d.refusal_rule}</small>
+                      </details>
+                    )}
                   </td>
                   <td data-label={NOT_READ.cols.checked}>
                     {NOT_READ.checked(month(d.refusal_checked_at!))}

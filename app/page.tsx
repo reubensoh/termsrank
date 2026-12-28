@@ -43,6 +43,9 @@ import { getViewer, serverClient } from "@/lib/supabase/server";
 import { trending, TRENDING_SHOWN } from "@/lib/trending";
 import { applies, POINTS, type Label } from "@/lib/questions";
 import {
+  LEAGUE_EMPTY,
+  SKIP,
+  searchNone,
   SEARCH_UNRANKED,
   SHARE_TITLE,
   AUDIENCE_WORDS,
@@ -207,6 +210,12 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
   return (
     <>
+      {/* Keyboard users jump past the hero and the carousels (the site walkthrough, 28 Dec 2026). */}
+      {!term && (
+        <a className="skip" href="#leaderboard">
+          {SKIP}
+        </a>
+      )}
       <section className="hero">
         <h1>{HOME_HEADLINE}</h1>
         <p>{HOME_SUBHEAD}</p>
@@ -253,17 +262,17 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               </ul>
             </div>
           )}
-          {found.length === 0 && unranked.length === 0 && denied.length === 0 && <p>{readingsOn() ? "Not read yet. Paste the link to its terms page." : NOT_READ_OFF}</p>}
+          {found.length === 0 && unranked.length === 0 && denied.length === 0 && <>{(readingsOn() ? searchNone(String(q)) : [NOT_READ_OFF]).map((l) => <p key={l}>{l}</p>)}</>}
           {denied.length > 0 && (
             <div className="deny-found" id="not-read-found">
               <h3>{NOT_READ_HOME.heading}</h3>
-              <p>{viewer ? NOT_READ_HOME.member.join(" ") : NOT_READ_HOME.visitor}</p>
+              <p>{viewer ? NOT_READ_HOME.member.join(" ") : NOT_READ_HOME.visitor.join(" ")}</p>
               <DenyCards label={NOT_READ_HOME.heading} cards={cardsOf(denied)} words={cardWords} />
             </div>
           )}
         </section>
       ) : (
-        <section className="sec">
+        <section className="sec" id="leaderboard" tabIndex={-1}>
           <div className="switches">
             <p>
               {AUDIENCES.map((a, n) => (
@@ -295,7 +304,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             </span>
           </h2>
           {industry === "Gambling" && <p className="small">{GAMBLING_SCOPE}</p>}
-          {rows.length === 0 && <p>{readingsOn() ? "No readings yet. Paste a link to start." : NOT_READ_OFF}</p>}
+          {rows.length === 0 && <>{(readingsOn() ? LEAGUE_EMPTY : [NOT_READ_OFF]).map((l) => <p key={l}>{l}</p>)}</>}
           {rows.length > 0 && (
             <Board
               rows={rows.map((d) => ({ ...d, median }))}
@@ -448,7 +457,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           {/* A section of its own, centred, with the join button above the cards, so it never sits below a long list
               (the PO and Grace, 24 Dec 2026). Most looked up first. */}
           <h2>{NOT_READ_HOME.heading}</h2>
-          <p className="lede">{viewer ? NOT_READ_HOME.member.join(" ") : NOT_READ_HOME.visitor}</p>
+          <p className="lede">{viewer ? NOT_READ_HOME.member.join(" ") : NOT_READ_HOME.visitor.join(" ")}</p>
           {!viewer && readingsOn() && (
             <Link className="btn join" href="/sign-up">
               {NOT_READ_HOME.join}

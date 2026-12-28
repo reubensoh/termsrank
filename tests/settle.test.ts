@@ -50,6 +50,7 @@ describe("an unsteady point", () => {
   it("says so in the signed words, and the method page says how readings are settled", () => {
     expect(UNSTEADY).toBe("Our readings did not agree on this point. It is not scored yet.");
     expect(labelWords("U", 3)).toBe(UNSTEADY);
-    expect(METHOD_TWICE.join(" ")).toBe("Each document is read at least twice by AI. A label shows only where two readings agree. If all three readings differ, that point is not scored.");
+    // Pin moved 28 Dec 2026 (the site walkthrough): where the third reading comes from.
+    expect(METHOD_TWICE.join(" ")).toBe("AI reads each document at least twice. Where two readings differ, AI reads it a third time. A label shows only where two readings agree. If all three differ, that point is not scored.");
   });
 });

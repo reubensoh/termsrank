@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ACCOUNT, BUSY, SIGNUP, SIGNUP_CLOSED, SIGNUP_PAGE } from "@/lib/copy";
+import { ACCOUNT, BUSY, SIGNUP, SIGNUP_CLOSED, SIGNUP_PAGE, EMAIL_USE } from "@/lib/copy";
 import { MIN_PASSWORD } from "@/lib/passwords";
 import { PasswordPair } from "@/app/_ui/password-pair";
 import { PendingButton } from "@/app/_ui/pending-button";
@@ -42,7 +42,7 @@ export default async function Page({ searchParams }: PageProps<"/sign-up">) {
       <p className="small">
         {SIGNUP.consent[0]} <Link href="/terms">{SIGNUP.consent[1]}</Link> {SIGNUP.consent[2]} <Link href="/privacy">{SIGNUP.consent[3]}</Link>.
       </p>
-      <p className="small">We keep your email only to sign you in.</p>
+      <p className="small">{EMAIL_USE}</p>
       <p className="small">
         <Link href={withNext("/sign-in", back)}>{SIGNUP_PAGE.toSignIn}</Link>
       </p>
