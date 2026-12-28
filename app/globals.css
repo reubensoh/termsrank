@@ -156,7 +156,6 @@ table.board { --bx: 84px; --gap: 18px; --pad: 12px; width: 100%; table-layout: f
 .doc-head { padding: 26px 0 30px; }
 .doc-head .co { font-size: 14px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); }
 .doc-head h1 { font-size: 58px; line-height: 1.03; margin: 6px 0 12px; letter-spacing: -0.024em; overflow-wrap: break-word; }
-.doc-head .src { font-size: 15px; color: var(--ink-2); word-break: break-all; }
 /* A member's own hidden reading: one boxed note where the score would sit, then a rule before the reading (27 Dec 2026). */
 .held-box { max-width: 640px; margin: 4px 0 30px; border: 1px solid var(--ink); padding: 16px 20px; font-size: 16.5px; line-height: 1.5; }
 .held-box > p { margin: 0; }
@@ -284,6 +283,8 @@ hr.reading-rule { border: 0; border-top: 2px solid var(--ink); margin: 0; }
 /* The arrow alone: larger, with room to tap. */
 .back a.arrow { display: inline-block; font-size: 24px; line-height: 1; padding: 8px 12px 8px 0; color: var(--ink-2); }
 .doc-head .kind { font-family: var(--serif), serif; font-size: 20px; color: var(--ink-2); margin: 0 0 8px; }
+.doc-head .kind a { color: inherit; text-underline-offset: 3px; }
+.doc-head .kind .site { font-family: var(--sans), sans-serif; font-size: 15px; }
 .doc-head .dates { font-size: 15px; color: var(--ink-2); margin: 10px 0 0; }
 /* What an extra document adds to, as a list when it names three or more (28 Dec 2026). */
 .doc-head .adds-to p { margin: 0; }

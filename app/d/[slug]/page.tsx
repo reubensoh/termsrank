@@ -20,6 +20,7 @@ import { PendingButton } from "@/app/_ui/pending-button";
 import { OpenAll } from "@/app/_ui/open-all";
 import { LineMark } from "@/app/_ui/linemark";
 import { industryOf, isMain, kindWords, leagueOf, loadLeague, medianFrom, medianOf, MIN_FOR_MEDIAN, ordinal } from "@/lib/league";
+import { domainOf, shortUrl, sourceHref } from "@/lib/show-url";
 import { applies, labelWords, notCovered, PASTE_TRIES, POINTS, score, VALUE, type DocType, type Label } from "@/lib/questions";
 import { sourceOf, versionsOf } from "@/lib/replaces";
 import { CARD, CARD_COLUMNS, shareOf } from "@/lib/share";
@@ -138,7 +139,7 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
   const { older, newer } = versionsOf(doc, all);
   const upcoming = isUpcoming(doc);
   const replaced = !!newer && !isUpcoming(newer);
-  const source = sourceOf(doc, all);
+  const source = sourceHref(sourceOf(doc, all));
   const otherDoc = otherReading(doc, current);
   const key = leagueOf({ service_kind: doc.service_kind ?? null, doc_type: type });
   const league = leagues[key];
@@ -179,7 +180,16 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
           {replaced && <span className="from">{replacedOn(newer.effective_on && longDate(newer.effective_on))}</span>}
         </div>
         <h1>{doc.company}</h1>
-        <p className="kind">{doc.title || kindWords(type)}</p>
+        {/* The title is the link to the page we read, with its site beside it, in place of a line of its own (the PO,
+            28 Dec 2026). */}
+        <p className="kind">
+          <a href={source} rel="noopener nofollow" target="_blank">
+            {doc.title || kindWords(type)}
+          </a>
+          {domainOf(source) && <span className="site"> · {domainOf(source)}</span>}
+          {/* A replaced version keeps its reading date beside the link: the live page may now say something else. */}
+          {replaced && <span className="site"> · Read on {readOn}</span>}
+        </p>
         {/* A document that is not a main one says which main documents it adds to (28 Dec 2026). */}
         {/* The documents its own text says also apply, as a lead line and a list (28 Dec 2026). The reader's list says
             only that they also apply, never which is the main one. */}
@@ -196,9 +206,6 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
             <p>{ADDS_TO.together}</p>
           </div>
         )}
-        <a className="src" href={source} rel="noopener nofollow" target="_blank">
-          {source}
-        </a>
         {doc.applies_to && (
           <p className="dates region">
             <RegionFlags flags={flagsOf(doc.applies_to)} />
@@ -484,10 +491,12 @@ async function subPage(d: Record<string, unknown>, own?: "addOn" | "publicBody")
       </p>
       <header className="doc-head">
         <h1>{company}</h1>
-        <p className="kind">{(d.title as string | null) || kindWords(type)}</p>
-        <a className="src" href={url} rel="noopener nofollow" target="_blank">
-          {url}
-        </a>
+        <p className="kind">
+          <a href={sourceHref(url)} rel="noopener nofollow" target="_blank">
+            {(d.title as string | null) || kindWords(type)}
+          </a>
+          {domainOf(sourceHref(url)) && <span className="site"> · {domainOf(sourceHref(url))}</span>}
+        </p>
         {!own && (
           <p className="dates sub-line">
             {SUB_DOCS.line[0]} {SUB_DOCS.line[1]}
@@ -618,7 +627,7 @@ async function progress(
       <p className="small">
         {/* The page itself, to open and copy from (the PO, 23 Dec 2026). */}
         <a href={doc.url} target="_blank" rel="noopener nofollow">
-          {doc.url}
+          {failed ? doc.url : shortUrl(doc.url)}
         </a>
       </p>
       {failed && <Lines lines={AFTER_LINK.failed.footer} />}
