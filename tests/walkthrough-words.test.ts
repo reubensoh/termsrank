@@ -30,7 +30,7 @@ describe("walkthrough words", () => {
 
   it("folds the server's own words on /not-read, and tells a signed-out visitor how to paste", () => {
     expect(readFileSync("app/not-read/page.tsx", "utf8")).toContain("<summary>{SITE_SENT}</summary>");
-    expect(readFileSync("app/d/[slug]/page.tsx", "utf8")).toContain("{failed && !viewer && why!.paste && doc.site_refused && !reservesText(doc) && readingsOn() && <Lines lines={AFTER_LINK.failed.signInPaste} />}");
+    expect(readFileSync("app/d/[slug]/page.tsx", "utf8")).toContain("<p>{[...AFTER_LINK.failed.footer, ...AFTER_LINK.failed.signInPaste].join(\" \")}</p>"); // pin moved 29 Dec 2026: one paragraph
   });
 
   it("says truly what the email is for", () => {

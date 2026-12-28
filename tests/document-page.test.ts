@@ -226,8 +226,10 @@ describe("the words after a failed link", () => {
   it("point to the paste box under a site that kept our reader out", async () => {
     const html = await open({ ...failed, site_refused: true, error: "The site refused our reader." }, tester);
     expect(html).toContain("That site wouldn&#x27;t let us in.");
-    expect(html).toContain("You can paste the text yourself below.");
-    expect(await open({ ...failed, site_refused: true, error: "The site refused our reader." })).not.toContain("paste the text yourself");
+    // Pin moved 29 Dec 2026: the paste section now opens with why pasting helps; "You can paste the text yourself
+    // below." is gone.
+    expect(html).toContain("Some sites don&#x27;t let us in, or need a browser. Copy the whole page and paste it here.");
+    expect(html).not.toContain("paste the text yourself");
   });
 
   it("say nothing about cost when the search box opens a link we held (the PO, 28 Dec 2026)", async () => {

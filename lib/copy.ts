@@ -941,8 +941,10 @@ export const AFTER_LINK = {
     // show signed out, only where anyone signed in may paste the text.
     footer: ["Some sites don't let us in, or need a browser."],
     signInPaste: ["Have the text? Sign in and paste it.", "Once we've checked it, everyone can see it."],
-    // Under a reason, only where a paste box follows.
-    pasteBelow: "You can paste the text yourself below.",
+    // PENDING the PO's signature (29 Dec 2026, the CMO's pass): joined to a reason's next step, only where a paste box
+    // follows ("Try the page that holds the full terms, or paste the text below."). Replaces "You can paste the text
+    // yourself below."
+    orPaste: ", or paste the text below",
     // The reason a link could not be read, by what went wrong (lib/after-link.ts matches each to its cause).
     reasons: {
       notFull: ["That isn't a full address. Start it with https://"],
