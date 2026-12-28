@@ -52,6 +52,7 @@ import {
   appliesLine,
   scoredOn,
   barLabel,
+  SCORE_HEAD,
   BY_PARENT,
   BY_PARENT_NOTE,
   COMING_SOON,
@@ -559,10 +560,10 @@ function Board({
           <th className="sc" scope="col" aria-sort={order === "clear" ? undefined : order === "asc" ? "ascending" : "descending"}>
             {sortHref ? (
               <Link href={sortHref} scroll={false} className="sort">
-                Score {order !== "clear" && <span aria-hidden="true">{arrow}</span>}
+                {SCORE_HEAD} {order !== "clear" && <span aria-hidden="true">{arrow}</span>}
               </Link>
             ) : (
-              "Score"
+              SCORE_HEAD
             )}
           </th>
           <th className="cl" scope="col" aria-sort={order === "clear" ? "descending" : undefined}>

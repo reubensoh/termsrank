@@ -180,7 +180,14 @@ export const ACCOUNT_CHECK = {
 
 // Screen reader lines for the league table. Signed by the PO, 11 Dec 2026 (brief 3).
 export const TABLE_CAPTION = "Ranked by score, highest first.";
-export const barLabel = (score: number) => `Score ${score.toFixed(1)} out of 100.`;
+// Signed by the PO, 28 Dec 2026 (the site walkthrough, the CMO's pick): one name for the score.
+export const barLabel = (score: number) => `Protection score ${score.toFixed(1)} out of 100.`;
+// Signed by the PO, 28 Dec 2026 (the site walkthrough, the CMO's pick): one name for the score. "Protection" heads the
+// table's column, and "Protection score" names it everywhere else, the share card included.
+export const SCORE_HEAD = "Protection";
+// Signed by the PO, 28 Dec 2026 (the CMO's wording on legal's rule): the day a share card's place was
+// true, after the place. "Stood" says the place may have moved since.
+export const placeOn = (date: string) => `Where it stood on ${date}.`;
 
 // Brief 4, the leagues and the home page. Drafted by the CMO, signed by the PO, 13 Dec 2026.
 export const HOME_HEADLINE = "Terms and policies, ranked"; // the PO's words, 18 Dec 2026

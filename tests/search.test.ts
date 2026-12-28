@@ -8,6 +8,8 @@ vi.mock("@/lib/supabase/server", () => {
 });
 vi.mock("next/server", async (real) => ({ ...(await real<typeof import("next/server")>()), connection: async () => {} }));
 vi.mock("@/lib/site-url", () => ({ siteUrl: () => "https://termsrank.com" }));
+vi.mock("@/lib/card-place", () => ({ cardPlace: async () => null }));
+vi.mock("@/lib/replacement-of", () => ({ replacementOf: async () => null }));
 
 const { default: robots, PRIVATE_PATHS, TRAINING_CRAWLERS } = await import("@/app/robots");
 const { default: sitemap, PUBLIC_PAGES } = await import("@/app/sitemap");
