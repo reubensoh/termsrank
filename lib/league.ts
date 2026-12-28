@@ -158,8 +158,18 @@ export const kindWords = (t: DocType) => (t === "privacy" ? "Privacy policy" : "
 
 // What a list calls a document: its kind for a main one, and its own title for any other, so extra terms never pass
 // for a company's main terms (28 Dec 2026).
-export const kindOrTitle = (d: { kind?: string | null; title: string | null; doc_type: DocType }) =>
-  isMain(d) ? kindWords(d.doc_type) : d.title?.trim() || kindWords(d.doc_type);
+// An extra document's own title, without the company's name when the title starts with it (the reviewer, 29 Dec 2026):
+// "Meta AI" over "Meta AI's Terms of Service" reads "Terms of Service". The name sits right above it in every list.
+export const kindOrTitle = (d: { kind?: string | null; title: string | null; doc_type: DocType; company?: string | null }) =>
+  isMain(d) ? kindWords(d.doc_type) : withoutCompany(d.title?.trim() || "", d.company) || kindWords(d.doc_type);
+
+export function withoutCompany(title: string, company: string | null | undefined) {
+  const name = company?.trim();
+  if (!name || title.slice(0, name.length).toLowerCase() !== name.toLowerCase()) return title;
+  // Only a whole name: "Meta AI's Terms" or "Meta AI Terms", never "Metaverse Terms" under "Meta".
+  const rest = title.slice(name.length).match(/^(?:['\u2019]s)?\s+(\S.*)$/)?.[1];
+  return rest ? rest.charAt(0).toUpperCase() + rest.slice(1) : title;
+}
 
 // The number a list shows: none for a document that is not main and not ranked (28 Dec 2026). Its silent points would
 // make a low number that says nothing about the company's deal.

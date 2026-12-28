@@ -584,7 +584,9 @@ export const MORE_READINGS = {
 // Reworded, signed by the PO, 28 Dec 2026 (the reader lines): "we", and "don't read", since most rows are our choice
 // to respect a site's wish, not a block.
 export const NOT_READ = {
-  title: "Sites we don't read",
+  // PENDING the PO's signature (29 Dec 2026): the home section's words, so one idea has one name (was "Sites we don't
+  // read"). The same for the link below.
+  title: "Pages we can't read",
   intro: [
     "These sites don't let us read their terms.",
     "We follow their rules and never get round them.",
@@ -603,10 +605,12 @@ export const NOT_READ = {
   },
   others: (n: number) => `It lets ${n} named services in, but not us.`,
   paste: "Paste the text", // signed by the PO, 23 Dec 2026 (was "Paste it")
-  checked: (month: string) => `Last checked ${month}`,
+  // PENDING the PO's signature (29 Dec 2026): the column head says "Checked", so the value is the month alone (was
+  // "Last checked {month}").
+  checked: (month: string) => month,
   cols: { site: "Site", document: "Document", reason: "Why we don't read it", checked: "Checked" },
   empty: "No site keeps us out right now.",
-  link: "Sites we don't read",
+  link: "Pages we can't read",
 } as const;
 
 // Drafted by the CMO, signed by the PO, 23 Dec 2026: the short list of sites our reader cannot read, last on
@@ -713,7 +717,9 @@ export const ADDS_TO = {
   lead: "It says these also apply:",
   together: "Read them together.",
   // A document that is not main and answers fewer than 4 points itself: no number, in its place this line.
-  tooFew: "It answers too few points on its own to rank.",
+  // PENDING the PO's signature (29 Dec 2026): the card's words, so the card and the page agree (was "It answers too few
+  // points on its own to rank.").
+  tooFew: "Not enough found to rank.",
 } as const;
 
 export const SUB_DOCS = {
@@ -837,9 +843,11 @@ export const MENU = "Menu";
 // 14 words, split in two to keep the 10 word rule; the words are unchanged.
 export const UNSTEADY = "Our readings did not agree on this point. It is not scored yet.";
 // Signed by the PO, 28 Dec 2026 (the site walkthrough, the CMO's pass): where the third reading comes from.
+// PENDING the PO's signature (29 Dec 2026): the first two lines name AI once, through METHOD_AI just before them (were
+// "AI reads each document at least twice." and "Where two readings differ, AI reads it a third time.").
 export const METHOD_TWICE = [
-  "AI reads each document at least twice.",
-  "Where two readings differ, AI reads it a third time.",
+  "It reads each one at least twice.",
+  "If two readings differ, it reads a third time.",
   "A label shows only where two readings agree.",
   "If all three differ, that point is not scored.",
 ];
