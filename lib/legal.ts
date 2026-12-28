@@ -118,6 +118,18 @@ export const privacyNotice = (f: LegalFacts): Section[] => [
       "Google may keep our email in many countries.",
     ],
   },
+  // PENDING the PO's signature (29 Dec 2026): no sale, no ads, no tracking, no profile. "We use no" binds what comes
+  // next: any analytics, pixel or session replay tool needs these lines changed first, in the same release. Request
+  // logs are not profiles; they are covered under "When you browse".
+  {
+    heading: "What we never do",
+    lines: [
+      "We never sell your data.",
+      "We never share it with advertisers or data brokers.",
+      "We use no ads, ad tools or tracking tools.",
+      "We build no profile of you from what you view.",
+    ],
+  },
   {
     heading: "Your rights",
     lines: [

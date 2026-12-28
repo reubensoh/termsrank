@@ -367,6 +367,25 @@ describe("our own privacy notice and terms", () => {
     expect(n.find((s) => s.heading === "The documents we read")!.lines.at(-1)).toBe("An AI model, Claude, made by Anthropic, reads each document.");
   });
 
+  it("say what we never do: no sale, no ads, no tracking, no profile (29 Dec 2026)", () => {
+    const n = privacyNotice(filled);
+    expect(n[n.findIndex((s) => s.heading === "Who handles data for us") + 1].heading).toBe("What we never do");
+    expect(n.find((s) => s.heading === "What we never do")!.lines).toEqual([
+      "We never sell your data.",
+      "We never share it with advertisers or data brokers.",
+      "We use no ads, ad tools or tracking tools.",
+      "We build no profile of you from what you view.",
+    ]);
+  });
+
+  it("keep that promise true: no analytics, ad or tracking package (29 Dec 2026)", () => {
+    // "We use no ads, ad tools or tracking tools." Adding any such package means changing those lines first.
+    const pkg = JSON.parse(readFileSync("package.json", "utf8")) as Record<string, Record<string, string> | undefined>;
+    const names = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies });
+    const tracker = /analytics|insights|gtag|tagmanager|segment|mixpanel|posthog|amplitude|plausible|umami|hotjar|fullstory|logrocket|clarity|pixel|sentry|datadog|heap/i;
+    expect(names.filter((n) => tracker.test(n))).toEqual([]);
+  });
+
   it("never carry a blank or a drafting note once filled", () => {
     for (const s of [...privacyNotice(filled), ...termsOfUse(filled)]) {
       expect(s.lines.every((l) => l.trim().length > 0)).toBe(true);
