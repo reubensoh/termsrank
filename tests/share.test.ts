@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Made up documents only.
-const state = vi.hoisted(() => ({ doc: null as null | Record<string, unknown>, cards: [] as ([string] | [string, unknown])[], asked: 0, newer: null as null | { slug: string; effective_on: string | null } }));
+const state = vi.hoisted(() => ({ rows: [] as Record<string, unknown>[], doc: null as null | Record<string, unknown>, cards: [] as ([string] | [string, unknown])[], asked: 0, newer: null as null | { slug: string; effective_on: string | null } }));
 vi.mock("@/lib/card", () => ({
   docCard: (d: unknown) => (state.cards.push(["doc", d]), new Response("doc")),
   siteCard: () => (state.cards.push(["site"]), new Response("site")),
 }));
 vi.mock("@/lib/replacement-of", () => ({ replacementOf: async () => state.newer }));
+// The card's place comes from the league, as a signed-out visitor sees it (28 Dec 2026).
+vi.mock("@/lib/league", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/league")>()), queryLeague: async () => ({ data: state.rows }) }));
 vi.mock("@/lib/supabase/server", () => ({
   publicClient: () => {
     state.asked++;
@@ -41,11 +43,18 @@ const card = async (d: Record<string, unknown> | null) => {
   await GET(new Request("https://site.test/d/x/card"), { params: Promise.resolve({ slug: "x" }) } as never);
   return state.cards.at(-1)!;
 };
-beforeEach(() => Object.assign(state, { doc: null, cards: [], asked: 0 }));
+beforeEach(() => Object.assign(state, { rows: [], doc: null, cards: [], asked: 0 }));
 
 describe("what a shared link shows", () => {
+  it("gives the place in its own table, as on its page, and none to a document with no place (28 Dec 2026)", async () => {
+    const row = (id: string, company: string, label: string) => ({ ...doc, id, slug: `${id}-terms`, url: `https://${id}.test/terms`, company, replaces: null, service_kind: null, parent: null, applies_to: null, clarity_measures: null, prompt_version: null, kind: "main", points: Array.from({ length: 8 }, (_, i) => ({ n: i + 1, label })) });
+    state.rows = [row("a", "Alpha", "C"), row("b", "Beta", "N")];
+    expect((await card({ ...doc, id: "b", service_kind: null }))[1]).toMatchObject({ place: "2nd of 2 consumer terms of service." });
+    expect((await card({ ...doc, id: "z", service_kind: null }))[1]).toMatchObject({ place: null });
+  });
+
   it("is the name, the score and the day we read it", async () => {
-    expect(await card(doc)).toEqual(["doc", { company: "Shop & Co", kind: "Terms of service", value: "35.0", readOn: "Read on 14 December 2026", from: null, check: null }]);
+    expect(await card(doc)).toEqual(["doc", { company: "Shop & Co", kind: "Terms of service", value: "35.0", readOn: "Read on 14 December 2026", from: null, check: null, place: null }]);
   });
 
   // The voice sweep, signed 27 Dec 2026: "us", and no check-sounding line at all on an unchecked card.

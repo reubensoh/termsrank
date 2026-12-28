@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import type { ReactNode } from "react";
-import { SHARE_HEADLINE, SITE } from "./copy";
+import { MAIN_SCORE, SHARE_HEADLINE, SITE } from "./copy";
 import { CARD } from "./share";
 
 // The picture a shared link shows. The site's own paper, ink and type.
@@ -69,7 +69,8 @@ export const siteCard = () =>
   );
 
 // "check" says we checked this reading, as it stands when the card is made; null when it is unchecked.
-type DocCard = { company: string; kind: string; value: string; readOn: string; from: string | null; check: string | null };
+// "place" is its place in its own table, as a signed-out visitor sees it; null when it has none (the PO, 28 Dec 2026).
+type DocCard = { company: string; kind: string; value: string; readOn: string; from: string | null; check: string | null; place: string | null };
 export const docCard = (d: DocCard) =>
   render(
     <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, justifyContent: "center" }}>
@@ -78,7 +79,8 @@ export const docCard = (d: DocCard) =>
         {d.kind}
         {d.from && <div style={{ marginLeft: 24, padding: "4px 14px", border: `2px solid ${INK}`, fontSize: 24, fontWeight: 600, color: INK }}>{d.from}</div>}
       </div>
-      <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", marginTop: 22 }}>
+      <div style={{ display: "flex", marginTop: 22, fontSize: 26, color: INK_2 }}>{MAIN_SCORE}</div>
+      <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", marginTop: 4 }}>
         <div style={{ display: "flex", alignItems: "flex-end" }}>
           <div style={{ fontFamily: "Serif", fontSize: 132, lineHeight: 1, letterSpacing: -4 }}>{d.value}</div>
           <div style={{ marginLeft: 14, marginBottom: 14, fontSize: 36, color: INK_2 }}>/ 100</div>
@@ -89,5 +91,5 @@ export const docCard = (d: DocCard) =>
         <div style={{ width: `${d.value}%`, height: 16, background: INK }} />
       </div>
     </div>,
-    d.check,
+    [d.place, d.check].filter(Boolean).join(" ") || null,
   );

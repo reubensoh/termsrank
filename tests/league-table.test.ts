@@ -53,7 +53,7 @@ const html = await page();
 describe("the league table", () => {
   it("tells screen readers how it is ranked", () => {
     expect(html).toContain(`<caption class="sr">${TABLE_CAPTION}</caption>`);
-    expect(html).toMatch(/<th class="sc"[^>]*aria-sort="descending"[^>]*><a class="sort" href="\/\?order=asc">Score <span aria-hidden="true">▼<\/span><\/a><\/th>/);
+    expect(html).toMatch(/<th class="sc"[^>]*aria-sort="descending"[^>]*><a class="sort" href="\/\?order=asc">Protection <span aria-hidden="true">▼<\/span><\/a><\/th>/);
   });
 
   it("labels each bar with its own score", () => {
@@ -101,7 +101,7 @@ describe("the leagues on the home page", () => {
     const low = await page({ order: "asc" });
     expect(low).toContain('<caption class="sr">Ranked by score, lowest first.</caption>');
     expect(low).toContain('aria-sort="ascending"');
-    expect(low).toMatch(/<a class="sort" href="\/">Score <span aria-hidden="true">▲<\/span><\/a>/);
+    expect(low).toMatch(/<a class="sort" href="\/">Protection <span aria-hidden="true">▲<\/span><\/a>/);
     expect(low).toMatch(/<tbody><tr><td class="rank num">25<\/td>/);
   });
 
@@ -196,8 +196,9 @@ describe("the leagues on the home page", () => {
 describe("the signed table lines", () => {
   it("keep their words exactly", () => {
     expect(TABLE_CAPTION).toBe("Ranked by score, highest first.");
-    expect(barLabel(62.5)).toBe("Score 62.5 out of 100.");
-    expect(barLabel(70)).toBe("Score 70.0 out of 100.");
+    // Pins moved 28 Dec 2026: one name for the score, "Protection" (the PO, on the CMO's pick).
+    expect(barLabel(62.5)).toBe("Protection score 62.5 out of 100.");
+    expect(barLabel(70)).toBe("Protection score 70.0 out of 100.");
   });
 
   it("stay short, with no dashes", () => {
