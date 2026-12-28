@@ -45,17 +45,17 @@ export default async function Page() {
             <tbody>
               {shown.map((d) => (
                 <tr key={d.id}>
-                  <td>
+                  <td data-label={NOT_READ.cols.site}>
                     <a href={d.url} target="_blank" rel="noopener nofollow">
                       {siteOf(d.url)}
                     </a>
                   </td>
-                  <td>{kindWords(d.doc_type)}</td>
-                  <td>
+                  <td data-label={NOT_READ.cols.document}>{kindWords(d.doc_type)}</td>
+                  <td data-label={NOT_READ.cols.reason}>
                     {d.refusal_reason === "robots_all" && d.refusal_others ? NOT_READ.others(d.refusal_others) : NOT_READ.reasons[d.refusal_reason as NotReadReason]}
                     <small title={d.refusal_rule ?? undefined}>{d.refusal_rule}</small>
                   </td>
-                  <td>
+                  <td data-label={NOT_READ.cols.checked}>
                     {NOT_READ.checked(month(d.refusal_checked_at!))}
                     {!reservesText(d) && (
                       <small>
