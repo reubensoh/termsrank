@@ -69,8 +69,8 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
 div.problem > p { margin: 0 0 4px; }
 div.problem > p:last-child { margin-bottom: 0; }
 .waiting > p { margin: 12px auto; max-width: 620px; }
-/* The address under a failed reading's title, as its caption; the paragraph below it has room (29 Dec 2026). */
-.waiting > p.caption { margin: 2px auto 16px; overflow-wrap: anywhere; }
+/* The address under a failed reading's title, as its caption, with room above and below (Grace, 29 Dec 2026). */
+.waiting > p.caption { margin: 18px auto 32px; overflow-wrap: anywhere; }
 .waiting > .problem, .waiting > p.back { margin-top: 20px; }
 
 .sec { margin-top: 48px; }
@@ -217,7 +217,11 @@ hr.reading-rule { border: 0; border-top: 2px solid var(--ink); margin: 0; }
 .form h1 { font-size: 32px; margin-bottom: 18px; }
 .form .sub { font-size: 20px; margin-bottom: 4px; }
 .form label { display: block; font-size: 13px; color: var(--ink-3); margin: 14px 0 4px; }
-.paste { max-width: 640px; margin: 40px auto 0; text-align: left; }
+.paste { max-width: 640px; margin: 48px auto 0; text-align: left; }
+/* Room between the paste section's heading, its paragraph and the box (Grace, 29 Dec 2026). */
+.paste h2 { margin-bottom: 14px; }
+.paste > h2 + p { margin: 0 0 20px; }
+.paste textarea + p { margin-top: 16px; }
 /* Admins only: why the system held a document, on its own page, with the way to show it (26 Dec 2026). */
 .admin-held { margin: 18px 0 0; padding: 14px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
 .admin-held q { display: block; margin: 6px 0 12px; color: var(--ink-2); font-size: 15px; }
