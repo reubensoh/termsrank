@@ -710,7 +710,9 @@ export const SUB_DOCS = {
 // Signed by the PO, 22 Dec 2026: the home page's list of the documents read most in the last seven days, under
 // Recently read. Called Trending, as other spans (a day, a month) may come later.
 // Signed by the PO, 28 Dec 2026 (the site walkthrough, the CMO's pass): was "Trending". The list covers seven days.
-export const MOST_READ = "Most read this week";
+// Signed by the PO, 28 Dec 2026, later (the mobile feedback): "Trending" again, as shares may count too. A section
+// heading only, never a tag on a row (the CMO).
+export const MOST_READ = "Trending";
 
 // Signed by the PO, 22 Dec 2026. A link to a page that is not terms or a privacy policy.
 export const FIND_TERMS = {
@@ -811,6 +813,9 @@ export const ADMIN_NUMBERS = {
 
 // Signed by the PO (25 Dec 2026): the masthead link to the mission page.
 export const MISSION_NAV = "Mission";
+
+// Signed by the PO, 28 Dec 2026 (the CMO's pick): the button that opens the masthead links on a phone.
+export const MENU = "Menu";
 
 // Signed by the PO (25 Dec 2026): reading twice. The unsteady line is
 // 14 words, split in two to keep the 10 word rule; the words are unchanged.
@@ -968,6 +973,4 @@ export const AFTER_LINK = {
     ],
     own: "You can see it because you added it. Thank you.",
   },
-  // A link we already held, opened from the search box.
-  seen: "We've already read this one, so it's free.",
 } as const;

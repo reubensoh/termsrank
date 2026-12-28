@@ -8,6 +8,7 @@ import { siteUrl } from "@/lib/site-url";
 import { getViewer } from "@/lib/supabase/server";
 import { LogoMark } from "./_ui/logo-mark";
 import { NavLink } from "./_ui/nav-link";
+import { Menu } from "./_ui/menu";
 import { PendingButton } from "./_ui/pending-button";
 import { signOut } from "./sign-in/actions";
 import "./globals.css";
@@ -35,7 +36,7 @@ export default async function Layout({ children }: LayoutProps<"/">) {
               <LogoMark size={30} />
               <span>TermsRank</span>
             </Link>
-            <nav>
+            <Menu>
               <NavLink href="/mission">{MISSION_NAV}</NavLink>
               <NavLink href="/method">How we score</NavLink>
               {viewer?.isAdmin && <NavLink href="/admin">Admin</NavLink>}
@@ -51,7 +52,7 @@ export default async function Layout({ children }: LayoutProps<"/">) {
               ) : (
                 <NavLink href="/sign-in">Sign in</NavLink>
               )}
-            </nav>
+            </Menu>
           </div>
         </header>
         <main className="wrap">{children}</main>

@@ -230,11 +230,11 @@ describe("the words after a failed link", () => {
     expect(await open({ ...failed, site_refused: true, error: "The site refused our reader." })).not.toContain("paste the text yourself");
   });
 
-  it("say no reading was used when the search box opens a link we held", async () => {
+  it("say nothing about cost when the search box opens a link we held (the PO, 28 Dec 2026)", async () => {
     Object.assign(current, { doc: reading("ct1", "terms", "consumer"), viewer: null });
     const html = renderToStaticMarkup(await Page({ params: Promise.resolve({ slug: "x" }), searchParams: Promise.resolve({ seen: "1" }) } as never));
-    expect(html).toContain("We&#x27;ve already read this one, so it&#x27;s free.");
-    expect(await open(reading("ct1", "terms", "consumer"))).not.toContain("no reading was used");
+    expect(html).not.toContain("already read this one");
+    expect(html).not.toContain("so it&#x27;s free");
   });
 });
 

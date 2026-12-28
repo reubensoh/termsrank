@@ -64,7 +64,7 @@ describe("most read this week (22 Dec 2026)", () => {
     ];
     const html = await page();
     const at = html.indexOf(`<h2>${MOST_READ}</h2>`);
-    expect(MOST_READ).toBe("Most read this week");
+    expect(MOST_READ).toBe("Trending");
     expect(at).toBeGreaterThan(html.indexOf(`<h2>${RECENTLY_READ}</h2>`));
     expect(html.indexOf('<table class="board')).toBeGreaterThan(-1);
     expect(at).toBeGreaterThan(html.indexOf('<table class="board'));
