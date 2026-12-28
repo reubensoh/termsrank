@@ -20,7 +20,7 @@ import { PendingButton } from "@/app/_ui/pending-button";
 import { OpenAll } from "@/app/_ui/open-all";
 import { LineMark } from "@/app/_ui/linemark";
 import { industryOf, isMain, kindWords, leagueOf, loadLeague, medianFrom, medianOf, MIN_FOR_MEDIAN, ordinal } from "@/lib/league";
-import { domainOf, shortUrl } from "@/lib/show-url";
+import { domainOf, shortUrl, sourceHref } from "@/lib/show-url";
 import { applies, labelWords, notCovered, PASTE_TRIES, POINTS, score, VALUE, type DocType, type Label } from "@/lib/questions";
 import { sourceOf, versionsOf } from "@/lib/replaces";
 import { CARD, CARD_COLUMNS, shareOf } from "@/lib/share";
@@ -139,7 +139,7 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
   const { older, newer } = versionsOf(doc, all);
   const upcoming = isUpcoming(doc);
   const replaced = !!newer && !isUpcoming(newer);
-  const source = sourceOf(doc, all);
+  const source = sourceHref(sourceOf(doc, all));
   const otherDoc = otherReading(doc, current);
   const key = leagueOf({ service_kind: doc.service_kind ?? null, doc_type: type });
   const league = leagues[key];
@@ -492,10 +492,10 @@ async function subPage(d: Record<string, unknown>, own?: "addOn" | "publicBody")
       <header className="doc-head">
         <h1>{company}</h1>
         <p className="kind">
-          <a href={url} rel="noopener nofollow" target="_blank">
+          <a href={sourceHref(url)} rel="noopener nofollow" target="_blank">
             {(d.title as string | null) || kindWords(type)}
           </a>
-          {domainOf(url) && <span className="site"> · {domainOf(url)}</span>}
+          {domainOf(sourceHref(url)) && <span className="site"> · {domainOf(sourceHref(url))}</span>}
         </p>
         {!own && (
           <p className="dates sub-line">

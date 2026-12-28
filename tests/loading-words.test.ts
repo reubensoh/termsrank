@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { AFTER_LINK } from "@/lib/copy";
-import { domainOf, shortUrl } from "@/lib/show-url";
+import { domainOf, shortUrl, sourceHref } from "@/lib/show-url";
 
 const page = readFileSync("app/d/[slug]/page.tsx", "utf8");
 
@@ -34,6 +34,13 @@ describe("the reading's title links the page we read (the PO, 28 Dec 2026)", () 
 
   it("keeps the reading date beside the link on a replaced version", () => {
     expect(page).toContain("{replaced && <span className=\"site\"> · Read on {readOn}</span>}");
+  });
+
+  it("cleans the address it links, so a link found on a home page carries no tracking", () => {
+    expect(sourceHref("https://www.calm.com/terms?utm_source=footer#top")).toBe("https://www.calm.com/terms");
+    expect(sourceHref("not a url")).toBe("not a url");
+    expect(page).toContain("const source = sourceHref(sourceOf(doc, all));");
+    expect(page).toContain("<a href={sourceHref(url)}");
   });
 
   it("links only to the document itself, with no referrer trail kept", () => {
