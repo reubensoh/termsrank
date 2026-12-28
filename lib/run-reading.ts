@@ -19,6 +19,7 @@ import { addressKey, findByAddress, findSameText, textHash } from "./repeats";
 import { drawRow, keepDraw, tokens, type Usage } from "./draws";
 import { settle, splits } from "./settle";
 import { addToWaiting, anyWaiting, spendLimitReached } from "./wait-list";
+import { keepArchiveCopy } from "./archive-copy";
 
 async function logReading(db: ReturnType<typeof serverClient>, documentId: string, why: "first" | "again" | "change", usage: Usage) {
   try {
@@ -184,6 +185,8 @@ export async function runReading(
       .eq("id", documentId);
     // Where the document applies and who provides the service, found from the same text. A failure here is no failed reading.
     await findFacts(documentId, url, page.text, { answer: facts ?? undefined }).catch((e) => console.error("facts failed", url, e));
+    // An independent copy of the page we fetched, never of pasted text (the PO, 29 Dec 2026). It never fails the reading.
+    if (!pasted) await keepArchiveCopy(db, documentId, page.url || url, textHash(page.text));
   } catch (e) {
     // A home page: its terms and privacy policy are read instead, for the reading already used.
     if (e instanceof HomePage && !opts.again && !opts.followed) {
