@@ -873,10 +873,10 @@ const LEAGUE_LONG = {
 export const industryEmpty = (key: keyof typeof LEAGUE_LONG) => `We show an industry once three of its ${LEAGUE_LONG[key][1]} are ranked.`;
 export const rankedLine = (ordinalPlace: string, count: number, key: keyof typeof LEAGUE_LONG) => `${ordinalPlace} of ${count} ${LEAGUE_LONG[key][0]}.`;
 export const pointsHeading = (points: number) => `Scored on ${points} of 8 points`;
-// PENDING the PO's signature (28 Dec 2026, the CMO's pass): over the points of a document that shows no number, which was
+// Signed by the PO, 28 Dec 2026 (the CMO's pass): over the points of a document that shows no number, which was
 // "Scored on {n} of 8 points" though nothing was scored.
 export const answersHeading = (points: number) => `${points} of 8 points found`;
-// PENDING the PO's signature (28 Dec 2026, the CMO's pass): on a card with no number.
+// Signed by the PO, 28 Dec 2026 (the CMO's pass): on a card with no number.
 export const CARD_TOO_FEW = "Not enough found to rank.";
 // Signed by the PO (26 Dec 2026), the art director's words: both medians on the score panel. The median is the
 // document's own industry inside its table, shown only from 5 documents.

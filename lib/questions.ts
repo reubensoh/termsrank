@@ -28,7 +28,7 @@ export function labelWords(label: Label, n: number) {
   return WORDS[label];
 }
 
-// PENDING the PO's signature (28 Dec 2026): a point this kind of document rarely answers now shows "We didn't
+// Signed by the PO, 28 Dec 2026: a point this kind of document rarely answers now shows "We didn't
 // find it" like any other, and this hint sits under its finding. Was, in the label's place: "Usually in the privacy
 // policy, not the terms." and "Usually in the terms, not the privacy policy."
 export const notCovered = (type: DocType) => (type === "terms" ? "Privacy policies usually cover this." : "Terms of service usually cover this.");
