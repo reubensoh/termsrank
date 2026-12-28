@@ -20,6 +20,7 @@ import { drawRow, keepDraw, tokens, type Usage } from "./draws";
 import { settle, splits } from "./settle";
 import { addToWaiting, anyWaiting, spendLimitReached } from "./wait-list";
 import { inBackground, keepArchiveCopy } from "./archive-copy";
+import { pingSearch } from "./indexnow";
 
 async function logReading(db: ReturnType<typeof serverClient>, documentId: string, why: "first" | "again" | "change", usage: Usage) {
   try {
@@ -192,6 +193,8 @@ export async function runReading(
       const archive = { at: page.url || url, hash: textHash(page.text), publicBound: !awaiting && industry !== "Held" };
       await inBackground(() => keepArchiveCopy(db, documentId, archive.at, archive.hash, { publicBound: archive.publicBound }));
     }
+    // A new or changed reading may be a new or changed public page: search engines hear of it (IndexNow).
+    await pingSearch();
   } catch (e) {
     // A home page: its terms and privacy policy are read instead, for the reading already used.
     if (e instanceof HomePage && !opts.again && !opts.followed) {

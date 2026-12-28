@@ -37,6 +37,7 @@ import { getViewer, serverClient } from "@/lib/supabase/server";
 import { slugFor } from "@/lib/slug";
 import { checkPaste } from "@/lib/paste-check";
 import { noticeIfLive } from "@/lib/live-email";
+import { pingSearch } from "@/lib/indexnow";
 import { accountByEmail, noticeMoreReadings } from "@/lib/more-readings-email";
 import { reservesText } from "@/lib/not-read";
 
@@ -240,6 +241,7 @@ export async function publishDoc(form: FormData) {
     .eq("read_at", String(form.get("read_at")))
     .select("id");
   if (!error && data?.length) after(() => noticeIfLive(db, String(form.get("id"))));
+  if (!error && data?.length) await pingSearch();
   redirect(error ? "/admin?problem=save" : data?.length ? "/admin" : "/admin?problem=changed");
 }
 
@@ -278,6 +280,7 @@ export async function comparePasted(form: FormData) {
     .eq("read_at", readAt)
     .select("id");
   if (!error && data?.length) after(() => noticeIfLive(db, id));
+  if (!error && data?.length) await pingSearch();
   redirect(error ? back("problem=save") : data?.length ? `/admin?compared=1&${counts}` : back("problem=changed"));
 }
 
@@ -446,6 +449,7 @@ export async function setFacts(form: FormData) {
   }
   if (!Object.keys(change).length) redirect("/admin");
   const { error } = await db.from("documents").update(change).eq("id", String(form.get("id")));
+  if (!error) await pingSearch();
   redirect(error ? "/admin?problem=save" : "/admin");
 }
 
@@ -454,6 +458,7 @@ export async function removeDoc(form: FormData) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
   await serverClient().from("documents").delete().eq("id", String(form.get("id")));
+  await pingSearch();
   redirect("/admin");
 }
 
@@ -472,6 +477,7 @@ export async function setIndustry(form: FormData) {
   const { error } = await db.from("documents").update({ industry, industry_by: "person", ...released }).eq("id", id);
   if (error) redirect("/admin?problem=save");
   after(() => noticeIfLive(db, id));
+  await pingSearch();
   // From a document's own page, back to that page (26 Dec 2026).
   const page = safeNext(String(form.get("back") ?? ""));
   redirect(page?.startsWith("/d/") ? page : "/admin");
@@ -524,6 +530,7 @@ export async function showAnyway(form: FormData) {
   const { error } = await db.from("documents").update({ ...back, held_from: null, kind_by: "person" }).eq("id", id);
   if (error) redirect("/admin?problem=save");
   after(() => noticeIfLive(db, id));
+  await pingSearch();
   // From a document's own page, back to that page (26 Dec 2026).
   const page = safeNext(String(form.get("back") ?? ""));
   redirect(page?.startsWith("/d/") ? page : "/admin");

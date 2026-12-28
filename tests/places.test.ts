@@ -153,12 +153,12 @@ describe("the nightly job keeps the places", () => {
 
   it("records them even while readings are off", async () => {
     state.docs = [doc("alpha", 6)];
-    expect(await run()).toEqual({ off: true, places: { public: 1, all: 1 }, notRead: 0, regions: 0, orphans: 0 });
+    expect(await run()).toEqual({ off: true, places: { public: 1, all: 1 }, notRead: 0, regions: 0, orphans: 0, indexNow: { off: true } });
     expect(state.calls.map(([name]) => name)).toEqual(["record_places"]);
   });
 
   it("goes on with the rest of the night when the places fail", async () => {
     state.saveError = { message: "made up" };
-    expect(await run()).toEqual({ off: true, places: null, notRead: 0, regions: 0, orphans: 0 });
+    expect(await run()).toEqual({ off: true, places: null, notRead: 0, regions: 0, orphans: 0, indexNow: { off: true } });
   });
 });
