@@ -34,8 +34,9 @@ export const privacyNotice = (f: LegalFacts): Section[] => [
       `You do not need an account to read ${SITE}.`,
       "Our host keeps standard request logs, such as IP addresses.",
       `We can see them for up to ${f.hostLogs}.`,
-      // Signed by the PO, 20 Dec 2026.
-      "We count how often each page is viewed. We do not record who viewed it.",
+      // PENDING the PO's signature (28 Dec 2026): shares are counted too, in the same release as the counting. Was
+      // "We count how often each page is viewed. We do not record who viewed it." (signed by the PO, 20 Dec 2026).
+      "We count how often each page is viewed and shared. We do not record who did either.",
     ],
   },
   {

@@ -45,6 +45,6 @@ describe("counting a view", () => {
   it("is told in the privacy notice", () => {
     const facts = { company: "x", hostLogs: "x", keepEmails: "x", keepAccounts: "x", keepCopies: "x" } as never;
     const lines = privacyNotice(facts).flatMap((s) => s.lines);
-    expect(lines).toContain("We count how often each page is viewed. We do not record who viewed it.");
+    expect(lines).toContain("We count how often each page is viewed and shared. We do not record who did either.");
   });
 });
