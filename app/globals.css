@@ -711,3 +711,7 @@ body > main { flex: 1 0 auto; width: 100%; box-sizing: border-box; }
 .skip:focus { left: 16px; }
 /* What a site sent us, folded away on /not-read. */
 .not-read-list details.sent summary { cursor: pointer; font-size: 13px; color: var(--ink-2); margin-top: 4px; }
+/* Carousel arrows: a mouse only; touch scrolls the row itself (the site walkthrough, 28 Dec 2026). */
+.carousel-turn { display: none; margin: 8px 0 0; text-align: right; }
+.carousel-turn button { background: none; border: 0; cursor: pointer; font: inherit; }
+@media (hover: hover) and (pointer: fine) { .carousel-turn { display: block; } }
