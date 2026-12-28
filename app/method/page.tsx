@@ -1,6 +1,7 @@
 import { EXPECTED, labelWords, MIN_TO_RANK, POINTS, VALUE, type Label } from "@/lib/questions";
 import { CLARITY_CURVES, CLARITY_WEIGHTS, WORDS_PER_MINUTE } from "@/lib/clarity";
 import { kindWords } from "@/lib/league";
+import { ARCHIVE_ON } from "@/lib/archive-copy";
 import {
   CLARITY_METHOD_AVERAGE,
   CLARITY_METHOD_CURVE,
@@ -11,6 +12,7 @@ import {
   EQUAL_SCORES,
   HEADINGS_FOUND,
   METHOD_AI,
+  METHOD_KEEP,
   METHOD_BUSINESS,
   METHOD_CHECK,
   METHOD_ENDS,
@@ -159,6 +161,8 @@ export default function Page() {
           {METHOD_CHECK.map((line) => (
             <p key={line}>{line}</p>
           ))}
+          <p>{METHOD_KEEP[0]}</p>
+          {ARCHIVE_ON && <p>{METHOD_KEEP[1]}</p>}
           <p>We obey robots.txt.</p>
           <p>A reading is not legal advice.</p>
           <p>

@@ -185,8 +185,9 @@ export async function runReading(
       .eq("id", documentId);
     // Where the document applies and who provides the service, found from the same text. A failure here is no failed reading.
     await findFacts(documentId, url, page.text, { answer: facts ?? undefined }).catch((e) => console.error("facts failed", url, e));
-    // An independent copy of the page we fetched, never of pasted text (the PO, 29 Dec 2026). It never fails the reading.
-    if (!pasted) await keepArchiveCopy(db, documentId, page.url || url, textHash(page.text));
+    // An independent copy of the page we fetched, never of pasted text, and only for a reading bound to be public (the
+    // PO, 29 Dec 2026, cleared with conditions). It never fails the reading.
+    if (!pasted) await keepArchiveCopy(db, documentId, page.url || url, textHash(page.text), { publicBound: !awaiting && industry !== "Held" });
   } catch (e) {
     // A home page: its terms and privacy policy are read instead, for the reading already used.
     if (e instanceof HomePage && !opts.again && !opts.followed) {

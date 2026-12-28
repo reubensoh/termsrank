@@ -134,7 +134,8 @@ export async function robotsAllows(url: URL, a: Attempt = attempt()) {
 // A refusal with no rule (a server error, too many requests, no answer) has no line: the site published no rule.
 // "others" counts the readers the file names and lets read the page, when a rule for every reader keeps ours out.
 export type RobotsRule = { allowed: boolean; for: "ours" | "all" | null; line: string | null; others?: number };
-export async function robotsRule(url: URL, a: Attempt = attempt()): Promise<RobotsRule> {
+// "bot" is the reader the rule is asked for: ours by default, or the Archive's own (29 Dec 2026).
+export async function robotsRule(url: URL, a: Attempt = attempt(), bot: string = BOT): Promise<RobotsRule> {
   let text = "";
   try {
     const res = await siteFile(url, "/robots.txt", a);
@@ -166,7 +167,7 @@ export async function robotsRule(url: URL, a: Attempt = attempt()): Promise<Robo
     }
   }
   // A file may name the same robot twice. The standard says those rules count together.
-  const named = groups.filter((g) => g.agents.includes(BOT.toLowerCase()));
+  const named = groups.filter((g) => g.agents.includes(bot.toLowerCase()));
   const rules = (named.length ? named : groups.filter((g) => g.agents.includes("*"))).flatMap((g) => g.rules);
   const path = url.pathname + url.search;
   const decide = (list: { allow: boolean; path: string }[]) => {
@@ -178,7 +179,7 @@ export async function robotsRule(url: URL, a: Attempt = attempt()): Promise<Robo
   };
   const best = decide(rules);
   if (!best) return { allowed: true, for: null, line: null };
-  const agent = named.length ? BOT : "*";
+  const agent = named.length ? bot : "*";
   const line = `User-agent: ${agent} / ${best.allow ? "Allow" : "Disallow"}: ${best.path}`;
   if (named.length || best.allow) return { allowed: best.allow, for: named.length ? "ours" : "all", line };
   // The readers this file names and lets read the page, each counted once, with all its rules together.

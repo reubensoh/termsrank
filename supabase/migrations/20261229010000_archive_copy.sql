@@ -8,6 +8,8 @@ alter table public.documents add column if not exists archive_url text;
 alter table public.documents add column if not exists archived_at timestamptz;
 -- The fingerprint of the text the copy was taken for, so reading the same text again asks for no new copy.
 alter table public.documents add column if not exists archived_hash text;
+-- 'saved' or 'failed', for the last time we asked. They are deleted with the version, by the deletion job.
+alter table public.documents add column if not exists archive_status text check (archive_status in ('saved', 'failed'));
 
 do $$
 begin

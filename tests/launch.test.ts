@@ -340,7 +340,7 @@ describe("our own privacy notice and terms", () => {
       "Other changes apply when we post them.",
       "The date at the top shows the latest change.",
     ]);
-    expect(LEGAL_FACTS.signed).toBe("28 December 2026");
+    expect(LEGAL_FACTS.signed).toBe("29 December 2026"); // moved with the terms line, 29 Dec 2026
   });
 
   it("never carry a blank or a drafting note once filled", () => {
