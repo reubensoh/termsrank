@@ -65,10 +65,11 @@ export const SIGNUP = {
 export const WELCOME_EMAIL = {
   subject: "One click away from joining TermsRank",
   preview: "Welcome to TermsRank! Confirm your email, then sign in to get started.",
-  // Heading, second body line and footer signed by the PO, 28 Dec 2026: reading terms is for them, not work for us,
-  // and a button is not a "link" to most people. The closing line is gone.
+  // Heading and footer signed by the PO, 28 Dec 2026: reading terms is for them, not work for us,
+  // and a button is not a "link" to most people. The closing line is gone. Second body line signed by the PO, 28 Dec
+  // 2026, later.
   heading: "Welcome to TermsRank",
-  body: ["Press the button below to confirm your email address.", "Then sign in, and see what you're really agreeing to."],
+  body: ["Press the button below to confirm your email address.", "Then sign in and see how the terms you've agreed to rank."],
   button: "Confirm my email",
   notYou: "Didn't sign up? You can ignore this message. Your account won't open without your confirmation.",
 } as const;
