@@ -74,7 +74,7 @@ describe("the independent copy of a page we read (29 Dec 2026, cleared with cond
     await expect(keepArchiveCopy(db, "d", "https://shop.test/terms", "hash-a", { publicBound: true, get: busy, robots: open, on: true })).resolves.toBeUndefined();
     expect(n).toBe(2);
     expect(updates).toEqual([{ archived_at: expect.any(String), archive_status: "failed" }]);
-    // Each refusal logs only its status code and the address sent (counsel, 29 Dec 2026).
+    // Each refusal logs only its status code and the address sent (29 Dec 2026).
     expect(logged).toEqual([["archive copy refused", "https://shop.test/terms", 429], ["archive copy refused", "https://shop.test/terms", 429]]);
     const broken = (async () => { throw new Error("no answer"); }) as unknown as typeof fetch;
     await expect(keepArchiveCopy(fakeDb(null).db, "d", "https://shop.test/terms", "hash-a", { publicBound: true, get: broken, robots: open, on: true })).resolves.toBeUndefined();
@@ -121,7 +121,7 @@ describe("the copy runs after the reading's reply (29 Dec 2026)", () => {
 describe("the dated record in our words (29 Dec 2026)", () => {
   it("is in the terms, and on the method page with the Archive line while the copy is on", async () => {
     const { LEGAL_FACTS } = await import("@/lib/legal");
-    expect(readFileSync("lib/legal.ts", "utf8")).toContain('"A company can change its document after we read it.",\n      // Signed by the PO, 29 Dec 2026 (counsel\'s wording): the dated record, stated in advance.\n      "A reading covers the text as it was that day.",');
+    expect(readFileSync("lib/legal.ts", "utf8")).toContain('"A company can change its document after we read it.",\n      // Signed by the PO, 29 Dec 2026: the dated record, stated in advance.\n      "A reading covers the text as it was that day.",');
     expect(LEGAL_FACTS.signed).toBe("29 December 2026");
     const method = readFileSync("app/method/page.tsx", "utf8");
     expect(method).toContain("<p>{METHOD_KEEP[0]}</p>\n          {ARCHIVE_ON && <p>{METHOD_KEEP[1]}</p>}");

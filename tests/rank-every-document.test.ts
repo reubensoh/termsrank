@@ -94,7 +94,7 @@ describe("ranking every document (28 Dec 2026)", () => {
     expect(page).not.toMatch(/<Named(By)? /);
   });
 
-  // Legal's two gaps, closed before merge (28 Dec 2026).
+  // Two gaps, closed before merge (28 Dec 2026).
   it("shows no number for a document that is not main and not ranked, anywhere", () => {
     expect(shownScore({ kind: "rules", score: { value: 25, ranked: false } })).toBeNull();
     expect(shownScore({ kind: "add_on", score: { value: 75, ranked: true } })).toBe("75.0");

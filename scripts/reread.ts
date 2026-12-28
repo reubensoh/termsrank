@@ -23,7 +23,7 @@ async function main() {
   const { data, error } = await db.from("documents").select("id, url, company, doc_type, prompt_version, dispute_hold, checked_at, points(n, label, finding)").eq("status", "done").order("company");
   if (error || !data) throw error ?? new Error("No documents.");
   const rows = (data as Row[]).filter((d) => (process.argv.includes("--clipped") ? clipped(d) : d.prompt_version !== PROMPT_VERSION));
-  // A document under dispute is never read again while the dispute is open (legal, 28 Dec 2026).
+  // A document under dispute is never read again while the dispute is open (28 Dec 2026).
   for (const d of rows.filter((d) => d.dispute_hold)) console.log("skipped, dispute open:", d.company, d.url);
   const todo = rows.filter((d) => !leftOut(d.url) && !d.dispute_hold);
   for (const d of rows.filter((d) => leftOut(d.url))) console.log("left out:", d.company, d.url);
@@ -49,9 +49,9 @@ async function main() {
     const pts = (now?.points ?? []) as { n: number; label: Label; raised_by_rule: boolean }[];
     const p7 = pts.find((p) => p.n === 7);
     console.log(`${d.company}: ${was} -> ${score(now!.doc_type as DocType, pts).value}; point 7 ${seven} -> ${p7?.label ?? "X"}${p7?.raised_by_rule ? " (set by the recourse rule: check by eye)" : ""}`);
-    // Every mark that moved, so a person can look at any that newly goes against the company (legal, 28 Dec 2026).
+    // Every mark that moved, so a person can look at any that newly goes against the company (28 Dec 2026).
     for (const p of pts) if ((before.get(p.n) ?? "X") !== p.label) console.log(`  point ${p.n}: ${before.get(p.n) ?? "X"} -> ${p.label}${p.label === "R" ? " (moved to R: check by eye)" : ""}`);
-    // Our own reader's maker gets the provider check on every label (legal, 28 Dec 2026).
+    // Our own reader's maker gets the provider check on every label (28 Dec 2026).
     if (/(^|\.)(anthropic\.com|claude\.ai|claude\.com)$/.test(new URL(d.url).hostname)) console.log("  an Anthropic document: run the provider check on every label");
     if (d.checked_at) console.log(`  check cleared (was checked ${d.checked_at.slice(0, 10)}): check again first`);
   }

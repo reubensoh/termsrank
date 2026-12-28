@@ -16,7 +16,7 @@ describe("full findings", () => {
   });
 });
 
-describe("the clipped re-read's log (legal, 28 Dec 2026)", () => {
+describe("the clipped re-read's log (28 Dec 2026)", () => {
   const src = readFileSync("scripts/reread.ts", "utf8");
   it("skips a document under dispute, logs every moved mark, and lists cleared checks", () => {
     expect(src).toContain("const todo = rows.filter((d) => !leftOut(d.url) && !d.dispute_hold);");

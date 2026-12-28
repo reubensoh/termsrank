@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { NOT_READ_HOME } from "@/lib/copy";
 
-// The mobile feedback, 28 Dec 2026, after the legal read.
+// The mobile feedback, 28 Dec 2026.
 describe("the not-read section's words", () => {
   it("says we can't read these pages, with no hint of a way round", () => {
     expect(NOT_READ_HOME.heading).toBe("Pages we can't read");
