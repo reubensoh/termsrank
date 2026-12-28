@@ -8,6 +8,7 @@ export const LEGAL_FACTS = {
   // Signed by the PO, 27 Dec 2026: the scrambled email lines, and the voice sweep (the more readings email, the terms'
   // AI line).
   // Signed by the PO, 28 Dec 2026: deleting an account deletes readings only its owner can see.
+  // Signed by the PO, 28 Dec 2026: views and shares are counted, never who did either.
   signed: "28 December 2026", // the latest change. Move it with every change to the words
   company: "Regal Pines Pte. Ltd., UEN 202603364D, Paya Lebar Square, 60 Paya Lebar Road, #06-028, Singapore 409051.",
   hostLogs: "one day", // Vercel Pro without Observability Plus, read in its docs on 17 Dec 2026
@@ -34,7 +35,7 @@ export const privacyNotice = (f: LegalFacts): Section[] => [
       `You do not need an account to read ${SITE}.`,
       "Our host keeps standard request logs, such as IP addresses.",
       `We can see them for up to ${f.hostLogs}.`,
-      // PENDING the PO's signature (28 Dec 2026): shares are counted too, in the same release as the counting. Was
+      // Signed by the PO, 28 Dec 2026: shares are counted too, in the same release as the counting. Was
       // "We count how often each page is viewed. We do not record who viewed it." (signed by the PO, 20 Dec 2026).
       "We count how often each page is viewed and shared. We do not record who did either.",
     ],
