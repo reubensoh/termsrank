@@ -832,6 +832,8 @@ export const MISSION_NAV = "Mission";
 
 // Signed by the PO, 28 Dec 2026 (the CMO's pick): the button that opens the masthead links on a phone.
 export const MENU = "Menu";
+// PENDING the PO's signature (29 Dec 2026): the same button once the links are open, so it says what a tap does next.
+export const MENU_CLOSE = "Close";
 
 // Signed by the PO (25 Dec 2026): reading twice. The unsteady line is
 // 14 words, split in two to keep the 10 word rule; the words are unchanged.

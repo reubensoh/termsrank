@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { MENU } from "@/lib/copy";
+import { MENU, MENU_CLOSE } from "@/lib/copy";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 const { Menu } = await import("@/app/_ui/menu");
@@ -27,5 +27,27 @@ describe("the masthead menu", () => {
     const css = readFileSync("app/globals.css", "utf8");
     expect(css).toContain(".menu-button { display: none;");
     expect(css).toMatch(/@media \(max-width: 820px\) \{[^}]*\.mast \.wrap[^]*\.menu-button \{ display: inline-block; \}[^]*\.mast nav\.open \{ display: flex; \}/);
+  });
+
+  it("says Close once open, and closes on a tap outside it (29 Dec 2026)", () => {
+    expect(MENU_CLOSE).toBe("Close");
+    const src = readFileSync("app/_ui/menu.tsx", "utf8");
+    expect(src).toContain("{open ? MENU_CLOSE : MENU}");
+    expect(src).toContain('document.addEventListener("pointerdown", away);');
+    expect(src).toContain('document.removeEventListener("pointerdown", away);');
+  });
+
+  it("keeps the button's word on the page's edge and its focus ring on the screen (29 Dec 2026)", () => {
+    const css = readFileSync("app/globals.css", "utf8");
+    const button = css.match(/\.menu-button \{ display: none;[^}]*\}/)?.[0] ?? "";
+    expect(button).toContain("padding: 12px;");
+    expect(button).toContain("margin-right: -12px;");
+    expect(css).toContain(".menu-button:focus-visible { outline-offset: -4px; }");
+  });
+
+  it("gives Your account a full row in the open menu, like every other link (29 Dec 2026)", () => {
+    const css = readFileSync("app/globals.css", "utf8");
+    const phone = css.slice(css.indexOf(".menu-button { display: inline-block; }"));
+    expect(phone.slice(0, phone.indexOf("\n}\n"))).toContain(".mast nav .who-am-i { max-width: none; color: var(--ink-2); }");
   });
 });

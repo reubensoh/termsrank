@@ -734,7 +734,10 @@ body > main { flex: 1 0 auto; width: 100%; box-sizing: border-box; }
 
 /* The masthead links behind "Menu" on a phone or narrow window (the PO, 28 Dec 2026). Opened, they drop under the
    header as one column, each a full-width row with a hairline between. */
-.menu-button { display: none; background: none; border: 0; font: inherit; font-size: 15px; font-weight: 500; color: var(--ink); cursor: pointer; padding: 12px 0 12px 12px; min-height: 44px; }
+/* The button's tap area runs 12px past the word on each side, and its right edge sits back by the same, so the word
+   lines up with the page's right edge and the focus ring stays inside the screen (29 Dec 2026). */
+.menu-button { display: none; background: none; border: 0; font: inherit; font-size: 15px; font-weight: 500; color: var(--ink); cursor: pointer; padding: 12px; margin-right: -12px; min-height: 44px; }
+.menu-button:focus-visible { outline-offset: -4px; }
 @media (max-width: 820px) {
   .mast .wrap { flex-wrap: wrap; }
   .menu-button { display: inline-block; }
@@ -742,6 +745,8 @@ body > main { flex: 1 0 auto; width: 100%; box-sizing: border-box; }
   .mast nav.open { display: flex; }
   .mast nav a, .mast nav .link { padding: 13px 0; border-bottom: 0; border-top: 1px solid var(--rule); text-align: left; font-size: 16px; }
   .mast nav a[aria-current="page"] { color: var(--ink); font-weight: 650; }
+  /* "Your account" is a short, grey label on a wide screen. In the menu it is a row like the rest (29 Dec 2026). */
+  .mast nav .who-am-i { max-width: none; color: var(--ink-2); }
 }
 
 /* By company: each row opens to its documents (the PO, 28 Dec 2026). The summary keeps the row's grid; the documents
