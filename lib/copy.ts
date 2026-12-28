@@ -608,7 +608,8 @@ export const NOT_READ = {
   // PENDING the PO's signature (29 Dec 2026): the column head says "Checked", so the value is the month alone (was
   // "Last checked {month}").
   checked: (month: string) => month,
-  cols: { site: "Site", document: "Document", reason: "Why we don't read it", checked: "Checked" },
+  // PENDING the PO's signature (29 Dec 2026): "can't", as the title says (was "Why we don't read it").
+  cols: { site: "Site", document: "Document", reason: "Why we can't read it", checked: "Checked" },
   empty: "No site keeps us out right now.",
   link: "Pages we can't read",
 } as const;
@@ -843,11 +844,12 @@ export const MENU = "Menu";
 // 14 words, split in two to keep the 10 word rule; the words are unchanged.
 export const UNSTEADY = "Our readings did not agree on this point. It is not scored yet.";
 // Signed by the PO, 28 Dec 2026 (the site walkthrough, the CMO's pass): where the third reading comes from.
-// PENDING the PO's signature (29 Dec 2026): the first two lines name AI once, through METHOD_AI just before them (were
-// "AI reads each document at least twice." and "Where two readings differ, AI reads it a third time.").
+// PENDING the PO's signature (29 Dec 2026): the first two lines name Claude, not AI, which METHOD_AI just before them
+// already names (were "AI reads each document at least twice." and "Where two readings differ, AI reads it a third
+// time."). Claude, not "it": "it" could reach back to Anthropic or to the document (29 Dec 2026).
 export const METHOD_TWICE = [
-  "It reads each one at least twice.",
-  "If two readings differ, it reads a third time.",
+  "Claude reads each one at least twice.",
+  "If two readings differ, Claude reads a third time.",
   "A label shows only where two readings agree.",
   "If all three differ, that point is not scored.",
 ];

@@ -51,7 +51,7 @@ describe("an unsteady point", () => {
     expect(UNSTEADY).toBe("Our readings did not agree on this point. It is not scored yet.");
     expect(labelWords("U", 3)).toBe(UNSTEADY);
     // Pin moved 28 Dec 2026 (the site walkthrough): where the third reading comes from.
-    // Pin moved 29 Dec 2026 (the reviewer, the CMO's pass): AI named once, by METHOD_AI just before these lines.
-    expect(METHOD_TWICE.join(" ")).toBe("It reads each one at least twice. If two readings differ, it reads a third time. A label shows only where two readings agree. If all three differ, that point is not scored.");
+    // Pin moved 29 Dec 2026 (the reviewer, the CMO's pass): AI named once, by METHOD_AI just before these lines; then Claude by name.
+    expect(METHOD_TWICE.join(" ")).toBe("Claude reads each one at least twice. If two readings differ, Claude reads a third time. A label shows only where two readings agree. If all three differ, that point is not scored.");
   });
 });

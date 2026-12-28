@@ -6,6 +6,7 @@ describe("one idea, one set of words", () => {
   it("gives one idea one name: the home section's words on /not-read", () => {
     expect(NOT_READ.title).toBe("Pages we can't read");
     expect(NOT_READ.link).toBe("Pages we can't read");
+    expect(NOT_READ.cols.reason).toBe("Why we can't read it");
   });
   it("says the month once under the Checked column", () => {
     expect(NOT_READ.cols.checked).toBe("Checked");
@@ -17,5 +18,7 @@ describe("one idea, one set of words", () => {
   it("names AI once on /method's reading lines", () => {
     expect(METHOD_AI).toBe("An AI model, Claude, made by Anthropic, reads each document.");
     expect(METHOD_TWICE.slice(0, 2).join(" ")).not.toMatch(/\bAI\b/);
+    // Claude by name, never "it", which could mean Anthropic or the document.
+    expect(METHOD_TWICE.slice(0, 2)).toEqual(["Claude reads each one at least twice.", "If two readings differ, Claude reads a third time."]);
   });
 });
