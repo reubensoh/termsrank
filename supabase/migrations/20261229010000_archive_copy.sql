@@ -13,9 +13,12 @@ alter table public.documents add column if not exists archive_status text check 
 
 do $$
 begin
-  if has_column_privilege('anon', 'public.documents', 'archive_url', 'select')
-     or has_column_privilege('authenticated', 'public.documents', 'archive_url', 'select') then
-    raise exception 'archive_url is open to the public';
+  if exists (
+    select 1 from unnest(array['archive_url', 'archived_at', 'archived_hash', 'archive_status']) c
+    where has_column_privilege('anon', 'public.documents', c, 'select')
+       or has_column_privilege('authenticated', 'public.documents', c, 'select')
+  ) then
+    raise exception 'an archive column is open to the public';
   end if;
 end $$;
 

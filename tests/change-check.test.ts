@@ -86,7 +86,7 @@ describe("the change check (22 Dec 2026)", () => {
     const changed = text("We may now sell your made up data. You give up your made up rights. You agree to new made up fees.");
     state.pages["https://a.test/terms"] = changed;
     expect(await runChangeCheck(at)).toEqual({ due: 1, checked: 1, changed: 1, failed: 0 });
-    expect(state.runs).toEqual([["a", "https://a.test/terms", changed, { again: true, changed: true }]]);
+    expect(state.runs).toEqual([["a", "https://a.test/terms", changed, { again: true, changed: true, fetched: true }]]);
   });
 
   // The PO, 27 Dec 2026: a changed page may now hold someone else's words.
@@ -98,26 +98,26 @@ describe("the change check (22 Dec 2026)", () => {
     state.pages["https://a.test/terms"] = changed;
     state.linked = false;
     await runChangeCheck(dayFor("a"));
-    expect(state.runs).toEqual([["a", "https://a.test/terms", changed, { again: true, changed: true, awaiting: true }]]);
+    expect(state.runs).toEqual([["a", "https://a.test/terms", changed, { again: true, changed: true, fetched: true, awaiting: true }]]);
 
     state.runs = [];
     state.linked = true;
     await runChangeCheck(dayFor("a"));
-    expect(state.runs).toEqual([["a", "https://a.test/terms", changed, { again: true, changed: true }]]);
+    expect(state.runs).toEqual([["a", "https://a.test/terms", changed, { again: true, changed: true, fetched: true }]]);
 
     // A deleted member's link keeps its key, so it is still checked.
     state.runs = [];
     state.linked = false;
     state.docs = [doc("a", { created_by: null, member_key: "k" })];
     await runChangeCheck(dayFor("a"));
-    expect(state.runs[0][3]).toEqual({ again: true, changed: true, awaiting: true });
+    expect(state.runs[0][3]).toEqual({ again: true, changed: true, fetched: true, awaiting: true });
 
     state.runs = [];
     state.asked = [];
     state.docs = [doc("a", { created_by: "admin-1" })];
     await runChangeCheck(dayFor("a"));
     expect(state.asked).toEqual([]);
-    expect(state.runs[0][3]).toEqual({ again: true, changed: true });
+    expect(state.runs[0][3]).toEqual({ again: true, changed: true, fetched: true });
   });
 
   it("leaves a document a newer version replaces, and counts a page that failed", async () => {

@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { robotsRule } from "./fetch-doc";
 import { siteOf } from "./sites";
 import type { serverClient } from "./supabase/server";
@@ -38,6 +39,16 @@ export function snapshotOf(res: { url: string; headers: { get(name: string): str
   const named = res.headers.get("content-location");
   if (named && SNAPSHOT.test(named)) return new URL(named, "https://web.archive.org").toString();
   return null;
+}
+
+// After the reply, never in the way of the reading: inside a request or action, Next runs it once the response is sent.
+// Outside one (a script), after() throws, and the job is simply awaited.
+export async function inBackground(job: () => Promise<void>, later: typeof after = after) {
+  try {
+    later(job);
+  } catch {
+    await job();
+  }
 }
 
 type Robots = (url: URL, bot: string) => Promise<{ allowed: boolean }>;

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ARCHIVE_AGENT, ARCHIVE_BOTS, archiveAddress, keepArchiveCopy, snapshotOf } from "@/lib/archive-copy";
+import { ARCHIVE_AGENT, ARCHIVE_BOTS, archiveAddress, inBackground, keepArchiveCopy, snapshotOf } from "@/lib/archive-copy";
 
 // The Archive and every robots.txt are faked. Addresses and hashes are made up.
 function fakeDb(held: string | null) {
@@ -78,9 +78,38 @@ describe("the independent copy of a page we read (29 Dec 2026, cleared with cond
 
   it("is asked after the save, only for pages we fetched and readings bound to be public, and its columns stay private", () => {
     const run = readFileSync("lib/run-reading.ts", "utf8");
-    expect(run).toContain('if (!pasted) await keepArchiveCopy(db, documentId, page.url || url, textHash(page.text), { publicBound: !awaiting && industry !== "Held" });');
+    expect(run).toContain("if (!pasted || opts.fetched) {");
+    expect(run).toContain('publicBound: !awaiting && industry !== "Held"');
+    expect(run).toContain("await inBackground(() => keepArchiveCopy(db, documentId, archive.at, archive.hash, { publicBound: archive.publicBound }));");
     expect(run.indexOf("keepArchiveCopy(db")).toBeGreaterThan(run.indexOf('db.rpc("save_reading"'));
-    expect(readFileSync("supabase/migrations/20261229010000_archive_copy.sql", "utf8")).toContain("raise exception 'archive_url is open to the public'");
+    // The change check fetched the page itself, so its new version is copied too.
+    expect(readFileSync("lib/change-check.ts", "utf8")).toContain("{ again: true, changed: true, fetched: true,");
+    const sql = readFileSync("supabase/migrations/20261229010000_archive_copy.sql", "utf8");
+    expect(sql).toContain("array['archive_url', 'archived_at', 'archived_hash', 'archive_status']");
+    expect(sql).toContain("raise exception 'an archive column is open to the public'");
+  });
+});
+
+describe("the copy runs after the reading's reply (29 Dec 2026)", () => {
+  it("returns before the Archive answers, inside a request", async () => {
+    let ran = false;
+    let held: (() => Promise<void>) | null = null;
+    const later = ((job: () => Promise<void>) => void (held = job)) as never;
+    await inBackground(async () => {
+      await new Promise((r) => setTimeout(r, 50));
+      ran = true;
+    }, later);
+    expect(ran).toBe(false);
+    expect(held).not.toBeNull();
+  });
+
+  it("is simply awaited outside a request, as in a script", async () => {
+    let ran = false;
+    const outside = (() => {
+      throw new Error("after() outside a request");
+    }) as never;
+    await inBackground(async () => void (ran = true), outside);
+    expect(ran).toBe(true);
   });
 });
 
