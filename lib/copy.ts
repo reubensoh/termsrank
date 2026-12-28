@@ -987,6 +987,6 @@ export const AFTER_LINK = {
     heading: "Not published yet",
     pasted: ["This reading was made from pasting text.", "Before we publish it, we'll check that text against the company's own page.", "There's no fixed time for this."],
     link: ["Before we publish this reading, we'll take a closer look at the page it came from.", "There's no fixed time for this."],
-    own: ["Until then, you'll find it in your account.", "Thank you for adding it.", "Every reading helps people see what they agree to."],
+    own: ["Until then, you'll find it in your account.", "Thank you for adding it."],
   },
 } as const;
