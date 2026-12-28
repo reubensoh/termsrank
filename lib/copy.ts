@@ -193,9 +193,10 @@ export const barLabel = (score: number) => `Protection score ${score.toFixed(1)}
 // Signed by the PO, 28 Dec 2026 (the site walkthrough, the CMO's pick): one name for the score. "Protection" heads the
 // table's column, and "Protection score" names it everywhere else, the share card included.
 export const SCORE_HEAD = "Protection";
-// Signed by the PO, 28 Dec 2026 (the CMO's wording on legal's rule): the day a share card's place was
-// true, after the place. "Stood" says the place may have moved since.
-export const placeOn = (date: string) => `Where it stood on ${date}.`;
+// PENDING the PO's signature (28 Dec 2026, his words): a share card's place, with the day it was true. Was "{place}.
+// Where it stood on {date}." The date still says the place may have moved since.
+export const rankedOn = (ordinalPlace: string, count: number, key: keyof typeof LEAGUE_LONG, date: string) =>
+  `Ranked ${ordinalPlace} of ${count} ${LEAGUE_LONG[key][0]} on ${date}.`;
 
 // Brief 4, the leagues and the home page. Drafted by the CMO, signed by the PO, 13 Dec 2026.
 export const HOME_HEADLINE = "Terms and policies, ranked"; // the PO's words, 18 Dec 2026

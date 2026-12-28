@@ -108,12 +108,12 @@ describe("the words about checks (21 Dec 2026)", () => {
   it("put the reading line on every document page form, under the title, in the page itself", () => {
     const page = readFileSync("app/d/[slug]/page.tsx", "utf8");
     // The main page (main, extra, unranked, upcoming and replaced versions all render it) and the extra-document page.
-    expect(page.match(/<p className="ai-line">\s*\{READING_AI\} \{checkLine\(/g)?.length).toBe(2);
+    expect(page.match(/<p className="dates ai-line">\s*\{READING_AI\} \{checkLine\(/g)?.length).toBe(2);
     expect(page.match(/\?\? NOT_CHECKED\}/g)?.length).toBe(2);
     // Directly after the title block, before the score band.
     const main = page.slice(page.indexOf('<header className="doc-head">'));
-    expect(main.indexOf('className="ai-line"')).toBeLessThan(main.indexOf('className="band"'));
-    expect(main.indexOf('<p className="kind">')).toBeLessThan(main.indexOf('className="ai-line"'));
+    expect(main.indexOf('ai-line"')).toBeLessThan(main.indexOf('className="band"'));
+    expect(main.indexOf('<p className="kind">')).toBeLessThan(main.indexOf('ai-line"'));
   });
 
   it("put the list line once on the home page, before its first list, linked to the method", () => {
