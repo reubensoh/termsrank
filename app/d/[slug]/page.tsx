@@ -3,6 +3,7 @@ import { after } from "next/server";
 import { headers } from "next/headers";
 import { countsAsView, countView } from "@/lib/views";
 import { CLARITY_WEIGHTS, clarity, isMeasures, measure, type ClarityMeasures, type ClarityPart } from "@/lib/clarity";
+import { MARK_KEY } from "@/lib/copy";
 import { BUSY, CLARITY_HEADING, CLARITY_NOT_RANKED, CLARITY_TABLE, clarityWeightsLine, CLARITY_SCORE, CLARITY_NOT_SCORED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, SHARE, shareText, SITE, startsOn, adminHidden, SIGN_IN_TO_SEE, OVER_18, notYetInForce, companyLine, appliesLine, PASTE_OWN, UNSTEADY, MAIN_SCORE, rankedLine, industryMedianLine, pointsHeading } from "@/lib/copy";
 import { isUpcoming, longDate, tidyDate } from "@/lib/dates";
 import { pasteOwn, readPasted, showAnyway } from "@/app/actions";
@@ -19,7 +20,7 @@ import { LinkedInIcon, XIcon } from "@/app/_ui/share-icons";
 import { OpenAll } from "@/app/_ui/open-all";
 import { LineMark } from "@/app/_ui/linemark";
 import { industryOf, isMain, kindWords, leagueOf, loadLeague, medianFrom, medianOf, MIN_FOR_MEDIAN, ordinal } from "@/lib/league";
-import { applies, labelWords, NOT_COVERED, PASTE_TRIES, POINTS, score, VALUE, type DocType, type Label } from "@/lib/questions";
+import { applies, labelWords, notCovered, PASTE_TRIES, POINTS, score, VALUE, type DocType, type Label } from "@/lib/questions";
 import { sourceOf, versionsOf } from "@/lib/replaces";
 import { CARD, CARD_COLUMNS, shareOf } from "@/lib/share";
 import { DOC_COLUMNS, HELD_COLUMNS } from "@/lib/columns";
@@ -307,9 +308,9 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
         ))}
       </div>
       <div className="key">
-        <span><LineMark label="C" /> Left: in your favour</span>
-        <span><LineMark label="R" /> Right: company keeps the right</span>
-        <span><LineMark label="X" /> Dashed: not found</span>
+        <span><LineMark label="C" /> {MARK_KEY.C}</span>
+        <span><LineMark label="R" /> {MARK_KEY.R}</span>
+        <span><LineMark label="X" /> {MARK_KEY.X}</span>
       </div>
 
       <div className="tools">
@@ -326,7 +327,7 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
                   {POINTS[p.n - 1].q}
                   <small>{p.finding}</small>
                 </span>
-                <span className="l">{p.label === "U" || counts ? labelWords(p.label, p.n) : NOT_COVERED}</span>
+                <span className="l">{p.label === "U" || counts ? labelWords(p.label, p.n) : notCovered(type)}</span>
                 <LineMark label={p.label} muted={!counts} />
               </summary>
               <div className="body">
@@ -624,7 +625,9 @@ async function progress(
           {doc.url}
         </a>
       </p>
-      {failed && <Lines lines={viewer?.isAdmin ? AFTER_LINK.failed.footer.slice(0, 1) : AFTER_LINK.failed.footer} />}
+      {failed && <Lines lines={AFTER_LINK.failed.footer} />}
+      {/* Signed out, where anyone signed in may paste this page: say so (the site walkthrough, 28 Dec 2026). */}
+      {failed && !viewer && why!.paste && doc.site_refused && !reservesText(doc) && readingsOn() && <Lines lines={AFTER_LINK.failed.signInPaste} />}
       {/* An admin pastes here too, with no detour through /admin (the PO, 23 Dec 2026). The same action, so the way
           the text was got is still kept. Never for a site that reserves its text. */}
       {adminPaste && (

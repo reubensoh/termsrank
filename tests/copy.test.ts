@@ -53,7 +53,7 @@ describe("copy", () => {
     // Moved 21 Dec 2026: the PO's new share words.
     expect(copy.DESCRIPTION).toBe("Discover companies that promise you more.");
     expect(copy.SHARE_TITLE).toBe("TermsRank: Know what you agree to.");
-    expect(copy.scoredOn(5)).toBe("Scored on 5/8 points");
+    expect(copy.scoredOn(5)).toBe("Scored on 5 of 8 points"); // walkthrough, 28 Dec 2026: one form everywhere
   });
 
   it("holds the recourse marker, PENDING the PO's signature", () => {

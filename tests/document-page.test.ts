@@ -81,7 +81,7 @@ describe("the document page", () => {
     // Pin moved 26 Dec 2026: "Ranked" leads, and the median sits under the place (the PO).
     // Pin moved 26 Dec 2026: no link on the heading, and the median is the industry's (the art director, via the PO).
     expect(html).toContain('<p class="score-head">Protection score</p>');
-    expect(html).toContain('<p class="rank"><b>Ranked 2nd of 5 consumer ToS</b></p><p class="scored">Industry median 70.0</p>');
+    expect(html).toContain('<p class="rank"><b>2nd of 5 consumer terms of service.</b></p><p class="scored">Industry median 70.0</p>');
     expect(html).toContain("left:70%");
     expect(html).toContain('<a aria-label="Back" class="arrow" href="/">←</a>');
     expect(html).not.toContain("League table");
@@ -90,14 +90,14 @@ describe("the document page", () => {
   it("shows its own industry's median, and none when that industry has fewer than 5 in the table (26 Dec 2026)", async () => {
     // The five consumer terms are all in Samples. A consumer terms document in another industry has no median beside it.
     const html = await open({ ...reading("ct1", "terms", "consumer"), industry: "Games" });
-    expect(html).toContain("Ranked 2nd of 5 consumer ToS");
+    expect(html).toContain("2nd of 5 consumer terms of service.");
     expect(html).not.toContain("median");
     expect(html).not.toContain("left:70%");
   });
 
   it("leads back to its own league, and shows no median for a small one", async () => {
     const html = await render(reading("bp1", "privacy", "business"));
-    expect(html).toContain("Ranked 2nd of 2 business privacy policies");
+    expect(html).toContain("2nd of 2 business privacy policies.");
     expect(html).not.toContain("Median");
     expect(html).not.toContain("<u ");
     expect(html).toContain('<a aria-label="Back" class="arrow" href="/?for=business&amp;kind=privacy">←</a>');
@@ -210,7 +210,8 @@ describe("the words after a failed link", () => {
   it("give the reason in the new words, with the way back in words", async () => {
     const html = await open(failed, tester);
     expect(html).toContain("That page has very little text on it.");
-    expect(html).toContain("Got the page with the full text? Try that.");
+    expect(html).toContain("Some sites don&#x27;t let us in, or need a browser.");
+    expect(html).not.toContain("Got the page with the full text");
     expect(html).toContain(">Back to the leaderboard.</a>");
     expect(html).not.toContain("We found too little text");
   });
@@ -303,7 +304,7 @@ describe("the score band and the share row", () => {
     const html = await open({ ...doc, points });
     // Pin moved 26 Dec 2026: it heads the eight points, and leaves the score panel (the PO).
     expect(html).toContain('<h2 class="ask">Scored on 5 of 8 points</h2>');
-    expect(html).not.toContain("Scored on 5/8");
+    expect(html.split("Scored on 5 of 8").length).toBe(2);
   });
 
   it("names every share icon for a screen reader", async () => {
@@ -364,7 +365,7 @@ describe("a link someone else added", () => {
     current.behind = failed;
     const html = await open(null, { id: "other", isAdmin: false });
     current.behind = null;
-    expect(html).toContain("We couldn&#x27;t read that one.");
+    expect(html).toContain("We couldn&#x27;t read this page.");
     expect(html).not.toContain("tester");
     expect(html).not.toContain("<textarea");
   });
@@ -384,7 +385,7 @@ describe("a link someone else added", () => {
       expect(html).toContain('<input type="hidden" name="back" value="/d/');
       expect(html).not.toContain("Paste the text by hand instead");
     }
-    expect(refused).toContain("We couldn&#x27;t read that one.");
+    expect(refused).toContain("We couldn&#x27;t read this page.");
     current.behind = { ...failed, error: "This site reserves its text from machine reading.", site_refused: true };
     const reserved = await open(null, admin);
     current.behind = null;

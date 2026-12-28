@@ -157,7 +157,7 @@ export const ACCOUNT_PAGE = {
   data: "Your data",
   deleteLines: [
     "Deleting your account cannot be undone.",
-    // PENDING the PO's signature (28 Dec 2026): the next two lines replace "The documents you added stay on the site."
+    // Signed by the PO, 28 Dec 2026: the next two lines replace "The documents you added stay on the site."
     "Published documents you added stay on the site.",
     "Readings only you can see are deleted.",
     // Signed by the PO, 27 Dec 2026: the last two lines.
@@ -340,9 +340,8 @@ export const ADMIN_HELD_KIND = {
   missing: (names: string) => `It names these, which we do not show: ${names}.`,
 } as const;
 // Signed by the PO, 21 Dec 2026 ("merge if no issues"): the method page, what we rank.
-// Every document is ranked when it says enough (the PO, 28 Dec 2026). The first four lines are PENDING the PO's
-// signature (legal's meaning, the CMO's pass). The last, signed by the PO on 28 Dec 2026, says how a document joins
-// the Government group; lib/gov-address.ts keeps to it.
+// Every document is ranked when it says enough (the PO, 28 Dec 2026). All five lines signed by the PO, 28 Dec 2026.
+// The last says how a document joins the Government group; lib/gov-address.ts keeps to it.
 export const METHOD_SCOPE = [
   "Extra terms rank if they answer 4 points themselves.",
   "The median counts main documents only.",
@@ -363,7 +362,7 @@ export const ADMIN_CHECK = {
 // Signed by the PO, 21 Dec 2026: admins only, when an older version of a document applies.
 export const ADMIN_VERSIONS = { until: (date: string) => `Until ${date}`, replaced: "Replaced" } as const;
 // The arrows show no words. Screen readers hear these.
-// PENDING the PO's signature (28 Dec 2026, the site walkthrough): the carousel arrows' names for screen readers,
+// Signed by the PO, 28 Dec 2026 (the site walkthrough): the carousel arrows' names for screen readers,
 // after the row's own name ("Recently read: more").
 export const CAROUSEL_TURN = { back: "back", on: "more" };
 export const NEXT_INDUSTRIES = "Next industries";
@@ -380,7 +379,8 @@ export const SITE_FULL = "We have reached today's limit for new readings. Please
 export const TOO_MANY_LINKS = "Too many links today. Try again tomorrow.";
 // Signed by the PO, 21 Dec 2026 (was "By parent company"): many families come from "provided by" quotes, not ownership.
 export const BY_PARENT = "By company";
-export const BY_PARENT_NOTE = "Average score of each one's terms of service";
+// Signed by the PO, 28 Dec 2026 (the site walkthrough, the CMO's pass): was "Average score of each one's terms of service".
+export const BY_PARENT_NOTE = "Average score of their terms of service.";
 // Heading and first line signed by the PO, 27 Dec 2026 (the after-link words, AFTER_LINK.paste).
 export const PASTE_OWN = {
   heading: "Paste the text and we'll read it",
@@ -405,7 +405,8 @@ export const readOnCard = (date: string) => `Read on ${date}`;
 // The PO's words, 18 Dec 2026. The points that count: one we looked for and did not find counts too.
 // Signed by the PO, 21 Dec 2026: the open row on the league table, a link to the document's page.
 export const OPEN_ROW = { full: "Read the full reading" } as const;
-export const scoredOn = (points: number) => `Scored on ${points}/8 points`;
+// Signed by the PO, 28 Dec 2026 (the site walkthrough, the CMO's pass): one form with the document page.
+export const scoredOn = (points: number) => `Scored on ${points} of 8 points`;
 export const CLARITY_SCORE = "Clarity score";
 // Signed by the PO (25 Dec 2026): the clarity block on the score panel. The median shows only from 5 documents.
 export const CLARITY_NOT_SCORED = "Not part of the score.";
@@ -545,7 +546,7 @@ export const MORE_READINGS = {
     ["If we've already read it, it's free."],
     ["If we can't open the page, it costs nothing."],
     ["A reading is used once we start reading.", "It still counts if the reading fails after that.", "If it can't start at all, we give it back."],
-    // Rule 4, on extra terms kept off the site, dropped (28 Dec 2026, PENDING the PO's signature): every document is
+    // Rule 4, on extra terms kept off the site, dropped (signed by the PO, 28 Dec 2026): every document is
     // now ranked when it says enough.
     // Signed by the PO, 28 Dec 2026: government addresses now go up on their own.
     ["Some public sector documents wait until we've looked."],
@@ -595,7 +596,10 @@ export const NOT_READ_HOME = {
   // Signed by the PO, 24 Dec 2026: the heading and the visitor's line, for the cards (option A).
   // Heading, member line and reasons signed by the PO, 28 Dec 2026 (the reader lines).
   heading: "Pages we don't read",
-  visitor: "Contribute to TermsRank. Make a free account, paste the text, and we will score it for everyone.",
+  // Signed by the PO, 28 Dec 2026 (the site walkthrough, the CMO's pass). Was one line: "Contribute to TermsRank. Make a free account, paste
+  // the text, and we will score it for everyone." The heading line stays first.
+  // Every paste waits for our check before it is published.
+  visitor: ["Contribute to TermsRank.", "Make a free account and paste the text.", "We'll read it.", "Once we've checked it, everyone can see it."],
   member: ["These sites don't let us read their terms.", "Where we offer a paste box, paste the text.", "Then everyone can see what it says."],
   // Signed by the PO, 24 Dec 2026: short, since the line above already says the account is free.
   join: "Join TermsRank",
@@ -604,16 +608,18 @@ export const NOT_READ_HOME = {
   all: (n: number) => `See all ${n} sites`,
   // Signed by the PO, 24 Dec 2026: each card's front says to tap it; its back opens the page. No "Turn back": a tap on
   // the back flips it (the PO, 24 Dec 2026).
-  card: { tap: "Tap to see why", open: "Open the page" },
+  // Signed by the PO, 28 Dec 2026 (the site walkthrough, the CMO's pass): "See why", was "Tap to see why".
+  card: { tap: "See why", open: "Open the page" },
   // Signed by the PO, 23 Dec 2026: why each site is listed, in the past tense, what the site did when we tried.
   why: {
-    robots_all: "Asks machines to keep out",
-    robots_ours: "Asks us to keep out",
-    tdm: "Asks machines not to use it",
-    server_401: "Asked for a sign in",
-    server_403: "Turned us away",
-    server_429: "Turned us away",
-    server_451: "Cited legal reasons",
+    // Signed by the PO, 28 Dec 2026 (the site walkthrough, the CMO's pass): the next line and both server lines.
+    robots_all: "This site asks machines not to read this page.",
+    robots_ours: "This site asks us not to read this page.",
+    tdm: "This site asks machines not to use its text.",
+    server_401: "This site asks us to sign in.",
+    server_403: "This site turned us away.",
+    server_429: "This site turned us away.",
+    server_451: "This site turned us away for legal reasons.",
   },
 } as const;
 
@@ -660,13 +666,25 @@ export const ADMIN_BUNDLE = {
   resultHead: ["Point", "Its own label", "By the rule", "Combined", "Taken from", "What it says"],
 } as const;
 
-// PENDING the PO's signature (28 Dec 2026, legal's meaning, the CMO's pass): on the page of a document that is not a
+// Signed by the PO, 28 Dec 2026: on the page of a document that is not a
 // main one, the documents its own text says also apply, one a line, linked where we have read them. The reader's list
 // says only that they also apply, so the line never says which one is the main one. Every document is ranked when it
 // says enough.
-// PENDING the PO's signature (28 Dec 2026): in search results, over documents we read that answer too few points to
+// Signed by the PO, 28 Dec 2026: in search results, over documents we read that answer too few points to
 // rank. They are listed by name, with no number.
 export const SEARCH_UNRANKED = "We read these, but they answer too few points.";
+
+// Signed by the PO, 28 Dec 2026 (the site walkthrough, the CMO's pass).
+// Search with no result. The search words are shown as typed, escaped like any text.
+export const searchNone = (q: string) => [`We haven't read anything called “${q}” yet.`, "Paste a link to its terms and we'll read it."];
+export const LEAGUE_EMPTY = ["We haven't ranked any of these yet.", "Know one? Sign in and paste its link."];
+// The 404 page, and the skip link at the top of every page.
+export const NOT_FOUND = { line: ["We can't find that page.", "It may have moved."], back: "Back to the leaderboard" };
+export const SKIP = "Skip to the leaderboard";
+// On /not-read, the server's own words sit under this.
+export const SITE_SENT = "What the site sent";
+// The legend for the marks on a document page.
+export const MARK_KEY = { C: "Dot on the left: in your favour.", R: "Dot on the right: not in your favour.", X: "Dashed: we didn't find it." };
 
 export const ADDS_TO = {
   lead: "It says these also apply:",
@@ -684,7 +702,8 @@ export const SUB_DOCS = {
 
 // Signed by the PO, 22 Dec 2026: the home page's list of the documents read most in the last seven days, under
 // Recently read. Called Trending, as other spans (a day, a month) may come later.
-export const MOST_READ = "Trending";
+// Signed by the PO, 28 Dec 2026 (the site walkthrough, the CMO's pass): was "Trending". The list covers seven days.
+export const MOST_READ = "Most read this week";
 
 // Signed by the PO, 22 Dec 2026. A link to a page that is not terms or a privacy policy.
 export const FIND_TERMS = {
@@ -789,11 +808,16 @@ export const MISSION_NAV = "Mission";
 // Signed by the PO (25 Dec 2026): reading twice. The unsteady line is
 // 14 words, split in two to keep the 10 word rule; the words are unchanged.
 export const UNSTEADY = "Our readings did not agree on this point. It is not scored yet.";
+// Signed by the PO, 28 Dec 2026 (the site walkthrough, the CMO's pass): where the third reading comes from.
 export const METHOD_TWICE = [
-  "Each document is read at least twice by AI.",
+  "AI reads each document at least twice.",
+  "Where two readings differ, AI reads it a third time.",
   "A label shows only where two readings agree.",
-  "If all three readings differ, that point is not scored.",
+  "If all three differ, that point is not scored.",
 ];
+// Signed by the PO, 28 Dec 2026 (the site walkthrough, the CMO's pass): was "We keep your email only to sign you in.", which left out the
+// readings emails and the scrambled email.
+export const EMAIL_USE = "We use your email only for your account.";
 
 
 // PENDING the PO's signature: admins only, the page that settles the documents read before reading twice (26 Dec 2026).
@@ -821,16 +845,17 @@ export const ADMIN_SETTLE = {
 // Signed by the PO (26 Dec 2026): the score panel. The main score gets its own heading, the place leads with "Ranked",
 // the median sits under it, and the points heading carries how many points count.
 export const MAIN_SCORE = "Protection score";
-const LEAGUE_SHORT = {
-  "consumer-terms": "consumer ToS",
-  "business-terms": "business ToS",
-  "consumer-privacy": "consumer privacy policies",
-  "business-privacy": "business privacy policies",
-} as const;
 // PENDING the PO's signature: the industry section when a choice has no industry with three ranked documents
 // (the art director, 26 Dec 2026).
-export const industryEmpty = (key: keyof typeof LEAGUE_SHORT) => `No industry has three ranked ${LEAGUE_SHORT[key]} yet.`;
-export const rankedLine = (ordinalPlace: string, count: number, key: keyof typeof LEAGUE_SHORT) => `Ranked ${ordinalPlace} of ${count} ${LEAGUE_SHORT[key]}`;
+// Signed by the PO, 28 Dec 2026 (the site walkthrough, the CMO's pass): no "ToS", and one form for the points count everywhere.
+const LEAGUE_LONG = {
+  "consumer-terms": ["consumer terms of service", "terms"],
+  "business-terms": ["business terms of service", "terms"],
+  "consumer-privacy": ["consumer privacy policies", "privacy policies"],
+  "business-privacy": ["business privacy policies", "privacy policies"],
+} as const;
+export const industryEmpty = (key: keyof typeof LEAGUE_LONG) => `We show an industry once three of its ${LEAGUE_LONG[key][1]} are ranked.`;
+export const rankedLine = (ordinalPlace: string, count: number, key: keyof typeof LEAGUE_LONG) => `${ordinalPlace} of ${count} ${LEAGUE_LONG[key][0]}.`;
 export const pointsHeading = (points: number) => `Scored on ${points} of 8 points`;
 // Signed by the PO (26 Dec 2026), the art director's words: both medians on the score panel. The median is the
 // document's own industry inside its table, shown only from 5 documents.
@@ -877,10 +902,14 @@ export const AFTER_LINK = {
     lines: ["We've paused new readings for a while.", "Yours is kept. We read a few each night.", "It could be a day or two.", "Nothing to do. The page updates itself."],
   },
   failed: {
-    title: "We couldn't read that one.",
+    // Signed by the PO, 28 Dec 2026 (the site walkthrough, the CMO's pass): was "We couldn't read that one."
+    title: "We couldn't read this page.",
     // Only to the person who added it, and only where the AI never answered.
     noCost: "Thanks for trying. This cost you nothing.",
-    footer: ["Some sites don't let us in, or need a browser.", "Got the page with the full text? Try that."],
+    // Signed by the PO, 28 Dec 2026 (the site walkthrough, the CMO's pass): "Got the page with the full text? Try that." dropped. The sign-in lines
+    // show signed out, only where anyone signed in may paste the text.
+    footer: ["Some sites don't let us in, or need a browser."],
+    signInPaste: ["Have the text? Sign in and paste it.", "Once we've checked it, everyone can see it."],
     // Under a reason, only where a paste box follows.
     pasteBelow: "You can paste the text yourself below.",
     // The reason a link could not be read, by what went wrong (lib/after-link.ts matches each to its cause).
@@ -889,7 +918,8 @@ export const AFTER_LINK = {
       notHttps: ["We only read https addresses. Most sites have one."],
       cannot: ["We couldn't make sense of that address."],
       redirects: ["That address sent us round in circles."],
-      robots: ["This site asks machines not to read that page."],
+      // Signed by the PO, 28 Dec 2026 (the site walkthrough, the CMO's pass).
+      robots: ["This site asks machines not to read this page.", "We follow that."],
       reserved: ["This site asks machines not to use its text."],
       timeout: ["The page took too long to answer. Try again later."],
       wontOpen: ["The page wouldn't open for us."],
