@@ -19,6 +19,7 @@ import { addressKey, findByAddress, findSameText, textHash } from "./repeats";
 import { drawRow, keepDraw, tokens, type Usage } from "./draws";
 import { settle, splits } from "./settle";
 import { addToWaiting, anyWaiting, spendLimitReached } from "./wait-list";
+import { inBackground, keepArchiveCopy } from "./archive-copy";
 
 async function logReading(db: ReturnType<typeof serverClient>, documentId: string, why: "first" | "again" | "change", usage: Usage) {
   try {
@@ -40,7 +41,7 @@ export async function runReading(
   documentId: string,
   url: string,
   pasted?: string,
-  opts: { again?: boolean; awaiting?: boolean; named?: boolean; followed?: boolean; changed?: boolean; draining?: boolean } = {},
+  opts: { again?: boolean; awaiting?: boolean; named?: boolean; followed?: boolean; changed?: boolean; draining?: boolean; fetched?: boolean } = {},
 ) {
   const db = serverClient();
   try {
@@ -184,6 +185,13 @@ export async function runReading(
       .eq("id", documentId);
     // Where the document applies and who provides the service, found from the same text. A failure here is no failed reading.
     await findFacts(documentId, url, page.text, { answer: facts ?? undefined }).catch((e) => console.error("facts failed", url, e));
+    // An independent copy of a page we fetched just now (never pasted text, nor a text we already held), only for a
+    // reading bound to be public (the PO, 29 Dec 2026, cleared with conditions). After the reply: it never holds up or
+    // fails the reading.
+    if (!pasted || opts.fetched) {
+      const archive = { at: page.url || url, hash: textHash(page.text), publicBound: !awaiting && industry !== "Held" };
+      await inBackground(() => keepArchiveCopy(db, documentId, archive.at, archive.hash, { publicBound: archive.publicBound }));
+    }
   } catch (e) {
     // A home page: its terms and privacy policy are read instead, for the reading already used.
     if (e instanceof HomePage && !opts.again && !opts.followed) {

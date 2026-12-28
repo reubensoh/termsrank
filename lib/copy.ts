@@ -491,6 +491,10 @@ export const METHOD_STANDARD = [
 
 // Signed by the PO, 23 Dec 2026. The method page in five blocks, after an outside review: headings, and
 // the heads and short cells of its two tables. Every other line on the page is signed already.
+// Signed by the PO, 29 Dec 2026 (counsel's wording): what we keep of each page, on the method page. The second line only while
+// the Archive copy is on.
+export const METHOD_KEEP = ["We keep the text we read, with its date.", "We may ask the Internet Archive to save the page."];
+
 export const METHOD_PAGE = {
   short: "In short",
   questions: "Eight questions, five answers",

@@ -83,7 +83,7 @@ export async function runChangeCheck(now = new Date(), clock = () => Date.now())
       // instead of going live (the PO, 27 Dec 2026): the page may now hold someone else's words.
       const hold = members(d) && !(await siteLinksTo(page.url || d.url));
       if (hold) console.log("change check: no longer linked from its site, held", d.url);
-      await runReading(d.id, d.url, page.text, { again: true, changed: true, ...(hold ? { awaiting: true } : {}) });
+      await runReading(d.id, d.url, page.text, { again: true, changed: true, fetched: true, ...(hold ? { awaiting: true } : {}) });
     } catch (e) {
       result.failed++;
       console.error("change check", d.url, e);

@@ -9,7 +9,7 @@ export const LEGAL_FACTS = {
   // AI line).
   // Signed by the PO, 28 Dec 2026: deleting an account deletes readings only its owner can see.
   // Signed by the PO, 28 Dec 2026: views and shares are counted, never who did either.
-  signed: "28 December 2026", // the latest change. Move it with every change to the words
+  signed: "29 December 2026", // the latest change. Move it with every change to the words
   company: "Regal Pines Pte. Ltd., UEN 202603364D, Paya Lebar Square, 60 Paya Lebar Road, #06-028, Singapore 409051.",
   hostLogs: "one day", // Vercel Pro without Observability Plus, read in its docs on 17 Dec 2026
   keepEmails: "two years", // this and the next two are kept by hand: nothing deletes on a timer
@@ -147,6 +147,8 @@ export const termsOfUse = (f: LegalFacts): Section[] => [
       // Signed by the PO, 27 Dec 2026 (the voice sweep).
       "Readings use AI, and we can make mistakes.",
       "A company can change its document after we read it.",
+      // Signed by the PO, 29 Dec 2026 (counsel's wording): the dated record, stated in advance.
+      "A reading covers the text as it was that day.",
       "Read the document itself before you rely on it.",
     ],
   },
