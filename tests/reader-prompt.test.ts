@@ -175,12 +175,37 @@ describe("a reading, end to end", () => {
     expect(out.points[6].finding).toBe("");
   });
 
-  it("does nothing on a recourse quote over 60 words, even when it is in the text", async () => {
-    const long = Array.from({ length: 61 }, (_, i) => `word${i}`).join(" ");
+  it("does nothing on a recourse quote over 80 words, even when it is in the text", async () => {
+    const long = Array.from({ length: 81 }, (_, i) => `word${i}`).join(" ");
     sent.answer = answer({ label: "N", quotes: [] }, { reach_binds_others: true, quotes: [{ ...binds, text: long }] });
     const out = await readDocument(`${text} ${long}`, "https://shop.test/terms");
     expect(out.points[6].label).toBe("X");
     expect(out.raised).toBe(false);
+  });
+
+  // The limit is 80 words for every check (the PO, 28 Dec 2026), while the reader is still asked for 60. A whole
+  // clause a few words over stands; a longer one, or two passages stitched together, does not.
+  const clause = Array.from({ length: 67 }, (_, i) => `clause${i}`).join(" ");
+  it("keeps a point quote of 67 words that is in the text", async () => {
+    sent.answer = answer({ label: "C", quotes: [{ text: clause, section: "Disputes" }] }, {});
+    const out = await readDocument(`${text} ${clause}`, "https://shop.test/terms");
+    expect(out.points[6].label).toBe("C");
+    expect(out.points[6].quotes).toEqual([{ text: clause, section: "Disputes" }]);
+  });
+
+  it("drops a point quote of 81 words, even when it is in the text", async () => {
+    const long = Array.from({ length: 81 }, (_, i) => `clause${i}`).join(" ");
+    sent.answer = answer({ label: "C", quotes: [{ text: long, section: "Disputes" }] }, {});
+    const out = await readDocument(`${text} ${long}`, "https://shop.test/terms");
+    expect(out.points[6].label).toBe("X");
+    expect(out.points[6].finding).toBe("We could not confirm a quote for this point.");
+  });
+
+  it("drops a quote stitched from two passages, though each is in the text", async () => {
+    const stitched = "You and anyone who uses your account give up the right. Our total liability is limited to fifty dollars.";
+    sent.answer = answer({ label: "C", quotes: [{ text: stitched, section: "Disputes" }] }, {});
+    const out = await readDocument(text, "https://shop.test/terms");
+    expect(out.points[6].label).toBe("X");
   });
 
   it("does nothing on a recourse quote that is not in the text, or on a cap alone", async () => {

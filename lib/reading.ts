@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { withinLimit } from "./quote-limit";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { applyRecourse, LIMITS, standing, TAGS } from "./recourse";
@@ -104,8 +105,8 @@ export async function readDocument(text: string, url: string, version: "current"
   const hay = flat(text);
   const out = tidy(response.parsed_output, hay);
 
-  // A quote stands only if it really appears in the fetched text, at most 60 words.
-  const found = (q: { text: string }) => q.text.split(/\s+/).length <= 60 && flat(q.text).length > 12 && hay.includes(flat(q.text));
+  // A quote stands only if it really appears in the fetched text, at most 80 words (lib/quote-limit.ts).
+  const found = (q: { text: string }) => withinLimit(q.text) && flat(q.text).length > 12 && hay.includes(flat(q.text));
 
   // Kept with the reading, never shown: the labels the AI gave before the quote check, and the quotes it could not
   // confirm, which may be words the AI made up (25 Dec 2026).

@@ -1,4 +1,5 @@
 import { isHidden, isSignedInOnly } from "./industries";
+import { withinLimit } from "./quote-limit";
 import type { RegionAnswer } from "./region";
 
 // Sub-documents (the PO, 21 Dec 2026): we rank only a service's main terms and privacy policy. Rules for using a
@@ -18,7 +19,7 @@ export function decideKind(answer: Pick<RegionAnswer, "kind" | "kind_quote">, do
   const main = { kind: "main" as const, kind_quote: null };
   if (answer.kind === "main") return main;
   if (answer.kind === "website_only" && docType !== "terms") return main;
-  const found = quote.split(/\s+/).length <= 60 && flat(quote).length >= 8 && flat(text).includes(flat(quote));
+  const found = withinLimit(quote) && flat(quote).length >= 8 && flat(text).includes(flat(quote));
   return found ? { kind: answer.kind, kind_quote: quote } : main;
 }
 

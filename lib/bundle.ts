@@ -1,4 +1,5 @@
 import { FINDING_MAX } from "./reading";
+import { withinLimit } from "./quote-limit";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
@@ -71,12 +72,12 @@ export function bundlePrompt(docs: BundleDoc[]) {
 type Answer = z.infer<typeof Bundle>;
 type Q = { text: string; section: string; doc: number };
 
-// A quote stands only if it appears in the document it names, at most 60 words. Each point then keeps its label only
+// A quote stands only if it appears in the document it names, at most 80 words. Each point then keeps its label only
 // with a quote that stands, as in every reading.
 export function checkBundle(out: Answer, docs: BundleDoc[]) {
   const hays = docs.map((d) => flat(d.text));
   const found = (q: { text: string; doc?: number }) =>
-    q.text.split(/\s+/).length <= 60 && flat(q.text).length > 12 && !!q.doc && q.doc <= hays.length && hays[q.doc - 1].includes(flat(q.text));
+    withinLimit(q.text) && flat(q.text).length > 12 && !!q.doc && q.doc <= hays.length && hays[q.doc - 1].includes(flat(q.text));
   const said = out.points.map((p) => ({ n: p.n, label: p.label }));
   const dropped: { n: number; label: string; text: string; section: string; doc: number }[] = [];
   const checked = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => {

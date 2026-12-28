@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { withinLimit } from "./quote-limit";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { MODEL } from "./versions";
@@ -140,7 +141,7 @@ export type RegionResult = { applies_to: string | null; region_quote: string | n
 export function decideRegion(answer: Pick<RegionAnswer, "scope" | "places" | "quote">, hint: string | null, text: string): RegionResult {
   const places = [...new Set(answer.places.map((p) => p.replace(/\s+/g, " ").trim()).filter(Boolean))];
   const quote = answer.quote.trim();
-  const found = quote.split(/\s+/).length <= 60 && flat(quote).length > 12 && flat(text).includes(flat(quote));
+  const found = withinLimit(quote) && flat(quote).length > 12 && flat(text).includes(flat(quote));
   const where = places.join(", ");
   // Offered to accept in one click only when the quote supports it and only the address disagrees. A quote that may
   // leave a place out, or does not name it, is never offered: a person types the region.
@@ -221,7 +222,7 @@ export function decideParent(
   const quote = answer.parent_quote.trim();
   const none = { parent: null, parent_quote: null, parent_kind: null, parent_suggested: null };
   if (!parent || same(parent, company)) return { ...none, parent_flag: null };
-  const found = quote.split(/\s+/).length <= 60 && flat(quote).length > 12 && flat(text).includes(flat(quote));
+  const found = withinLimit(quote) && flat(quote).length > 12 && flat(text).includes(flat(quote));
   if (!found) return { ...none, parent_flag: PARENT_FLAGS.unquoted(parent) };
   const kind = kindFor(answer.parent_kind === "owns" && OWNS.test(quote) ? "owns" : "provides", quote);
   // Held with its quote. The name and kind are offered to accept in one click only when the quote names it and denies
