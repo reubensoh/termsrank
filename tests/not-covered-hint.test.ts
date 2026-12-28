@@ -32,12 +32,12 @@ describe("a document that shows no number (28 Dec 2026)", () => {
   it("heads its points with what it answers, not a score", () => {
     expect(s.ranked).toBe(false);
     expect(s.found).toBe(3);
-    expect(answersHeading(s.found)).toBe("It answers 3 of 8 points");
+    expect(answersHeading(s.found)).toBe("3 of 8 points found");
     expect(page).toContain("{noNumber ? answersHeading(s.found) : pointsHeading(s.applying)}");
   });
 
   it("says why on every card row with no number (Recently read, Most read, Trending)", () => {
-    expect(CARD_TOO_FEW).toBe("Too few points to rank.");
+    expect(CARD_TOO_FEW).toBe("Not enough found to rank.");
     expect(home.match(/<span className="few">\{CARD_TOO_FEW\}<\/span>/g)?.length).toBe(3);
   });
 });
