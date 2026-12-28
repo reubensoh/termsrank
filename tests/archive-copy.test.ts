@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ARCHIVE_AGENT, ARCHIVE_BOTS, archiveAddress, inBackground, keepArchiveCopy, snapshotOf } from "@/lib/archive-copy";
 
 // The Archive and every robots.txt are faked. Addresses and hashes are made up.
@@ -66,14 +66,19 @@ describe("the independent copy of a page we read (29 Dec 2026, cleared with cond
   });
 
   it("tries at most twice, then records a failure and never fails the reading", async () => {
+    const logged: unknown[][] = [];
+    const spy = vi.spyOn(console, "error").mockImplementation((...a: unknown[]) => void logged.push(a));
     const { db, updates } = fakeDb(null);
     let n = 0;
     const busy = (async () => (n++, { ok: false, status: 429, url: "https://web.archive.org/save/x", headers: { get: () => null } })) as unknown as typeof fetch;
     await expect(keepArchiveCopy(db, "d", "https://shop.test/terms", "hash-a", { publicBound: true, get: busy, robots: open, on: true })).resolves.toBeUndefined();
     expect(n).toBe(2);
     expect(updates).toEqual([{ archived_at: expect.any(String), archive_status: "failed" }]);
+    // Each refusal logs only its status code and the address sent (counsel, 29 Dec 2026).
+    expect(logged).toEqual([["archive copy refused", "https://shop.test/terms", 429], ["archive copy refused", "https://shop.test/terms", 429]]);
     const broken = (async () => { throw new Error("no answer"); }) as unknown as typeof fetch;
     await expect(keepArchiveCopy(fakeDb(null).db, "d", "https://shop.test/terms", "hash-a", { publicBound: true, get: broken, robots: open, on: true })).resolves.toBeUndefined();
+    spy.mockRestore();
   });
 
   it("is asked after the save, only for pages we fetched and readings bound to be public, and its columns stay private", () => {

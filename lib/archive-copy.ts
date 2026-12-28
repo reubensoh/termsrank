@@ -82,6 +82,8 @@ export async function keepArchiveCopy(
           signal: AbortSignal.timeout(30_000),
         });
         snapshot = res.ok ? snapshotOf(res) : null;
+        // Only the status code and the address we sent (a public company page): no headers, no body.
+        if (!snapshot) console.error("archive copy refused", address, res.status);
       } catch (e) {
         console.error("archive copy failed", address, e);
       }
