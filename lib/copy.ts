@@ -980,13 +980,13 @@ export const AFTER_LINK = {
     limit: ["You've used your free readings.", "You can still read anything already on the site."],
   },
   signIn: "Sign in and we'll read it. It's free.",
-  // PENDING the PO's signature (28 Dec 2026, the CMO's pass on the Lead's draft): a reading waiting for our check, as a
+  // PENDING the PO's signature (28 Dec 2026, the PO's own edit of the CMO's pass): a reading waiting for our check, as a
   // heading and one paragraph. The heading and the reason are for anyone who sees it; "own" only for the member who
   // added it. "link" covers every reason a linked page waits, without naming one.
   notPublished: {
     heading: "Not published yet",
-    pasted: ["We made this reading from pasted text.", "We'll check it against the company's own page.", "If they match, we publish it.", "There's no fixed time for this."],
-    link: ["This one needs a closer look before we publish it.", "We want to be sure it's the company's current page.", "There's no fixed time for this."],
+    pasted: ["This reading was made from pasting text.", "Before we publish it, we'll check that text against the company's own page.", "There's no fixed time for this."],
+    link: ["Before we publish this reading, we'll take a closer look at the page it came from.", "There's no fixed time for this."],
     own: ["Until then, you'll find it in your account.", "Thank you for adding it.", "Every reading helps people see what they agree to."],
   },
 } as const;

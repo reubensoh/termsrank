@@ -245,7 +245,7 @@ describe("a reading that waits for an admin", () => {
     const html = await open(null);
     // Pins moved 28 Dec 2026: the heading and one paragraph, and no thanks to anyone but the member who added it.
     expect(html).toContain("<p><strong>Not published yet</strong></p>");
-    expect(html).toContain("This one needs a closer look before we publish it. We want to be sure it&#x27;s the company&#x27;s current page. There&#x27;s no fixed time for this.</p>");
+    expect(html).toContain("Before we publish this reading, we&#x27;ll take a closer look at the page it came from. There&#x27;s no fixed time for this.</p>");
     expect(html).not.toContain("Thank you for adding it.");
     expect(html).not.toContain("Sample");
     current.behind = null;
@@ -481,8 +481,10 @@ describe("the not-published notice for pasted text (28 Dec 2026)", () => {
   it("says how the reading was made, what happens next, and thanks only its adder", async () => {
     const { AFTER_LINK } = await import("@/lib/copy");
     const n = AFTER_LINK.notPublished;
-    expect([...n.pasted].join(" ")).toBe("We made this reading from pasted text. We'll check it against the company's own page. If they match, we publish it. There's no fixed time for this.");
+    expect([...n.pasted].join(" ")).toBe("This reading was made from pasting text. Before we publish it, we'll check that text against the company's own page. There's no fixed time for this.");
     expect([...n.own].join(" ")).toBe("Until then, you'll find it in your account. Thank you for adding it. Every reading helps people see what they agree to.");
-    for (const line of [n.heading, ...n.pasted, ...n.link, ...n.own]) expect(line.split(/\s+/).length).toBeLessThanOrEqual(10);
+    // Two sentences run over 10 words by the PO's choice (28 Dec 2026), as he may sign.
+    const longer = new Set<string>([n.pasted[1], n.link[0]]);
+    for (const line of [n.heading, ...n.pasted, ...n.link, ...n.own]) if (!longer.has(line)) expect(line.split(/\s+/).length).toBeLessThanOrEqual(10);
   });
 });
