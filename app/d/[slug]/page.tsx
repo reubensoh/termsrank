@@ -56,7 +56,7 @@ export async function generateMetadata({ params }: PageProps<"/d/[slug]">) {
   // Search engines index a document only where a share link may name it (the PO, 26 Dec 2026): read, published, and
   // in an industry everyone may see. Never Gambling or Adult, a held or unfinished one, or a failed link.
   if (!share) return { title, robots: { index: false } };
-  // The place and its day are in the picture's address too, so a new place makes a new picture (legal, 28 Dec 2026).
+  // The place and its day are in the picture's address too, so a new place makes a new picture (28 Dec 2026).
   const newer = await replacementOf(publicClient(), data!.id);
   const place = await cardPlace(data!, !!newer && !isUpcoming(newer));
   const image = { url: place ? `${share.card}-${place.key}` : share.card, ...CARD, alt: shareText(share.name, share.value) };

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { rankedOn } from "@/lib/copy";
 
-// The place on a share card carries its own day, and the picture's address changes with it (legal, 28 Dec 2026).
+// The place on a share card carries its own day, and the picture's address changes with it (28 Dec 2026).
 describe("a share card's place", () => {
   it("says the day it was true", () => {
     // Pin moved 28 Dec 2026, the PO's words: was "29th of 55 consumer terms of service. Where it stood on {date}."

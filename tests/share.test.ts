@@ -50,7 +50,7 @@ describe("what a shared link shows", () => {
     const row = (id: string, company: string, label: string) => ({ ...doc, id, slug: `${id}-terms`, url: `https://${id}.test/terms`, company, replaces: null, service_kind: null, parent: null, applies_to: null, clarity_measures: null, prompt_version: null, kind: "main", points: Array.from({ length: 8 }, (_, i) => ({ n: i + 1, label })) });
     state.rows = [row("a", "Alpha", "C"), row("b", "Beta", "N")];
     expect((await card({ ...doc, id: "b", service_kind: null }))[1]).toMatchObject({ place: expect.stringMatching(/^Ranked 2nd of 2 consumer terms of service on \d{1,2} [A-Z][a-z]+ \d{4}\.$/) });
-    // None for a version not yet in force (legal, 28 Dec 2026).
+    // None for a version not yet in force (28 Dec 2026).
     expect((await card({ ...doc, id: "b", service_kind: null, effective_on: "2999-01-01" }))[1]).toMatchObject({ place: null });
     expect((await card({ ...doc, id: "z", service_kind: null }))[1]).toMatchObject({ place: null });
   });

@@ -1,8 +1,8 @@
 import { SITE } from "./copy";
 
 // Our own privacy notice and terms of use. Drafts of 7 Dec 2026, with the facts brought up to date.
-// Read and signed by the PO on 17 Dec 2026; Damien reads them next. If a fact is ever emptied, both pages answer
-// "not found" and nothing links to them, so a blank can never show.
+// Read and signed by the PO on 17 Dec 2026; a further review comes before wider launch. If a fact is ever emptied, both
+// pages answer "not found" and nothing links to them, so a blank can never show.
 export const LEGAL_FACTS = {
   // Signed by the PO, 22 Dec 2026: the terms' change rule.
   // Signed by the PO, 27 Dec 2026: the scrambled email lines, and the voice sweep (the more readings email, the terms'
@@ -147,7 +147,7 @@ export const termsOfUse = (f: LegalFacts): Section[] => [
       // Signed by the PO, 27 Dec 2026 (the voice sweep).
       "Readings use AI, and we can make mistakes.",
       "A company can change its document after we read it.",
-      // Signed by the PO, 29 Dec 2026 (counsel's wording): the dated record, stated in advance.
+      // Signed by the PO, 29 Dec 2026: the dated record, stated in advance.
       "A reading covers the text as it was that day.",
       "Read the document itself before you rely on it.",
     ],
