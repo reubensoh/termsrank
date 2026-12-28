@@ -13,17 +13,19 @@ import { runReading } from "../lib/run-reading";
 import { score, type DocType, type Label } from "../lib/questions";
 import { PROMPT_VERSION } from "../lib/versions";
 
-type Row = { id: string; url: string; company: string; doc_type: DocType; prompt_version: string | null; points: { n: number; label: Label; finding: string | null }[] };
+type Row = { id: string; url: string; company: string; doc_type: DocType; prompt_version: string | null; dispute_hold: boolean; checked_at: string | null; points: { n: number; label: Label; finding: string | null }[] };
 
 // A finding cut by the old cap ends in the ellipsis the cap added.
 export const clipped = (d: Pick<Row, "points">) => d.points.some((p) => (p.finding ?? "").endsWith("…"));
 
 async function main() {
   const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
-  const { data, error } = await db.from("documents").select("id, url, company, doc_type, prompt_version, points(n, label, finding)").eq("status", "done").order("company");
+  const { data, error } = await db.from("documents").select("id, url, company, doc_type, prompt_version, dispute_hold, checked_at, points(n, label, finding)").eq("status", "done").order("company");
   if (error || !data) throw error ?? new Error("No documents.");
   const rows = (data as Row[]).filter((d) => (process.argv.includes("--clipped") ? clipped(d) : d.prompt_version !== PROMPT_VERSION));
-  const todo = rows.filter((d) => !leftOut(d.url));
+  // A document under dispute is never read again while the dispute is open (legal, 28 Dec 2026).
+  for (const d of rows.filter((d) => d.dispute_hold)) console.log("skipped, dispute open:", d.company, d.url);
+  const todo = rows.filter((d) => !leftOut(d.url) && !d.dispute_hold);
   for (const d of rows.filter((d) => leftOut(d.url))) console.log("left out:", d.company, d.url);
   console.log(`${todo.length} to read again on ${PROMPT_VERSION}${process.argv.includes("--clipped") ? ", each with a finding cut short" : ""}.`);
   if (process.argv.includes("--dry")) return todo.forEach((d) => console.log("would read:", d.company, d.url));
@@ -35,6 +37,7 @@ async function main() {
       continue;
     }
     const was = score(d.doc_type, d.points).value;
+    const before = new Map(d.points.map((p) => [p.n, p.label]));
     const seven = d.points.find((p) => p.n === 7)?.label ?? "X";
     try {
       await runReading(d.id, d.url, text.body, { again: true });
@@ -46,6 +49,9 @@ async function main() {
     const pts = (now?.points ?? []) as { n: number; label: Label; raised_by_rule: boolean }[];
     const p7 = pts.find((p) => p.n === 7);
     console.log(`${d.company}: ${was} -> ${score(now!.doc_type as DocType, pts).value}; point 7 ${seven} -> ${p7?.label ?? "X"}${p7?.raised_by_rule ? " (set by the recourse rule: check by eye)" : ""}`);
+    // Every mark that moved, so a person can look at any that newly goes against the company (legal, 28 Dec 2026).
+    for (const p of pts) if ((before.get(p.n) ?? "X") !== p.label) console.log(`  point ${p.n}: ${before.get(p.n) ?? "X"} -> ${p.label}`);
+    if (d.checked_at) console.log(`  check cleared (was checked ${d.checked_at.slice(0, 10)}): check again first`);
   }
 }
 

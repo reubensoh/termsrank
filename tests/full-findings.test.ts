@@ -15,3 +15,12 @@ describe("full findings", () => {
     expect(clipped({ points: [{ n: 7, label: "R", finding: "It says the cap is $100." }, { n: 1, label: "X", finding: null }] })).toBe(false);
   });
 });
+
+describe("the clipped re-read's log (legal, 28 Dec 2026)", () => {
+  const src = readFileSync("scripts/reread.ts", "utf8");
+  it("skips a document under dispute, logs every moved mark, and lists cleared checks", () => {
+    expect(src).toContain("const todo = rows.filter((d) => !leftOut(d.url) && !d.dispute_hold);");
+    expect(src).toContain("console.log(`  point ${p.n}: ${before.get(p.n) ?? \"X\"} -> ${p.label}`);");
+    expect(src).toContain("if (d.checked_at) console.log(");
+  });
+});
