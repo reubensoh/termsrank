@@ -22,6 +22,9 @@ export const metadata: Metadata = {
   description: DESCRIPTION,
   openGraph: OPEN_GRAPH,
   twitter: { card: "summary_large_image" },
+  // Proves to Naver Search Advisor that we own the site, so we can send it our sitemap (the PO, 29 Dec 2026).
+  // Google, Bing and Yandex use DNS records instead. Keep this tag: Naver checks it again from time to time.
+  verification: { other: { "naver-site-verification": "1377161c8fd79b6ffeb125a0f1f7fe259f4c36c0" } },
 };
 
 export default async function Layout({ children }: LayoutProps<"/">) {
