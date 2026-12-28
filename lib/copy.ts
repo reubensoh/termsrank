@@ -916,7 +916,7 @@ export const AFTER_LINK = {
   back: "Back to the leaderboard.",
   reading: {
     title: "Reading the small print",
-    // Written by the PO, 28 Dec 2026 ("a few minutes" from the CMO's pass, the PO's pick), PENDING his signature on merge. Was "This can take a minute or two.", "Long
+    // Written and signed by the PO, 28 Dec 2026 ("a few minutes" from the CMO's pass, the PO's pick). Was "This can take a minute or two.", "Long
     // documents take longer." and "The page updates itself. No need to refresh."
     lines: ["We're taking a closer look at what you've been asked to agree to.", "It can take a few minutes. Your reading will be ready here shortly."],
   },
