@@ -1,5 +1,5 @@
 // Reads links from the command line, three at a time.
-// Usage: npx tsx --env-file=.env.local scripts/read.ts https://… https://…
+// Usage: npx tsx --tsconfig scripts/tsconfig.json --env-file=.env.local scripts/read.ts https://… https://…
 import { createClient } from "@supabase/supabase-js";
 import { runReading } from "../lib/run-reading";
 

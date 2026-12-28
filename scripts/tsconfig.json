@@ -1,0 +1,10 @@
+{
+  "//": "For scripts run with tsx outside the site (28 Dec 2026). The site's database file imports server-only, which only Next can load, so here it points at Next's own empty copy. The site and its build never read this file.",
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["../*"],
+      "server-only": ["../node_modules/next/dist/compiled/server-only/empty.js"]
+    }
+  }
+}
