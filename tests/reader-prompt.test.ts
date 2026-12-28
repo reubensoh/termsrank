@@ -139,12 +139,14 @@ describe("a reading, end to end", () => {
       ...base,
       company: "S".repeat(300),
       title: "T".repeat(300),
-      points: base.points.map((p) => (p.n === 7 ? { ...p, finding: "It says ".repeat(200) } : p)),
+      points: base.points.map((p) => (p.n === 7 ? { ...p, finding: "It says ".repeat(400) } : p)),
       other_docs: [{ name: "Cookie policy", quote: "" }, { name: "Join policy", quote: "join a class action against us" }],
     };
     const out = await readDocument(text, "https://shop.test/terms");
     expect([out.company.length, out.title.length]).toEqual([60, 120]);
-    expect(out.points[6].finding.length).toBeLessThanOrEqual(500);
+    // Pin moved 28 Dec 2026: 1,500, was 500 (the PO, after findings were cut mid-word).
+    expect(out.points[6].finding.length).toBeLessThanOrEqual(1500);
+    expect(out.points[6].finding.endsWith("…")).toBe(true);
     expect(out.points[6].quotes).toEqual([{ text: "Our total liability is limited to fifty dollars.", section: "" }]);
     expect(out.other_docs.map((d) => d.name)).toEqual(["Join policy"]);
   });

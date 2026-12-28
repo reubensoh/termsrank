@@ -5,22 +5,27 @@
 // Usage, from the project folder (readings stay off on the site; this run alone may read):
 //   READINGS_ENABLED=true npx tsx --env-file=.env.local scripts/reread.ts
 // Add --dry to list what it would read and stop.
+// Add --clipped to read again only documents with a finding cut at the old 500 characters (the PO, 28 Dec 2026),
+// whatever their prompt version.
 import { createClient } from "@supabase/supabase-js";
 import { leftOut } from "../lib/left-out";
 import { runReading } from "../lib/run-reading";
 import { score, type DocType, type Label } from "../lib/questions";
 import { PROMPT_VERSION } from "../lib/versions";
 
-type Row = { id: string; url: string; company: string; doc_type: DocType; prompt_version: string | null; points: { n: number; label: Label }[] };
+type Row = { id: string; url: string; company: string; doc_type: DocType; prompt_version: string | null; points: { n: number; label: Label; finding: string | null }[] };
+
+// A finding cut by the old cap ends in the ellipsis the cap added.
+export const clipped = (d: Pick<Row, "points">) => d.points.some((p) => (p.finding ?? "").endsWith("…"));
 
 async function main() {
   const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
-  const { data, error } = await db.from("documents").select("id, url, company, doc_type, prompt_version, points(n, label)").eq("status", "done").order("company");
+  const { data, error } = await db.from("documents").select("id, url, company, doc_type, prompt_version, points(n, label, finding)").eq("status", "done").order("company");
   if (error || !data) throw error ?? new Error("No documents.");
-  const rows = (data as Row[]).filter((d) => d.prompt_version !== PROMPT_VERSION);
+  const rows = (data as Row[]).filter((d) => (process.argv.includes("--clipped") ? clipped(d) : d.prompt_version !== PROMPT_VERSION));
   const todo = rows.filter((d) => !leftOut(d.url));
   for (const d of rows.filter((d) => leftOut(d.url))) console.log("left out:", d.company, d.url);
-  console.log(`${todo.length} to read again on ${PROMPT_VERSION}.`);
+  console.log(`${todo.length} to read again on ${PROMPT_VERSION}${process.argv.includes("--clipped") ? ", each with a finding cut short" : ""}.`);
   if (process.argv.includes("--dry")) return todo.forEach((d) => console.log("would read:", d.company, d.url));
 
   for (const d of todo) {

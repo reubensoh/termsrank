@@ -1,3 +1,4 @@
+import { FINDING_MAX } from "./reading";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
@@ -84,7 +85,7 @@ export function checkBundle(out: Answer, docs: BundleDoc[]) {
     for (const q of p.quotes) if (!found(q)) dropped.push({ n, label: p.label, text: clip(q.text, 2000), section: q.section, doc: q.doc });
     const quotes = p.quotes.filter(found).slice(0, 2);
     if (p.label !== "X" && quotes.length === 0) return { n, label: "X" as const, finding: "We could not confirm a quote for this point.", quotes: [] as Q[] };
-    return { n, label: p.label, finding: clip(p.finding.trim(), 500), quotes: p.label === "X" ? [] : quotes };
+    return { n, label: p.label, finding: clip(p.finding.trim(), FINDING_MAX), quotes: p.label === "X" ? [] : quotes };
   });
   const recourse = standing(out.recourse, found);
   const seven = applyRecourse(checked[6] as never, recourse);
