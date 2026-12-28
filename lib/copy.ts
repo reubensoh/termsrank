@@ -602,12 +602,15 @@ export const NOT_READ = {
 export const NOT_READ_HOME = {
   // Signed by the PO, 24 Dec 2026: the heading and the visitor's line, for the cards (option A).
   // Heading, member line and reasons signed by the PO, 28 Dec 2026 (the reader lines).
-  heading: "Pages we don't read",
+  // Signed by the PO, 28 Dec 2026 (the mobile feedback): "can't", as the lines under it say. Not "can't read
+  // ourselves": that hints at a way round for sites that reserve their text, which have no paste box.
+  heading: "Pages we can't read",
   // Signed by the PO, 28 Dec 2026 (the site walkthrough, the CMO's pass). Was one line: "Contribute to TermsRank. Make a free account, paste
   // the text, and we will score it for everyone." The heading line stays first.
   // Every paste waits for our check before it is published.
   visitor: ["Contribute to TermsRank.", "Make a free account and paste the text.", "We'll read it.", "Once we've checked it, everyone can see it."],
-  member: ["These sites don't let us read their terms.", "Where we offer a paste box, paste the text.", "Then everyone can see what it says."],
+  // Third line signed by the PO, 28 Dec 2026: every paste waits for our check, as the visitor's line says.
+  member: ["These sites don't let us read their terms.", "Where we offer a paste box, paste the text.", "Once we've checked it, everyone can see it."],
   // Signed by the PO, 24 Dec 2026: short, since the line above already says the account is free.
   join: "Join TermsRank",
   cost: "Each paste uses one of your free readings.",
@@ -710,7 +713,9 @@ export const SUB_DOCS = {
 // Signed by the PO, 22 Dec 2026: the home page's list of the documents read most in the last seven days, under
 // Recently read. Called Trending, as other spans (a day, a month) may come later.
 // Signed by the PO, 28 Dec 2026 (the site walkthrough, the CMO's pass): was "Trending". The list covers seven days.
-export const MOST_READ = "Most read this week";
+// Signed by the PO, 28 Dec 2026, later (the mobile feedback): "Trending" again, as shares may count too. A section
+// heading only, never a tag on a row (the CMO).
+export const MOST_READ = "Trending";
 
 // Signed by the PO, 22 Dec 2026. A link to a page that is not terms or a privacy policy.
 export const FIND_TERMS = {
@@ -811,6 +816,9 @@ export const ADMIN_NUMBERS = {
 
 // Signed by the PO (25 Dec 2026): the masthead link to the mission page.
 export const MISSION_NAV = "Mission";
+
+// Signed by the PO, 28 Dec 2026 (the CMO's pick): the button that opens the masthead links on a phone.
+export const MENU = "Menu";
 
 // Signed by the PO (25 Dec 2026): reading twice. The unsteady line is
 // 14 words, split in two to keep the 10 word rule; the words are unchanged.
@@ -968,6 +976,4 @@ export const AFTER_LINK = {
     ],
     own: "You can see it because you added it. Thank you.",
   },
-  // A link we already held, opened from the search box.
-  seen: "We've already read this one, so it's free.",
 } as const;

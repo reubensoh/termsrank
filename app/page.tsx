@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { OPEN_GRAPH } from "@/lib/share";
 import { Carousel } from "./_ui/carousel";
+import { IndustryPages } from "./_ui/industry-pages";
 import { DenyCards, type DenyCard } from "./_ui/deny-cards";
 import { SearchForm } from "./_ui/search-form";
 import { BoardRows, type BoardRow } from "./_ui/board-rows";
@@ -65,10 +66,8 @@ import {
   KIND_PLURAL,
   leagueHeading,
   leagueSummary,
-  NEXT_INDUSTRIES,
   industryEmpty,
   NOT_READ_OFF,
-  PREVIOUS_INDUSTRIES,
   RECENTLY_READ,
   MOST_READ,
   SHOW_MORE,
@@ -94,7 +93,6 @@ export const metadata: Metadata = {
 };
 
 const RECENT = 12; // cards in "Recently read"
-const INDUSTRIES = 6; // two rows of three, a page at a time
 
 // Signed by the PO, 27 Dec 2026: what the home page says after a link, each entry its own line (AFTER_LINK.home).
 const PROBLEMS: Record<string, readonly string[]> = AFTER_LINK.home;
@@ -128,7 +126,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const term = typeof q === "string" ? q.trim().toLowerCase() : "";
 
   // Addresses keep the league, and the industry section's own league; anything left at its default stays out of the link.
-  const href = (over: Partial<View> & { i?: string; page?: number; iview?: IndustryView }) => {
+  const href = (over: Partial<View> & { i?: string; iview?: IndustryView }) => {
     const v = { ...view, show: PAGE, order: "desc" as const, ...over };
     const iv = over.iview ?? iview;
     const out = new URLSearchParams();
@@ -139,7 +137,6 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     if (over.i) out.set("i", over.i);
     if (v.order !== "desc") out.set("order", v.order);
     if (v.show > PAGE) out.set("show", String(v.show));
-    if (over.page && over.page > 1) out.set("industries", String(over.page));
     const s = out.toString();
     return s ? `/?${s}` : "/";
   };
@@ -192,9 +189,6 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   };
   const iAudiences = AUDIENCES.filter((a) => a === iview.audience || KINDS.some((k) => hasThree(`${a}-${k}` as LeagueKey)));
 
-  const pages = Math.max(1, Math.ceil(minis.length / INDUSTRIES));
-  const page = Math.min(pages, Math.max(1, Math.trunc(Number(params.industries)) || 1));
-  const turn = (to: number) => href({ order: view.order, show: view.show, i: industry || undefined, page: to });
 
   // Who may paste from the short list: anyone signed in with a reading to spend, while readings are on. Admins have no
   // limit. Someone with none left sees that instead of the links.
@@ -398,18 +392,10 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <h2>
             By industry
             {/* No "Top three in each": three rows say it already (the art director, 26 Dec 2026). */}
-            <span>
-              {pages > 1 && (
-                <span className="turn">
-                  <Turn to={page > 1 ? turn(page - 1) : null} label={PREVIOUS_INDUSTRIES} arrow="←" />
-                  <Turn to={page < pages ? turn(page + 1) : null} label={NEXT_INDUSTRIES} arrow="→" />
-                </span>
-              )}
-            </span>
           </h2>
           {minis.length === 0 && <p className="industry-empty">{industryEmpty(`${iview.audience}-${iview.kind}` as LeagueKey)}</p>}
-          <div className="minis">
-            {minis.slice((page - 1) * INDUSTRIES, page * INDUSTRIES).map(([name, list]) => (
+          <IndustryPages key={`${iview.audience}-${iview.kind}`}>
+            {minis.map(([name, list]) => (
               <div className="mini" key={name}>
                 <h3>
                   <Link href={href({ audience: iview.audience, kind: iview.kind, i: name })}>{name}</Link>
@@ -434,7 +420,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 </ol>
               </div>
             ))}
-          </div>
+          </IndustryPages>
         </section>
       )}
 
@@ -448,14 +434,34 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             <ol>
               {parents.map((p) => (
                 <li key={p.id}>
-                  <i className="num">
-                    <Place rank={p.rank} shared={p.shared} />
-                  </i>
-                  <span>
-                    {p.company}
-                    <small>{p.services.join(", ")}</small>
-                  </span>
-                  <b className="num">{p.score.value.toFixed(1)}</b>
+                  {/* A row opens in place to show each document its score counts, each a link to its page (the PO,
+                      28 Dec 2026). Native details: a keyboard and a screen reader get it for free. */}
+                  <details>
+                    <summary>
+                      <i className="num">
+                        <Place rank={p.rank} shared={p.shared} />
+                      </i>
+                      <span>
+                        {p.company}
+                        <small>{p.services.join(", ")}</small>
+                      </span>
+                      <b className="num">{p.score.value.toFixed(1)}</b>
+                      <svg className="chev" aria-hidden="true" width="12" height="8" viewBox="0 0 12 8">
+                        <path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                      </svg>
+                    </summary>
+                    <ul>
+                      {p.members.map((d) => (
+                        <li key={d.id}>
+                          <Link href={`/d/${d.slug}`}>
+                            {d.company}
+                            <small>{withRegion(kindOrTitle(d), d.applies_to)}</small>
+                          </Link>
+                          <b className="num">{d.score.value.toFixed(1)}</b>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
                 </li>
               ))}
             </ol>
@@ -486,16 +492,6 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     </>
   );
 }
-
-// An arrow to the next or previous six industries. At either end it stays in its place, greyed and not a link.
-const Turn = ({ to, label, arrow }: { to: string | null; label: string; arrow: string }) =>
-  to ? (
-    <Link href={to} scroll={false} prefetch aria-label={label}>
-      {arrow}
-    </Link>
-  ) : (
-    <span aria-hidden="true">{arrow}</span>
-  );
 
 // Between two filters, so they read as one choice or the other.
 const Slash = () => (

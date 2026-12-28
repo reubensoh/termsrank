@@ -1,6 +1,6 @@
 import { serverClient } from "./supabase/server";
 
-// Most read this week (the PO, 22 Dec 2026): the documents people opened most in the last seven days, Singapore time,
+// Trending (the PO, 22 Dec 2026): the documents people opened most in the last seven days, Singapore time,
 // from the counts in document_views. A count never includes an admin, a robot or a prefetch (lib/views.ts). A document
 // needs a few views to be listed, so one person cannot put it there alone.
 export const TRENDING_DAYS = 7;

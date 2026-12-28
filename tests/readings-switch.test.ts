@@ -131,16 +131,16 @@ describe("with readings off", () => {
 
   it("a link already read still opens its page", async () => {
     state.existing = { slug: "example-com-terms-ab12" };
-    expect(await landing(search(form({ q: "https://example.com/terms" })))).toBe("/d/example-com-terms-ab12?seen=1");
+    expect(await landing(search(form({ q: "https://example.com/terms" })))).toBe("/d/example-com-terms-ab12");
     expect(state.writes).toEqual([]);
   });
 
   it("a link to a page whose newer version is in force opens the newer one", async () => {
     state.existing = { id: "old", slug: "shop-terms" };
     state.newer = { slug: "shop-terms2026" };
-    expect(await landing(search(form({ q: "https://example.com/terms" })))).toBe("/d/shop-terms2026?seen=1");
+    expect(await landing(search(form({ q: "https://example.com/terms" })))).toBe("/d/shop-terms2026");
     state.newer = null;
-    expect(await landing(search(form({ q: "https://example.com/terms" })))).toBe("/d/shop-terms?seen=1");
+    expect(await landing(search(form({ q: "https://example.com/terms" })))).toBe("/d/shop-terms");
   });
 
   it("a name still searches the table", async () => {
@@ -260,7 +260,7 @@ describe("with readings on", () => {
     state.existing = { id: "doc-9", slug: "a-terms" };
     state.writes = [];
     expect(await landing(readMany(form({ links: "https://www.a.com/terms/?utm_source=x" })))).toBe("/admin?queued=0");
-    expect(await landing(search(form({ q: "https://www.a.com/terms/?utm_source=x" })))).toBe("/d/a-terms?seen=1");
+    expect(await landing(search(form({ q: "https://www.a.com/terms/?utm_source=x" })))).toBe("/d/a-terms");
     expect(state.writes).toEqual([]);
   });
 

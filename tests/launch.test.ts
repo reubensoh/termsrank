@@ -178,33 +178,37 @@ describe("the industry tables", () => {
   const fill = (n: number) => Array.from({ length: n * 3 }, (_, i) => row(`Firm ${i}`, "N", { industry: `Trade ${i % n}` }));
   const count = (html: string) => html.match(/class="mini"/g)?.length ?? 0;
 
-  const names = (html: string) => [...html.matchAll(/<h3><a[^>]*>([^<]+)/g)].map((m) => m[1]);
+  // The PO, 28 Dec 2026: six at a time on a wide screen, one at a time on a phone, the arrows under the tables. Every
+  // table is drawn; CSS shows the six (class w) or the one (class n), so a phone never flashes six first.
+  const wide = (html: string) => html.match(/<div class="w( n)?"><div class="mini"/g)?.length ?? 0;
+  const narrow = (html: string) => html.match(/<div class="(w )?n"><div class="mini"/g)?.length ?? 0;
 
-  it("come after Coming soon, six at a time, and the arrows turn to a fresh six in the same place", async () => {
+  it("come after Coming soon, six on a wide screen and one on a phone, with the arrows below", async () => {
     state.list = [...fill(8), row("Later", "C", { effective_on: "2999-01-01" })];
     const first = await home();
-    expect(count(first)).toBe(6);
+    expect(count(first)).toBe(8);
+    expect(wide(first)).toBe(6);
+    expect(narrow(first)).toBe(1);
     expect(first.indexOf("By industry")).toBeGreaterThan(first.indexOf("Coming soon"));
-    const next = state.links.find((l) => l["aria-label"] === copy.NEXT_INDUSTRIES);
-    expect(next).toMatchObject({ href: "/?industries=2", scroll: false });
-    expect(state.links.some((l) => l["aria-label"] === copy.PREVIOUS_INDUSTRIES)).toBe(false);
-    state.links = [];
-    const second = await home({ industries: "2" });
-    expect(count(second)).toBe(2);
-    expect(names(first).some((n) => names(second).includes(n))).toBe(false);
-    expect(state.links.find((l) => l["aria-label"] === copy.PREVIOUS_INDUSTRIES)).toMatchObject({ href: "/", scroll: false });
-    expect(state.links.some((l) => l["aria-label"] === copy.NEXT_INDUSTRIES)).toBe(false);
+    const section = first.slice(first.indexOf('id="industries"'));
+    expect(section.indexOf("pager-turn for-wide")).toBeGreaterThan(section.lastIndexOf('class="mini"'));
+    expect(section.indexOf("pager-turn for-narrow")).toBeGreaterThan(section.lastIndexOf('class="mini"'));
+    expect(section).toContain(`aria-label="${copy.NEXT_INDUSTRIES}"`);
+    // At the start, back is greyed and not a button.
+    expect(section).not.toContain(`aria-label="${copy.PREVIOUS_INDUSTRIES}"`);
+    expect(section.slice(0, section.indexOf("<h2>") + 40)).not.toContain("turn");
   });
 
-  it("stay on a real page whatever the address says", async () => {
+  it("ignore an old page number in the address", async () => {
     state.list = fill(8);
-    for (const [industries, n] of [["99", 2], ["0", 6], ["-3", 6], ["x", 6], ["1.9", 6]] as const) expect(count(await home({ industries }))).toBe(n);
+    for (const industries of ["99", "0", "2"]) expect(wide(await home({ industries }))).toBe(6);
   });
 
-  it("show no arrows at six or fewer", async () => {
+  it("show no wide arrows at six or fewer, and phone arrows from two", async () => {
     state.list = fill(6);
-    await home();
-    expect(state.links.some((l) => l["aria-label"] === copy.NEXT_INDUSTRIES)).toBe(false);
+    const html = await home();
+    expect(html).not.toContain("for-wide");
+    expect(html).toContain("for-narrow");
   });
 
   // The PO, 23 Dec 2026: the industry section has its own switches. The table's switches never change it.
@@ -277,6 +281,21 @@ describe("parent companies", () => {
   it("leave out privacy policies and parents with one service, and show nothing under three parents", () => {
     expect(parentTable([...three, d("Solo", 99), d("A3", 0, "Alpha", { doc_type: "privacy" })]).map((p) => p.company)).toEqual(["Gamma", "Alpha", "Beta"]);
     expect(parentTable(three.slice(0, 4))).toEqual([]);
+  });
+
+  // The PO, 28 Dec 2026: a row opens to show each document its score counts, best first, each a link.
+  it("keep each document their score counts, best first, privacy policies left out", () => {
+    const rows = parentTable([...three, d("A3", 0, "Alpha", { doc_type: "privacy" })]);
+    expect(rows.find((p) => p.company === "Alpha")!.members.map((m) => [m.company, m.score.value])).toEqual([["A1", 80], ["A2", 60]]);
+  });
+
+  it("open on the home page to links for each document", async () => {
+    state.list = [row("A1", "C", { parent: "Alpha" }), row("A2", "N", { parent: "Alpha" }), row("B1", "C", { parent: "Beta" }), row("B2", "N", { parent: "Beta" }), row("C1", "C", { parent: "Delta" }), row("C2", "N", { parent: "Delta" })];
+    const html = await home();
+    const section = html.slice(html.indexOf(copy.BY_PARENT));
+    expect(section.match(/<details><summary>/g)?.length).toBe(3);
+    const slugs = state.list.map((r) => String(r.slug));
+    for (const slug of slugs) expect(state.links.map((l) => String(l.href))).toContain(`/d/${slug}`);
   });
 
   it("show on the home page only when there are enough", async () => {

@@ -712,6 +712,38 @@ body > main { flex: 1 0 auto; width: 100%; box-sizing: border-box; }
 /* What a site sent us, folded away on /not-read. */
 .not-read-list details.sent summary { cursor: pointer; font-size: 13px; color: var(--ink-2); margin-top: 4px; }
 /* Carousel arrows: a mouse only; touch scrolls the row itself (the site walkthrough, 28 Dec 2026). */
-.carousel-turn { display: none; margin: 8px 0 0; text-align: right; }
+.carousel-turn { margin: 8px 0 0; text-align: right; }
 .carousel-turn button { background: none; border: 0; cursor: pointer; font: inherit; }
-@media (hover: hover) and (pointer: fine) { .carousel-turn { display: block; } }
+
+/* The industry tables, a page at a time, arrows under them on every screen like the carousels' (the PO, 28 Dec 2026).
+   Six on a wide screen, one on a phone. */
+.pager-turn { margin: 8px 0 0; text-align: right; }
+.pager-turn button { background: none; border: 0; cursor: pointer; font: inherit; }
+.pager > div { min-width: 0; }
+@media (min-width: 821px) { .pager > div:not(.w) { display: none; } .pager-turn.for-narrow { display: none; } }
+@media (max-width: 820px) { .pager > div:not(.n) { display: none; } .pager-turn.for-wide { display: none; } }
+
+/* The masthead links behind "Menu" on a phone or narrow window (the PO, 28 Dec 2026). Opened, they drop under the
+   header as one column, each a full-width row with a hairline between. */
+.menu-button { display: none; background: none; border: 0; font: inherit; font-size: 15px; font-weight: 500; color: var(--ink); cursor: pointer; padding: 12px 0 12px 12px; min-height: 44px; }
+@media (max-width: 820px) {
+  .mast .wrap { flex-wrap: wrap; }
+  .menu-button { display: inline-block; }
+  .mast nav { display: none; flex-basis: 100%; flex-direction: column; align-items: stretch; gap: 0; padding: 0 0 8px; }
+  .mast nav.open { display: flex; }
+  .mast nav a, .mast nav .link { padding: 13px 0; border-bottom: 0; border-top: 1px solid var(--rule); text-align: left; font-size: 16px; }
+  .mast nav a[aria-current="page"] { color: var(--ink); font-weight: 650; }
+}
+
+/* By company: each row opens to its documents (the PO, 28 Dec 2026). The summary keeps the row's grid; the documents
+   sit under the name column, each a link with its score. */
+.mini.parents > ol > li { display: block; padding: 0; }
+.mini.parents summary { display: grid; grid-template-columns: 34px 1fr auto 22px; gap: 6px; align-items: baseline; padding: 10px 0; cursor: pointer; list-style: none; }
+.mini.parents summary::-webkit-details-marker { display: none; }
+.mini.parents summary:hover { background: var(--paper-2); }
+.mini.parents summary .chev { justify-self: end; align-self: center; color: var(--ink-2); transition: transform 0.15s; }
+.mini.parents details[open] > summary .chev { transform: rotate(180deg); }
+.mini.parents details[open] { background: var(--paper-2); }
+.mini.parents details ul { list-style: none; margin: 0; padding: 0 28px 10px 40px; }
+.mini.parents details ul li { display: grid; grid-template-columns: 1fr auto; gap: 6px; padding: 8px 0; border-top: 1px solid var(--rule); font-size: 15px; }
+@media (prefers-reduced-motion: reduce) { .mini.parents summary .chev { transition: none; } }

@@ -59,8 +59,8 @@ export async function search(form: FormData) {
   // The same page at a slightly different address is the document we hold (the repeat check).
   const existing = await findByAddress(db, url.toString());
   // A link to the plain page opens the version in force.
-  // "?seen=1": the page says no reading was used (the PO, 27 Dec 2026).
-  if (existing) redirect(`/d/${((await replacementOf(db, existing.id)) ?? existing).slug}?seen=1`);
+  // Straight to the page, with no line about cost: it added height and said little (the PO, 28 Dec 2026).
+  if (existing) redirect(`/d/${((await replacementOf(db, existing.id)) ?? existing).slug}`);
   if (leftOut(url.toString())) redirect("/?problem=address");
   // Nothing is written while readings are off, and nobody is sent to sign in.
   if (!readingsOn()) redirect("/?problem=off");

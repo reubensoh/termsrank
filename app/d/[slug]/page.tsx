@@ -75,7 +75,7 @@ const PASTE_PROBLEMS: Record<string, readonly string[]> = { short: AFTER_LINK.pa
 
 export default async function Page({ params, searchParams }: PageProps<"/d/[slug]">) {
   const { slug } = await params;
-  const { problem, seen } = await searchParams;
+  const { problem } = await searchParams;
   const supabase = await visitorClient();
   // Only the columns the public may read: who added a link, its error and its tries stay behind the server key.
   const { data: doc } = await supabase.from("documents").select(DOC_COLUMNS).eq("slug", slug).maybeSingle();
@@ -173,7 +173,6 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
           <Lines lines={[...notPublished(await pastedFor(doc.id)), AFTER_LINK.notPublished.own]} />
         </div>
       )}
-      {seen === "1" && <p className="problem">{AFTER_LINK.seen}</p>}
       <header className="doc-head">
         <div className="co">
           {doc.industry} · {doc.service_kind === "business" ? "For businesses" : "For consumers"}
