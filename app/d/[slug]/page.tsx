@@ -633,7 +633,10 @@ async function progress(
           </p>
           {/* One paragraph, not loose lines (the PO, 29 Dec 2026): what happened and what to do, then the thanks, which
               comes only where the AI never answered (the PO, 27 Dec 2026). */}
-          <p>{failedParagraph(why!.lines, { thanks: mine && member && !doc.ai_used, pasteFollows: own || adminPaste })}</p>
+          {(() => {
+            const said = failedParagraph(why!.lines, { thanks: mine && member && !doc.ai_used, pasteFollows: own || adminPaste });
+            return said && <p>{said}</p>;
+          })()}
         </>
       ) : (
         <>
