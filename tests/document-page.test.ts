@@ -481,7 +481,7 @@ describe("the not-published notice for pasted text (28 Dec 2026)", () => {
   it("says how the reading was made, what happens next, and thanks only its adder", async () => {
     const { AFTER_LINK } = await import("@/lib/copy");
     const n = AFTER_LINK.notPublished;
-    expect([...n.pasted].join(" ")).toBe("This reading was made from pasting text. Before we publish it, we'll check that text against the company's own page. There's no fixed time for this.");
+    expect([...n.pasted].join(" ")).toBe("This reading was made from pasted text. Before we publish it, we'll check that text against the company's own page. There's no fixed time for this.");
     expect([...n.own].join(" ")).toBe("Until then, you'll find it in your account. Thank you for adding it.");
     // Two sentences run over 10 words by the PO's choice (28 Dec 2026), as he may sign.
     const longer = new Set<string>([n.pasted[1], n.link[0]]);
