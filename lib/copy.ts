@@ -582,7 +582,8 @@ export const MORE_READINGS = {
 // Signed by the PO, 22 Dec 2026. Sites that block our reader, in public. The block is on our
 // reader, not on people, so anyone may copy a page by hand and we read it.
 // Reworded, signed by the PO, 28 Dec 2026 (the reader lines): "we", and "don't read", since most rows are our choice
-// to respect a site's wish, not a block.
+// to respect a site's wish, not a block. 29 Dec 2026, PENDING the PO's signature: the title, link and column move to
+// "can't", as the home heading he signed on 28 Dec already says. The intro still says we follow each site's rules.
 export const NOT_READ = {
   // PENDING the PO's signature (29 Dec 2026): the home section's words, so one idea has one name (was "Sites we don't
   // read"). The same for the link below.
