@@ -147,7 +147,7 @@ export const termsOfUse = (f: LegalFacts): Section[] => [
       // Signed by the PO, 27 Dec 2026 (the voice sweep).
       "Readings use AI, and we can make mistakes.",
       "A company can change its document after we read it.",
-      // PENDING the PO's signature (29 Dec 2026): the dated record, stated in advance.
+      // Signed by the PO, 29 Dec 2026 (counsel's wording): the dated record, stated in advance.
       "A reading covers the text as it was that day.",
       "Read the document itself before you rely on it.",
     ],

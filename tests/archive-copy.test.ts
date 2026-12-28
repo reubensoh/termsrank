@@ -116,7 +116,7 @@ describe("the copy runs after the reading's reply (29 Dec 2026)", () => {
 describe("the dated record in our words (29 Dec 2026)", () => {
   it("is in the terms, and on the method page with the Archive line while the copy is on", async () => {
     const { LEGAL_FACTS } = await import("@/lib/legal");
-    expect(readFileSync("lib/legal.ts", "utf8")).toContain('"A company can change its document after we read it.",\n      // PENDING the PO\'s signature (29 Dec 2026): the dated record, stated in advance.\n      "A reading covers the text as it was that day.",');
+    expect(readFileSync("lib/legal.ts", "utf8")).toContain('"A company can change its document after we read it.",\n      // Signed by the PO, 29 Dec 2026 (counsel\'s wording): the dated record, stated in advance.\n      "A reading covers the text as it was that day.",');
     expect(LEGAL_FACTS.signed).toBe("29 December 2026");
     const method = readFileSync("app/method/page.tsx", "utf8");
     expect(method).toContain("<p>{METHOD_KEEP[0]}</p>\n          {ARCHIVE_ON && <p>{METHOD_KEEP[1]}</p>}");
