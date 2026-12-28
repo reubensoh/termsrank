@@ -28,7 +28,7 @@ export function labelWords(label: Label, n: number) {
   return WORDS[label];
 }
 
-// PENDING the PO's signature (28 Dec 2026, the site walkthrough, the CMO's pass): was "Not covered by this kind of
+// Signed by the PO, 28 Dec 2026 (the site walkthrough, the CMO's pass): was "Not covered by this kind of
 // document". It says which kind covers the point instead.
 export const notCovered = (type: DocType) => (type === "terms" ? "Usually in the privacy policy, not the terms." : "Usually in the terms, not the privacy policy.");
 
