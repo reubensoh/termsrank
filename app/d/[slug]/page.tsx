@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 import { countsAsView, countView } from "@/lib/views";
 import { CLARITY_WEIGHTS, clarity, isMeasures, measure, type ClarityMeasures, type ClarityPart } from "@/lib/clarity";
 import { MARK_KEY } from "@/lib/copy";
-import { BUSY, CLARITY_HEADING, CLARITY_NOT_RANKED, CLARITY_TABLE, clarityWeightsLine, CLARITY_SCORE, CLARITY_NOT_SCORED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, SHARE, shareText, SITE, startsOn, adminHidden, SIGN_IN_TO_SEE, OVER_18, notYetInForce, companyLine, appliesLine, PASTE_OWN, UNSTEADY, MAIN_SCORE, rankedLine, industryMedianLine, pointsHeading } from "@/lib/copy";
+import { BUSY, CLARITY_HEADING, CLARITY_NOT_RANKED, CLARITY_TABLE, clarityWeightsLine, CLARITY_SCORE, CLARITY_NOT_SCORED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, shareText, SITE, startsOn, adminHidden, SIGN_IN_TO_SEE, OVER_18, notYetInForce, companyLine, appliesLine, PASTE_OWN, UNSTEADY, MAIN_SCORE, rankedLine, industryMedianLine, pointsHeading } from "@/lib/copy";
 import { isUpcoming, longDate, tidyDate } from "@/lib/dates";
 import { pasteOwn, readPasted, showAnyway } from "@/app/actions";
 import { RegionFlags } from "@/app/_ui/region-flags";
@@ -15,9 +15,8 @@ import { readingsOn } from "@/lib/readings-switch";
 import { isHidden, isSignedInOnly, seesAdult } from "@/lib/industries";
 import { notFound, redirect } from "next/navigation";
 import { Live } from "@/app/_ui/live";
-import { CopyLink } from "@/app/_ui/copy-link";
+import { ShareRow } from "@/app/_ui/share-row";
 import { PendingButton } from "@/app/_ui/pending-button";
-import { LinkedInIcon, XIcon } from "@/app/_ui/share-icons";
 import { OpenAll } from "@/app/_ui/open-all";
 import { LineMark } from "@/app/_ui/linemark";
 import { industryOf, isMain, kindWords, leagueOf, loadLeague, medianFrom, medianOf, MIN_FOR_MEDIAN, ordinal } from "@/lib/league";
@@ -250,17 +249,7 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
           Think we got something wrong? Tell us at{" "}
           <a href="mailto:support@termsrank.com">support@termsrank.com</a>. Quote the section and we will check.
         </p>
-        {share && (
-          <p className="share">
-            <CopyLink url={share.url} />
-            <a href={share.linkedin} target="_blank" rel="noopener" aria-label={SHARE.linkedin} title={SHARE.linkedin}>
-              <LinkedInIcon />
-            </a>
-            <a href={share.x} target="_blank" rel="noopener" aria-label={SHARE.x} title={SHARE.x}>
-              <XIcon />
-            </a>
-          </p>
-        )}
+        {share && <ShareRow slug={doc.slug} url={share.url} linkedin={share.linkedin} x={share.x} />}
       </header>
 
       <section className="band">

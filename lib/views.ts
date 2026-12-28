@@ -17,3 +17,9 @@ export function countsAsView(h: Headers, viewer: { isAdmin: boolean } | null, do
 export async function countView(documentId: string) {
   await serverClient().rpc("count_view", { p_document_id: documentId });
 }
+
+// A share counts by the same rules as a view, and only for a page that may be shared (the PO, 28 Dec 2026). It
+// stores the document and the day, never who shared it or where.
+export async function countShare(documentId: string) {
+  await serverClient().rpc("count_share", { p_document_id: documentId });
+}
