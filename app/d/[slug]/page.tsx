@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 import { countsAsView, countView } from "@/lib/views";
 import { CLARITY_WEIGHTS, clarity, isMeasures, measure, type ClarityMeasures, type ClarityPart } from "@/lib/clarity";
 import { MARK_KEY } from "@/lib/copy";
-import { BUSY, CLARITY_HEADING, CLARITY_NOT_RANKED, CLARITY_TABLE, clarityWeightsLine, CLARITY_SCORE, CLARITY_NOT_SCORED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, shareText, SITE, startsOn, adminHidden, SIGN_IN_TO_SEE, OVER_18, notYetInForce, companyLine, appliesLine, PASTE_OWN, UNSTEADY, MAIN_SCORE, rankedLine, industryMedianLine, pointsHeading } from "@/lib/copy";
+import { BUSY, CLARITY_HEADING, CLARITY_NOT_RANKED, CLARITY_TABLE, clarityWeightsLine, CLARITY_SCORE, CLARITY_NOT_SCORED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, shareText, SITE, startsOn, adminHidden, SIGN_IN_TO_SEE, OVER_18, notYetInForce, companyLine, appliesLine, PASTE_OWN, UNSTEADY, MAIN_SCORE, rankedLine, industryMedianLine, pointsHeading, answersHeading } from "@/lib/copy";
 import { isUpcoming, longDate, tidyDate } from "@/lib/dates";
 import { pasteOwn, readPasted, showAnyway } from "@/app/actions";
 import { RegionFlags } from "@/app/_ui/region-flags";
@@ -291,7 +291,7 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
         )}
       </section>
 
-      <h2 className="ask">{pointsHeading(s.applying)}</h2>
+      <h2 className="ask">{noNumber ? answersHeading(s.found) : pointsHeading(s.applying)}</h2>
       <div className="strip">
         {points.map((p) => (
           <div key={p.n}>
@@ -318,9 +318,12 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
                 <span className="n">{p.n}</span>
                 <span className="q">
                   {POINTS[p.n - 1].q}
-                  <small>{p.finding}</small>
+                  <small>
+                    {p.finding}
+                    {!counts && p.label !== "U" && <> {notCovered(type)}</>}
+                  </small>
                 </span>
-                <span className="l">{p.label === "U" || counts ? labelWords(p.label, p.n) : notCovered(type)}</span>
+                <span className="l">{labelWords(p.label, p.n)}</span>
                 <LineMark label={p.label} muted={!counts} />
               </summary>
               <div className="body">
