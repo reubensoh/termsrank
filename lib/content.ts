@@ -4,6 +4,7 @@ import { audienceOf, kindOrTitle, kindWords, leagueFrom, shownScore, type League
 import { loadNotRead, shownTo, type NotReadDoc, type NotReadReason } from "./not-read";
 import { countriesOf, firstVersion, singaporeDay } from "./numbers";
 import { POINTS, VALUE, labelWords, type DocType, type Label } from "./questions";
+import { shareOf } from "./share";
 import { siteUrl } from "./site-url";
 import { siteOf } from "./sites";
 import { publicClient, serverClient } from "./supabase/server";
@@ -11,7 +12,8 @@ import { publicClient, serverClient } from "./supabase/server";
 // The content page (the PO, 29 Dec 2026): admins only, read only. What the public sees, laid out so the team (and
 // the intern's own tools) can choose what to post: every document with its score, place and views, its eight points,
 // what moved, what is coming, and the pages we can't read. Gambling and Adult are left out, as the posting brief says.
-// Only what the public already sees, plus page view counts: never an email or anything else about a member.
+// Only what the public already sees, plus page view counts per document and day: nothing that names or counts a person
+// (no emails, ids, member keys, who asked or who checked), since these files end up on laptops and in other tools.
 
 const DAY = 86_400_000;
 export const SOON_DAYS = 14;
@@ -28,7 +30,15 @@ type Point = { n: number; label: Label; quotes?: Quote[] | null };
 export type ContentDoc = Omit<LeagueRow, "points"> & { checked_at?: string | null; points: Point[] };
 export type ViewRow = { document_id: string; day: string; views: number };
 export type PlaceRow = { day: string; document_id: string; league: LeagueKey; place: number; score: number | string; version: string | null };
-export type ContentInput = { docs: ContentDoc[]; views: ViewRow[]; places: PlaceRow[]; notRead: NotReadDoc[]; today: string; base: string };
+export type ContentInput = {
+  docs: ContentDoc[];
+  views: ViewRow[];
+  places: PlaceRow[];
+  notRead: NotReadDoc[];
+  today: string;
+  base: string;
+  disputed?: Set<string>;
+};
 
 // Days as YYYY-MM-DD, counted in whole days.
 export const dayMinus = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) - n * DAY).toISOString().slice(0, 10);
@@ -62,7 +72,12 @@ export function contentTables(input: ContentInput): Table[] {
   for (const l of Object.values(leagues)) for (const r of l.rows) placed.set(r.id, { rank: r.rank, of: l.rows.length, median: l.median });
   const views = viewsOf(input.views, input.today);
   const link = (slug: string) => `${input.base}/d/${slug}`;
-  const shown = [...docs, ...upcoming];
+  // Public rows only, by the same test as the sitemap and the share card: a reading that isn't public can never
+  // become a post. A document under a dispute hold is left out too.
+  const isPublic = (d: (typeof all)[number]) =>
+    !input.disputed?.has(d.id) && !!shareOf({ ...d, status: "done", awaiting_check: false, checked_at: extra.get(d.id)?.checked_at ?? null } as Parameters<typeof shareOf>[0]);
+  const shown = [...docs, ...upcoming].filter(isPublic);
+  const shownIds = new Set(shown.map((d) => d.id));
 
   const documents = shown.map((d) => {
     const p = placed.get(d.id);
@@ -121,7 +136,7 @@ export function contentTables(input: ContentInput): Table[] {
   const last = keptDays.at(-1);
   const changes: Cell[][] = [];
   if (last) {
-    const now = input.places.filter((p) => p.day === last && byId.has(p.document_id));
+    const now = input.places.filter((p) => p.day === last && shownIds.has(p.document_id));
     for (const w of CHANGE_WINDOWS) {
       const from: string | undefined = keptDays.find((k) => k >= dayMinus(last, w));
       if (!from || from === last) continue;
@@ -138,7 +153,7 @@ export function contentTables(input: ContentInput): Table[] {
     }
   }
 
-  const coming = upcoming.map((d) => {
+  const coming = upcoming.filter((d) => shownIds.has(d.id)).map((d) => {
     const left = daysBetween(input.today, d.effective_on!);
     return [d.slug, d.company, kindOrTitle(d), d.effective_on!, left, yesNo(left <= SOON_DAYS), link(d.slug)];
   });
@@ -239,12 +254,14 @@ export async function loadContent(now = new Date()): Promise<Table[]> {
   const db = serverClient();
   const today = singaporeDay(now.toISOString());
   const since = dayMinus(today, 27);
-  const [docsRes, views, notRead, keptRes] = await Promise.all([
+  const [docsRes, views, notRead, keptRes, disputedRes] = await Promise.all([
     publicClient().from("documents").select(CONTENT_COLUMNS).eq("status", "done").eq("awaiting_check", false),
     everyRow<ViewRow>((a, b) => db.from("document_views").select("document_id, day, views").gte("day", since).order("day").range(a, b)),
     loadNotRead(db, { lookups: true }),
     db.from("league_places").select("day").eq("seen_by", "public").gte("day", dayMinus(today, 40)).order("day", { ascending: false }).limit(1000),
+    db.from("documents").select("id").eq("dispute_hold", true),
   ]);
+  if (disputedRes.error) throw new Error(`Content failed: ${disputedRes.error.message}`);
   if (docsRes.error) throw new Error(`Content failed: ${docsRes.error.message}`);
   if (keptRes.error) throw new Error(`Content failed: ${keptRes.error.message}`);
   // The last day kept, and the first day kept in each window before it: only those days are read.
@@ -256,5 +273,6 @@ export async function loadContent(now = new Date()): Promise<Table[]> {
         db.from("league_places").select("day, document_id, league, place, score, version").eq("seen_by", "public").in("day", days).order("day").range(a, b),
       )
     : [];
-  return contentTables({ docs: (docsRes.data ?? []) as unknown as ContentDoc[], views, places, notRead, today, base: siteUrl() });
+  const disputed = new Set((disputedRes.data ?? []).map((r) => r.id as string));
+  return contentTables({ docs: (docsRes.data ?? []) as unknown as ContentDoc[], views, places, notRead, today, base: siteUrl(), disputed });
 }

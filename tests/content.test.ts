@@ -47,6 +47,20 @@ describe("the admin content page (the PO, 29 Dec 2026)", () => {
     expect(table(t, "points").rows.every((r) => r[1] === "Alpha")).toBe(true);
   });
 
+  it("shows public rows only, and leaves out a document under a dispute hold", () => {
+    const main = doc({ company: "Main" });
+    const extra = doc({ company: "Extra", kind: "add_on", points: pts("X") });
+    const held = doc({ company: "Disputed" });
+    const places = [
+      { day: "2026-12-22", document_id: held.id, league: "consumer-terms" as const, place: 2, score: 80, version: "v1" },
+      { day: "2026-12-29", document_id: held.id, league: "consumer-terms" as const, place: 1, score: 100, version: "v1" },
+    ];
+    const t = contentTables(base({ docs: [main, extra, held], places, disputed: new Set([held.id]) }));
+    expect(table(t, "documents").rows.map((r) => r[1])).toEqual(["Main"]);
+    expect(table(t, "points").rows.some((r) => r[1] !== "Main")).toBe(false);
+    expect(table(t, "changes").rows).toEqual([]);
+  });
+
   it("gives each document its place, table size, status, link and checked mark, with one ID across tables", () => {
     const hi = doc({ company: "High", points: pts("C"), checked_at: "2026-12-21T00:00:00Z" });
     const lo = doc({ company: "Low", points: pts("R") });
