@@ -11,7 +11,7 @@ import {
   AUDIENCES,
   byName,
   KINDS,
-  kindOrTitle,
+  docName,
   kindWords,
   shownScore,
   loadLeague,
@@ -248,7 +248,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             {docs.slice(0, RECENT).map((d) => (
               <Link key={d.id} href={`/d/${d.slug}`}>
                 <b>{d.company}</b>
-                <i>{withRegion(kindOrTitle(d), d.applies_to)}</i>
+                <i>{withRegion(docName(d), d.applies_to)}</i>
                 {shownScore(d) != null ? <strong className="num">{shownScore(d)}</strong> : <span className="few">{CARD_TOO_FEW}</span>}
               </Link>
             ))}
@@ -267,7 +267,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 {unranked.map((d) => (
                   <li key={d.id}>
                     <Link href={`/d/${d.slug}`}>{d.company}</Link>
-                    <small>{kindOrTitle(d)}</small>
+                    <small>{docName(d)}</small>
                   </li>
                 ))}
               </ul>
@@ -346,7 +346,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             {mostRead.map((d) => (
               <Link key={d.id} href={`/d/${d.slug}`}>
                 <b>{d.company}</b>
-                <i>{withRegion(kindOrTitle(d), d.applies_to)}</i>
+                <i>{withRegion(docName(d), d.applies_to)}</i>
                 {shownScore(d) != null ? <strong className="num">{shownScore(d)}</strong> : <span className="few">{CARD_TOO_FEW}</span>}
               </Link>
             ))}
@@ -361,7 +361,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             {soon.map((d) => (
               <Link key={d.id} href={`/d/${d.slug}`}>
                 <b>{d.company}</b>
-                <i>{withRegion(kindOrTitle(d), d.applies_to)}</i>
+                <i>{withRegion(docName(d), d.applies_to)}</i>
                 <span className="from">{startsOn(longDate(d.effective_on!))}</span>
                 {shownScore(d) != null ? <strong className="num">{shownScore(d)}</strong> : <span className="few">{CARD_TOO_FEW}</span>}
               </Link>
@@ -422,7 +422,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                       </i>
                       <Link href={`/d/${d.slug}`}>
                         {d.company}
-                        <small>{withRegion(kindOrTitle(d), d.applies_to)}</small>
+                        <small>{withRegion(docName(d), d.applies_to)}</small>
                       </Link>
                       <b className="num">{d.score.value.toFixed(1)}</b>
                     </li>
@@ -465,7 +465,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                         <li key={d.id}>
                           <Link href={`/d/${d.slug}`}>
                             {d.company}
-                            <small>{withRegion(kindOrTitle(d), d.applies_to)}</small>
+                            <small>{withRegion(docName(d), d.applies_to)}</small>
                           </Link>
                           <b className="num">{d.score.value.toFixed(1)}</b>
                         </li>
@@ -520,7 +520,7 @@ function boardRow(d: Row, withLeague?: boolean): BoardRow {
     company: d.company,
     // The row's flag says the place, so its line names the kind alone (the PO, 24 Dec 2026). A place with no flag keeps
     // its words.
-    line: `${flagsOf(d.applies_to).length ? kindOrTitle(d) : withRegion(kindOrTitle(d), d.applies_to)}${withLeague ? ` · ${AUDIENCE_WORDS[d.service_kind === "business" ? "business" : "consumer"]}` : ""} · ${d.industry}`,
+    line: `${flagsOf(d.applies_to).length ? docName(d) : withRegion(docName(d), d.applies_to)}${withLeague ? ` · ${AUDIENCE_WORDS[d.service_kind === "business" ? "business" : "consumer"]}` : ""} · ${d.industry}`,
     rank: d.rank,
     shared: d.shared,
     joint: jointPlace(ordinal(d.rank)),

@@ -126,7 +126,8 @@ describe("the leagues on the home page", () => {
   it("searches every league and names each result's audience", async () => {
     const found = await page({ q: "firm" });
     expect(found).toContain("Firm One");
-    expect(found).toContain("Terms of service · For businesses · Samples");
+    // Moved pin (29 Dec 2026): a result names the document by its own title.
+    expect(found).toContain("Terms · For businesses · Samples");
     expect(found).not.toContain("Show 20 more");
   });
 
