@@ -1017,8 +1017,8 @@ export const AFTER_LINK = {
 } as const;
 
 // Signed by the PO, 29 Dec 2026: the admin content page, so the team can choose what to post from what the public
-// sees. Admins only. Each table also downloads as a CSV file, one document ID across every table. The lines marked
-// PENDING inside were added after the signature (29 Dec 2026, the shorter page).
+// sees. Admins only. Each table also downloads as a CSV file, one document ID across every table. The shorter page's
+// lines were signed separately, also 29 Dec 2026.
 export const ADMIN_CONTENT = {
   link: "Content",
   title: "Content",
@@ -1030,7 +1030,7 @@ export const ADMIN_CONTENT = {
     "In the CSV files, the ID column matches across tables.",
   ],
   more: "Numbers has industries, countries and milestones.",
-  // PENDING the PO's signature (29 Dec 2026): the shorter page. A one-line summary, "show all", and trimmed changes.
+  // Signed by the PO, 29 Dec 2026: the shorter page. A one-line summary, "show all", and trimmed changes.
   summary: (x: { soon: number; newDenied: number; moved: number; top: string | null }) =>
     [
       `${x.soon} document${x.soon === 1 ? " takes" : "s take"} effect within 14 days`,
@@ -1117,7 +1117,7 @@ export const ADMIN_HELD_WHY = {
   link: "The site's home and legal pages don't link here. Some sites turn our check away. Check it's the right document.",
 } as const;
 
-// PENDING the PO's signature (29 Dec 2026): Admin in the masthead, with how many documents need an admin.
+// Signed by the PO, 29 Dec 2026: Admin in the masthead, with how many documents need an admin.
 export const ADMIN_NAV = {
   link: "Admin",
   count: (n: number) => `Admin (${n})`,
