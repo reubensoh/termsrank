@@ -1123,3 +1123,17 @@ export const ADMIN_NAV = {
   count: (n: number) => `Admin (${n})`,
   label: (n: number) => (n === 1 ? "Admin, 1 document needs you" : `Admin, ${n} documents need you`),
 } as const;
+
+// Signed by the PO, 29 Dec 2026: the corner box that follows a member's own reading. Words from the CMO, 29 Dec 2026.
+// Status words only.
+export const READING_BOX = {
+  reading: { title: "Reading the small print", line: "It can take a few minutes. Carry on browsing.", link: "See how it's going" },
+  ready: { title: "Your reading is ready", link: "Read it" },
+  // Read, waiting for our check: the signed heading, and a link to the page that explains.
+  check: { title: "Not published yet", line: "We've read it. We check before we publish.", link: "See why" },
+  failed: { title: "We couldn't read this page", line: "Sometimes a site keeps us out, or a reading fails.", link: "See why and what you can do" },
+  queue: { title: "In the queue", line: "Yours is kept. It could be a day or two." },
+  more: (n: number) => `and ${n} more running`,
+  spoken: (address: string) => `Your reading of ${address} is ready.`,
+  spokenCheck: (address: string) => `We've read ${address}. It's not published yet.`,
+} as const;
