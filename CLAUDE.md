@@ -49,6 +49,19 @@ This repository is public. Write nothing here that you would not show a stranger
   verified, meets the standard. Never invite a company to display its score.
 - **A finding says what the document says,** never what the company does, with no adjective about the company.
 
+## What's new (CHANGELOG.md)
+- **A pull request that changes what visitors see adds one line to `CHANGELOG.md`:** what changed, in plain words,
+  and a link to the page. Date it the day you expect it to merge; the lead corrects the date when merging. The team
+  reads it each morning for things to post about.
+- **Only what is live, in the past tense.** The date is the Singapore day it went live. No "will", "soon" or
+  "coming", no plans, no internal notes, no legal advice, and nothing about Gambling or Adult documents.
+- **About the site, never about companies.** No score, place or mark changes for a named company: the live pages
+  say those in their own words.
+- **Promises are copied, never paraphrased.** An entry that touches what the terms, privacy notice or method page
+  promise quotes the signed words and links to the page.
+- **No private numbers** (views, members, money) and no security details. Name AI only where the change is about AI.
+- **Never rewrite an old entry.** If a change is undone, add a new one. `tests/changelog.test.ts` checks the words.
+
 ## Readings and scores
 - **The reading prompt is in `lib/reading.ts`.** A change to the prompt, the eight questions or what a label means
   needs the PO's yes and a legal read **before** it is built. A prompt change makes every reading stale: say so.

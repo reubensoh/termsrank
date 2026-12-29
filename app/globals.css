@@ -775,3 +775,10 @@ body > main { flex: 1 0 auto; width: 100%; box-sizing: border-box; }
 .mini.parents details ul { list-style: none; margin: 0; padding: 0 28px 10px 40px; }
 .mini.parents details ul li { display: grid; grid-template-columns: 1fr auto; gap: 6px; padding: 8px 0; border-top: 1px solid var(--rule); font-size: 15px; }
 @media (prefers-reduced-motion: reduce) { .mini.parents summary .chev { transition: none; } }
+
+/* The admin content page (29 Dec 2026): wide tables scroll inside their own box, so the page never runs off a phone. */
+.content-page .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.content-page .table-scroll .mtable { min-width: 640px; }
+.content-page section { margin-top: 36px; }
+.content-page nav ul { padding-left: 20px; }
+.content-page nav li { margin: 6px 0; }
