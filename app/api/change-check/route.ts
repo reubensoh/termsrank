@@ -6,6 +6,7 @@ import { readingsOn } from "@/lib/readings-switch";
 import { serverClient } from "@/lib/supabase/server";
 import { readWaiting } from "@/lib/read-waiting";
 import { deleteOrphans } from "@/lib/delete-unseen";
+import { syncIndexNow } from "@/lib/indexnow";
 
 export const maxDuration = 300;
 export const dynamic = "force-dynamic";
@@ -24,8 +25,10 @@ export async function GET(request: Request) {
   const regions = await regionsFromAddresses(serverClient()).catch(() => 0);
   // Readings only a deleted account could see, left by accounts deleted before 28 Dec 2026: no AI, no cost.
   const orphans = await deleteOrphans(serverClient()).catch(() => null);
-  if (!readingsOn()) return Response.json({ off: true, places, notRead, regions, orphans });
+  // Whatever changed in public view today and was not yet sent to search engines (IndexNow): our own addresses only.
+  const indexNow = await syncIndexNow().catch(() => null);
+  if (!readingsOn()) return Response.json({ off: true, places, notRead, regions, orphans, indexNow });
   // Readings that wait for the AI's spending limit go first, up to six, in case the limit has reset (26 Dec 2026).
   const waiting = await readWaiting().catch(() => null);
-  return Response.json({ ...(await runChangeCheck()), waiting, places, notRead, regions, orphans });
+  return Response.json({ ...(await runChangeCheck()), waiting, places, notRead, regions, orphans, indexNow });
 }
