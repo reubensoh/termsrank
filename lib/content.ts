@@ -74,8 +74,17 @@ export function contentTables(input: ContentInput): Table[] {
   const link = (slug: string) => `${input.base}/d/${slug}`;
   // Public rows only, by the same test as the sitemap and the share card: a reading that isn't public can never
   // become a post. A document under a dispute hold is left out too.
+  // A dispute covers every version of the document: a newer version of a held one stays out too.
+  const chain = new Map(all.map((d) => [d.id, d.replaces ?? null]));
+  const underDispute = (id: string) => {
+    for (let at: string | null = id, seen = new Set<string>(); at && !seen.has(at); at = chain.get(at) ?? null) {
+      if (input.disputed?.has(at)) return true;
+      seen.add(at);
+    }
+    return false;
+  };
   const isPublic = (d: (typeof all)[number]) =>
-    !input.disputed?.has(d.id) && !!shareOf({ ...d, status: "done", awaiting_check: false, checked_at: extra.get(d.id)?.checked_at ?? null } as Parameters<typeof shareOf>[0]);
+    !underDispute(d.id) && !!shareOf({ ...d, status: "done", awaiting_check: false, checked_at: extra.get(d.id)?.checked_at ?? null } as Parameters<typeof shareOf>[0]);
   // Busiest first, so the pages people read most lead the list; then by name.
   const views = viewsOf(input.views, input.today);
   const seen = (id: string) => views.get(id)?.[1] ?? 0;

@@ -61,6 +61,13 @@ describe("the admin content page (the PO, 29 Dec 2026)", () => {
     expect(table(t, "changes").rows).toEqual([]);
   });
 
+  it("keeps a newer version of a disputed document out too", () => {
+    const old = doc({ company: "Held Co", effective_on: "2026-01-01" });
+    const fresh = doc({ company: "Held Co", replaces: old.id });
+    const t = contentTables(base({ docs: [old, fresh], disputed: new Set([old.id]) }));
+    expect(table(t, "documents").rows).toEqual([]);
+  });
+
   it("gives each document its place, table size, status, link and checked mark, with one ID across tables", () => {
     const hi = doc({ company: "High", points: pts("C"), checked_at: "2026-12-21T00:00:00Z" });
     const lo = doc({ company: "Low", points: pts("R") });
