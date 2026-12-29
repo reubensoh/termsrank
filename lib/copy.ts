@@ -1093,3 +1093,9 @@ export const ADMIN_CONTENT = {
   yes: "Yes",
   no: "No",
 } as const;
+
+// PENDING the PO's signature (29 Dec 2026): on /admin, why a link waits, so a check starts in the right place.
+export const ADMIN_HELD_WHY = {
+  name: "The name doesn't match the site's address. Check it's the company's own site.",
+  link: "The site's home and legal pages don't link here. Some sites turn our check away. Check it's the right document.",
+} as const;
