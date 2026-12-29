@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ADMIN_NUMBERS as N, leagueHeading } from "@/lib/copy";
+import { ADMIN_CONTENT, ADMIN_NUMBERS as N, leagueHeading } from "@/lib/copy";
 import { longDate } from "@/lib/dates";
 import { kindWords } from "@/lib/league";
 import type { GroupStat } from "@/lib/group-stats";
@@ -35,6 +35,8 @@ export default async function Page() {
       </header>
       <p>
         <Link href="/admin">Read documents</Link>
+        {" · "}
+        <Link href="/admin/content">{ADMIN_CONTENT.link}</Link>
       </p>
       <p>{N.lede}</p>
 

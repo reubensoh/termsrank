@@ -49,6 +49,12 @@ This repository is public. Write nothing here that you would not show a stranger
   verified, meets the standard. Never invite a company to display its score.
 - **A finding says what the document says,** never what the company does, with no adjective about the company.
 
+## What's new (CHANGELOG.md)
+- **A pull request that changes what visitors see adds one line to `CHANGELOG.md`,** under the day it goes live:
+  what changed, in plain words, and a link to the page. The team reads it each morning for things to post about.
+- **Only what is live.** No plans, no internal notes, no legal advice, no private numbers, and nothing about Gambling
+  or Adult documents. It follows the rules under "Words visitors see".
+
 ## Readings and scores
 - **The reading prompt is in `lib/reading.ts`.** A change to the prompt, the eight questions or what a label means
   needs the PO's yes and a legal read **before** it is built. A prompt change makes every reading stale: say so.

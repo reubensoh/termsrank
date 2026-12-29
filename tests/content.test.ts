@@ -1,0 +1,180 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { contentTables, tableFromFile, toCsv, viewsOf, type ContentDoc, type ContentInput } from "@/lib/content";
+import { ADMIN_CONTENT as C } from "@/lib/copy";
+import type { NotReadDoc } from "@/lib/not-read";
+import type { Label } from "@/lib/questions";
+
+// Made up documents only: no real company's reading, no fetched text.
+const pts = (label: Label, quote = "We keep it.") =>
+  [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ n, label, quotes: [{ text: `${quote} ${n}`, section: `S${n}` }, { text: "Also this.", section: null }] }));
+let id = 0;
+const doc = (over: Partial<ContentDoc> = {}): ContentDoc =>
+  ({
+    id: `id-${++id}`,
+    slug: `doc-${id}`,
+    url: `https://example${id}.test/terms`,
+    replaces: null,
+    company: `Company ${id}`,
+    title: null,
+    doc_type: "terms",
+    industry: "Messaging",
+    service_kind: "consumer",
+    read_at: "2026-12-20T02:00:00Z",
+    effective_on: null,
+    parent: null,
+    applies_to: null,
+    clarity_measures: null,
+    prompt_version: "v1",
+    kind: "main",
+    checked_at: null,
+    points: pts("C"),
+    ...over,
+  }) as ContentDoc;
+
+const base = (over: Partial<ContentInput> = {}): ContentInput => ({ docs: [], views: [], places: [], notRead: [], today: "2026-12-29", base: "https://termsrank.com", ...over });
+const table = (t: ReturnType<typeof contentTables>, key: string) => t.find((x) => x.key === key)!;
+const col = (t: ReturnType<typeof contentTables>[number], name: string) => t.cols.indexOf(name);
+
+describe("the admin content page (the PO, 29 Dec 2026)", () => {
+  it("lists what the public sees, and leaves Gambling and Adult out", () => {
+    const a = doc({ company: "Alpha" });
+    const g = doc({ company: "Betting Co", industry: "Gambling" });
+    const x = doc({ company: "Adult Co", industry: "Adult" });
+    const t = contentTables(base({ docs: [a, g, x] }));
+    const docs = table(t, "documents");
+    expect(docs.rows.map((r) => r[1])).toEqual(["Alpha"]);
+    expect(table(t, "points").rows.every((r) => r[1] === "Alpha")).toBe(true);
+  });
+
+  it("gives each document its place, table size, status, link and checked mark, with one ID across tables", () => {
+    const hi = doc({ company: "High", points: pts("C"), checked_at: "2026-12-21T00:00:00Z" });
+    const lo = doc({ company: "Low", points: pts("R") });
+    const soon = doc({ company: "Soon", effective_on: "2027-01-05" });
+    const t = contentTables(base({ docs: [hi, lo, soon] }));
+    const d = table(t, "documents");
+    const row = (name: string) => d.rows.find((r) => r[1] === name)!;
+    expect(row("High")[col(d, C.cols.place)]).toBe(1);
+    expect(row("Low")[col(d, C.cols.place)]).toBe(2);
+    expect(row("High")[col(d, C.cols.of)]).toBe(2);
+    expect(row("High")[col(d, C.cols.status)]).toBe(C.status.ranked);
+    expect(row("Soon")[col(d, C.cols.status)]).toBe(C.status.upcoming);
+    expect(row("Soon")[col(d, C.cols.place)]).toBeNull();
+    expect(row("High")[col(d, C.cols.checked)]).toBe(C.yes);
+    expect(row("Low")[col(d, C.cols.checked)]).toBe(C.no);
+    expect(row("High")[col(d, C.cols.page)]).toBe(`https://termsrank.com/d/${hi.slug}`);
+    expect(row("High")[col(d, C.cols.readOn)]).toBe("2026-12-20");
+    expect(row("High")[0]).toBe(hi.slug);
+    expect(table(t, "points").rows.filter((r) => r[0] === hi.slug)).toHaveLength(8);
+  });
+
+  it("counts views over 1, 7 and 28 days, today included", () => {
+    const v = viewsOf(
+      [
+        { document_id: "a", day: "2026-12-29", views: 2 },
+        { document_id: "a", day: "2026-12-23", views: 3 },
+        { document_id: "a", day: "2026-12-22", views: 5 },
+        { document_id: "a", day: "2026-12-02", views: 7 },
+        { document_id: "a", day: "2026-12-01", views: 100 },
+      ],
+      "2026-12-29",
+    );
+    expect(v.get("a")).toEqual([2, 5, 17]);
+  });
+
+  it("gives each point its answer, marks and first quote, and no marks for an unsteady point", () => {
+    const d = doc({ points: [{ n: 1, label: "CC", quotes: [{ text: "First.", section: "1.2" }, { text: "Second.", section: null }] }, { n: 2, label: "U", quotes: [] }] });
+    const p = table(contentTables(base({ docs: [d] })), "points");
+    const one = p.rows.find((r) => r[3] === 1)!;
+    expect(one.slice(5)).toEqual(["In your favour, with exceptions", 75, "First.", "1.2", 1]);
+    const two = p.rows.find((r) => r[3] === 2)!;
+    expect(two[col(p, C.cols.marks)]).toBeNull();
+    expect(p.rows.find((r) => r[3] === 3)![col(p, C.cols.answer)]).toBeNull();
+  });
+
+  it("shows what moved, and why", () => {
+    const a = doc({ company: "Mover" });
+    const b = doc({ company: "Other" });
+    const places = [
+      { day: "2026-12-22", document_id: a.id, league: "consumer-terms" as const, place: 2, score: 80, version: "v1" },
+      { day: "2026-12-22", document_id: b.id, league: "consumer-terms" as const, place: 1, score: 90, version: "v1" },
+      { day: "2026-12-29", document_id: a.id, league: "consumer-terms" as const, place: 1, score: 100, version: "v1" },
+      { day: "2026-12-29", document_id: b.id, league: "consumer-terms" as const, place: 2, score: 90, version: "v1" },
+    ];
+    const ch = table(contentTables(base({ docs: [a, b], places })), "changes");
+    const row = (name: string) => ch.rows.find((r) => r[1] === name)!;
+    expect(row("Mover").slice(4)).toEqual(["2026-12-22", 2, 1, 80, 100, C.why.reread]);
+    expect(row("Other")[col(ch, C.cols.why)]).toBe(C.why.others);
+  });
+
+  it("flags terms starting within 14 days", () => {
+    const near = doc({ company: "Near", effective_on: "2027-01-08" });
+    const far = doc({ company: "Far", effective_on: "2027-03-01" });
+    const up = table(contentTables(base({ docs: [far, near] })), "upcoming");
+    expect(up.rows.map((r) => r[1])).toEqual(["Near", "Far"]);
+    expect(up.rows[0].slice(3, 6)).toEqual(["2027-01-08", 10, C.yes]);
+    expect(up.rows[1][5]).toBe(C.no);
+  });
+
+  it("lists the pages we can't read, newest first, with looks and the signed reason", () => {
+    const nr = (over: Partial<NotReadDoc>): NotReadDoc => ({
+      id: "n",
+      slug: "nr",
+      url: "https://refuser.test/terms",
+      company: "Refuser",
+      doc_type: "terms",
+      status: "failed",
+      error: null,
+      created_at: "2026-12-27T00:00:00Z",
+      industry: "Shopping",
+      site_refused: true,
+      refusal_reason: "robots_all",
+      refusal_rule: null,
+      refusal_others: null,
+      refusal_checked_at: "2026-12-28T00:00:00Z",
+      lookups: 4,
+      ...over,
+    });
+    const list = [nr({}), nr({ slug: "old", company: "Old", created_at: "2026-11-01T00:00:00Z" }), nr({ slug: "bet", company: "Bet", industry: "Gambling" })];
+    const t = table(contentTables(base({ notRead: list })), "notRead");
+    expect(t.rows.map((r) => r[1])).toEqual(["Refuser", "Old"]);
+    expect(t.rows[0].slice(4, 8)).toEqual(["It asks all machines not to read that page.", 4, "2026-12-27", C.yes]);
+    expect(t.rows[1][7]).toBe(C.no);
+  });
+});
+
+describe("the CSV files", () => {
+  it("quote what they must, open in Excel as UTF-8, and never run a cell as a formula", () => {
+    const csv = toCsv({ cols: ["A", "B"], rows: [["x, y", 'say "hi"'], ["=SUM(A1)", null], ["-1 point", 3]] });
+    expect(csv.startsWith("\uFEFF")).toBe(true);
+    expect(csv).toContain('"x, y","say ""hi"""');
+    expect(csv).toContain("'=SUM(A1),");
+    expect(csv).toContain("'-1 point,3");
+  });
+
+  it("are named by table, and an unknown name is refused", () => {
+    expect(tableFromFile("documents.csv")).toBe("documents");
+    expect(tableFromFile("eight-points.csv")).toBe("points");
+    expect(tableFromFile("pages-we-cant-read.csv")).toBe("notRead");
+    expect(tableFromFile("members.csv")).toBeNull();
+  });
+
+  it("go only to admins, and the page sends anyone else away", () => {
+    const route = readFileSync("app/admin/content/[file]/route.ts", "utf8");
+    expect(route).toMatch(/if \(!viewer\?\.isAdmin \|\| !key\) return new Response\("Not found", \{ status: 404 \}\)/);
+    expect(route).toContain('"cache-control": "private, no-store"');
+    const page = readFileSync("app/admin/content/page.tsx", "utf8");
+    expect(page).toContain('if (!viewer?.isAdmin) redirect("/");');
+  });
+
+  it("read only columns the public key may read, and never an email", () => {
+    const src = readFileSync("lib/content.ts", "utf8");
+    expect(src).toContain("publicClient().from(\"documents\")");
+    expect(src).not.toMatch(/\.email\b|auth\.admin|listUsers|from\("admins"\)|allowances/);
+  });
+
+  it("are linked from the admin pages", () => {
+    expect(readFileSync("app/admin/page.tsx", "utf8")).toContain('<Link href="/admin/content">{ADMIN_CONTENT.link}</Link>');
+    expect(readFileSync("app/admin/numbers/page.tsx", "utf8")).toContain('<Link href="/admin/content">{ADMIN_CONTENT.link}</Link>');
+  });
+});

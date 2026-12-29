@@ -43,7 +43,7 @@ import {
 import { docName, heldBySystem, labelOf, SUB_KINDS, whereShown } from "@/lib/sub-documents";
 import { preview, type WithPoints } from "@/lib/inherit";
 import { getViewer, serverClient } from "@/lib/supabase/server";
-import { ADMIN_NUMBERS, ADMIN_PROBLEMS, ALLOWANCE_LEFT, NOT_READ } from "@/lib/copy";
+import { ADMIN_CONTENT, ADMIN_NUMBERS, ADMIN_PROBLEMS, ALLOWANCE_LEFT, NOT_READ } from "@/lib/copy";
 import { FREE_READINGS, labelWords, POINTS } from "@/lib/questions";
 import { PROMPT_VERSION } from "@/lib/versions";
 import { kindWords } from "@/lib/league";
@@ -189,6 +189,8 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
       </header>
       <p>
         <Link href="/admin/numbers">{ADMIN_NUMBERS.link}</Link>
+        {" · "}
+        <Link href="/admin/content">{ADMIN_CONTENT.link}</Link>
         {" · "}
         <Link href="/admin/trial">Try the new instructions</Link>
         {" · "}
