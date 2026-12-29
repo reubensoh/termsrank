@@ -582,10 +582,10 @@ export const MORE_READINGS = {
 // Signed by the PO, 22 Dec 2026. Sites that block our reader, in public. The block is on our
 // reader, not on people, so anyone may copy a page by hand and we read it.
 // Reworded, signed by the PO, 28 Dec 2026 (the reader lines): "we", and "don't read", since most rows are our choice
-// to respect a site's wish, not a block. 29 Dec 2026, PENDING the PO's signature: the title, link and column move to
+// to respect a site's wish, not a block. Signed by the PO, 29 Dec 2026: the title, link and column move to
 // "can't", as the home heading he signed on 28 Dec already says. The intro still says we follow each site's rules.
 export const NOT_READ = {
-  // PENDING the PO's signature (29 Dec 2026): the home section's words, so one idea has one name (was "Sites we don't
+  // Signed by the PO, 29 Dec 2026: the home section's words, so one idea has one name (was "Sites we don't
   // read"). The same for the link below.
   title: "Pages we can't read",
   intro: [
@@ -606,10 +606,10 @@ export const NOT_READ = {
   },
   others: (n: number) => `It lets ${n} named services in, but not us.`,
   paste: "Paste the text", // signed by the PO, 23 Dec 2026 (was "Paste it")
-  // PENDING the PO's signature (29 Dec 2026): the column head says "Checked", so the value is the month alone (was
+  // Signed by the PO, 29 Dec 2026: the column head says "Checked", so the value is the month alone (was
   // "Last checked {month}").
   checked: (month: string) => month,
-  // PENDING the PO's signature (29 Dec 2026): "can't", as the title says (was "Why we don't read it").
+  // Signed by the PO, 29 Dec 2026: "can't", as the title says (was "Why we don't read it").
   cols: { site: "Site", document: "Document", reason: "Why we can't read it", checked: "Checked" },
   empty: "No site keeps us out right now.",
   link: "Pages we can't read",
@@ -719,7 +719,7 @@ export const ADDS_TO = {
   lead: "It says these also apply:",
   together: "Read them together.",
   // A document that is not main and answers fewer than 4 points itself: no number, in its place this line.
-  // PENDING the PO's signature (29 Dec 2026): the card's words, so the card and the page agree (was "It answers too few
+  // Signed by the PO, 29 Dec 2026: the card's words, so the card and the page agree (was "It answers too few
   // points on its own to rank.").
   tooFew: "Not enough found to rank.",
 } as const;
@@ -845,7 +845,7 @@ export const MENU = "Menu";
 // 14 words, split in two to keep the 10 word rule; the words are unchanged.
 export const UNSTEADY = "Our readings did not agree on this point. It is not scored yet.";
 // Signed by the PO, 28 Dec 2026 (the site walkthrough, the CMO's pass): where the third reading comes from.
-// PENDING the PO's signature (29 Dec 2026): the first two lines name Claude, not AI, which METHOD_AI just before them
+// Signed by the PO, 29 Dec 2026: the first two lines name Claude, not AI, which METHOD_AI just before them
 // already names (were "AI reads each document at least twice." and "Where two readings differ, AI reads it a third
 // time."). Claude, not "it": "it" could reach back to Anthropic or to the document (29 Dec 2026).
 export const METHOD_TWICE = [
