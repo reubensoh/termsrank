@@ -93,6 +93,8 @@ describe("the admin content page (the PO, 29 Dec 2026)", () => {
     expect(row("Low")[col(d, C.cols.checked)]).toBe(C.no);
     expect(row("High")[col(d, C.cols.page)]).toBe(`https://termsrank.com/d/${hi.slug}`);
     expect(row("High")[col(d, C.cols.readOn)]).toBe("2026-12-20");
+    // The score as the site writes it, whole scores with their ".0".
+    expect(row("High")[col(d, C.cols.score)]).toBe("100.0");
     expect(row("High")[0]).toBe(hi.slug);
     expect(table(t, "points").rows.filter((r) => r[0] === hi.slug)).toHaveLength(8);
   });

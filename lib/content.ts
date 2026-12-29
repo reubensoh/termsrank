@@ -98,8 +98,8 @@ export function contentTables(input: ContentInput): Table[] {
       kindWords(d.doc_type),
       (d.industry ?? "").trim() || null,
       countriesOf(d.applies_to).join(", "),
-      // A number, so it sorts and lines up like one; none for a document that shows no score.
-      shownScore(d) === null ? null : Number(shownScore(d)),
+      // Written as the site writes it ("18.0"), so a post copied from here matches the page.
+      shownScore(d),
       d.clarity ?? null,
       d.score.applying,
       status,

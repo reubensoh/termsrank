@@ -9,7 +9,9 @@ export const dynamic = "force-dynamic";
 
 const looksLikeLink = (v: Cell) => typeof v === "string" && /^https:\/\//.test(v);
 // Columns of numbers line up on the right, as on the numbers page. Worked out once per table.
-const numberColumns = (rows: Cell[][]) => new Set(rows.flatMap((r) => r.flatMap((v, i) => (typeof v === "number" ? [i] : []))));
+// A score is written as the site writes it ("18.0"), so a figure in words counts as a number too.
+const isFigure = (v: Cell) => typeof v === "number" || (typeof v === "string" && /^\d{1,3}\.\d$/.test(v));
+const numberColumns = (rows: Cell[][]) => new Set(rows.flatMap((r) => r.flatMap((v, i) => (isFigure(v) ? [i] : []))));
 
 // Admins only, and read only: nothing here starts a reading or changes a document (lib/content.ts).
 export default async function Page() {
