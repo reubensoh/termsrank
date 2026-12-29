@@ -356,12 +356,12 @@ export const ADMIN_HELD_KIND = {
   missing: (names: string) => `It names these, which we do not show: ${names}.`,
 } as const;
 // Signed by the PO, 21 Dec 2026 ("merge if no issues"): the method page, what we rank.
-// Every document is ranked when it says enough (the PO, 28 Dec 2026). All five lines signed by the PO, 28 Dec 2026.
+// Every document is ranked when it says enough (the PO, 28 Dec 2026). Lines signed by the PO, 28 and 29 Dec 2026.
 // The last says how a document joins the Government group; lib/gov-address.ts keeps to it.
 export const METHOD_SCOPE = [
   "Extra terms rank if they answer 4 points themselves.",
   "The median counts main documents only.",
-  // PENDING the PO's signature (29 Dec 2026): the table is called "By company" on the home page.
+  // Signed by the PO, 29 Dec 2026: the table is called "By company" on the home page.
   "So does the By company table.",
   "That way a company's extra terms never count twice.",
   "Government documents come from government web addresses.",
@@ -706,7 +706,7 @@ export const LEAGUE_EMPTY = ["We haven't ranked any of these yet.", "Know one? S
 export const NOT_FOUND = {
   line: ["We can't find that page.", "It may have moved."],
   back: "Back to the leaderboard",
-  // PENDING the PO's signature (29 Dec 2026): the tab title of a page that isn't there.
+  // Signed by the PO, 29 Dec 2026: the tab title of a page that isn't there.
   title: "Page not found",
 };
 export const SKIP = "Skip to the leaderboard";
@@ -838,7 +838,7 @@ export const MISSION_NAV = "Mission";
 
 // Signed by the PO, 28 Dec 2026 (the CMO's pick): the button that opens the masthead links on a phone.
 export const MENU = "Menu";
-// PENDING the PO's signature (29 Dec 2026): the same button once the links are open, so it says what a tap does next.
+// Signed by the PO, 29 Dec 2026: the same button once the links are open, so it says what a tap does next.
 export const MENU_CLOSE = "Close";
 
 // Signed by the PO (25 Dec 2026): reading twice. The unsteady line is
