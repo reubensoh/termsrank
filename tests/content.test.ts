@@ -64,7 +64,7 @@ describe("the admin content page (the PO, 29 Dec 2026)", () => {
   it("gives each document its place, table size, status, link and checked mark, with one ID across tables", () => {
     const hi = doc({ company: "High", points: pts("C"), checked_at: "2026-12-21T00:00:00Z" });
     const lo = doc({ company: "Low", points: pts("R") });
-    const soon = doc({ company: "Soon", effective_on: "2027-01-05" });
+    const soon = doc({ company: "Soon", effective_on: "2099-01-05" });
     const t = contentTables(base({ docs: [hi, lo, soon] }));
     const d = table(t, "documents");
     const row = (name: string) => d.rows.find((r) => r[1] === name)!;
@@ -80,6 +80,21 @@ describe("the admin content page (the PO, 29 Dec 2026)", () => {
     expect(row("High")[col(d, C.cols.readOn)]).toBe("2026-12-20");
     expect(row("High")[0]).toBe(hi.slug);
     expect(table(t, "points").rows.filter((r) => r[0] === hi.slug)).toHaveLength(8);
+  });
+
+  it("uses the public site's clock for what is upcoming, and the page's own count of points scored", () => {
+    // A privacy policy is expected to answer points 1 to 4, so points 6 to 8 not found leave it scored on 5.
+    const d = doc({ company: "Tomorrow", doc_type: "privacy", effective_on: "2099-12-30", points: [...pts("C").slice(0, 5), ...pts("X").slice(5)] });
+    const t = table(contentTables(base({ docs: [d], today: "2099-12-30", utcToday: "2099-12-29" })), "documents");
+    expect(t.rows[0][col(t, C.cols.status)]).toBe(C.status.upcoming);
+    expect(t.rows[0][col(t, C.cols.answered)]).toBe(5);
+  });
+
+  it("lists the most viewed this week first", () => {
+    const quiet = doc({ company: "Quiet" });
+    const busy = doc({ company: "Busy" });
+    const views = [{ document_id: busy.id, day: "2026-12-28", views: 9 }];
+    expect(table(contentTables(base({ docs: [quiet, busy], views })), "documents").rows.map((r) => r[1])).toEqual(["Busy", "Quiet"]);
   });
 
   it("counts views over 1, 7 and 28 days, today included", () => {
@@ -117,16 +132,38 @@ describe("the admin content page (the PO, 29 Dec 2026)", () => {
     ];
     const ch = table(contentTables(base({ docs: [a, b], places })), "changes");
     const row = (name: string) => ch.rows.find((r) => r[1] === name)!;
-    expect(row("Mover").slice(4)).toEqual(["2026-12-22", 2, 1, 80, 100, C.why.reread]);
+    expect(row("Mover").slice(4)).toEqual([C.window(7), "2026-12-22", 2, 1, 80, 100, C.why.score]);
     expect(row("Other")[col(ch, C.cols.why)]).toBe(C.why.others);
+    // Both windows start on the same kept day here, so each move is listed once.
+    expect(ch.rows).toHaveLength(2);
+  });
+
+  it("calls it a method change only when both days say which instructions made the score", () => {
+    const a = doc({ company: "Old row" });
+    const b = doc({ company: "New method" });
+    const places = [
+      { day: "2026-12-01", document_id: a.id, league: "consumer-terms" as const, place: 3, score: 80, version: null },
+      { day: "2026-12-01", document_id: b.id, league: "consumer-terms" as const, place: 1, score: 90, version: "v1" },
+      { day: "2026-12-22", document_id: a.id, league: "consumer-terms" as const, place: 3, score: 80, version: null },
+      { day: "2026-12-22", document_id: b.id, league: "consumer-terms" as const, place: 1, score: 90, version: "v1" },
+      { day: "2026-12-29", document_id: a.id, league: "consumer-terms" as const, place: 2, score: 80, version: "v2" },
+      { day: "2026-12-29", document_id: b.id, league: "consumer-terms" as const, place: 1, score: 95, version: "v2" },
+    ];
+    const ch = table(contentTables(base({ docs: [a, b], places })), "changes");
+    const why = (name: string, w: number) => ch.rows.find((r) => r[1] === name && r[4] === C.window(w))![col(ch, C.cols.why)];
+    expect(why("Old row", 7)).toBe(C.why.others);
+    expect(why("Old row", 28)).toBe(C.why.others);
+    expect(why("New method", 7)).toBe(C.why.method);
+    expect(why("New method", 28)).toBe(C.why.method);
   });
 
   it("flags terms starting within 14 days", () => {
-    const near = doc({ company: "Near", effective_on: "2027-01-08" });
-    const far = doc({ company: "Far", effective_on: "2027-03-01" });
-    const up = table(contentTables(base({ docs: [far, near] })), "upcoming");
+    const near = doc({ company: "Near", effective_on: "2099-01-08" });
+    const far = doc({ company: "Far", effective_on: "2099-03-01" });
+    // Far-off dates, so the site's own clock (lib/dates.ts) agrees on any day the tests run.
+    const up = table(contentTables(base({ docs: [far, near], utcToday: "2098-12-29" })), "upcoming");
     expect(up.rows.map((r) => r[1])).toEqual(["Near", "Far"]);
-    expect(up.rows[0].slice(3, 6)).toEqual(["2027-01-08", 10, C.yes]);
+    expect(up.rows[0].slice(3, 6)).toEqual(["2099-01-08", 10, C.yes]);
     expect(up.rows[1][5]).toBe(C.no);
   });
 

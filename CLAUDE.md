@@ -50,8 +50,9 @@ This repository is public. Write nothing here that you would not show a stranger
 - **A finding says what the document says,** never what the company does, with no adjective about the company.
 
 ## What's new (CHANGELOG.md)
-- **A pull request that changes what visitors see adds one line to `CHANGELOG.md`,** under the day it goes live:
-  what changed, in plain words, and a link to the page. The team reads it each morning for things to post about.
+- **A pull request that changes what visitors see adds one line to `CHANGELOG.md`:** what changed, in plain words,
+  and a link to the page. Date it the day you expect it to merge; the lead corrects the date when merging. The team
+  reads it each morning for things to post about.
 - **Only what is live, in the past tense.** The date is the Singapore day it went live. No "will", "soon" or
   "coming", no plans, no internal notes, no legal advice, and nothing about Gambling or Adult documents.
 - **About the site, never about companies.** No score, place or mark changes for a named company: the live pages

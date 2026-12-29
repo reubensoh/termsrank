@@ -1,5 +1,5 @@
 import { ADMIN_CONTENT as C, NOT_READ } from "./copy";
-import { isUpcoming } from "./dates";
+import { isUpcoming, todayUtc } from "./dates";
 import { audienceOf, kindOrTitle, kindWords, leagueFrom, shownScore, type LeagueKey, type LeagueRow } from "./league";
 import { loadNotRead, shownTo, type NotReadDoc, type NotReadReason } from "./not-read";
 import { countriesOf, firstVersion, singaporeDay } from "./numbers";
@@ -30,12 +30,15 @@ type Point = { n: number; label: Label; quotes?: Quote[] | null };
 export type ContentDoc = Omit<LeagueRow, "points"> & { checked_at?: string | null; points: Point[] };
 export type ViewRow = { document_id: string; day: string; views: number };
 export type PlaceRow = { day: string; document_id: string; league: LeagueKey; place: number; score: number | string; version: string | null };
+// today: the Singapore day, as views and places store days. utcToday: the public site's clock for when a document
+// takes effect (lib/dates.ts), so this page and the site agree on what is upcoming.
 export type ContentInput = {
   docs: ContentDoc[];
   views: ViewRow[];
   places: PlaceRow[];
   notRead: NotReadDoc[];
   today: string;
+  utcToday?: string;
   base: string;
   disputed?: Set<string>;
 };
@@ -62,27 +65,27 @@ export function viewsOf(rows: ViewRow[], today: string) {
   return out;
 }
 
-// A point counts as answered when the document says something on it: not "we didn't find it", not unsteady.
-const answered = (points: Point[]) => points.filter((p) => p.label === "C" || p.label === "CC" || p.label === "N" || p.label === "R").length;
-
 export function contentTables(input: ContentInput): Table[] {
+  const utc = input.utcToday ?? todayUtc();
   const { all, docs, upcoming, leagues } = leagueFrom(input.docs as unknown as LeagueRow[], false);
   const extra = new Map<string, ContentDoc>(input.docs.map((d) => [d.id, d]));
   const placed = new Map<string, { rank: number; of: number; median: number | null }>();
   for (const l of Object.values(leagues)) for (const r of l.rows) placed.set(r.id, { rank: r.rank, of: l.rows.length, median: l.median });
-  const views = viewsOf(input.views, input.today);
   const link = (slug: string) => `${input.base}/d/${slug}`;
   // Public rows only, by the same test as the sitemap and the share card: a reading that isn't public can never
   // become a post. A document under a dispute hold is left out too.
   const isPublic = (d: (typeof all)[number]) =>
     !input.disputed?.has(d.id) && !!shareOf({ ...d, status: "done", awaiting_check: false, checked_at: extra.get(d.id)?.checked_at ?? null } as Parameters<typeof shareOf>[0]);
-  const shown = [...docs, ...upcoming].filter(isPublic);
+  // Busiest first, so the pages people read most lead the list; then by name.
+  const views = viewsOf(input.views, input.today);
+  const seen = (id: string) => views.get(id)?.[1] ?? 0;
+  const shown = [...docs, ...upcoming].filter(isPublic).sort((a, b) => seen(b.id) - seen(a.id) || a.company.localeCompare(b.company, "en-GB") || a.id.localeCompare(b.id));
   const shownIds = new Set(shown.map((d) => d.id));
 
   const documents = shown.map((d) => {
     const p = placed.get(d.id);
     const v = views.get(d.id) ?? [0, 0, 0];
-    const status = isUpcoming(d, input.today) ? C.status.upcoming : p ? C.status.ranked : C.status.unranked;
+    const status = isUpcoming(d, utc) ? C.status.upcoming : p ? C.status.ranked : C.status.unranked;
     return [
       d.slug,
       d.company,
@@ -93,7 +96,7 @@ export function contentTables(input: ContentInput): Table[] {
       countriesOf(d.applies_to).join(", "),
       shownScore(d),
       d.clarity ?? null,
-      answered(d.points as Point[]),
+      d.score.applying,
       status,
       p?.rank ?? null,
       p?.of ?? null,
@@ -137,24 +140,35 @@ export function contentTables(input: ContentInput): Table[] {
   const changes: Cell[][] = [];
   if (last) {
     const now = input.places.filter((p) => p.day === last && shownIds.has(p.document_id));
+    const starts = new Set<string>();
     for (const w of CHANGE_WINDOWS) {
       const from: string | undefined = keptDays.find((k) => k >= dayMinus(last, w));
-      if (!from || from === last) continue;
+      // A window that starts on the same day as a shorter one says nothing new, so each move is listed once.
+      if (!from || from === last || starts.has(from)) continue;
+      starts.add(from);
       const key = (p: PlaceRow) => `${p.league}|${firstVersion(p.document_id, replaces)}`;
       const then = new Map(input.places.filter((p) => p.day === from).map((p) => [key(p), p]));
       for (const p of now) {
         const was = then.get(key(p));
         if (!was || (was.place === p.place && Number(was.score) === Number(p.score))) continue;
         const d = byId.get(p.document_id)!;
+        // A method change only when both days say which instructions made the score: a day kept before that was
+        // recorded (24 Dec 2026) says nothing either way.
         const why =
-          was.document_id !== p.document_id ? C.why.version : was.version !== p.version ? C.why.method : Number(was.score) !== Number(p.score) ? C.why.reread : C.why.others;
-        changes.push([d.slug, d.company, kindOrTitle(d), tableName(p.league), from, was.place, p.place, Number(was.score), Number(p.score), why]);
+          was.document_id !== p.document_id
+            ? C.why.version
+            : was.version && p.version && was.version !== p.version
+              ? C.why.method
+              : Number(was.score) !== Number(p.score)
+                ? C.why.score
+                : C.why.others;
+        changes.push([d.slug, d.company, kindOrTitle(d), tableName(p.league), C.window(w), from, was.place, p.place, Number(was.score), Number(p.score), why]);
       }
     }
   }
 
   const coming = upcoming.filter((d) => shownIds.has(d.id)).map((d) => {
-    const left = daysBetween(input.today, d.effective_on!);
+    const left = daysBetween(utc, d.effective_on!);
     return [d.slug, d.company, kindOrTitle(d), d.effective_on!, left, yesNo(left <= SOON_DAYS), link(d.slug)];
   });
 
@@ -184,7 +198,7 @@ export function contentTables(input: ContentInput): Table[] {
       ...C.tables.documents,
       cols: [c.id, c.company, c.document, c.audience, c.kind, c.industry, c.country, c.score, c.clarity, c.answered, c.status, c.place, c.of, c.median, c.inForce, c.readOn, c.checked, c.views1, c.views7, c.views28, c.page, c.source],
       rows: documents,
-      show: [1, 2, 3, 7, 10, 11, 12, 18],
+      show: [1, 2, 5, 7, 10, 11, 12, 18],
     },
     {
       key: "points",
@@ -196,9 +210,9 @@ export function contentTables(input: ContentInput): Table[] {
     {
       key: "changes",
       ...C.tables.changes,
-      cols: [c.id, c.company, c.document, c.table, c.since, c.oldPlace, c.newPlace, c.oldScore, c.newScore, c.why],
+      cols: [c.id, c.company, c.document, c.table, c.window, c.since, c.oldPlace, c.newPlace, c.oldScore, c.newScore, c.why],
       rows: changes,
-      show: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+      show: [1, 2, 3, 4, 6, 7, 8, 9, 10],
     },
     { key: "upcoming", ...C.tables.upcoming, cols: [c.id, c.company, c.document, c.inForce, c.daysToGo, c.soon, c.page], rows: coming, show: [1, 2, 3, 4, 5] },
     {
@@ -254,25 +268,38 @@ export async function loadContent(now = new Date()): Promise<Table[]> {
   const db = serverClient();
   const today = singaporeDay(now.toISOString());
   const since = dayMinus(today, 27);
-  const [docsRes, views, notRead, keptRes, disputedRes] = await Promise.all([
-    publicClient().from("documents").select(CONTENT_COLUMNS).eq("status", "done").eq("awaiting_check", false),
-    everyRow<ViewRow>((a, b) => db.from("document_views").select("document_id, day, views").gte("day", since).order("day").range(a, b)),
+  const [docs, views, notRead, lastRes, disputedRes] = await Promise.all([
+    everyRow<ContentDoc>((a, b) =>
+      publicClient().from("documents").select(CONTENT_COLUMNS).eq("status", "done").eq("awaiting_check", false).order("id").range(a, b) as unknown as PromiseLike<{
+        data: ContentDoc[] | null;
+        error: { message: string } | null;
+      }>,
+    ),
+    everyRow<ViewRow>((a, b) => db.from("document_views").select("document_id, day, views").gte("day", since).order("day").order("document_id").range(a, b)),
     loadNotRead(db, { lookups: true }),
-    db.from("league_places").select("day").eq("seen_by", "public").gte("day", dayMinus(today, 40)).order("day", { ascending: false }).limit(1000),
+    db.from("league_places").select("day").eq("seen_by", "public").order("day", { ascending: false }).limit(1),
     db.from("documents").select("id").eq("dispute_hold", true),
   ]);
   if (disputedRes.error) throw new Error(`Content failed: ${disputedRes.error.message}`);
-  if (docsRes.error) throw new Error(`Content failed: ${docsRes.error.message}`);
-  if (keptRes.error) throw new Error(`Content failed: ${keptRes.error.message}`);
-  // The last day kept, and the first day kept in each window before it: only those days are read.
-  const kept = [...new Set((keptRes.data ?? []).map((r) => r.day as string))].sort();
-  const last = kept.at(-1);
-  const days = last ? [...new Set([last, ...CHANGE_WINDOWS.flatMap((w) => kept.filter((d) => d >= dayMinus(last, w)).slice(0, 1))])] : [];
+  if (lastRes.error) throw new Error(`Content failed: ${lastRes.error.message}`);
+  // The last day kept, and the first day kept in each window before it (as lib/numbers.ts finds them): only those days
+  // are read. One row per document per day, so a list of days is asked for one day at a time.
+  const last = lastRes.data?.[0]?.day as string | undefined;
+  const firsts = last
+    ? await Promise.all(
+        CHANGE_WINDOWS.map(async (w) => {
+          const { data, error } = await db.from("league_places").select("day").eq("seen_by", "public").gte("day", dayMinus(last, w)).order("day").limit(1);
+          if (error) throw new Error(`Content failed: ${error.message}`);
+          return data?.[0]?.day as string | undefined;
+        }),
+      )
+    : [];
+  const days = last ? [...new Set([last, ...firsts.filter((d): d is string => !!d)])] : [];
   const places = days.length
     ? await everyRow<PlaceRow>((a, b) =>
-        db.from("league_places").select("day, document_id, league, place, score, version").eq("seen_by", "public").in("day", days).order("day").range(a, b),
+        db.from("league_places").select("day, document_id, league, place, score, version").eq("seen_by", "public").in("day", days).order("day").order("document_id").range(a, b),
       )
     : [];
   const disputed = new Set((disputedRes.data ?? []).map((r) => r.id as string));
-  return contentTables({ docs: (docsRes.data ?? []) as unknown as ContentDoc[], views, places, notRead, today, base: siteUrl(), disputed });
+  return contentTables({ docs, views, places, notRead, today, utcToday: todayUtc(), base: siteUrl(), disputed });
 }
