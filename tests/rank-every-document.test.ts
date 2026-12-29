@@ -106,7 +106,8 @@ describe("ranking every document (28 Dec 2026)", () => {
     const page = readFileSync("app/d/[slug]/page.tsx", "utf8");
     expect(page).toContain("const noNumber = !isMain(doc) && !s.ranked;");
     expect(page).toContain("{ADDS_TO.tooFew}");
-    expect(ADDS_TO.tooFew).toBe("It answers too few points on its own to rank.");
+    // Pin moved 29 Dec 2026 (the reviewer, the CMO's pass): the card's words, so the card and the page agree.
+    expect(ADDS_TO.tooFew).toBe("Not enough found to rank.");
     const home = readFileSync("app/page.tsx", "utf8");
     expect(home).not.toContain("<strong className=\"num\">{d.score.value.toFixed(1)}</strong>");
   });
