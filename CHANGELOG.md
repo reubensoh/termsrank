@@ -14,3 +14,5 @@ Changes you can see on https://termsrank.com, newest first. Each entry is added 
 - **Missing pages.** An address that doesn't exist now says "Page not found", on the page and in the browser tab.
 - **Search engines.** We started telling search engines when one of our pages is new or has changed.
 - **The method page.** The lines about reading each document twice were reworded. https://termsrank.com/method
+- **While we read your link.** When you add a link and go to another page, a small box in the corner shows how
+  the reading is going, and says when it's ready. On a phone it's a bar at the bottom. https://termsrank.com

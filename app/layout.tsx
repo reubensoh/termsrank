@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Public_Sans, Source_Serif_4 } from "next/font/google";
 import { ACCOUNT_PAGE, ADMIN_NAV, BUSY, DESCRIPTION, LEGAL_LINKS, MADE_BY, MAKER, MISSION_NAV, SITE, TAB_TITLE } from "@/lib/copy";
 import { legalReady } from "@/lib/legal";
+import { myReading } from "@/lib/my-reading";
 import { needsYouCount } from "@/lib/needs-you";
 import { OPEN_GRAPH } from "@/lib/share";
 import { siteUrl } from "@/lib/site-url";
@@ -11,6 +12,7 @@ import { LogoMark } from "./_ui/logo-mark";
 import { NavLink } from "./_ui/nav-link";
 import { Menu } from "./_ui/menu";
 import { PendingButton } from "./_ui/pending-button";
+import { ReadingBox } from "./_ui/reading-box";
 import { signOut } from "./sign-in/actions";
 import "./globals.css";
 
@@ -32,6 +34,8 @@ export default async function Layout({ children }: LayoutProps<"/">) {
   const viewer = await getViewer();
   // Admins see how many documents need them beside Admin (the PO, 29 Dec 2026). Nobody else is asked.
   const waiting = viewer?.isAdmin ? await needsYouCount() : null;
+  // A member's own reading, in the corner of every other page while it runs (the PO, 29 Dec 2026). Signed in only.
+  const box = viewer ? await myReading(viewer.id) : null;
   return (
     <html lang="en-GB" className={`${sans.variable} ${serif.variable}`}>
       <body>
@@ -65,6 +69,7 @@ export default async function Layout({ children }: LayoutProps<"/">) {
           </div>
         </header>
         <main className="wrap">{children}</main>
+        {viewer && <ReadingBox initial={box} />}
         <footer>
           <div className="wrap">
             <span className="made">
