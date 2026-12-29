@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Public_Sans, Source_Serif_4 } from "next/font/google";
-import { ACCOUNT_PAGE, BUSY, DESCRIPTION, LEGAL_LINKS, MADE_BY, MAKER, MISSION_NAV, SITE, TAB_TITLE } from "@/lib/copy";
+import { ACCOUNT_PAGE, ADMIN_NAV, BUSY, DESCRIPTION, LEGAL_LINKS, MADE_BY, MAKER, MISSION_NAV, SITE, TAB_TITLE } from "@/lib/copy";
 import { legalReady } from "@/lib/legal";
+import { needsYouCount } from "@/lib/needs-you";
 import { OPEN_GRAPH } from "@/lib/share";
 import { siteUrl } from "@/lib/site-url";
 import { getViewer } from "@/lib/supabase/server";
@@ -29,6 +30,8 @@ export const metadata: Metadata = {
 
 export default async function Layout({ children }: LayoutProps<"/">) {
   const viewer = await getViewer();
+  // Admins see how many documents need them beside Admin (the PO, 29 Dec 2026). Nobody else is asked.
+  const waiting = viewer?.isAdmin ? await needsYouCount() : null;
   return (
     <html lang="en-GB" className={`${sans.variable} ${serif.variable}`}>
       <body>
@@ -41,7 +44,11 @@ export default async function Layout({ children }: LayoutProps<"/">) {
             <Menu>
               <NavLink href="/mission">{MISSION_NAV}</NavLink>
               <NavLink href="/method">How we score</NavLink>
-              {viewer?.isAdmin && <NavLink href="/admin">Admin</NavLink>}
+              {viewer?.isAdmin && (
+                <NavLink href="/admin" aria-label={waiting ? ADMIN_NAV.label(waiting) : undefined}>
+                  {waiting ? ADMIN_NAV.count(waiting) : ADMIN_NAV.link}
+                </NavLink>
+              )}
               {viewer ? (
                 <>
                   <NavLink href="/account" className="who-am-i" title={viewer.email}>

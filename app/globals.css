@@ -779,6 +779,12 @@ body > main { flex: 1 0 auto; width: 100%; box-sizing: border-box; }
 /* The admin content page (29 Dec 2026): wide tables scroll inside their own box, so the page never runs off a phone. */
 .content-page .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .content-page .table-scroll .mtable { min-width: 640px; }
-.content-page section { margin-top: 36px; }
-.content-page nav ul { padding-left: 20px; }
-.content-page nav li { margin: 6px 0; }
+.content-page section { margin-top: 28px; }
+.content-page .jump { margin: 12px 0 0; line-height: 1.9; }
+.content-page .summary { margin: 18px 0 8px; }
+.content-page .more { margin-top: -8px; font-size: 14.5px; color: var(--ink-2); }
+/* Tighter rows on this page only (29 Dec 2026): about a quarter shorter. The numbers page keeps the shared table. */
+.content-page .mtable { font-size: 14.5px; }
+.content-page .mtable td { padding: 6px 12px 6px 0; }
+/* A right-aligned number keeps a gap before the text column after it. */
+.content-page .mtable td.num, .content-page .mtable th.num { padding-right: 12px; }

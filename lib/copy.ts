@@ -1016,18 +1016,35 @@ export const AFTER_LINK = {
   },
 } as const;
 
-// PENDING the PO's signature (29 Dec 2026): the admin content page, so the team can choose what to post from what the
-// public sees. Admins only. Each table also downloads as a CSV file, one document ID across every table.
+// Signed by the PO, 29 Dec 2026: the admin content page, so the team can choose what to post from what the public
+// sees. Admins only. Each table also downloads as a CSV file, one document ID across every table. The lines marked
+// PENDING inside were added after the signature (29 Dec 2026, the shorter page).
 export const ADMIN_CONTENT = {
   link: "Content",
   title: "Content",
-  lede: [
-    "What we can post about, from what the public sees.",
+  // The signed lede, split so the page shows the rules under the summary without depending on the order.
+  intro: "What we can post about, from what the public sees.",
+  rules: [
     "Gambling and Adult are left out.",
     "Every table downloads as a CSV file for a spreadsheet.",
     "In the CSV files, the ID column matches across tables.",
   ],
   more: "Numbers has industries, countries and milestones.",
+  // PENDING the PO's signature (29 Dec 2026): the shorter page. A one-line summary, "show all", and trimmed changes.
+  summary: (x: { soon: number; newDenied: number; moved: number; top: string | null }) =>
+    [
+      `${x.soon} document${x.soon === 1 ? " takes" : "s take"} effect within 14 days`,
+      `${x.newDenied} new page${x.newDenied === 1 ? "" : "s"} we can't read this week`,
+      `${x.moved} moved 3 or more places this week`,
+      ...(x.top ? [`Most viewed this week: ${x.top}`] : []),
+    ].join(" · "),
+  showAll: (n: number) => `Show all ${n}`,
+  showTop: (n: number) => `Show the top ${n}`,
+  allInCsv: "Every row is in the CSV file too.",
+  quiet: "No big moves this week.",
+  smaller: (n: number) => (n === 1 ? "1 smaller move is in the CSV file." : `${n} smaller moves are in the CSV file.`),
+  placeOf: (place: number, of: number) => `${place} of ${of}`,
+  csv: "CSV",
   contents: "On this page",
   download: (title: string) => `Download ${title} (CSV)`,
   count: (n: number) => (n === 1 ? "1 row" : `${n} rows`),
@@ -1094,8 +1111,15 @@ export const ADMIN_CONTENT = {
   no: "No",
 } as const;
 
-// PENDING the PO's signature (29 Dec 2026): on /admin, why a link waits, so a check starts in the right place.
+// Signed by the PO, 29 Dec 2026: on /admin, why a link waits, so a check starts in the right place.
 export const ADMIN_HELD_WHY = {
   name: "The name doesn't match the site's address. Check it's the company's own site.",
   link: "The site's home and legal pages don't link here. Some sites turn our check away. Check it's the right document.",
+} as const;
+
+// PENDING the PO's signature (29 Dec 2026): Admin in the masthead, with how many documents need an admin.
+export const ADMIN_NAV = {
+  link: "Admin",
+  count: (n: number) => `Admin (${n})`,
+  label: (n: number) => (n === 1 ? "Admin, 1 document needs you" : `Admin, ${n} documents need you`),
 } as const;
