@@ -1022,8 +1022,9 @@ export const AFTER_LINK = {
 export const ADMIN_CONTENT = {
   link: "Content",
   title: "Content",
-  lede: [
-    "What we can post about, from what the public sees.",
+  // The signed lede, split so the page shows the rules under the summary without depending on the order.
+  intro: "What we can post about, from what the public sees.",
+  rules: [
     "Gambling and Adult are left out.",
     "Every table downloads as a CSV file for a spreadsheet.",
     "In the CSV files, the ID column matches across tables.",
@@ -1032,7 +1033,7 @@ export const ADMIN_CONTENT = {
   // PENDING the PO's signature (29 Dec 2026): the shorter page. A one-line summary, "show all", and trimmed changes.
   summary: (x: { soon: number; newDenied: number; moved: number; top: string | null }) =>
     [
-      `${x.soon} take${x.soon === 1 ? "s" : ""} effect within 14 days`,
+      `${x.soon} document${x.soon === 1 ? " takes" : "s take"} effect within 14 days`,
       `${x.newDenied} new page${x.newDenied === 1 ? "" : "s"} we can't read this week`,
       `${x.moved} moved 3 or more places this week`,
       ...(x.top ? [`Most viewed this week: ${x.top}`] : []),
@@ -1040,6 +1041,7 @@ export const ADMIN_CONTENT = {
   showAll: (n: number) => `Show all ${n}`,
   showTop: (n: number) => `Show the top ${n}`,
   allInCsv: "Every row is in the CSV file too.",
+  quiet: "No big moves this week.",
   smaller: (n: number) => (n === 1 ? "1 smaller move is in the CSV file." : `${n} smaller moves are in the CSV file.`),
   placeOf: (place: number, of: number) => `${place} of ${of}`,
   csv: "CSV",

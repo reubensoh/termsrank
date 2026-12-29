@@ -274,7 +274,7 @@ describe("the shorter content page (the PO, 29 Dec 2026)", () => {
     const soon = doc({ company: "Soon", effective_on: "2099-01-05" });
     const t = contentTables(base({ docs: [big.d, soon], places: big.p, utcToday: "2098-12-29", views: [{ document_id: big.d.id, day: "2026-12-28", views: 4 }] }));
     expect(contentSummary(t)).toEqual({ soon: 1, newDenied: 0, moved: 1, top: "Big Terms of service" });
-    expect(C.summary(contentSummary(t))).toBe("1 takes effect within 14 days · 0 new pages we can't read this week · 1 moved 3 or more places this week · Most viewed this week: Big Terms of service");
+    expect(C.summary(contentSummary(t))).toBe("1 document takes effect within 14 days · 0 new pages we can't read this week · 1 moved 3 or more places this week · Most viewed this week: Big Terms of service");
   });
 
   it("shows the place as one column, the top documents first, and links to every row", () => {
@@ -285,5 +285,16 @@ describe("the shorter content page (the PO, 29 Dec 2026)", () => {
     expect(page).toContain('href="/admin/content?all=documents#documents"');
     expect(page).toContain("t.rows.slice(0, TOP_DOCUMENTS)");
     expect(page).toContain("{C.smaller(left)}");
+  });
+
+  it("in a quiet week shows no empty table of changes, only where the small moves are", () => {
+    const small = mk("Small", 5, 4);
+    const ch = table(contentTables(base({ docs: [small.d], places: small.p })), "changes");
+    expect(ch.rows).toHaveLength(1);
+    expect(ch.pageRows).toHaveLength(0);
+    const page = readFileSync("app/admin/content/page.tsx", "utf8");
+    expect(page).toContain("!pageRows.length ? (");
+    expect(page).toContain("{C.quiet} {C.smaller(left)}");
+    expect(C.rules[0]).toBe("Gambling and Adult are left out.");
   });
 });

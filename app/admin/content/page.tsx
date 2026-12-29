@@ -49,7 +49,7 @@ export default async function Page({ searchParams }: PageProps<"/admin/content">
       <p className="summary">
         <strong>{C.summary(summary)}</strong>
       </p>
-      <p>{C.lede.slice(1).join(" ")}</p>
+      <p>{C.rules.join(" ")}</p>
 
       <nav aria-label={C.contents} className="jump">
         {tables.map((t, n) => (
@@ -78,6 +78,11 @@ export default async function Page({ searchParams }: PageProps<"/admin/content">
               <p>{C.empty}</p>
             ) : !t.show ? (
               <p>{C.csvOnly}</p>
+            ) : !pageRows.length ? (
+              // A quiet week: every move is small, so no empty table, just where the moves are.
+              <p className="more">
+                {C.quiet} {C.smaller(left)}
+              </p>
             ) : (
               <>
                 <div className="table-scroll" tabIndex={0} role="region" aria-labelledby={`${t.key}-head`}>
