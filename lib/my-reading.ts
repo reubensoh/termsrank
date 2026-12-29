@@ -14,25 +14,24 @@ export type MineRow = {
   error: string | null;
   created_at: string;
   read_at: string | null;
-  reading_started_at: string | null;
   awaiting_check: boolean | null;
 };
 
 const MIN = 60_000;
-export const READING_WINDOW = 60 * MIN; // a reading started longer ago than this is a run that died
+export const READING_WINDOW = 60 * MIN; // a link added longer ago than this is a run that died, or old news
 export const READY_FOR = 10 * MIN; // "ready" shows this long after the reading finishes
-export const FAILED_FOR = 30 * MIN; // "couldn't read" shows this long after the reading started
+export const FAILED_FOR = 30 * MIN; // "couldn't read" shows this long after the link was added
 export const QUEUE_DAYS = 3; // a link in the queue shows this many days after it was added
 
-// Times count from the last start, so a paste on a failed link, or a queued link read later, shows like a new one.
+// Times count from when the member added the link. An admin's re-read of it later, which keeps the member's id, is
+// not news to them, so "ready" and "not published yet" need a link added within the hour.
 export function stateOf(d: MineRow, now: number): BoxState | null {
-  const since = (t: string | null) => (t ? now - Date.parse(t) : Infinity);
-  const started = Math.min(since(d.created_at), since(d.reading_started_at));
-  if (isWaiting(d)) return since(d.created_at) < QUEUE_DAYS * 24 * 60 * MIN ? "queue" : null;
-  if (d.status === "reading" || d.status === "queued") return started < READING_WINDOW ? "reading" : null;
-  if (d.status === "failed") return started < FAILED_FOR ? "failed" : null;
+  const age = now - Date.parse(d.created_at);
+  if (isWaiting(d)) return age < QUEUE_DAYS * 24 * 60 * MIN ? "queue" : null;
+  if (d.status === "reading" || d.status === "queued") return age < READING_WINDOW ? "reading" : null;
+  if (d.status === "failed") return age < FAILED_FOR ? "failed" : null;
   // Read within ten minutes. A reading that waits for our check isn't on show yet, so it says so, not "ready".
-  if (d.status === "done" && since(d.read_at) < READY_FOR) return d.awaiting_check ? "check" : "ready";
+  if (d.status === "done" && age < READING_WINDOW && !!d.read_at && now - Date.parse(d.read_at) < READY_FOR) return d.awaiting_check ? "check" : "ready";
   return null;
 }
 
@@ -61,7 +60,7 @@ export function boxFrom(rows: MineRow[], now = Date.now()): Box {
   };
 }
 
-export const MINE_COLUMNS = "slug, url, status, error, created_at, read_at, reading_started_at, awaiting_check";
+export const MINE_COLUMNS = "slug, url, status, error, created_at, read_at, awaiting_check";
 
 // Read with the server key, filtered to the member's own id, which comes from their verified session, never from the
 // browser. A failure shows no box.

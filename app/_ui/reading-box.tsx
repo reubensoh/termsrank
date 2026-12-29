@@ -64,11 +64,14 @@ export function ReadingBox({ initial }: { initial: Box }) {
     if (!polling) return;
     let stop = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let inFlight = false;
     const startedAt = Date.now();
     const tick = async () => {
       timer = undefined;
       if (stop || document.visibilityState !== "visible") return;
+      inFlight = true;
       const next = await fetchBox();
+      inFlight = false;
       if (stop) return;
       // At the cap, one last look: if it still says reading, the box closes rather than go stale.
       if (Date.now() - startedAt > POLL_CAP_MS) {
@@ -80,7 +83,7 @@ export function ReadingBox({ initial }: { initial: Box }) {
     };
     // Nothing is asked while the tab is out of view; coming back asks at once.
     const back = () => {
-      if (document.visibilityState === "visible" && !timer && !stop) void tick();
+      if (document.visibilityState === "visible" && !timer && !inFlight && !stop) void tick();
     };
     timer = setTimeout(tick, POLL_MS);
     document.addEventListener("visibilitychange", back);

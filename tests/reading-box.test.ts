@@ -14,7 +14,6 @@ const row = (over: Partial<MineRow> = {}): MineRow => ({
   error: null,
   created_at: ago(2),
   read_at: null,
-  reading_started_at: null,
   awaiting_check: false,
   ...over,
 });
@@ -28,10 +27,9 @@ describe("the corner box's state (the PO, 29 Dec 2026)", () => {
     expect(stateOf(row({ status: "done", read_at: ago(11) }), NOW)).toBeNull();
     // Read, but waiting for our check: not "ready", as the page shows the member a notice, not the reading.
     expect(stateOf(row({ status: "done", read_at: ago(1), awaiting_check: true }), NOW)).toBe("check");
-    // A queued link read hours later still says ready; a paste on an old failed link shows like a new reading.
-    expect(stateOf(row({ status: "done", created_at: ago(5 * 60), read_at: ago(1) }), NOW)).toBe("ready");
-    expect(stateOf(row({ created_at: ago(5 * 60), reading_started_at: ago(2) }), NOW)).toBe("reading");
-    expect(stateOf(row({ status: "failed", created_at: ago(5 * 60), reading_started_at: ago(4) }), NOW)).toBe("failed");
+    // An admin's re-read of an older link keeps the member's id, but isn't news to them.
+    expect(stateOf(row({ status: "done", created_at: ago(5 * 60), read_at: ago(1) }), NOW)).toBeNull();
+    expect(stateOf(row({ status: "done", created_at: ago(5 * 60), read_at: ago(1), awaiting_check: true }), NOW)).toBeNull();
     expect(stateOf(row({ status: "failed" }), NOW)).toBe("failed");
     expect(stateOf(row({ status: "failed", created_at: ago(31) }), NOW)).toBeNull();
     expect(stateOf(row({ status: "queued", error: WAITING_MARK, created_at: ago(2 * 24 * 60) }), NOW)).toBe("queue");
@@ -82,6 +80,7 @@ describe("only the member's own links, never cached, never a view", () => {
     // No poller outlives its effect, and at the cap one last look closes a box that would go stale.
     expect(box).toContain("if (stop) return;");
     expect(box).toContain("stop = true;");
+    expect(box).toContain("!timer && !inFlight && !stop");
     expect(box).toContain('take(next?.state === "reading" ? null : next);');
     expect(box).not.toMatch(/localStorage|sessionStorage|document\.cookie/);
   });
