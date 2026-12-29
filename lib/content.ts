@@ -19,10 +19,15 @@ const DAY = 86_400_000;
 export const SOON_DAYS = 14;
 export const NEW_DAYS = 7;
 export const CHANGE_WINDOWS = [7, 28] as const;
+export const BIG_MOVE = 3; // places
+export const TOP_DOCUMENTS = 20; // rows the page shows before "Show all"
 
 export type Cell = string | number | null;
 export type TableKey = keyof typeof C.tables;
-export type Table = { key: TableKey; title: string; about: string; cols: string[]; rows: Cell[][]; show: number[] | null };
+// show: the columns the page shows, by index; a pair shows "3 of 59" in one column. pageRows: the rows the page shows
+// when they are fewer than the CSV's (every row stays in the CSV).
+export type Shown = number | [number, number];
+export type Table = { key: TableKey; title: string; about: string; cols: string[]; rows: Cell[][]; show: Shown[] | null; pageRows?: Cell[][] };
 export const TABLE_KEYS: TableKey[] = ["documents", "points", "changes", "upcoming", "notRead"];
 
 type Quote = { text?: string | null; section?: string | null };
@@ -171,6 +176,13 @@ export function contentTables(input: ContentInput): Table[] {
       }
     }
   }
+  // The week first, then the biggest moves in place, then in score, so the stories lead.
+  const placeMove = (r: Cell[]) => Math.abs(Number(r[6]) - Number(r[7]));
+  const scoreMove = (r: Cell[]) => Math.abs(Number(r[8]) - Number(r[9]));
+  const windowDays = (r: Cell[]) => parseInt(String(r[4]), 10);
+  changes.sort((a, b) => windowDays(a) - windowDays(b) || placeMove(b) - placeMove(a) || scoreMove(b) - scoreMove(a) || String(a[1]).localeCompare(String(b[1]), "en-GB"));
+  // On the page, only the moves worth a post: every new version, method or score change, and others moving 3 or more.
+  const worthShowing = changes.filter((r) => r[10] !== C.why.others || placeMove(r) >= BIG_MOVE);
 
   const coming = upcoming.filter((d) => shownIds.has(d.id)).map((d) => {
     const left = daysBetween(utc, d.effective_on!);
@@ -203,7 +215,7 @@ export function contentTables(input: ContentInput): Table[] {
       ...C.tables.documents,
       cols: [c.id, c.company, c.document, c.audience, c.kind, c.industry, c.country, c.score, c.clarity, c.answered, c.status, c.place, c.of, c.median, c.inForce, c.readOn, c.checked, c.views1, c.views7, c.views28, c.page, c.source],
       rows: documents,
-      show: [1, 2, 3, 5, 7, 10, 11, 12, 18],
+      show: [1, 2, 3, 5, 7, 10, [11, 12], 18],
     },
     {
       key: "points",
@@ -218,6 +230,7 @@ export function contentTables(input: ContentInput): Table[] {
       cols: [c.id, c.company, c.document, c.table, c.window, c.since, c.oldPlace, c.newPlace, c.oldScore, c.newScore, c.why],
       rows: changes,
       show: [1, 2, 3, 4, 6, 7, 8, 9, 10],
+      pageRows: worthShowing,
     },
     { key: "upcoming", ...C.tables.upcoming, cols: [c.id, c.company, c.document, c.inForce, c.daysToGo, c.soon, c.page], rows: coming, show: [1, 2, 3, 4, 5] },
     {
@@ -307,4 +320,20 @@ export async function loadContent(now = new Date()): Promise<Table[]> {
     : [];
   const disputed = new Set((disputedRes.data ?? []).map((r) => r.id as string));
   return contentTables({ docs, views, places, notRead, today, utcToday: todayUtc(), base: siteUrl(), disputed });
+}
+
+// The top of the page: what to post about today, in one line. Worked out from the tables, so it never disagrees.
+export type Summary = { soon: number; newDenied: number; moved: number; top: string | null };
+export function contentSummary(tables: Table[]): Summary {
+  const t = (k: TableKey) => tables.find((x) => x.key === k)!;
+  const docs = t("documents");
+  const views7 = docs.cols.indexOf(C.cols.views7);
+  const first = docs.rows[0];
+  const ch = t("changes");
+  return {
+    soon: t("upcoming").rows.filter((r) => r[t("upcoming").cols.indexOf(C.cols.soon)] === C.yes).length,
+    newDenied: t("notRead").rows.filter((r) => r[t("notRead").cols.indexOf(C.cols.newThisWeek)] === C.yes).length,
+    moved: ch.rows.filter((r) => r[4] === C.window(CHANGE_WINDOWS[0]) && Math.abs(Number(r[6]) - Number(r[7])) >= BIG_MOVE).length,
+    top: first && Number(first[views7]) > 0 ? `${first[1]} ${first[2]}` : null,
+  };
 }

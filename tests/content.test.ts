@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { contentTables, tableFromFile, toCsv, viewsOf, type ContentDoc, type ContentInput } from "@/lib/content";
+import { contentSummary, contentTables, tableFromFile, toCsv, viewsOf, type ContentDoc, type ContentInput } from "@/lib/content";
 import { ADMIN_CONTENT as C } from "@/lib/copy";
 import type { NotReadDoc } from "@/lib/not-read";
 import type { Label } from "@/lib/questions";
@@ -244,5 +244,46 @@ describe("the CSV files", () => {
   it("are linked from the admin pages", () => {
     expect(readFileSync("app/admin/page.tsx", "utf8")).toContain('<Link href="/admin/content">{ADMIN_CONTENT.link}</Link>');
     expect(readFileSync("app/admin/numbers/page.tsx", "utf8")).toContain('<Link href="/admin/content">{ADMIN_CONTENT.link}</Link>');
+  });
+});
+
+describe("the shorter content page (the PO, 29 Dec 2026)", () => {
+  const mk = (company: string, then: number, now: number, s1 = 90, s2 = 90, v1 = "v1", v2 = "v1") => {
+    const d = doc({ company });
+    return {
+      d,
+      p: [
+        { day: "2026-12-22", document_id: d.id, league: "consumer-terms" as const, place: then, score: s1, version: v1 },
+        { day: "2026-12-29", document_id: d.id, league: "consumer-terms" as const, place: now, score: s2, version: v2 },
+      ],
+    };
+  };
+
+  it("lists the biggest moves first, and shows on the page only the moves worth a post", () => {
+    const small = mk("Small", 5, 4);
+    const big = mk("Big", 9, 2);
+    const scored = mk("Scored", 3, 3, 80, 85);
+    const t = contentTables(base({ docs: [small.d, big.d, scored.d], places: [...small.p, ...big.p, ...scored.p] }));
+    const ch = table(t, "changes");
+    expect(ch.rows.map((r) => r[1])).toEqual(["Big", "Small", "Scored"]);
+    expect(ch.pageRows!.map((r) => r[1])).toEqual(["Big", "Scored"]);
+  });
+
+  it("sums up what to post about at the top, from the tables themselves", () => {
+    const big = mk("Big", 9, 2);
+    const soon = doc({ company: "Soon", effective_on: "2099-01-05" });
+    const t = contentTables(base({ docs: [big.d, soon], places: big.p, utcToday: "2098-12-29", views: [{ document_id: big.d.id, day: "2026-12-28", views: 4 }] }));
+    expect(contentSummary(t)).toEqual({ soon: 1, newDenied: 0, moved: 1, top: "Big Terms of service" });
+    expect(C.summary(contentSummary(t))).toBe("1 takes effect within 14 days · 0 new pages we can't read this week · 1 moved 3 or more places this week · Most viewed this week: Big Terms of service");
+  });
+
+  it("shows the place as one column, the top documents first, and links to every row", () => {
+    const t = table(contentTables(base({ docs: [doc()] })), "documents");
+    expect(t.show).toContainEqual([col(t, C.cols.place), col(t, C.cols.of)]);
+    expect(C.placeOf(3, 59)).toBe("3 of 59");
+    const page = readFileSync("app/admin/content/page.tsx", "utf8");
+    expect(page).toContain('href="/admin/content?all=documents#documents"');
+    expect(page).toContain("t.rows.slice(0, TOP_DOCUMENTS)");
+    expect(page).toContain("{C.smaller(left)}");
   });
 });

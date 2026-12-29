@@ -45,6 +45,7 @@ import { preview, type WithPoints } from "@/lib/inherit";
 import { getViewer, serverClient } from "@/lib/supabase/server";
 import { ADMIN_CONTENT, ADMIN_HELD_WHY, ADMIN_NUMBERS, ADMIN_PROBLEMS, ALLOWANCE_LEFT, NOT_READ } from "@/lib/copy";
 import { heldWhy } from "@/lib/held-why";
+import { needs, type NeedsDoc } from "@/lib/needs-you";
 import { FREE_READINGS, labelWords, POINTS } from "@/lib/questions";
 import { PROMPT_VERSION } from "@/lib/versions";
 import { kindWords } from "@/lib/league";
@@ -140,18 +141,18 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
 
   // What needs a person, in words, document by document. Those come first and open; the rest sit closed, by name.
   type Doc = NonNullable<typeof docs>[number];
-  const why = (d: Doc): string[] =>
-    [
-      // A held document is hidden whatever happens, so waiting to publish asks nothing of anyone (the PO, 22 Dec 2026).
-      // It stays in the full list, and in Held by the system, with its compare box.
-      waiting.includes(d) && !isHidden(d.industry) && ADMIN_LIST.why.publish,
-      // A failed link needs no one: the person who added it sees why, and may paste it (the PO, 22 Dec 2026). Only a
-      // published document whose fresh reading failed stays here, as its old reading is still on show.
-      d.status !== "failed" && !!d.error && ADMIN_LIST.why.failed,
-      !!d.region_flag && ADMIN_LIST.why.region,
-      !!d.parent_flag && ADMIN_LIST.why.parent,
-      raised.includes(d) && ADMIN_LIST.why.recourse,
+  // The tests live in lib/needs-you.ts, so the count beside Admin in the masthead matches this list. A held document
+  // stays in the full list, and in Held by the system, with its compare box.
+  const why = (d: Doc): string[] => {
+    const n = needs(d as unknown as NeedsDoc);
+    return [
+      n.publish && ADMIN_LIST.why.publish,
+      n.failed && ADMIN_LIST.why.failed,
+      n.region && ADMIN_LIST.why.region,
+      n.parent && ADMIN_LIST.why.parent,
+      n.recourse && ADMIN_LIST.why.recourse,
     ].filter((w) => typeof w === "string");
+  };
   const find = typeof q === "string" ? q.trim().toLowerCase() : "";
   const shown = (docs ?? []).filter(
     (d) =>
