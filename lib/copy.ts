@@ -1124,8 +1124,8 @@ export const ADMIN_NAV = {
   label: (n: number) => (n === 1 ? "Admin, 1 document needs you" : `Admin, ${n} documents need you`),
 } as const;
 
-// PENDING the PO's signature (29 Dec 2026): the corner box that follows a member's own reading. Words from the CMO,
-// 29 Dec 2026; "Reading the small print" and "It can take a few minutes." are signed. Status words only.
+// Signed by the PO, 29 Dec 2026: the corner box that follows a member's own reading. Words from the CMO, 29 Dec 2026.
+// Status words only.
 export const READING_BOX = {
   reading: { title: "Reading the small print", line: "It can take a few minutes. Carry on browsing.", link: "See how it's going" },
   ready: { title: "Your reading is ready", link: "Read it" },
