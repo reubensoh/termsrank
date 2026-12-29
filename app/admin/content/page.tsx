@@ -8,14 +8,15 @@ export const metadata = { title: C.title };
 export const dynamic = "force-dynamic";
 
 const looksLikeLink = (v: Cell) => typeof v === "string" && /^https:\/\//.test(v);
-// A column of numbers lines up on the right, as on the numbers page.
-const isNumber = (rows: Cell[][], i: number) => rows.some((r) => typeof r[i] === "number");
+// Columns of numbers line up on the right, as on the numbers page. Worked out once per table.
+const numberColumns = (rows: Cell[][]) => new Set(rows.flatMap((r) => r.flatMap((v, i) => (typeof v === "number" ? [i] : []))));
 
 // Admins only, and read only: nothing here starts a reading or changes a document (lib/content.ts).
 export default async function Page() {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
   const tables = await loadContent();
+  const nums = new Map(tables.map((t) => [t.key, numberColumns(t.rows)]));
 
   return (
     <div className="wide content-page">
@@ -48,7 +49,7 @@ export default async function Page() {
       </nav>
 
       {tables.map((t) => (
-        <section key={t.key} id={t.key} aria-labelledby={`${t.key}-head`}>
+        <section key={t.key} id={t.key}>
           <h2 id={`${t.key}-head`}>{t.title}</h2>
           <p>
             {t.about} ({C.count(t.rows.length)})
@@ -68,7 +69,7 @@ export default async function Page() {
                 <thead>
                   <tr>
                     {t.show.map((i) => (
-                      <th key={i} scope="col" className={isNumber(t.rows, i) ? "num" : undefined}>
+                      <th key={i} scope="col" className={nums.get(t.key)!.has(i) ? "num" : undefined}>
                         {t.cols[i]}
                       </th>
                     ))}
@@ -78,7 +79,7 @@ export default async function Page() {
                   {t.rows.map((r, n) => (
                     <tr key={`${r[0]}-${n}`}>
                       {t.show!.map((i, j) => (
-                        <td key={i} className={isNumber(t.rows, i) ? "num" : undefined}>
+                        <td key={i} className={nums.get(t.key)!.has(i) ? "num" : undefined}>
                           {j === 0 && typeof r[0] === "string" && t.key !== "notRead" ? (
                             <Link href={`/d/${r[0]}`}>{r[i]}</Link>
                           ) : looksLikeLink(r[i]) ? (

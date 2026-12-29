@@ -103,7 +103,8 @@ export function contentTables(input: ContentInput): Table[] {
       kindWords(d.doc_type),
       (d.industry ?? "").trim() || null,
       countriesOf(d.applies_to).join(", "),
-      shownScore(d),
+      // A number, so it sorts and lines up like one; none for a document that shows no score.
+      shownScore(d) === null ? null : Number(shownScore(d)),
       d.clarity ?? null,
       d.score.applying,
       status,
@@ -207,7 +208,7 @@ export function contentTables(input: ContentInput): Table[] {
       ...C.tables.documents,
       cols: [c.id, c.company, c.document, c.audience, c.kind, c.industry, c.country, c.score, c.clarity, c.answered, c.status, c.place, c.of, c.median, c.inForce, c.readOn, c.checked, c.views1, c.views7, c.views28, c.page, c.source],
       rows: documents,
-      show: [1, 2, 5, 7, 10, 11, 12, 18],
+      show: [1, 2, 3, 5, 7, 10, 11, 12, 18],
     },
     {
       key: "points",
