@@ -56,7 +56,8 @@ describe("what a shared link shows", () => {
   });
 
   it("is the name, the score and the day we read it", async () => {
-    expect(await card(doc)).toEqual(["doc", { company: "Shop & Co", kind: "Terms of service", value: "35.0", readOn: "Read on 14 December 2026", from: null, check: null, place: null }]);
+    // Moved pin (29 Dec 2026): the card names the document by its own title.
+    expect(await card(doc)).toEqual(["doc", { company: "Shop & Co", kind: "Terms of Service", value: "35.0", readOn: "Read on 14 December 2026", from: null, check: null, place: null }]);
   });
 
   // The voice sweep, signed 27 Dec 2026: "us", and no check-sounding line at all on an unchecked card.

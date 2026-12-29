@@ -2,7 +2,7 @@ import { docCard, siteCard } from "@/lib/card";
 import { cardPlace } from "@/lib/card-place";
 import { checkLine, readOnCard, replacedOn, startsOn } from "@/lib/copy";
 import { isUpcoming, longDate } from "@/lib/dates";
-import { kindOrTitle } from "@/lib/league";
+import { docName } from "@/lib/league";
 import { CARD_COLUMNS, shareOf } from "@/lib/share";
 import { replacementOf } from "@/lib/replacement-of";
 import { publicClient } from "@/lib/supabase/server";
@@ -19,8 +19,8 @@ export async function GET(_: Request, { params }: RouteContext<"/d/[slug]/card">
   const place = await cardPlace(doc, !!newer && !isUpcoming(newer));
   return docCard({
     company: doc.company,
-    // Its own title for a document that is not main, so extra terms never pass for the main ones (28 Dec 2026).
-    kind: kindOrTitle(doc),
+    // The document's own title, as every list names it (the PO, 29 Dec 2026).
+    kind: docName(doc),
     value: share.value,
     readOn: readOnCard(longDate(doc.read_at.slice(0, 10))),
     from: share.upcoming ? startsOn(longDate(doc.effective_on)) : newer ? replacedOn(newer.effective_on && longDate(newer.effective_on)) : null,

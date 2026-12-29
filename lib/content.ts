@@ -1,6 +1,6 @@
 import { ADMIN_CONTENT as C, NOT_READ } from "./copy";
 import { isUpcoming, todayUtc } from "./dates";
-import { audienceOf, kindOrTitle, kindWords, leagueFrom, shownScore, type LeagueKey, type LeagueRow } from "./league";
+import { audienceOf, docName, kindWords, leagueFrom, shownScore, type LeagueKey, type LeagueRow } from "./league";
 import { loadNotRead, shownTo, type NotReadDoc, type NotReadReason } from "./not-read";
 import { countriesOf, firstVersion, singaporeDay } from "./numbers";
 import { POINTS, VALUE, labelWords, type DocType, type Label } from "./questions";
@@ -98,7 +98,7 @@ export function contentTables(input: ContentInput): Table[] {
     return [
       d.slug,
       d.company,
-      kindOrTitle(d),
+      docName(d),
       C.audience[audienceOf(d)],
       kindWords(d.doc_type),
       (d.industry ?? "").trim() || null,
@@ -129,7 +129,7 @@ export function contentTables(input: ContentInput): Table[] {
       return [
         d.slug,
         d.company,
-        kindOrTitle(d),
+        docName(d),
         n,
         short,
         p ? labelWords(p.label, n) : null,
@@ -172,7 +172,7 @@ export function contentTables(input: ContentInput): Table[] {
               : Number(was.score) !== Number(p.score)
                 ? C.why.score
                 : C.why.others;
-        changes.push([d.slug, d.company, kindOrTitle(d), tableName(p.league), C.window(w), from, was.place, p.place, Number(was.score), Number(p.score), why]);
+        changes.push([d.slug, d.company, docName(d), tableName(p.league), C.window(w), from, was.place, p.place, Number(was.score), Number(p.score), why]);
       }
     }
   }
@@ -186,7 +186,7 @@ export function contentTables(input: ContentInput): Table[] {
 
   const coming = upcoming.filter((d) => shownIds.has(d.id)).map((d) => {
     const left = daysBetween(utc, d.effective_on!);
-    return [d.slug, d.company, kindOrTitle(d), d.effective_on!, left, yesNo(left <= SOON_DAYS), link(d.slug)];
+    return [d.slug, d.company, docName(d), d.effective_on!, left, yesNo(left <= SOON_DAYS), link(d.slug)];
   });
 
   const refused = shownTo(input.notRead, false)

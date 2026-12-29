@@ -246,7 +246,9 @@ export const appliesLine = (where: string) => {
   const list = places.length > 1 ? `${places.slice(0, -1).join(", ")} and ${places.at(-1)}` : places[0];
   return `For people in ${list}.`;
 };
-export const withRegion = (kind: string, where?: string | null) => (where ? `${kind}, ${where}` : kind);
+// The region follows the name, unless the name already says it: "Terms of Service (Singapore)" (29 Dec 2026).
+export const withRegion = (kind: string, where?: string | null) =>
+  where && !kind.toLowerCase().includes(where.toLowerCase()) ? `${kind}, ${where}` : kind;
 // Signed by the PO, 21 Dec 2026: admins only, the field for it.
 export const ADMIN_APPLIES_TO = { label: "Region", empty: "Not one place" } as const;
 // Signed by the PO, 21 Dec 2026: admins only, one section to bring documents up to date.

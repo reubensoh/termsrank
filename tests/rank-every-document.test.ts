@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ADDS_TO, METHOD_SCOPE } from "@/lib/copy";
-import { isMain, kindOrTitle, medianFrom, shownScore, splitLeagues, type Scored } from "@/lib/league";
+import { ADDS_TO, METHOD_SCOPE, withRegion } from "@/lib/copy";
+import { docName, isMain, medianFrom, shownScore, splitLeagues, type Scored } from "@/lib/league";
 import { shareOf } from "@/lib/share";
 import { parentTable } from "@/lib/parents";
 import { score, type Label } from "@/lib/questions";
@@ -112,14 +112,21 @@ describe("ranking every document (28 Dec 2026)", () => {
     expect(home).not.toContain("<strong className=\"num\">{d.score.value.toFixed(1)}</strong>");
   });
 
-  it("never lets an extra document pass for a company's main terms", () => {
-    expect(kindOrTitle({ kind: "add_on", title: "Supplemental Terms of Service", doc_type: "terms" })).toBe("Supplemental Terms of Service");
-    expect(kindOrTitle({ kind: "main", title: "Facebook Terms", doc_type: "terms" })).toBe("Terms of service");
-    expect(kindOrTitle({ kind: null, title: null, doc_type: "privacy" })).toBe("Privacy policy");
+  it("names every document by its own title, so neither a company's other terms nor one service pass for all its terms", () => {
+    // Moved pin (29 Dec 2026): a main document now shows its own title too, not "Terms of service".
+    expect(docName({ title: "Supplemental Terms of Service", doc_type: "terms" })).toBe("Supplemental Terms of Service");
+    expect(docName({ title: "Media Services Terms and Conditions", doc_type: "terms" })).toBe("Media Services Terms and Conditions");
+    expect(docName({ title: "  Terms of\n Service ", doc_type: "terms" })).toBe("Terms of Service");
+    expect(docName({ title: "   ", doc_type: "terms" })).toBe("Terms of service");
+    expect(docName({ title: null, doc_type: "privacy" })).toBe("Privacy policy");
+    // The region follows the name, unless the name already says it.
+    expect(withRegion("Terms of Service", "Singapore")).toBe("Terms of Service, Singapore");
+    expect(withRegion("Terms of Service (Singapore)", "Singapore")).toBe("Terms of Service (Singapore)");
+    expect(withRegion("Privacy Policy", null)).toBe("Privacy Policy");
     const home = readFileSync("app/page.tsx", "utf8");
     expect(home).not.toMatch(/kindWords\(d\.doc_type\), d\.applies_to/);
     expect(home).not.toMatch(/line: `\$\{flagsOf\(d\.applies_to\)\.length \? kindWords/);
-    expect(readFileSync("app/d/[slug]/card/route.tsx", "utf8")).toContain("kind: kindOrTitle(doc)");
+    expect(readFileSync("app/d/[slug]/card/route.tsx", "utf8")).toContain("kind: docName(doc)");
     // Every document its text names, linked only when we hold it.
     const shown = readFileSync("lib/sub-shown.ts", "utf8");
     expect(shown).toContain("const label = m.doc ? labelOf(m.doc) : m.name;");

@@ -3,6 +3,11 @@
 Changes you can see on https://termsrank.com, newest first. Each entry is added on the day the change went live
 (Singapore time). It says what changed and where to see it.
 
+## 30 December 2026
+
+- **Document names.** League tables, search results and share pictures now name each document by its own title,
+  instead of a general "Terms of service" or "Privacy policy". https://termsrank.com
+
 ## 29 December 2026
 
 - **Phone menu.** The Menu button moved inside the edge of the screen. It now says "Close" while the menu is open,
