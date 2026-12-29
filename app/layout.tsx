@@ -33,9 +33,11 @@ export const metadata: Metadata = {
 export default async function Layout({ children }: LayoutProps<"/">) {
   const viewer = await getViewer();
   // Admins see how many documents need them beside Admin (the PO, 29 Dec 2026). Nobody else is asked.
-  const waiting = viewer?.isAdmin ? await needsYouCount() : null;
   // A member's own reading, in the corner of every other page while it runs (the PO, 29 Dec 2026). Signed in only.
-  const box = viewer ? await myReading(viewer.id) : null;
+  const [waiting, box] = await Promise.all([
+    viewer?.isAdmin ? needsYouCount() : null,
+    viewer ? myReading(viewer.id) : null,
+  ]);
   return (
     <html lang="en-GB" className={`${sans.variable} ${serif.variable}`}>
       <body>

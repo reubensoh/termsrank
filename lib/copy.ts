@@ -1129,8 +1129,11 @@ export const ADMIN_NAV = {
 export const READING_BOX = {
   reading: { title: "Reading the small print", line: "It can take a few minutes. Carry on browsing.", link: "See how it's going" },
   ready: { title: "Your reading is ready", link: "Read it" },
+  // Read, waiting for our check: the signed heading, and a link to the page that explains.
+  check: { title: "Not published yet", line: "We've read it. We check before we publish.", link: "See why" },
   failed: { title: "We couldn't read this page", line: "Sometimes a site keeps us out, or a reading fails.", link: "See why and what you can do" },
   queue: { title: "In the queue", line: "Yours is kept. It could be a day or two." },
   more: (n: number) => `and ${n} more running`,
   spoken: (address: string) => `Your reading of ${address} is ready.`,
+  spokenCheck: (address: string) => `We've read ${address}. It's not published yet.`,
 } as const;

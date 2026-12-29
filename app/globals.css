@@ -790,7 +790,6 @@ body > main { flex: 1 0 auto; width: 100%; box-sizing: border-box; }
 .content-page .mtable td.num, .content-page .mtable th.num { padding-right: 12px; }
 
 /* The corner box: a member's own reading, on every other page while it runs (29 Dec 2026). A bar on phones. */
-.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .reading-box { position: fixed; right: 20px; bottom: 20px; z-index: 20; width: 320px; max-width: calc(100vw - 40px); padding: 14px 16px; background: var(--paper); border: 1px solid var(--edge); border-top: 3px solid var(--ink); font-size: 14.5px; line-height: 1.45; }
 .reading-box .rb-text { display: flex; flex-direction: column; gap: 2px; }
 .reading-box strong { font-family: var(--serif), Georgia, serif; font-size: 16.5px; }
@@ -800,4 +799,6 @@ body > main { flex: 1 0 auto; width: 100%; box-sizing: border-box; }
   .reading-box { left: 0; right: 0; bottom: 0; width: auto; max-width: none; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); border-left: 0; border-right: 0; }
   .reading-box .rb-line { display: none; }
   .reading-box .rb-actions { margin-top: 6px; }
+  /* The footer stays reachable above the bar. */
+  body:has(.reading-box) footer { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 }

@@ -14,6 +14,8 @@ const row = (over: Partial<MineRow> = {}): MineRow => ({
   error: null,
   created_at: ago(2),
   read_at: null,
+  reading_started_at: null,
+  awaiting_check: false,
   ...over,
 });
 
@@ -24,8 +26,12 @@ describe("the corner box's state (the PO, 29 Dec 2026)", () => {
     expect(stateOf(row({ created_at: ago(61) }), NOW)).toBeNull();
     expect(stateOf(row({ status: "done", read_at: ago(1) }), NOW)).toBe("ready");
     expect(stateOf(row({ status: "done", read_at: ago(11) }), NOW)).toBeNull();
-    // An old link read again is not news to the member.
-    expect(stateOf(row({ status: "done", created_at: ago(24 * 60), read_at: ago(1) }), NOW)).toBeNull();
+    // Read, but waiting for our check: not "ready", as the page shows the member a notice, not the reading.
+    expect(stateOf(row({ status: "done", read_at: ago(1), awaiting_check: true }), NOW)).toBe("check");
+    // A queued link read hours later still says ready; a paste on an old failed link shows like a new reading.
+    expect(stateOf(row({ status: "done", created_at: ago(5 * 60), read_at: ago(1) }), NOW)).toBe("ready");
+    expect(stateOf(row({ created_at: ago(5 * 60), reading_started_at: ago(2) }), NOW)).toBe("reading");
+    expect(stateOf(row({ status: "failed", created_at: ago(5 * 60), reading_started_at: ago(4) }), NOW)).toBe("failed");
     expect(stateOf(row({ status: "failed" }), NOW)).toBe("failed");
     expect(stateOf(row({ status: "failed", created_at: ago(31) }), NOW)).toBeNull();
     expect(stateOf(row({ status: "queued", error: WAITING_MARK, created_at: ago(2 * 24 * 60) }), NOW)).toBe("queue");
@@ -67,19 +73,22 @@ describe("only the member's own links, never cached, never a view", () => {
     expect(route).not.toMatch(/searchParams|request\.|countView|countShare|countsAsView/);
   });
 
-  it("asks every 15 seconds while reading and the tab is in view, and stops after 30 minutes", () => {
+  it("asks every 15 seconds while reading, the tab is in view and the member is elsewhere, and stops after 30 minutes", () => {
     expect(POLL_MS).toBe(15_000);
     expect(POLL_CAP_MS).toBe(30 * 60_000);
     const box = readFileSync("app/_ui/reading-box.tsx", "utf8");
-    expect(box).toContain('if (document.visibilityState === "visible")');
-    expect(box).toContain('if (next?.state !== "reading") return;');
-    expect(box).toContain("if (Date.now() - started.current > POLL_CAP_MS) return;");
+    expect(box).toContain('if (stop || document.visibilityState !== "visible") return;');
+    expect(box).toContain('const polling = box?.state === "reading" && !onItsPage;');
+    // No poller outlives its effect, and at the cap one last look closes a box that would go stale.
+    expect(box).toContain("if (stop) return;");
+    expect(box).toContain("stop = true;");
+    expect(box).toContain('take(next?.state === "reading" ? null : next);');
     expect(box).not.toMatch(/localStorage|sessionStorage|document\.cookie/);
   });
 
   it("shows to signed-in visitors only, hides on the document's own page, and never names an industry", () => {
     const layout = readFileSync("app/layout.tsx", "utf8");
-    expect(layout).toContain("const box = viewer ? await myReading(viewer.id) : null;");
+    expect(layout).toContain("viewer ? myReading(viewer.id) : null,");
     expect(layout).toContain("{viewer && <ReadingBox initial={box} />}");
     const box = readFileSync("app/_ui/reading-box.tsx", "utf8");
     expect(box).toContain("path === `/d/${box.slug}`");
@@ -93,6 +102,20 @@ describe("the box's words (PENDING the PO's signature)", () => {
     expect(READING_BOX.reading.line).toBe("It can take a few minutes. Carry on browsing.");
     expect(READING_BOX.more(1)).toBe("and 1 more running");
     expect(READING_BOX.spoken("legal.epicgames.com")).toBe("Your reading of legal.epicgames.com is ready.");
+    expect(READING_BOX.spokenCheck("legal.epicgames.com")).toBe("We've read legal.epicgames.com. It's not published yet.");
+    expect(READING_BOX.check.link).toBe("See why");
     expect(JSON.stringify(READING_BOX)).not.toMatch(/checked|verified/i);
+  });
+});
+
+describe("a new reading reaches the box (the review, 29 Dec 2026)", () => {
+  it("the reading page says it opened, and the box asks once", () => {
+    expect(readFileSync("app/_ui/live.tsx", "utf8")).toContain("window.dispatchEvent(new Event(READING_OPENED));");
+    expect(readFileSync("app/_ui/reading-box.tsx", "utf8")).toContain("window.addEventListener(READING_OPENED, opened);");
+  });
+
+  it("keeps the footer reachable above the phone bar, and indexes who added a document", () => {
+    expect(readFileSync("app/globals.css", "utf8")).toContain("body:has(.reading-box) footer");
+    expect(readFileSync("supabase/migrations/20261229060000_documents_created_by_index.sql", "utf8")).toContain("(created_by, created_at desc)");
   });
 });

@@ -4,7 +4,7 @@ import { isWaiting } from "./wait-list";
 // The corner box (the PO, 29 Dec 2026): a member's own reading, shown on every other page while it runs, so they can
 // carry on browsing. Worked out on the server from who added the link; nothing is kept in the browser. Only links the
 // signed-in member added, checked here every time.
-export type BoxState = "reading" | "ready" | "failed" | "queue";
+export type BoxState = "reading" | "ready" | "check" | "failed" | "queue";
 export type Box = { state: BoxState; slug: string; address: string; more: number } | null;
 
 export type MineRow = {
@@ -14,21 +14,25 @@ export type MineRow = {
   error: string | null;
   created_at: string;
   read_at: string | null;
+  reading_started_at: string | null;
+  awaiting_check: boolean | null;
 };
 
 const MIN = 60_000;
-export const READING_WINDOW = 60 * MIN; // a reading older than this is a run that died, not one to wait for
+export const READING_WINDOW = 60 * MIN; // a reading started longer ago than this is a run that died
 export const READY_FOR = 10 * MIN; // "ready" shows this long after the reading finishes
-export const FAILED_FOR = 30 * MIN; // "couldn't read" shows this long after the link was added
+export const FAILED_FOR = 30 * MIN; // "couldn't read" shows this long after the reading started
 export const QUEUE_DAYS = 3; // a link in the queue shows this many days after it was added
 
+// Times count from the last start, so a paste on a failed link, or a queued link read later, shows like a new one.
 export function stateOf(d: MineRow, now: number): BoxState | null {
-  const age = now - Date.parse(d.created_at);
-  if (isWaiting(d)) return age < QUEUE_DAYS * 24 * 60 * MIN ? "queue" : null;
-  if (d.status === "reading" || d.status === "queued") return age < READING_WINDOW ? "reading" : null;
-  if (d.status === "failed") return age < FAILED_FOR ? "failed" : null;
-  // A link added within the hour and read within ten minutes. An old link read again is not news to the member.
-  if (d.status === "done") return age < READING_WINDOW && !!d.read_at && now - Date.parse(d.read_at) < READY_FOR ? "ready" : null;
+  const since = (t: string | null) => (t ? now - Date.parse(t) : Infinity);
+  const started = Math.min(since(d.created_at), since(d.reading_started_at));
+  if (isWaiting(d)) return since(d.created_at) < QUEUE_DAYS * 24 * 60 * MIN ? "queue" : null;
+  if (d.status === "reading" || d.status === "queued") return started < READING_WINDOW ? "reading" : null;
+  if (d.status === "failed") return started < FAILED_FOR ? "failed" : null;
+  // Read within ten minutes. A reading that waits for our check isn't on show yet, so it says so, not "ready".
+  if (d.status === "done" && since(d.read_at) < READY_FOR) return d.awaiting_check ? "check" : "ready";
   return null;
 }
 
@@ -57,7 +61,7 @@ export function boxFrom(rows: MineRow[], now = Date.now()): Box {
   };
 }
 
-export const MINE_COLUMNS = "slug, url, status, error, created_at, read_at";
+export const MINE_COLUMNS = "slug, url, status, error, created_at, read_at, reading_started_at, awaiting_check";
 
 // Read with the server key, filtered to the member's own id, which comes from their verified session, never from the
 // browser. A failure shows no box.

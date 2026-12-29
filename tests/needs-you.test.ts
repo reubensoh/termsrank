@@ -35,7 +35,7 @@ describe("the count beside Admin (the PO, 29 Dec 2026)", () => {
 
   it("shows on the Admin link for admins only, and the admin list uses the same tests", () => {
     const layout = readFileSync("app/layout.tsx", "utf8");
-    expect(layout).toContain("const waiting = viewer?.isAdmin ? await needsYouCount() : null;");
+    expect(layout).toContain("viewer?.isAdmin ? needsYouCount() : null,");
     expect(layout).toContain("{waiting ? ADMIN_NAV.count(waiting) : ADMIN_NAV.link}");
     expect(ADMIN_NAV.count(4)).toBe("Admin (4)");
     expect(ADMIN_NAV.label(1)).toBe("Admin, 1 document needs you");
