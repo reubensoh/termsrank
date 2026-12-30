@@ -657,7 +657,6 @@ async function progress(
               sees the box, so only they get the button. */}
           {mine && (
             <div className="carry-on">
-              <p>{CARRY_ON.line}</p>
               <Link className="btn" href="/">
                 {CARRY_ON.button}
               </Link>

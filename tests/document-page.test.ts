@@ -418,14 +418,13 @@ describe("a link someone else added", () => {
     expect(html).toContain("Reading the small print");
   });
 
-  it("offers the person who added the link a way to carry on browsing, and nobody else (30 Dec 2026)", async () => {
+  it("offers the person who added the link a way to minimise the screen, and nobody else (30 Dec 2026)", async () => {
     const { CARRY_ON } = await import("@/lib/copy");
-    const esc = (t: string) => t.replace(/'/g, "&#x27;");
     const tester = { id: "tester", isAdmin: false };
     current.behind = { ...failed, status: "reading", error: null };
     try {
       const theirs = await open(null, tester);
-      expect(theirs).toContain(esc(CARRY_ON.line));
+      expect(theirs).not.toContain("bottom of the screen");
       expect(theirs).toContain(`<a class="btn" href="/">${CARRY_ON.button}</a>`);
       expect(await open(null, { id: "someone", isAdmin: false })).not.toContain(CARRY_ON.button);
       expect(await open(null)).not.toContain(CARRY_ON.button);

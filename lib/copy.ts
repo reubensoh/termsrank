@@ -919,10 +919,11 @@ export const industryMedianLine = (median: number) => `Industry median ${median.
 // thanking the person for their effort (drafted by the CMO). Each entry in a list is its own line on screen. No humour,
 // and no refund: a reading we hide is live for the person who added it alone (the PO's rulings, 27 Dec 2026).
 // Reworded in the voice sweep, signed by the PO, 27 Dec 2026: "we", no internal words.
-// Signed by the PO, 30 Dec 2026: on the reading screen, for the person who added the link only (the PO, 30 Dec 2026; the
-// CMO's words). The reading carries on and shows in the corner box (READING_BOX), a bar along the bottom on a phone.
-// "Carry on browsing" is the box's own signed phrase.
-export const CARRY_ON = { line: "You can follow it at the bottom of the screen.", button: "Carry on browsing" } as const;
+// PENDING the PO's signature: on the reading screen, for the person who added the link only (the PO's words, 30 Dec
+// 2026). The reading carries on and shows in the corner box (READING_BOX), a bar along the bottom on a phone. Was the
+// line "You can follow it at the bottom of the screen." above a "Carry on browsing" button (signed 30 Dec 2026); the PO
+// found that less friendly, so the line went and the button says what it does.
+export const CARRY_ON = { button: "Minimise this loading screen" } as const;
 export const AFTER_LINK = {
   // A held document, seen by the person who added it: one boxed paragraph where the score would sit (the PO, 27 Dec
   // 2026: "our text cannot be fragmented like that"). Each entry is a sentence; they show together as one paragraph.
