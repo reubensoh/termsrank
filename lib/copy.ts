@@ -1117,6 +1117,8 @@ export const ADMIN_CONTENT = {
 export const ADMIN_HELD_WHY = {
   name: "The name doesn't match the site's address. Check it's the company's own site.",
   link: "The site's home and legal pages don't link here. Some sites turn our check away. Check it's the right document.",
+  // PENDING the PO's signature: admins only, a site we publish under other names (30 Dec 2026).
+  other: (names: string) => `We've published this site as ${names}. Check which name fits.`,
 } as const;
 
 // Signed by the PO, 29 Dec 2026: Admin in the masthead, with how many documents need an admin.

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { knownName, nameFitsSite, siteOf } from "@/lib/sites";
+import { knownName, nameFitsSite, nameForLink, sameName, siteNames, siteOf } from "@/lib/sites";
 
 // Made up names and .test hosts, with a few real shared hosts, which are where the rule matters.
 describe("the site a page belongs to", () => {
@@ -56,5 +56,51 @@ describe("a name that is the site's own (22 Dec 2026)", () => {
     expect(nameFitsSite("Shop", "https://other.test/terms")).toBe(false);
     expect(nameFitsSite("Go", "https://go.test/terms")).toBe(false);
     expect(nameFitsSite("Someone", "https://docs.google.com/document/d/1")).toBe(false);
+  });
+});
+
+// One site can hold several services, and a new name for one must never pass to another (the PO, 30 Dec 2026).
+describe("the name a member's link takes", () => {
+  const doc = (url: string, company: string, read_at = "2026-12-01") => ({ url, company, status: "done", awaiting_check: false, read_at });
+  const site = [
+    doc("https://fruit.test/legal/media/terms", "Fruit Media Services", "2026-12-29"),
+    doc("https://policies.fruit.test/privacy", "Fruit", "2026-12-20"),
+    doc("https://play.fruit.test/terms", "Fruit Play", "2026-12-25"),
+    doc("https://fruit.test/old", "Fruit Ltd", "2026-12-10"),
+  ];
+
+  it("lists every name the site carries, newest first, each once", () => {
+    expect(siteNames("https://help.fruit.test/x", site)).toEqual(["Fruit Media Services", "Fruit Play", "Fruit"]);
+    expect(knownName("https://help.fruit.test/x", site)).toBe("Fruit Media Services");
+  });
+
+  it("treats a name with a company ending as the same name", () => {
+    expect(sameName("Shop Pte. Ltd.", "Shop")).toBe(true);
+    expect(sameName("Shop, Inc.", "shop")).toBe(true);
+    expect(sameName("Shop Play", "Shop")).toBe(false);
+    expect(sameName("", "")).toBe(false);
+  });
+
+  it("takes the name a person gave the site when the reader found the same one", () => {
+    expect(nameForLink("Fruit Inc.", "https://fruit.test/privacy", site)).toEqual({ company: "Fruit", held: null, names: ["Fruit Media Services", "Fruit Play", "Fruit"] });
+    expect(nameForLink("Fruit Play", "https://fruit.test/play-privacy", site).company).toBe("Fruit Play");
+  });
+
+  it("never passes the site's newest name to another page: a different name waits for a person", () => {
+    const only = [doc("https://fruit.test/legal/media/terms", "Fruit Media Services")];
+    expect(nameForLink("Fruit", "https://fruit.test/privacy", only)).toEqual({ company: "Fruit", held: "other", names: ["Fruit Media Services"] });
+    expect(nameForLink("Fruit Cloud", "https://fruit.test/cloud/terms", site).held).toBe("other");
+  });
+
+  it("keeps the old rule for a site nobody has published", () => {
+    expect(nameForLink("Shop", "https://shop.test/terms", site)).toEqual({ company: "Shop", held: null, names: [] });
+    expect(nameForLink("Big Brand", "https://shop.test/terms", site)).toEqual({ company: "Big Brand", held: "name", names: [] });
+  });
+
+  it("is what the reading uses for a member's link", () => {
+    const run = readFileSync("lib/run-reading.ts", "utf8");
+    expect(run).toContain("const named = nameForLink(company, url, published ?? []);");
+    expect(run).toContain("if (named.held) awaiting = true;");
+    expect(run).not.toContain("if (known) company = known;");
   });
 });
