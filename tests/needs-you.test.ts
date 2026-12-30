@@ -42,3 +42,14 @@ describe("the count beside Admin (the PO, 29 Dec 2026)", () => {
     expect(readFileSync("app/admin/page.tsx", "utf8")).toContain("const n = needs(d as unknown as NeedsDoc);");
   });
 });
+
+describe("the count beside Admin after an admin acts (the review, 30 Dec 2026)", () => {
+  it("redraws the masthead after every admin action, so the count never waits for a full reload", () => {
+    const src = readFileSync("app/actions.ts", "utf8");
+    expect(src).toContain('const freshMasthead = () => revalidatePath("/", "layout");');
+    const guard = 'if (!viewer?.isAdmin) redirect("/");';
+    const guards = src.split(guard).length - 1;
+    expect(guards).toBeGreaterThan(0);
+    expect(src.split(`${guard}\n  freshMasthead();`).length - 1).toBe(guards);
+  });
+});

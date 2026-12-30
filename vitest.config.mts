@@ -7,6 +7,8 @@ export default defineConfig({
       "@": fileURLToPath(new URL("./", import.meta.url)),
       // Tests run outside React Server Components, where the real module would throw.
       "server-only": fileURLToPath(new URL("./node_modules/next/dist/compiled/server-only/empty.js", import.meta.url)),
+      // Outside a page request the real one throws; actions only use it to redraw the masthead (30 Dec 2026).
+      "next/cache": fileURLToPath(new URL("./tests/stubs/next-cache.ts", import.meta.url)),
     },
   },
   // A made-up key for tests only. The real one is set in Vercel and never written here.

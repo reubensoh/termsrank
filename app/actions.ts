@@ -3,6 +3,7 @@
 import { safeNext } from "@/lib/signup";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { isoDate } from "@/lib/dates";
 import { checkedUrl, countWords, plainUrl, Refused } from "@/lib/fetch-doc";
 import { ADMIN_INDUSTRIES, isSignedInOnly, seesAdult } from "@/lib/industries";
@@ -41,6 +42,10 @@ import { pingSearch } from "@/lib/indexnow";
 import { accountByEmail, noticeMoreReadings } from "@/lib/more-readings-email";
 import { reservesText } from "@/lib/not-read";
 
+// Every admin action can change how many documents need an admin, which the masthead counts beside Admin. The masthead
+// lives in the root layout, which a redirect alone keeps as it was, so the count went stale until a full reload (the
+// review, 30 Dec 2026). Nothing here is cached on the server, so this only redraws the page and its layout.
+const freshMasthead = () => revalidatePath("/", "layout");
 
 // The one search box: a name searches, an address starts a reading.
 export async function search(form: FormData) {
@@ -101,6 +106,7 @@ export async function search(form: FormData) {
 export async function readMany(form: FormData) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
+  freshMasthead();
   if (!readingsOn()) redirect("/admin?problem=off");
   const db = serverClient();
   const lines = String(form.get("links") ?? "").split(/\s+/).filter(Boolean).slice(0, 12);
@@ -129,6 +135,7 @@ export async function readMany(form: FormData) {
 export async function readPasted(form: FormData) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
+  freshMasthead();
   // The paste box on a failed reading's page sends its own address, so a problem is shown there (23 Dec 2026).
   const back = safeNext(String(form.get("back") ?? ""));
   function fail(code: string): never {
@@ -231,6 +238,7 @@ export async function pasteOwn(form: FormData) {
 export async function publishDoc(form: FormData) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
+  freshMasthead();
   const db = serverClient();
   // A pasted reading of a page whose site refused our reader is published like any other (the PO, 22 Dec 2026).
   const { data, error } = await db
@@ -250,6 +258,7 @@ export async function publishDoc(form: FormData) {
 export async function comparePasted(form: FormData) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
+  freshMasthead();
   const id = String(form.get("id"));
   const readAt = String(form.get("read_at"));
   const again = String(form.get("text") ?? "");
@@ -289,6 +298,7 @@ export async function comparePasted(form: FormData) {
 export async function readAgain(form: FormData) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
+  freshMasthead();
   if (!readingsOn()) redirect("/admin?problem=off");
   const db = serverClient();
   const { data: doc } = await db.from("documents").select("id, url, status, paste_count, reading_started_at").eq("id", String(form.get("id"))).maybeSingle();
@@ -319,6 +329,7 @@ export async function readAgain(form: FormData) {
 export async function catchUp() {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
+  freshMasthead();
   if (!readingsOn()) redirect("/admin?problem=off");
   const db = serverClient();
   const { data: docs } = await db
@@ -352,6 +363,7 @@ export async function catchUp() {
 export async function readWaitingNow() {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
+  freshMasthead();
   if (!readingsOn()) redirect("/admin?problem=off");
   const db = serverClient();
   const n = Math.min(WAITING_AT_ONCE, await waitingCount(db));
@@ -364,6 +376,7 @@ export async function readWaitingNow() {
 export async function setAllowance(form: FormData) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
+  freshMasthead();
   const email = String(form.get("email") ?? "").trim();
   const readings = Number(form.get("readings"));
   if (!email || !Number.isInteger(readings) || readings < 0 || readings > 1000) redirect("/admin?problem=allowance#allowances");
@@ -382,6 +395,7 @@ export async function setAllowance(form: FormData) {
 export async function setFacts(form: FormData) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
+  freshMasthead();
   const change: {
     company?: string;
     parent?: string | null;
@@ -457,6 +471,7 @@ export async function setFacts(form: FormData) {
 export async function removeDoc(form: FormData) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
+  freshMasthead();
   await serverClient().from("documents").delete().eq("id", String(form.get("id")));
   await pingSearch();
   redirect("/admin");
@@ -466,6 +481,7 @@ export async function removeDoc(form: FormData) {
 export async function setIndustry(form: FormData) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
+  freshMasthead();
   const industry = String(form.get("industry") ?? "");
   if (!(ADMIN_INDUSTRIES as readonly string[]).includes(industry)) redirect("/admin?problem=industry");
   const db = serverClient();
@@ -490,6 +506,7 @@ export async function setIndustry(form: FormData) {
 export async function markChecked(form: FormData) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
+  freshMasthead();
   if (form.get("attest") !== "yes") redirect("/admin?problem=attest");
   const db = serverClient();
   const id = String(form.get("id"));
@@ -509,6 +526,7 @@ export async function markChecked(form: FormData) {
 export async function removeCheck(form: FormData) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
+  freshMasthead();
   const { error } = await serverClient()
     .from("documents")
     .update({ checked_at: null, checked_by: null, checked_by_name: null, checked_read_at: null, checked_prompt: null })
@@ -522,6 +540,7 @@ export async function removeCheck(form: FormData) {
 export async function showAnyway(form: FormData) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
+  freshMasthead();
   const db = serverClient();
   const id = String(form.get("id"));
   const { data: doc } = await db.from("documents").select("industry, held_from").eq("id", id).maybeSingle();
@@ -541,6 +560,7 @@ export async function showAnyway(form: FormData) {
 export async function runTrial(form: FormData) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
+  freshMasthead();
   if (!readingsOn()) redirect("/admin/trial?problem=off");
   const ids = form.getAll("id").map(String).slice(0, TRIAL_AT_ONCE);
   if (!ids.length) redirect("/admin/trial?problem=none");
@@ -576,6 +596,7 @@ export async function runTrial(form: FormData) {
 export async function runBundleTrial(form: FormData) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
+  freshMasthead();
   if (!readingsOn()) redirect("/admin/bundle?problem=off");
   const ids = form.getAll("id").map(String).slice(0, BUNDLE_AT_ONCE);
   if (!ids.length) redirect("/admin/bundle?problem=none");
@@ -621,6 +642,7 @@ export async function runBundleTrial(form: FormData) {
 export async function settleHeld() {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
+  freshMasthead();
   const db = serverClient();
   const { plan, settled, ready } = await loadHeld(db, PROMPT_VERSION);
   if (!ready) redirect("/admin/settle?problem=failed");
