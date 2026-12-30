@@ -72,6 +72,7 @@ import {
   LIST_AI,
   CARD_TOO_FEW,
   MOST_READ,
+  SHOW_FEWER,
   SHOW_MORE,
   startsOn,
   TABLE_CAPTION,
@@ -326,11 +327,15 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               clearHref={href({ order: "clear", show: view.show, i: industry || undefined })}
             />
           )}
-          {more && (
+          {(more || view.show > PAGE) && (
             <p className="more">
-              <Link href={href({ order: view.order, show: view.show + PAGE, i: industry || undefined })} scroll={false}>
-                {SHOW_MORE}
-              </Link>
+              {more && (
+                <Link href={href({ order: view.order, show: view.show + PAGE, i: industry || undefined })} scroll={false}>
+                  {SHOW_MORE}
+                </Link>
+              )}
+              {/* Back to the first 20, at the top of the leaderboard, as the page gets much shorter (the PO, 30 Dec 2026). */}
+              {view.show > PAGE && <Link href={`${href({ order: view.order, i: industry || undefined })}#leaderboard`}>{SHOW_FEWER}</Link>}
             </p>
           )}
           <p className="small">

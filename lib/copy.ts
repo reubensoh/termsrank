@@ -208,6 +208,9 @@ export const UNDER_TABLE = "A higher score means the document promises you more.
 export const DOC_POINTS_HEADING = "The eight points, in the document's own words";
 export const NOT_READ_OFF = "Not read yet. New readings are switched off right now.";
 export const SHOW_MORE = "Show 20 more";
+// PENDING the PO's signature (30 Dec 2026): back to the first 20 once more are shown, so the page needn't stay long.
+// The account page's signed "Show fewer" (22 Dec 2026), reused.
+export const SHOW_FEWER = "Show fewer";
 export const TABLE_CAPTION_LOW = "Ranked by score, lowest first.";
 export const jointPlace = (ordinalPlace: string) => `joint ${ordinalPlace}`; // screen readers only, after "=10"
 export const AUDIENCE_WORDS = { consumer: "For consumers", business: "For businesses" } as const;

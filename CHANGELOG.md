@@ -5,6 +5,8 @@ Changes you can see on https://termsrank.com, newest first. Each entry is added 
 
 ## 30 December 2026
 
+- **The leaderboard.** Once you've shown more than 20, "Show fewer" takes you back to the first 20.
+  https://termsrank.com
 - **While we read your link.** The reading screen has a "Minimise this screen" button. Press it, and the
   reading carries on in a small box at the bottom of the screen, with a moving bar while we read.
   https://termsrank.com
