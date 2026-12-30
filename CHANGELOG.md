@@ -3,6 +3,11 @@
 Changes you can see on https://termsrank.com, newest first. Each entry is added on the day the change went live
 (Singapore time). It says what changed and where to see it.
 
+## 31 December 2026
+
+- **Several readings at once.** Each reading you add gets its own small box at the bottom of the screen. On a computer,
+  up to three stack up the side. https://termsrank.com
+
 ## 30 December 2026
 
 - **The leaderboard.** Once you've shown more than 20, "Show fewer" takes you back to the first 20.

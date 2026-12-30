@@ -5,7 +5,9 @@ import { isWaiting } from "./wait-list";
 // carry on browsing. Worked out on the server from who added the link; nothing is kept in the browser. Only links the
 // signed-in member added, checked here every time.
 export type BoxState = "reading" | "ready" | "check" | "failed" | "queue";
-export type Box = { state: BoxState; slug: string; address: string; more: number } | null;
+export type BoxItem = { state: BoxState; slug: string; address: string };
+// Every link with something to say, newest first. The box stacks up to three of them (the PO, 30 Dec 2026).
+export type Box = { items: BoxItem[] } | null;
 
 export type MineRow = {
   slug: string;
@@ -44,20 +46,14 @@ const hostOf = (url: string) => {
   }
 };
 
-// The newest link with something to say; "more" counts the member's other readings still running.
+// Every link with something to say, newest first. The page decides how many to show and which it is already on.
 export function boxFrom(rows: MineRow[], now = Date.now()): Box {
-  const live = [...rows]
+  const items = [...rows]
     .sort((a, b) => b.created_at.localeCompare(a.created_at))
     .map((d) => ({ d, state: stateOf(d, now) }))
-    .filter((x): x is { d: MineRow; state: BoxState } => x.state !== null);
-  const first = live[0];
-  if (!first) return null;
-  return {
-    state: first.state,
-    slug: first.d.slug,
-    address: hostOf(first.d.url),
-    more: live.slice(1).filter((x) => x.state === "reading").length,
-  };
+    .filter((x): x is { d: MineRow; state: BoxState } => x.state !== null)
+    .map(({ d, state }) => ({ state, slug: d.slug, address: hostOf(d.url) }));
+  return items.length ? { items } : null;
 }
 
 export const MINE_COLUMNS = "slug, url, status, error, created_at, read_at, awaiting_check";
