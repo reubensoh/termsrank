@@ -285,12 +285,14 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         </section>
       ) : (
         <section className="sec" id="leaderboard" tabIndex={-1}>
+          {/* No prefetch: a page loaded ahead is kept for minutes, so a switch could show an older leaderboard and
+              Recently read than the page it came from (the PO, 31 Dec 2026). Each switch asks for the page as it is. */}
           <div className="switches">
             <p>
               {AUDIENCES.map((a, n) => (
                 <Fragment key={a}>
                   {n > 0 && <Slash />}
-                  <Link href={href({ audience: a })} scroll={false} prefetch aria-current={a === view.audience ? "true" : undefined}>
+                  <Link href={href({ audience: a })} scroll={false} aria-current={a === view.audience ? "true" : undefined}>
                     {AUDIENCE_WORDS[a]}
                   </Link>
                 </Fragment>
@@ -300,7 +302,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               {KINDS.map((k, n) => (
                 <Fragment key={k}>
                   {n > 0 && <Slash />}
-                  <Link href={href({ kind: k })} scroll={false} prefetch aria-current={k === view.kind ? "true" : undefined}>
+                  <Link href={href({ kind: k })} scroll={false} aria-current={k === view.kind ? "true" : undefined}>
                     {KIND_PLURAL[k]}
                   </Link>
                 </Fragment>
