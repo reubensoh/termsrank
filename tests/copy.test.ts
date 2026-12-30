@@ -28,6 +28,7 @@ describe("copy", () => {
     expect(copy.DOC_POINTS_HEADING).toBe("The eight points, in the document's own words");
     expect(copy.NOT_READ_OFF).toBe("Not read yet. New readings are switched off right now.");
     expect(copy.SHOW_MORE).toBe("Show 20 more");
+    expect(copy.SHOW_FEWER).toBe("Show fewer");
     expect(copy.TABLE_CAPTION_LOW).toBe("Ranked by score, lowest first.");
     expect(copy.jointPlace("10th")).toBe("joint 10th");
     expect(copy.AUDIENCE_WORDS).toEqual({ consumer: "For consumers", business: "For businesses" });

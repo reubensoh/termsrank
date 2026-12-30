@@ -107,6 +107,12 @@ describe("the leagues on the home page", () => {
     expect(all).not.toContain("Show 20 more");
   });
 
+  it("offers a way back to the first 20 once more are shown, and not before (30 Dec 2026)", async () => {
+    expect(html).not.toContain("Show fewer");
+    expect(await page({ show: "40" })).toContain('<a href="/#leaderboard">Show fewer</a>');
+    expect(await page({ show: "40", order: "asc" })).toContain('<a href="/?order=asc#leaderboard">Show fewer</a>');
+  });
+
   it("flips to lowest first without changing the places", async () => {
     const low = await page({ order: "asc" });
     expect(low).toContain('<caption class="sr">Ranked by score, lowest first.</caption>');
