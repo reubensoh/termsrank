@@ -109,6 +109,8 @@ export function ReadingBox({ initial }: { initial: Box }) {
             {"line" in words && <span className="rb-line">{words.line}</span>}
             {box.more > 0 && <span className="rb-line">{W.more(box.more)}</span>}
           </div>
+          {/* The reading screen's moving bar, so the box shows something is happening (the PO, 30 Dec 2026). */}
+          {box.state === "reading" && <div className="pulse rb-pulse" aria-hidden="true" />}
           <div className="rb-actions">
             {"link" in words && <Link href={`/d/${box.slug}`}>{words.link}</Link>}
             <button type="button" className="link" onClick={() => setClosed(key)}>

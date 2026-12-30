@@ -797,11 +797,12 @@ body > main { flex: 1 0 auto; width: 100%; box-sizing: border-box; }
 .reading-box .rb-text { display: flex; flex-direction: column; gap: 2px; }
 .reading-box strong { font-family: var(--serif), Georgia, serif; font-size: 16.5px; }
 .reading-box .rb-site, .reading-box .rb-line { color: var(--ink-2); overflow-wrap: anywhere; }
+.reading-box .rb-pulse { width: 100%; margin: 10px 0 0; }
 .reading-box .rb-actions { display: flex; justify-content: space-between; gap: 16px; margin-top: 10px; }
 @media (max-width: 640px) {
   .reading-box { left: 0; right: 0; bottom: 0; width: auto; max-width: none; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); border-left: 0; border-right: 0; }
   .reading-box .rb-line { display: none; }
   .reading-box .rb-actions { margin-top: 6px; }
   /* The footer stays reachable above the bar. */
-  body:has(.reading-box) footer { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  body:has(.reading-box) footer { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
 }

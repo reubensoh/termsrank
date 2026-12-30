@@ -98,7 +98,8 @@ describe("only the member's own links, never cached, never a view", () => {
 
 describe("the box's words (PENDING the PO's signature)", () => {
   it("uses the CMO's words, status words only", () => {
-    expect(READING_BOX.reading.line).toBe("It can take a few minutes. Carry on browsing.");
+    // The box shows only once the reading screen is minimised, so it no longer says to carry on (30 Dec 2026).
+    expect(READING_BOX.reading.line).toBe("It can take a few minutes.");
     expect(READING_BOX.more(1)).toBe("and 1 more running");
     expect(READING_BOX.spoken("legal.epicgames.com")).toBe("Your reading of legal.epicgames.com is ready.");
     expect(READING_BOX.spokenCheck("legal.epicgames.com")).toBe("We've read legal.epicgames.com. It's not published yet.");
@@ -111,6 +112,14 @@ describe("a new reading reaches the box (the review, 29 Dec 2026)", () => {
   it("the reading page says it opened, and the box asks once", () => {
     expect(readFileSync("app/_ui/live.tsx", "utf8")).toContain("window.dispatchEvent(new Event(READING_OPENED));");
     expect(readFileSync("app/_ui/reading-box.tsx", "utf8")).toContain("window.addEventListener(READING_OPENED, opened);");
+  });
+
+  it("shows the reading screen's moving bar while reading, and nothing moves for anyone who asks for less motion (30 Dec 2026)", () => {
+    const box = readFileSync("app/_ui/reading-box.tsx", "utf8");
+    expect(box).toContain('{box.state === "reading" && <div className="pulse rb-pulse" aria-hidden="true" />}');
+    const css = readFileSync("app/globals.css", "utf8");
+    expect(css).toContain(".reading-box .rb-pulse {");
+    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{\s*\*, \*::before, \*::after \{ animation: none !important;/);
   });
 
   it("keeps the footer reachable above the phone bar, and indexes who added a document", () => {
