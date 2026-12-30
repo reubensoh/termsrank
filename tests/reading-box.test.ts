@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { READING_BOX } from "@/lib/copy";
 import { boxFrom, myReading, stateOf, type MineRow } from "@/lib/my-reading";
-import { POLL_CAP_MS, POLL_MS } from "@/app/_ui/reading-box";
+import { POLL_CAP_MS, POLL_MS, STACK } from "@/app/_ui/reading-box";
 import { WAITING_MARK } from "@/lib/wait-list";
 
 const NOW = Date.parse("2099-01-01T12:00:00Z");
@@ -36,12 +36,18 @@ describe("the corner box's state (the PO, 29 Dec 2026)", () => {
     expect(stateOf(row({ status: "queued", error: WAITING_MARK, created_at: ago(4 * 24 * 60) }), NOW)).toBeNull();
   });
 
-  it("shows the newest link with something to say, the site's address, and how many more are running", () => {
+  it("lists every link with something to say, newest first, with the site's address (stacked, 30 Dec 2026)", () => {
     const box = boxFrom(
       [row({ slug: "old", created_at: ago(5) }), row({ slug: "new", created_at: ago(1), status: "done", read_at: ago(0) }), row({ slug: "x", created_at: ago(3) })],
       NOW,
     );
-    expect(box).toEqual({ state: "ready", slug: "new", address: "legal.example.com", more: 2 });
+    expect(box).toEqual({
+      items: [
+        { state: "ready", slug: "new", address: "legal.example.com" },
+        { state: "reading", slug: "x", address: "legal.example.com" },
+        { state: "reading", slug: "old", address: "legal.example.com" },
+      ],
+    });
     expect(boxFrom([row({ status: "done", read_at: ago(30) })], NOW)).toBeNull();
   });
 });
@@ -58,7 +64,7 @@ describe("only the member's own links, never cached, never a view", () => {
     };
     const box = await myReading("user-1", { from: () => chain } as never, NOW);
     expect(calls).toContainEqual(["eq", "created_by", "user-1"]);
-    expect(box?.state).toBe("reading");
+    expect(box?.items[0].state).toBe("reading");
     const bad = { select: () => bad, eq: () => bad, gte: () => bad, order: () => bad, limit: async () => ({ data: null, error: { message: "no" } }) };
     expect(await myReading("user-1", { from: () => bad } as never, NOW)).toBeNull();
   });
@@ -76,12 +82,13 @@ describe("only the member's own links, never cached, never a view", () => {
     expect(POLL_CAP_MS).toBe(30 * 60_000);
     const box = readFileSync("app/_ui/reading-box.tsx", "utf8");
     expect(box).toContain('if (stop || document.visibilityState !== "visible") return;');
-    expect(box).toContain('const polling = box?.state === "reading" && !onItsPage;');
+    expect(box).toContain("const polling = running(visible) > 0;");
     // No poller outlives its effect, and at the cap one last look closes a box that would go stale.
     expect(box).toContain("if (stop) return;");
     expect(box).toContain("stop = true;");
     expect(box).toContain("!timer && !inFlight && !stop");
-    expect(box).toContain('take(next?.state === "reading" ? null : next);');
+    expect(box).toContain('const done = next?.items.filter((item) => item.state !== "reading") ?? [];');
+    expect(box).toContain("take(done.length ? { items: done } : null);");
     expect(box).not.toMatch(/localStorage|sessionStorage|document\.cookie/);
   });
 
@@ -90,7 +97,8 @@ describe("only the member's own links, never cached, never a view", () => {
     expect(layout).toContain("viewer ? myReading(viewer.id) : null,");
     expect(layout).toContain("{viewer && <ReadingBox initial={box} />}");
     const box = readFileSync("app/_ui/reading-box.tsx", "utf8");
-    expect(box).toContain("path === `/d/${box.slug}`");
+    expect(box).toContain("const onItsPage = (item: BoxItem) => path === `/d/${item.slug}`;");
+    expect(box).toContain("const visible = items.filter((item) => !onItsPage(item) && !closed.has(keyOf(item)));");
     expect(box).not.toMatch(/industry/);
     expect(readFileSync("lib/my-reading.ts", "utf8")).not.toMatch(/industry/);
   });
@@ -116,10 +124,24 @@ describe("a new reading reaches the box (the review, 29 Dec 2026)", () => {
 
   it("shows the reading screen's moving bar while reading, and nothing moves for anyone who asks for less motion (30 Dec 2026)", () => {
     const box = readFileSync("app/_ui/reading-box.tsx", "utf8");
-    expect(box).toContain('{box.state === "reading" && <div className="pulse rb-pulse" aria-hidden="true" />}');
+    expect(box).toContain('{item.state === "reading" && <div className="pulse rb-pulse" aria-hidden="true" />}');
     const css = readFileSync("app/globals.css", "utf8");
     expect(css).toContain(".reading-box .rb-pulse {");
     expect(css).toMatch(/prefers-reduced-motion: reduce\) \{\s*\*, \*::before, \*::after \{ animation: none !important;/);
+  });
+
+  it("stacks up to three readings on a computer, newest at the bottom, and only the newest on a phone (30 Dec 2026)", () => {
+    expect(STACK).toBe(3);
+    const box = readFileSync("app/_ui/reading-box.tsx", "utf8");
+    expect(box).toContain("const shown = visible.slice(0, STACK);");
+    // Past the stack, the newest box says how many more are running; a phone counts every other one.
+    expect(box).toContain("const pastStack = running(visible.slice(STACK));");
+    expect(box).toContain("const pastNewest = running(visible.slice(1));");
+    // Each box closes on its own.
+    expect(box).toContain("onClick={() => setClosed(new Set([...closed, keyOf(item)]))}");
+    const css = readFileSync("app/globals.css", "utf8");
+    expect(css).toContain("flex-direction: column-reverse;");
+    expect(css).toMatch(/@media \(max-width: 640px\) \{[^}]*\}[\s\S]*?\.reading-box \+ \.reading-box \{ display: none; \}/);
   });
 
   it("keeps the footer reachable above the phone bar, and indexes who added a document", () => {
