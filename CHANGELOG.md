@@ -3,6 +3,11 @@
 Changes you can see on https://termsrank.com, newest first. Each entry is added on the day the change went live
 (Singapore time). It says what changed and where to see it.
 
+## 30 December 2026
+
+- **Document names.** A document's name no longer repeats the company's name shown above it, in lists and on the
+  document's own page. https://termsrank.com
+
 ## 29 December 2026
 
 - **Document names.** League tables, search results and share pictures now name each document by its own title,
