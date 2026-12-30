@@ -919,7 +919,7 @@ export const industryMedianLine = (median: number) => `Industry median ${median.
 // thanking the person for their effort (drafted by the CMO). Each entry in a list is its own line on screen. No humour,
 // and no refund: a reading we hide is live for the person who added it alone (the PO's rulings, 27 Dec 2026).
 // Reworded in the voice sweep, signed by the PO, 27 Dec 2026: "we", no internal words.
-// PENDING the PO's signature: on the reading screen, for the person who added the link only (the PO, 30 Dec 2026; the
+// Signed by the PO, 30 Dec 2026: on the reading screen, for the person who added the link only (the PO, 30 Dec 2026; the
 // CMO's words). The reading carries on and shows in the corner box (READING_BOX), a bar along the bottom on a phone.
 // "Carry on browsing" is the box's own signed phrase.
 export const CARRY_ON = { line: "You can follow it at the bottom of the screen.", button: "Carry on browsing" } as const;
@@ -955,7 +955,7 @@ export const AFTER_LINK = {
     title: "Reading the small print",
     // Written and signed by the PO, 28 Dec 2026 ("a few minutes" from the CMO's pass, the PO's pick). Was "This can take a minute or two.", "Long
     // documents take longer." and "The page updates itself. No need to refresh."
-    // PENDING the PO's signature (30 Dec 2026, the CMO's pass): "here" dropped from the second line, which now sits
+    // Signed by the PO, 30 Dec 2026 (the CMO's pass): "here" dropped from the second line, which now sits
     // above a button to leave. Was "It can take a few minutes. Your reading will be ready here shortly."
     lines: ["We're taking a closer look at what you've been asked to agree to.", "It can take a few minutes. Your reading will be ready shortly."],
   },
