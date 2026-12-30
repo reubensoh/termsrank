@@ -1136,9 +1136,10 @@ export const ADMIN_NAV = {
 } as const;
 
 // Signed by the PO, 29 Dec 2026: the corner box that follows a member's own reading. Words from the CMO, 29 Dec 2026.
-// Status words only.
+// Status words only. Signed by the PO, 30 Dec 2026: "Carry on browsing." dropped from the reading line, as
+// the box only shows once the reading screen is minimised. Was "It can take a few minutes. Carry on browsing."
 export const READING_BOX = {
-  reading: { title: "Reading the small print", line: "It can take a few minutes. Carry on browsing.", link: "See how it's going" },
+  reading: { title: "Reading the small print", line: "It can take a few minutes.", link: "See how it's going" },
   ready: { title: "Your reading is ready", link: "Read it" },
   // Read, waiting for our check: the signed heading, and a link to the page that explains.
   check: { title: "Not published yet", line: "We've read it. We check before we publish.", link: "See why" },

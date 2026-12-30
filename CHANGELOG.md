@@ -6,7 +6,8 @@ Changes you can see on https://termsrank.com, newest first. Each entry is added 
 ## 30 December 2026
 
 - **While we read your link.** The reading screen has a "Minimise this screen" button. Press it, and the
-  reading carries on in a small box at the bottom of the screen. https://termsrank.com
+  reading carries on in a small box at the bottom of the screen, with a moving bar while we read.
+  https://termsrank.com
 - **Document names.** A document's name no longer repeats the company's name shown above it, in lists and on the
   document's own page. https://termsrank.com
 
