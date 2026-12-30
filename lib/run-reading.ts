@@ -3,7 +3,7 @@ import { followLinks } from "./follow-links";
 import { clarity, measure } from "./clarity";
 import { cleanText } from "./html";
 import { leftOut } from "./left-out";
-import { knownName, nameFitsSite } from "./sites";
+import { nameForLink } from "./sites";
 import { siteLinksTo } from "./site-links";
 import { APIError } from "@anthropic-ai/sdk";
 import { askFacts } from "./region";
@@ -136,10 +136,11 @@ export async function runReading(
     let awaiting = opts.awaiting === true;
     if (opts.named) {
       const { data: published } = await db.from("documents").select("url, company, status, awaiting_check, read_at").eq("status", "done").eq("awaiting_check", false);
-      const known = knownName(url, published ?? []);
-      if (known) company = known;
-      // A site nobody has published waits for a person, unless the name is the site's own address (22 Dec 2026).
-      else if (!nameFitsSite(company, url)) awaiting = true;
+      // The name a person gave the site, when the reader found the same one. A site nobody has published waits for a
+      // person unless the name is its own address (22 Dec 2026); one published under other names always waits (30 Dec).
+      const named = nameForLink(company, url, published ?? []);
+      company = named.company;
+      if (named.held) awaiting = true;
       // And it publishes on its own only when the site itself links to the page, from its home page or its legal pages
       // (the PO, 27 Dec 2026). A page the home page led us to is linked already.
       if (!awaiting && !opts.followed && !(await siteLinksTo(page.url || url))) awaiting = true;

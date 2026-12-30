@@ -43,8 +43,8 @@ import {
 import { docName, heldBySystem, labelOf, SUB_KINDS, whereShown } from "@/lib/sub-documents";
 import { preview, type WithPoints } from "@/lib/inherit";
 import { getViewer, serverClient } from "@/lib/supabase/server";
-import { ADMIN_CONTENT, ADMIN_HELD_WHY, ADMIN_NUMBERS, ADMIN_PROBLEMS, ALLOWANCE_LEFT, NOT_READ } from "@/lib/copy";
-import { heldWhy } from "@/lib/held-why";
+import { ADMIN_CONTENT, ADMIN_NUMBERS, ADMIN_PROBLEMS, ALLOWANCE_LEFT, NOT_READ } from "@/lib/copy";
+import { heldLine } from "@/lib/held-why";
 import { needs, type NeedsDoc } from "@/lib/needs-you";
 import { FREE_READINGS, labelWords, POINTS } from "@/lib/questions";
 import { PROMPT_VERSION } from "@/lib/versions";
@@ -650,7 +650,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                     <form action={publishDoc} className="publish">
                       <input type="hidden" name="id" value={d.id} />
                       <input type="hidden" name="read_at" value={d.read_at} />
-                      <span className="note">{ADMIN_HELD_WHY[heldWhy(d, docs ?? [])]}</span>
+                      <span className="note">{heldLine(d, docs ?? [])}</span>
                       <PendingButton label="Publish" busy={BUSY.publish} />
                     </form>
                   )}

@@ -204,10 +204,19 @@ describe("a reading the AI answered", () => {
 describe("a link a visitor added", () => {
   const live = (url: string, company: string) => ({ url, company, status: "done", awaiting_check: false, read_at: "2026-12-18" });
 
-  it("takes the company's name from its site, never from the page, and publishes", async () => {
-    state.published = [live("https://www.shop.test/privacy", "Shop Ltd")];
+  // Moved pin (30 Dec 2026): the site's name is taken only when the reader found the same name, in the site's spelling.
+  it("takes the name a person gave the site when the reader found the same one, and publishes", async () => {
+    state.published = [live("https://www.shop.test/privacy", "Sample Ltd")];
     await runReading("doc-1", "https://legal.shop.test/terms", "pasted text", { named: true });
-    expect(saved()).toMatchObject({ company: "Shop Ltd", awaiting_check: false });
+    expect(saved()).toMatchObject({ company: "Sample Ltd", awaiting_check: false });
+  });
+
+  // A page can say it is anyone's, and a site can hold several services: a name the site isn't published under waits,
+  // so one service's name never passes to another page of the site (the PO, 30 Dec 2026).
+  it("waits for a person when the site is published under other names", async () => {
+    state.published = [live("https://www.shop.test/media/terms", "Shop Media Services")];
+    await runReading("doc-1", "https://legal.shop.test/privacy", "pasted text", { named: true });
+    expect(saved()).toMatchObject({ company: "Sample", awaiting_check: true });
   });
 
   it("waits for a person when nobody has published a reading from that site", async () => {
@@ -223,10 +232,10 @@ describe("a link a visitor added", () => {
 
   // The security audit, finding 2 (27 Dec 2026): a page anyone can post on a big site, such as a forum post.
   it("waits for a person when the site itself does not link to the page, even under a known name", async () => {
-    state.published = [live("https://www.shop.test/privacy", "Shop Ltd")];
+    state.published = [live("https://www.shop.test/privacy", "Sample Ltd")];
     links.yes = false;
     await runReading("doc-1", "https://forum.shop.test/thread/1", "pasted text", { named: true });
-    expect(saved()).toMatchObject({ company: "Shop Ltd", awaiting_check: true });
+    expect(saved()).toMatchObject({ company: "Sample Ltd", awaiting_check: true });
     links.yes = true;
   });
 

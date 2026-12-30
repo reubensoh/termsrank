@@ -80,10 +80,44 @@ type Published = { url: string; company: string; status: string; awaiting_check:
 // The name a person has already given this site: the latest published reading on the same site. None when nobody has
 // published a reading from it yet, or when the page is on a shared host.
 export function knownName(url: string, docs: Published[]): string | null {
+  return siteNames(url, docs)[0] ?? null;
+}
+
+// Every name the site's published readings carry, newest first, each once. One site can hold several services:
+// google.com has Google, Google Play and Gemini (30 Dec 2026).
+export function siteNames(url: string, docs: Published[]): string[] {
   const site = siteOf(url);
-  if (!site) return null;
-  const mine = docs
+  if (!site) return [];
+  const names = docs
     .filter((d) => d.status === "done" && !d.awaiting_check && d.company.trim() !== "" && siteOf(d.url) === site)
-    .sort((a, b) => String(b.read_at ?? "").localeCompare(String(a.read_at ?? "")));
-  return mine[0]?.company.trim() ?? null;
+    .sort((a, b) => String(b.read_at ?? "").localeCompare(String(a.read_at ?? "")))
+    .map((d) => d.company.trim());
+  return names.filter((n, i) => names.findIndex((m) => sameName(m, n)) === i);
+}
+
+// A name without the words that only say what kind of company it is: "Shop Pte. Ltd." is Shop.
+const LEGAL_END = /[\s,]+(inc|llc|ltd|limited|corp|corporation|co|company|gmbh|ag|sa|plc|pte|bv|pty)\.?$/i;
+const bare = (name: string) => {
+  let n = name.trim();
+  for (let was = ""; was !== n; ) {
+    was = n;
+    n = n.replace(LEGAL_END, "").trim();
+  }
+  return squash(n);
+};
+export const sameName = (a: string, b: string) => bare(a) !== "" && bare(a) === bare(b);
+
+// The name a member's link takes (the PO, 30 Dec 2026). A page can say it is anyone's, so the reader's name stands
+// only when a person already gave the site that name, or, for a site nobody has published, when it is the site's own
+// address. Otherwise one of us names it. A site's newest name never passes to another page of it: Apple's Media
+// Services terms named "Apple Media Services" must not name Apple's privacy policy.
+// "other" means the site is published under other names, listed in "names".
+export type LinkName = { company: string; held: "name" | "other" | null; names: string[] };
+export function nameForLink(readerName: string, url: string, docs: Published[]): LinkName {
+  const said = readerName.trim();
+  const names = siteNames(url, docs);
+  const match = names.find((n) => sameName(n, said));
+  if (match) return { company: match, held: null, names };
+  if (names.length) return { company: said, held: "other", names };
+  return { company: said, held: nameFitsSite(said, url) ? null : "name", names };
 }
