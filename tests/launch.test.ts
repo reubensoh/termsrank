@@ -173,7 +173,10 @@ describe("the home page rows and filters", () => {
     // industries has three ranked documents, so seven.
     // Pin moved 29 Dec 2026 (the reviewer): with one audience left, the industry switch drops that line, so six.
     expect(filters).toHaveLength(6);
-    for (const l of filters.slice(0, 4)) expect(l).toMatchObject({ scroll: false, prefetch: true });
+    // Pin moved 31 Dec 2026 (the PO): no prefetch, as a page loaded ahead is kept for minutes and showed an older
+    // Recently read and leaderboard after a switch. Each switch now asks for the page as it is.
+    for (const l of filters.slice(0, 4)) expect(l).toMatchObject({ scroll: false });
+    for (const l of filters) expect(l.prefetch).toBeUndefined();
     for (const l of filters.slice(4)) expect(l).toMatchObject({ scroll: false });
   });
 
