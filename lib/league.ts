@@ -1,3 +1,4 @@
+import { withoutCompany } from "./title";
 import { medianScore } from "./rounding";
 import { clarity, isMeasures } from "./clarity";
 import { replacedIds } from "./replaces";
@@ -159,8 +160,11 @@ export const kindWords = (t: DocType) => (t === "privacy" ? "Privacy policy" : "
 // What a list calls a document: its own title, as the document names itself, so "Apple" with "Terms of service" never
 // reads as all of Apple's terms (the PO, 29 Dec 2026). Its kind only where it has no title. This also keeps extra
 // terms from passing for a company's main terms (28 Dec 2026).
-export const docName = (d: { title: string | null; doc_type: DocType }) =>
-  d.title?.replace(/\s+/g, " ").trim() || kindWords(d.doc_type);
+// The part of the title that repeats the company's name never shows twice (the PO, 30 Dec 2026).
+export const docName = (d: { company?: string | null; title: string | null; doc_type: string | null }) => {
+  const title = d.title?.replace(/\s+/g, " ").trim();
+  return title ? withoutCompany(d.company, title) : kindWords(d.doc_type as DocType);
+};
 
 // The number a list shows: none for a document that is not main and not ranked (28 Dec 2026). Its silent points would
 // make a low number that says nothing about the company's deal.

@@ -19,7 +19,7 @@ import { ShareRow } from "@/app/_ui/share-row";
 import { PendingButton } from "@/app/_ui/pending-button";
 import { OpenAll } from "@/app/_ui/open-all";
 import { LineMark } from "@/app/_ui/linemark";
-import { industryOf, isMain, kindWords, leagueOf, loadLeague, medianFrom, medianOf, MIN_FOR_MEDIAN, ordinal } from "@/lib/league";
+import { docName, industryOf, isMain, leagueOf, loadLeague, medianFrom, medianOf, MIN_FOR_MEDIAN, ordinal } from "@/lib/league";
 import { shortUrl, sourceHref } from "@/lib/show-url";
 import { applies, labelWords, notCovered, PASTE_TRIES, POINTS, score, VALUE, type DocType, type Label } from "@/lib/questions";
 import { sourceOf, versionsOf } from "@/lib/replaces";
@@ -194,7 +194,7 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
         {/* The title is the link to the page we read, in place of a line of its own (the PO, 28 Dec 2026). */}
         <p className="kind">
           <a href={source} rel="noopener nofollow" target="_blank">
-            {doc.title || kindWords(type)}
+            {docName({ company: doc.company, title: doc.title, doc_type: type })}
           </a>
           {/* A replaced version keeps its reading date beside the link: the live page may now say something else. */}
           {replaced && <span className="site"> · Read on {readOn}</span>}
@@ -379,7 +379,7 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
           <ul className="subdocs">
             {subs.map((d) => (
               <li key={d.slug}>
-                <Link href={`/d/${d.slug}`}>{d.title || kindWords(d.doc_type as DocType)}</Link>
+                <Link href={`/d/${d.slug}`}>{docName(d)}</Link>
               </li>
             ))}
           </ul>
@@ -506,7 +506,7 @@ async function subPage(d: Record<string, unknown>, own?: "addOn" | "publicBody")
         <h1>{company}</h1>
         <p className="kind">
           <a href={sourceHref(url)} rel="noopener nofollow" target="_blank">
-            {(d.title as string | null) || kindWords(type)}
+            {docName({ company, title: d.title as string | null, doc_type: type })}
           </a>
         </p>
         <p className="dates ai-line">

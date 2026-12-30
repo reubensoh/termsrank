@@ -119,6 +119,11 @@ describe("ranking every document (28 Dec 2026)", () => {
     expect(docName({ title: "  Terms of\n Service ", doc_type: "terms" })).toBe("Terms of Service");
     expect(docName({ title: "   ", doc_type: "terms" })).toBe("Terms of service");
     expect(docName({ title: null, doc_type: "privacy" })).toBe("Privacy policy");
+    expect(docName({ company: "Fruit Media Services", title: "Media Services Terms and Conditions", doc_type: "terms" })).toBe("Terms and Conditions");
+    // The document's own page names it the same way, in its heading and its list of extra documents.
+    const docPage = readFileSync("app/d/[slug]/page.tsx", "utf8");
+    expect(docPage).toContain("{docName({ company: doc.company, title: doc.title, doc_type: type })}");
+    expect(docPage).toContain("<Link href={`/d/${d.slug}`}>{docName(d)}</Link>");
     // The region follows the name, unless the name already says it.
     expect(withRegion("Terms of Service", "Singapore")).toBe("Terms of Service, Singapore");
     expect(withRegion("Terms of Service (Singapore)", "Singapore")).toBe("Terms of Service (Singapore)");
