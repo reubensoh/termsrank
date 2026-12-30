@@ -32,7 +32,7 @@ import { ADDS_TO, ADMIN_HELD_HERE, ADMIN_HELD_KIND, ADMIN_PROBLEMS, PASTE_HOW, S
 import { otherReading } from "@/lib/other-reading";
 import { heldBySystem, SUB_KINDS } from "@/lib/sub-documents";
 import { isWaiting } from "@/lib/wait-list";
-import { AFTER_LINK } from "@/lib/copy";
+import { AFTER_LINK, CARRY_ON } from "@/lib/copy";
 import { failedParagraph, failureWords, heldAs, pasteClosed } from "@/lib/after-link";
 import { leftOut } from "@/lib/left-out";
 
@@ -607,7 +607,8 @@ async function progress(
 ) {
   const failed = doc.status === "failed";
   const waiting = isWaiting(doc);
-  const viewer = failed ? await getViewer() : null;
+  // Who is looking: the person who added a link may paste it when it fails, and may leave it running (30 Dec 2026).
+  const viewer = await getViewer();
   const mine = !!viewer && viewer.id === doc.created_by;
   const member = !!viewer && !viewer.isAdmin;
   // Anyone signed in may paste a page whose site blocks our reader: the block is on our reader, not on people (the PO,
@@ -652,6 +653,16 @@ async function progress(
               {shortUrl(doc.url)}
             </a>
           </p>
+          {/* The reading screen shrinks into the corner box (the PO, 30 Dec 2026). Only the person who added the link
+              sees the box, so only they get the button. */}
+          {mine && (
+            <div className="carry-on">
+              <p>{CARRY_ON.line}</p>
+              <Link className="btn" href="/">
+                {CARRY_ON.button}
+              </Link>
+            </div>
+          )}
         </>
       )}
       {/* Signed out, where anyone signed in may paste this page: say why, and so (the site walkthrough, 28 Dec 2026). */}

@@ -10,7 +10,8 @@ describe("the screen while a reading runs (the PO, 28 Dec 2026)", () => {
     expect(AFTER_LINK.reading.title).toBe("Reading the small print");
     expect(AFTER_LINK.reading.lines).toEqual([
       "We're taking a closer look at what you've been asked to agree to.",
-      "It can take a few minutes. Your reading will be ready here shortly.",
+      // Moved pin (30 Dec 2026, the CMO's pass): "here" dropped, as the screen now offers a way to leave.
+      "It can take a few minutes. Your reading will be ready shortly.",
     ]);
     expect(AFTER_LINK.reading.lines.join(" ")).not.toMatch(/refresh/i);
   });
