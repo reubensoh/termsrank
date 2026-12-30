@@ -96,7 +96,7 @@ describe("only the member's own links, never cached, never a view", () => {
   });
 });
 
-describe("the box's words (PENDING the PO's signature)", () => {
+describe("the box's words (signed by the PO, 29 and 30 Dec 2026)", () => {
   it("uses the CMO's words, status words only", () => {
     // The box shows only once the reading screen is minimised, so it no longer says to carry on (30 Dec 2026).
     expect(READING_BOX.reading.line).toBe("It can take a few minutes.");
