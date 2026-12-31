@@ -4,6 +4,7 @@ import { READING_BOX } from "@/lib/copy";
 import { boxFrom, myReading, stateOf, type MineRow } from "@/lib/my-reading";
 import { POLL_CAP_MS, POLL_MS, STACK } from "@/app/_ui/reading-box";
 import { WAITING_MARK } from "@/lib/wait-list";
+import { readingName } from "@/lib/reading-name";
 
 const NOW = Date.parse("2099-01-01T12:00:00Z");
 const ago = (min: number) => new Date(NOW - min * 60_000).toISOString();
@@ -147,5 +148,29 @@ describe("a new reading reaches the box (the review, 29 Dec 2026)", () => {
   it("keeps the footer reachable above the phone bar, and indexes who added a document", () => {
     expect(readFileSync("app/globals.css", "utf8")).toContain("body:has(.reading-box) footer");
     expect(readFileSync("supabase/migrations/20261229060000_documents_created_by_index.sql", "utf8")).toContain("(created_by, created_at desc)");
+  });
+});
+
+// The PO, 31 Dec 2026: Minimise this screen shrinks the reading screen into its corner box, as a view transition.
+describe("the reading screen shrinks into its box", () => {
+  const box = readFileSync("app/_ui/reading-box.tsx", "utf8");
+  const page = readFileSync("app/d/[slug]/page.tsx", "utf8");
+  const css = readFileSync("app/globals.css", "utf8");
+
+  it("gives the screen and its box the same name, a safe one, only for this reading", () => {
+    expect(readingName("legal.yahoo.com-us-en-yahoo-terms-otos-index-html-tk5m")).toBe("reading-legal_yahoo_com-us-en-yahoo-terms-otos-index-html-tk5m");
+    expect(readingName("a b/c")).toMatch(/^reading-[a-zA-Z0-9_-]+$/);
+    expect(box).toContain('name={readingName(item.slug)} share="morph" default="none"');
+    expect(page).toContain('name={readingName(doc.slug)} share="morph" default="none"');
+  });
+
+  it("names a reading still running, never a failed one", () => {
+    expect(page).toContain("return failed ? panel : (");
+  });
+
+  it("moves only on these two, and keeps still for those who ask for less motion", () => {
+    expect(css).toContain("::view-transition-group(.morph) { animation-duration: 350ms;");
+    const calm = css.slice(css.indexOf("::view-transition-group(.morph)"));
+    expect(calm).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*::view-transition-group\(\.morph\) \{ animation-duration: 0s; \}/);
   });
 });

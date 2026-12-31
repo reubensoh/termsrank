@@ -5,6 +5,8 @@ Changes you can see on https://termsrank.com, newest first. Each entry is added 
 
 ## 31 December 2026
 
+- **While we read your link.** "Minimise this screen" now shrinks the reading screen into its small box, so you
+  can see where your reading went. https://termsrank.com
 - **The leaderboard.** Switching between consumers and businesses, or terms and privacy policies, shows the latest
   readings. Before, it could show the page as it was a few minutes earlier. https://termsrank.com
 - **Several readings at once.** Each reading you add gets its own small box at the bottom of the screen. On a computer,
