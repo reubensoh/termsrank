@@ -427,7 +427,7 @@ export const COMPANY_BOARD = {
   head: "Company",
   caption: "Companies, highest average Protection score first",
   count: (n: number) => (n === 1 ? "1 company" : `${n} companies`),
-  // Signed by the PO, 1 Jan 2027: under the heading, linked to the method page, so a company's number is
+  // Signed by the PO, 1 Jan 2027: in the footnote under the board (moved there by the PO, 1 Jan 2027), so a company's number is
   // read as an average of documents we read, not a score of the company.
   note: "A company's score averages the documents we read.",
   // Signed by the PO, 1 Jan 2027: the board's median, from 5 companies, as a table's is from 5 documents.
