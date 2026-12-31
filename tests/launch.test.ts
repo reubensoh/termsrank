@@ -301,24 +301,8 @@ describe("parent companies", () => {
     expect(rows.find((p) => p.company === "Alpha")!.members.map((m) => [m.company, m.score.value])).toEqual([["A1", 80], ["A2", 60]]);
   });
 
-  it("open on the home page to links for each document", async () => {
-    state.list = [row("A1", "C", { parent: "Alpha" }), row("A2", "N", { parent: "Alpha" }), row("B1", "C", { parent: "Beta" }), row("B2", "N", { parent: "Beta" }), row("C1", "C", { parent: "Delta" }), row("C2", "N", { parent: "Delta" })];
-    const html = await home();
-    const section = html.slice(html.indexOf(copy.BY_PARENT));
-    expect(section.match(/<details><summary>/g)?.length).toBe(3);
-    const slugs = state.list.map((r) => String(r.slug));
-    for (const slug of slugs) expect(state.links.map((l) => String(l.href))).toContain(`/d/${slug}`);
-  });
-
-  it("show on the home page only when there are enough", async () => {
-    state.list = [row("A1", "C", { parent: "Alpha" }), row("A2", "N", { parent: "Alpha" })];
-    expect(await home()).not.toContain(copy.BY_PARENT);
-    state.list.push(row("B1", "C", { parent: "Beta" }), row("B2", "N", { parent: "Beta" }), row("C1", "C", { parent: "Delta" }), row("C2", "N", { parent: "Delta" }));
-    expect(await home()).toContain(copy.BY_PARENT);
-    // A service not yet in force does not count towards its parent.
-    state.list = state.list.map((d) => (d.company === "C2" ? { ...d, effective_on: "2999-01-01" } : d));
-    expect(await home()).not.toContain(copy.BY_PARENT);
-  });
+  // Pin moved 1 Jan 2027: the small "By company" table left the home page. The company board replaces it
+  // (tests/company-board.test.ts).
 });
 
 describe("our own privacy notice and terms", () => {

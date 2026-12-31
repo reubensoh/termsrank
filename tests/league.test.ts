@@ -81,7 +81,9 @@ describe("leagues", () => {
 
 describe("the address", () => {
   it("defaults to consumer terms, highest first, 20 rows", () => {
-    expect(readView({})).toEqual({ audience: "consumer", kind: "terms", order: "desc", show: PAGE });
+    // Pin moved 1 Jan 2027: the view carries the board, companies unless the address asks for documents.
+    expect(readView({})).toEqual({ audience: "consumer", kind: "terms", order: "desc", show: PAGE, by: "companies" });
+    expect(readView({ by: "documents" }).by).toBe("documents");
     expect(PAGE).toBe(20);
   });
 
@@ -91,6 +93,7 @@ describe("the address", () => {
       kind: "privacy",
       order: "asc",
       show: 40,
+      by: "companies",
     });
   });
 

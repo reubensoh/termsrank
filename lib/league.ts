@@ -87,7 +87,9 @@ export function splitLeagues<T extends Scored>(docs: T[]): Record<LeagueKey, Lea
 
 // "clear" lists the clearest first. Places stay the score places.
 export type Order = "desc" | "asc" | "clear";
-export type View = { audience: Audience; kind: DocType; order: Order; show: number };
+// "by" is the board: companies first (the PO, 31 Dec 2026), or each document as before.
+export type Board = "companies" | "documents";
+export type View = { audience: Audience; kind: DocType; order: Order; show: number; by: Board };
 
 // Reads the switches, the sort and "show more" from the address. Anything unknown falls back to the default.
 export function readView(params: Record<string, string | string[] | undefined>): View {
@@ -97,7 +99,8 @@ export function readView(params: Record<string, string | string[] | undefined>):
   const order: Order = one("order") === "asc" ? "asc" : one("order") === "clear" ? "clear" : "desc";
   const asked = /^\d{1,5}$/.test(one("show")) ? Number(one("show")) : PAGE;
   const show = Math.max(PAGE, Math.ceil(asked / PAGE) * PAGE);
-  return { audience, kind, order, show };
+  const by: Board = one("by") === "documents" ? "documents" : "companies";
+  return { audience, kind, order, show, by };
 }
 
 // The industry section's own switches, apart from the table's (the PO, 23 Dec 2026): "ifor" and "ikind".
@@ -123,7 +126,7 @@ export function visibleRows<T extends Scored>(league: League<T>, view: Pick<View
 }
 
 // What the tables read, all of it open to the public key (lib/columns.ts).
-export const LEAGUE_COLUMNS = "id, slug, url, replaces, company, title, doc_type, industry, service_kind, read_at, effective_on, parent, applies_to, clarity_measures, prompt_version, kind, points(n, label)";
+export const LEAGUE_COLUMNS = "id, slug, url, replaces, company, title, doc_type, industry, service_kind, read_at, effective_on, parent, board_parent, applies_to, clarity_measures, prompt_version, kind, points(n, label)";
 
 // The documents the tables are made from, as the given client may see them.
 export const queryLeague = (supabase: Pick<ReturnType<typeof publicClient>, "from">) =>

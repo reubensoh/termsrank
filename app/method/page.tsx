@@ -14,6 +14,7 @@ import {
   METHOD_AI,
   METHOD_KEEP,
   METHOD_BUSINESS,
+  METHOD_COMPANIES,
   METHOD_CHECK,
   METHOD_ENDS,
   METHOD_PAGE,
@@ -115,6 +116,13 @@ export default function Page() {
         <h2>{METHOD_STANDARD_HEADING}</h2>
         <div>
           {METHOD_STANDARD.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </div>
+
+        <h2 id="companies">{METHOD_COMPANIES.heading}</h2>
+        <div>
+          {METHOD_COMPANIES.lines.map((line) => (
             <p key={line}>{line}</p>
           ))}
         </div>

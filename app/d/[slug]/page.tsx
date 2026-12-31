@@ -7,7 +7,7 @@ import { headers } from "next/headers";
 import { countsAsView, countView } from "@/lib/views";
 import { CLARITY_WEIGHTS, clarity, isMeasures, measure, type ClarityMeasures, type ClarityPart } from "@/lib/clarity";
 import { checkLine, MARK_KEY, NOT_CHECKED, NOT_FOUND, READING_AI } from "@/lib/copy";
-import { BUSY, CLARITY_HEADING, CLARITY_NOT_RANKED, CLARITY_TABLE, clarityWeightsLine, CLARITY_SCORE, CLARITY_NOT_SCORED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, shareText, SITE, startsOn, adminHidden, SIGN_IN_TO_SEE, OVER_18, notYetInForce, companyLine, appliesLine, PASTE_OWN, UNSTEADY, MAIN_SCORE, rankedLine, industryMedianLine, pointsHeading, answersHeading } from "@/lib/copy";
+import { BUSY, CLARITY_HEADING, CLARITY_NOT_RANKED, CLARITY_TABLE, clarityWeightsLine, CLARITY_SCORE, CLARITY_NOT_SCORED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, shareText, SITE, startsOn, adminHidden, SIGN_IN_TO_SEE, OVER_18, notYetInForce, companyLine, appliesLine, PASTE_OWN, UNSTEADY, MAIN_SCORE, rankedLine, industryMedianLine, pointsHeading, answersHeading, companyPlace } from "@/lib/copy";
 import { isUpcoming, longDate, tidyDate } from "@/lib/dates";
 import { pasteOwn, readPasted, showAnyway } from "@/app/actions";
 import { RegionFlags } from "@/app/_ui/region-flags";
@@ -21,7 +21,8 @@ import { ShareRow } from "@/app/_ui/share-row";
 import { PendingButton } from "@/app/_ui/pending-button";
 import { OpenAll } from "@/app/_ui/open-all";
 import { LineMark } from "@/app/_ui/linemark";
-import { docName, industryOf, isMain, leagueOf, loadLeague, medianFrom, medianOf, MIN_FOR_MEDIAN, ordinal } from "@/lib/league";
+import { audienceOf, docName, industryOf, isMain, leagueOf, loadLeague, medianFrom, medianOf, MIN_FOR_MEDIAN, ordinal } from "@/lib/league";
+import { companyBoard, companyPlaceOf, heldKeys, loadMixed } from "@/lib/companies";
 import { shortUrl, sourceHref } from "@/lib/show-url";
 import { applies, labelWords, notCovered, PASTE_TRIES, POINTS, score, VALUE, type DocType, type Label } from "@/lib/questions";
 import { sourceOf, versionsOf } from "@/lib/replaces";
@@ -168,6 +169,10 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
   // The same company's documents held as not main ones, linked by name only, never ranked.
   const adult = seesAdult(viewer ?? (await getViewer()));
   const subs = await subDocumentsOf(doc.company, adult);
+  // Its company's place on the company board, for the same viewer, so the count matches what they can see (1 Jan 2027).
+  // Only for a document the board counts. If the looks at mixed companies cannot be read, the line does not show.
+  const held = place && isMain(doc) ? (adult ? new Set<string>() : await loadMixed(serverClient()).then(heldKeys, () => null)) : null;
+  const companyAt = held ? companyPlaceOf(companyBoard(current, audienceOf({ service_kind: doc.service_kind ?? null }), held), doc.id) : null;
   const addsToList = isMain(doc) ? [] : await addsTo(slug, adult);
   const back = key === "consumer-terms" ? "/" : `/?${new URLSearchParams({ ...(key.startsWith("business") ? { for: "business" } : {}), ...(key.endsWith("privacy") ? { kind: "privacy" } : {}) })}`;
 
@@ -297,6 +302,9 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
             <p className="rank">
               <b>{rankedLine(ordinal(place), league.rows.length, key)}</b>
             </p>
+          ) : null}
+          {companyAt ? (
+            <p className="rank company-place">{companyPlace(companyAt.name, `${companyAt.shared ? "=" : ""}${ordinal(companyAt.rank)}`, companyAt.of)}</p>
           ) : null}
           {median != null && !noNumber && <p className="scored">{industryMedianLine(median)}</p>}
         </div>

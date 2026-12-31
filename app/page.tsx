@@ -7,6 +7,7 @@ import { IndustryPages } from "./_ui/industry-pages";
 import { DenyCards, type DenyCard } from "./_ui/deny-cards";
 import { SearchForm } from "./_ui/search-form";
 import { BoardRows, type BoardRow } from "./_ui/board-rows";
+import { CompanyRows, type CompanyBoardRow } from "./_ui/company-rows";
 import {
   AUDIENCES,
   byName,
@@ -20,6 +21,7 @@ import {
   industryOf,
   PAGE,
   isMain,
+  leagueOf,
   placeAll,
   readView,
   visibleRows,
@@ -36,7 +38,7 @@ import { forHome, loadNotRead, reservesText, shownTo, type NotReadDoc, type NotR
 import { brandOf, siteOf } from "@/lib/sites";
 import { withNext } from "@/lib/signup";
 import { flagsOf } from "@/lib/region-address";
-import { parentTable } from "@/lib/parents";
+import { companyBoard, heldKeys, loadMixed, type CompanyRow } from "@/lib/companies";
 import { matchesAll } from "@/lib/search-match";
 import { readingsOn } from "@/lib/readings-switch";
 import { freeReadingsLeft } from "@/lib/allowance";
@@ -54,8 +56,8 @@ import {
   scoredOn,
   barLabel,
   SCORE_HEAD,
-  BY_PARENT,
-  BY_PARENT_NOTE,
+  COMPANY_BOARD,
+  rankedLine,
   COMING_SOON,
   freeLeft,
   GAMBLING_SCOPE,
@@ -109,7 +111,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const iview = readIndustryView(params);
   // The table, and how many free readings a signed-in person has left under the box that spends them, at once.
   // The most read list is a nicety: if its counts cannot be read, the page shows without it.
-  const [{ docs, upcoming, leagues }, viewer, viewed, refused] = await Promise.all([
+  const [{ docs, upcoming, leagues }, viewer, viewed, refused, mixed] = await Promise.all([
     loadLeague(),
     // Read as signed out if it cannot be read: the safe default, which shows no 18+ reading and no paste link.
     getViewer().catch(() => null),
@@ -118,6 +120,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     Promise.resolve()
       .then(() => loadNotRead(serverClient(), { lookups: true }))
       .catch(() => []),
+    // Which companies have Gambling or Adult documents beside ordinary ones, read with the server key so the public key
+    // never learns it. If it cannot be read, the company board does not show, and the documents board does.
+    Promise.resolve()
+      .then(() => loadMixed(serverClient()))
+      .catch(() => null),
   ]);
   const left = readingsOn() && viewer ? await freeReadingsLeft(serverClient(), viewer) : null;
   const notRead = forHome(refused, seesAdult(viewer));
@@ -139,6 +146,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     if (iv.kind !== "terms") out.set("ikind", iv.kind);
     if (over.i) out.set("i", over.i);
     if (v.order !== "desc") out.set("order", v.order);
+    if (v.by !== "companies") out.set("by", v.by);
     if (v.show > PAGE) out.set("show", String(v.show));
     const s = out.toString();
     return s ? `/?${s}` : "/";
@@ -152,6 +160,15 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const industryMedian = medianFrom(inIndustry);
   const median = industry ? industryMedian : league.median;
   const { rows, more } = visibleRows({ key, rows: inIndustry, median }, view);
+
+  // The company board (the PO, 31 Dec 2026): the default, unless the address asks for documents or an industry. A
+  // company with Gambling or Adult documents beside ordinary ones waits for a person's look before it shows to someone
+  // who may not see them. With the looks unread, there is no company board.
+  const adult = seesAdult(viewer);
+  const held = adult ? new Set<string>() : mixed ? heldKeys(mixed) : null;
+  const companies = view.by === "companies" && !industry && held !== null;
+  const companyRows = companies ? companyBoard(docs, view.audience, held!) : [];
+  const shownCompanies = visibleRows({ key, rows: companyRows, median: null }, view);
 
   // Search looks across every league. Each result keeps its own league's place and median.
   const matches = (d: { company: string; title: string | null; industry: string | null; applies_to?: string | null; url?: string | null }) =>
@@ -214,7 +231,6 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     }));
   const cardWords = { ...NOT_READ_HOME.card, paste: NOT_READ.paste };
 
-  const parents = parentTable(docs);
 
   return (
     <>
@@ -288,6 +304,19 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           {/* No prefetch: a page loaded ahead is kept for minutes, so a switch could show an older leaderboard and
               Recently read than the page it came from (the PO, 31 Dec 2026). Each switch asks for the page as it is. */}
           <div className="switches">
+            {/* Companies or documents (the PO, 31 Dec 2026). An industry is chosen on the documents board. */}
+            {held !== null && (
+              <p>
+                {(["companies", "documents"] as const).map((b, n) => (
+                  <Fragment key={b}>
+                    {n > 0 && <Slash />}
+                    <Link href={href({ by: b })} scroll={false} aria-current={(b === "companies") === companies ? "true" : undefined}>
+                      {b === "companies" ? COMPANY_BOARD.switchCompanies : COMPANY_BOARD.switchDocuments}
+                    </Link>
+                  </Fragment>
+                ))}
+              </p>
+            )}
             <p>
               {AUDIENCES.map((a, n) => (
                 <Fragment key={a}>
@@ -298,40 +327,65 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 </Fragment>
               ))}
             </p>
-            <p>
-              {KINDS.map((k, n) => (
-                <Fragment key={k}>
-                  {n > 0 && <Slash />}
-                  <Link href={href({ kind: k })} scroll={false} aria-current={k === view.kind ? "true" : undefined}>
-                    {KIND_PLURAL[k]}
-                  </Link>
-                </Fragment>
-              ))}
-            </p>
+            {/* A company row holds both kinds, so the kind switch is for the documents board only. */}
+            {!companies && (
+              <p>
+                {KINDS.map((k, n) => (
+                  <Fragment key={k}>
+                    {n > 0 && <Slash />}
+                    <Link href={href({ kind: k })} scroll={false} aria-current={k === view.kind ? "true" : undefined}>
+                      {KIND_PLURAL[k]}
+                    </Link>
+                  </Fragment>
+                ))}
+              </p>
+            )}
           </div>
-          {/* The count is the median's own: main documents only, as /method says (29 Dec 2026). */}
-          <h2>
-            {industry ? `${industry} league` : leagueHeading(key)}
-            <span>
-              {industry && <Link href={href({})} scroll={false}>All industries</Link>}
-              {industry && median != null && " · "}
-              {median != null && leagueSummary(median, inIndustry.filter(isMain).length)}
-            </span>
-          </h2>
-          {industry === "Gambling" && <p className="small">{GAMBLING_SCOPE}</p>}
-          {rows.length === 0 && <>{(readingsOn() ? LEAGUE_EMPTY : [NOT_READ_OFF]).map((l) => <p key={l}>{l}</p>)}</>}
-          {rows.length > 0 && (
-            <Board
-              rows={rows.map((d) => ({ ...d, median }))}
-              median={median}
-              order={view.order}
-              sortHref={href({ order: view.order === "desc" ? "asc" : "desc", show: view.show, i: industry || undefined })}
-              clearHref={href({ order: "clear", show: view.show, i: industry || undefined })}
-            />
+          {companies ? (
+            <>
+              <h2>
+                {COMPANY_BOARD.heading}
+                <span>{COMPANY_BOARD.count(companyRows.length)}</span>
+              </h2>
+              <p className="small">{COMPANY_BOARD.lede}</p>
+              {companyRows.length === 0 && <>{(readingsOn() ? LEAGUE_EMPTY : [NOT_READ_OFF]).map((l) => <p key={l}>{l}</p>)}</>}
+              {companyRows.length > 0 && (
+                <CompanyTable
+                  rows={shownCompanies.rows}
+                  order={view.order}
+                  leagues={leagues}
+                  sortHref={href({ order: view.order === "desc" ? "asc" : "desc", show: view.show })}
+                  clearHref={href({ order: "clear", show: view.show })}
+                />
+              )}
+            </>
+          ) : (
+            <>
+            {/* The count is the median's own: main documents only, as /method says (29 Dec 2026). */}
+            <h2>
+              {industry ? `${industry} league` : leagueHeading(key)}
+              <span>
+                {industry && <Link href={href({})} scroll={false}>All industries</Link>}
+                {industry && median != null && " · "}
+                {median != null && leagueSummary(median, inIndustry.filter(isMain).length)}
+              </span>
+            </h2>
+            {industry === "Gambling" && <p className="small">{GAMBLING_SCOPE}</p>}
+            {rows.length === 0 && <>{(readingsOn() ? LEAGUE_EMPTY : [NOT_READ_OFF]).map((l) => <p key={l}>{l}</p>)}</>}
+            {rows.length > 0 && (
+              <Board
+                rows={rows.map((d) => ({ ...d, median }))}
+                median={median}
+                order={view.order}
+                sortHref={href({ order: view.order === "desc" ? "asc" : "desc", show: view.show, i: industry || undefined })}
+                clearHref={href({ order: "clear", show: view.show, i: industry || undefined })}
+              />
+            )}
+            </>
           )}
-          {(more || view.show > PAGE) && (
+          {((companies ? shownCompanies.more : more) || view.show > PAGE) && (
             <p className="more">
-              {more && (
+              {(companies ? shownCompanies.more : more) && (
                 <Link href={href({ order: view.order, show: view.show + PAGE, i: industry || undefined })} scroll={false}>
                   {SHOW_MORE}
                 </Link>
@@ -441,51 +495,6 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         </section>
       )}
 
-      {!term && parents.length > 0 && (
-        <section className="sec">
-          <h2>
-            {BY_PARENT}
-            <span>{BY_PARENT_NOTE}</span>
-          </h2>
-          <div className="mini parents">
-            <ol>
-              {parents.map((p) => (
-                <li key={p.id}>
-                  {/* A row opens in place to show each document its score counts, each a link to its page (the PO,
-                      28 Dec 2026). Native details: a keyboard and a screen reader get it for free. */}
-                  <details>
-                    <summary>
-                      <i className="num">
-                        <Place rank={p.rank} shared={p.shared} />
-                      </i>
-                      <span>
-                        {p.company}
-                        <small>{p.services.join(", ")}</small>
-                      </span>
-                      <b className="num">{p.score.value.toFixed(1)}</b>
-                      <svg className="chev" aria-hidden="true" width="12" height="8" viewBox="0 0 12 8">
-                        <path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-                      </svg>
-                    </summary>
-                    <ul>
-                      {p.members.map((d) => (
-                        <li key={d.id}>
-                          <Link href={`/d/${d.slug}`}>
-                            {d.company}
-                            <small>{withRegion(docName(d), d.applies_to)}</small>
-                          </Link>
-                          <b className="num">{d.score.value.toFixed(1)}</b>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-      )}
-
       {!term && notRead.rows.length > 0 && (
         <section className="sec not-read-home" id="not-read">
           {/* A section of its own, centred, with the join button above the cards, so it never sits below a long list
@@ -592,6 +601,77 @@ function Board({
         </tr>
       </thead>
       <BoardRows rows={rows.map((d) => boardRow(d, withLeague))} />
+    </table>
+  );
+}
+
+// The company board's table: the same frame as the documents board, with no median line, since companies have none.
+function CompanyTable({
+  rows,
+  order,
+  leagues,
+  sortHref,
+  clearHref,
+}: {
+  rows: Placed<CompanyRow>[];
+  order: Order;
+  leagues: Awaited<ReturnType<typeof loadLeague>>["leagues"];
+  sortHref: string;
+  clearHref: string;
+}) {
+  const arrow = order === "asc" ? "▲" : "▼";
+  // Each document's own place in its own table, as on its page.
+  const placeOf = (d: CompanyRow["sets"][number]["docs"][number]) => {
+    const key = leagueOf(d);
+    const rows = leagues[key].rows;
+    const at = rows.find((r) => r.id === d.id);
+    return at ? rankedLine(ordinal(at.rank), rows.length, key) : null;
+  };
+  const view = (c: Placed<CompanyRow>): CompanyBoardRow => ({
+    id: c.id,
+    company: c.company,
+    brands: c.brands.join(", "),
+    lines: [
+      COMPANY_BOARD.rowLine(c.sets.length, c.low.toFixed(1), c.high.toFixed(1)),
+      // A regional version's own line, beside the others. A company with one set says it in the open row instead.
+      ...(c.sets.length > 1 ? c.sets.filter((x) => x.region).map((x) => COMPANY_BOARD.regional(x.region!, x.score.toFixed(1))) : []),
+      ...(c.notCounted ? [COMPANY_BOARD.notCounted(c.notCounted)] : []),
+    ],
+    rank: c.rank,
+    shared: c.shared,
+    joint: jointPlace(ordinal(c.rank)),
+    score: c.score.value.toFixed(1),
+    bar: barLabel(c.score.value),
+    width: c.score.value,
+    clarity: c.clarity != null ? c.clarity.toFixed(1) : "",
+    sets: c.sets.map((x) => ({
+      key: x.key,
+      name: x.region ? `${x.product}, ${x.region}` : x.product,
+      only: x.only ? COMPANY_BOARD.only[x.only] : null,
+      docs: x.docs.map((d) => ({ id: d.id, slug: d.slug ?? "", name: docName(d), score: d.score.value.toFixed(1), place: placeOf(d) })),
+    })),
+  });
+  return (
+    <table className="board nomed companies">
+      <caption className="sr">{order === "asc" ? TABLE_CAPTION_LOW : order === "clear" ? TABLE_CAPTION_CLEAR : COMPANY_BOARD.caption}</caption>
+      <thead>
+        <tr>
+          <th className="rank" scope="col">#</th>
+          <th className="who" scope="col">{COMPANY_BOARD.head}</th>
+          <th className="sc" scope="col" aria-sort={order === "clear" ? undefined : order === "asc" ? "ascending" : "descending"}>
+            <Link href={sortHref} scroll={false} className="sort">
+              {SCORE_HEAD} {order !== "clear" && <span aria-hidden="true">{arrow}</span>}
+            </Link>
+          </th>
+          <th className="cl" scope="col" aria-sort={order === "clear" ? "descending" : undefined}>
+            <Link href={clearHref} scroll={false} className="sort">
+              {CLARITY_COLUMN} {order === "clear" && <span aria-hidden="true">▼</span>}
+            </Link>
+          </th>
+          <th className="chev" aria-hidden="true" />
+        </tr>
+      </thead>
+      <CompanyRows rows={rows.map(view)} heading={COMPANY_BOARD.open} />
     </table>
   );
 }
