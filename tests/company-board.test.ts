@@ -169,6 +169,17 @@ describe("a company with Gambling or Adult documents beside ordinary ones", () =
   });
 });
 
+describe("a person confirming the reader's parent", () => {
+  it("keeps its quote, so a product joins its company with the words that support it", () => {
+    const src = readFileSync("app/actions.ts", "utf8");
+    const facts = src.slice(src.indexOf("export async function setFacts"));
+    expect(facts).toContain('.select("region_suggested, region_quote, parent, parent_by, parent_suggested, parent_quote, parent_kind")');
+    expect(facts).toContain('const confirmed = !!change.parent && held?.parent_by === "reader" && !!held.parent && same(change.parent, held.parent);');
+    expect(facts).toContain("|| confirmed;");
+    expect(facts).toContain('parent_by: "person"');
+  });
+});
+
 describe("the company board on the home page", () => {
   const publicRows = () => [
     row("fb", "Facebook", "C", { board_parent: "Meta" }),

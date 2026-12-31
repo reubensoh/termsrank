@@ -418,7 +418,7 @@ export async function setFacts(form: FormData) {
   // quote says ("Provided by"). Changed or typed, it is a person's own, with no quote. "Reject" saves none.
   const held =
     form.has("parent") || form.has("applies_to")
-      ? (await db.from("documents").select("region_suggested, region_quote, parent_suggested, parent_quote, parent_kind").eq("id", String(form.get("id"))).maybeSingle()).data
+      ? (await db.from("documents").select("region_suggested, region_quote, parent, parent_by, parent_suggested, parent_quote, parent_kind").eq("id", String(form.get("id"))).maybeSingle()).data
       : null;
   const rejected = form.get("reject") === "1";
   if (form.has("effective_on")) {
@@ -429,7 +429,10 @@ export async function setFacts(form: FormData) {
   // A person's parent always stands: the AI never replaces it.
   if (form.has("parent")) {
     change.parent = rejected ? null : String(form.get("parent")).trim().slice(0, 80) || null;
-    const accepted = !!change.parent && !!held?.parent_suggested && same(change.parent, held.parent_suggested);
+    // Confirming the reader's own parent, unchanged, keeps its quote too (the company board, 1 Jan 2027): a person
+    // checks each against its quote, and the page still says what the quote says.
+    const confirmed = !!change.parent && held?.parent_by === "reader" && !!held.parent && same(change.parent, held.parent);
+    const accepted = (!!change.parent && !!held?.parent_suggested && same(change.parent, held.parent_suggested)) || confirmed;
     Object.assign(change, {
       parent_by: "person",
       parent_flag: null,

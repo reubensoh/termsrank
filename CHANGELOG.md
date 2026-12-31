@@ -6,7 +6,7 @@ Changes you can see on https://termsrank.com, newest first. Each entry is added 
 ## 1 January 2027
 
 - **Companies on the leaderboard.** The leaderboard now opens on companies. Each company's score is the average of
-  its documents, with each product and region counted once. Open a company to see each document and its own
+  its documents. Each product and region counts once. Open a company to see each document and its own
   score. "Documents" shows every document on its own, as before. https://termsrank.com
 - **How a company's score is made.** The method page has a new section on companies. https://termsrank.com/method
 
