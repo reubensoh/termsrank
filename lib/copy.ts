@@ -536,7 +536,7 @@ export const METHOD_COMPANIES = {
     "A set may have one document.",
     "A regional version is a set of its own.",
     "The average describes the documents we read, not the company.",
-    // PENDING the PO's signature: the next line and the last, accuracy changes after the signature (1 Jan 2027).
+    // Signed by the PO, 1 Jan 2027: the next line and the last, accuracy changes after the first signature.
     "It can change as we read more or documents change.",
     "A person decides which company a product belongs to.",
     "If we have it wrong, email support@termsrank.com.",
