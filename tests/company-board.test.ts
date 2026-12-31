@@ -206,8 +206,16 @@ describe("the company board on the home page", () => {
     expect(html.indexOf(LIST_AI)).toBeLessThan(html.indexOf(COMPANY_BOARD.caption));
     expect(html).not.toContain(`href="/?by=documents"`);
     expect(html).not.toContain("Each product and region counts once");
-    // One short line says what the number is, linked to the method page.
-    expect(html).toContain(`<a href="/method#companies">${COMPANY_BOARD.note.replace("'", "&#x27;")}</a>`);
+    // One short line says what the number is, in the footnote under the board beside "How we score" (the PO, 1 Jan
+    // 2027), not above it.
+    const note = COMPANY_BOARD.note.replace("'", "&#x27;");
+    expect(html).not.toContain(`<a href="/method#companies">${note}</a>`);
+    expect(html).toMatch(new RegExp(`<p class="small">${note} (<!-- -->)?A higher score means the document promises you more\\. (<!-- -->)?<a href="/method#companies">`));
+    expect(html.indexOf(note)).toBeGreaterThan(html.indexOf("</table>"));
+    // Directly under the board's rows, in the leaderboard section, before the next section, and never behind a toggle.
+    expect(html.indexOf(note)).toBeLessThan(html.indexOf('id="industries"'));
+    const foot = html.slice(html.indexOf("</table>"), html.indexOf(note));
+    expect(foot).not.toMatch(/<section|<details|hidden/);
     expect(t).toContain("Facebook, Instagram");
     for (const gone of ["1 set.", "Average of", "Documents we read", "Terms only", "Privacy policy only", " consumer terms of service.", " consumer privacy policies."]) expect(t, gone).not.toContain(gone);
     // Each document has its own row, with its own score and clarity, and its own eight points behind it.
