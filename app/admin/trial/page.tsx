@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { runTrial } from "@/app/actions";
 import { ConfirmButton } from "@/app/_ui/confirm-button";
-import { ADMIN_READERS, ADMIN_TRIAL } from "@/lib/copy";
+import { ADMIN_READERS, ADMIN_TRIAL, ADMIN_TRIAL_FACTS } from "@/lib/copy";
 import { leftOut } from "@/lib/left-out";
 import { labelWords, NEXT_VALUE, POINTS, VALUE } from "@/lib/questions";
 import { NEXT_VERSION } from "@/lib/reading-next";
@@ -30,13 +30,13 @@ export default async function Page({ searchParams }: PageProps<"/admin/trial">) 
   const db = serverClient();
   const { data: rows } = await db
     .from("documents")
-    .select("id, company, title, url, doc_type, service_kind, model, prompt_version, points(n, label, finding, quotes)")
+    .select("id, company, title, url, doc_type, service_kind, industry, industry_by, model, prompt_version, points(n, label, finding, quotes)")
     .eq("status", "done")
     .order("company");
   const docs = ((rows ?? []) as (TrialDoc & { url: string })[]).filter((d) => !leftOut(d.url));
   const { data: trials } = await db
     .from("reader_trials")
-    .select("document_id, model, points, error, input_tokens, output_tokens, cache_write_tokens, cache_read_tokens, created_at")
+    .select("document_id, model, points, industry, service_kind, public_body, error, input_tokens, output_tokens, cache_write_tokens, cache_read_tokens, created_at")
     .eq("version", NEXT_VERSION);
   const result = compare(docs, byReader((trials ?? []) as Trial[], reader), NEXT_VERSION);
   const said = typeof problem === "string" && Object.hasOwn(PROBLEMS, problem) ? PROBLEMS[problem] : null;
@@ -91,6 +91,16 @@ export default async function Page({ searchParams }: PageProps<"/admin/trial">) 
             <li>
               Places that move: <b>{result.placesMoved}</b>
             </li>
+            {result.factsKept > 0 && (
+              <>
+                <li>
+                  {ADMIN_TRIAL_FACTS.industries}: <b>{result.industriesMoved}</b> of {result.factsKept}
+                </li>
+                <li>
+                  {ADMIN_TRIAL_FACTS.kinds}: <b>{result.kindsMoved}</b> of {result.factsKept}
+                </li>
+              </>
+            )}
           </ul>
         )}
         {result.costEach !== null && <p className="small">{ADMIN_READERS.cost(result.costEach.toFixed(3), result.costed)}</p>}
@@ -115,6 +125,16 @@ export default async function Page({ searchParams }: PageProps<"/admin/trial">) 
               Score now <b>{pct(r.now)}</b>. With the new marks only, {pct(r.marks)}. With the new instructions and marks, <b>{pct(r.after)}</b>. Place among those
               tried: {r.placeNow} now, {r.placeAfter} after.
             </p>
+            {(r.facts.industry.will !== null && r.facts.industry.will !== r.facts.industry.was) || r.facts.kind.moved ? (
+              <p className="moved">
+                {r.facts.industry.will !== null &&
+                  r.facts.industry.will !== r.facts.industry.was &&
+                  (r.facts.industry.person
+                    ? ADMIN_TRIAL_FACTS.person(r.facts.industry.was ?? ADMIN_TRIAL_FACTS.none, r.facts.industry.will)
+                    : ADMIN_TRIAL_FACTS.industry(r.facts.industry.was ?? ADMIN_TRIAL_FACTS.none, r.facts.industry.will))}{" "}
+                {r.facts.kind.moved && ADMIN_TRIAL_FACTS.kind(r.facts.kind.was ?? ADMIN_TRIAL_FACTS.none, r.facts.kind.will!)}
+              </p>
+            ) : null}
             <table className="admin-list trial-table">
               <colgroup>
                 <col className="c-q" />

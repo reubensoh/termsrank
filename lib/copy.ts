@@ -556,6 +556,15 @@ export const ADMIN_TRIAL = {
 } as const;
 
 // PENDING the PO's signature: choosing the AI on the admin trial page (24 Dec 2026). Admins only.
+// PENDING the PO's signature: admins only, the trial page, what a trial says of the document itself (31 Dec 2026).
+export const ADMIN_TRIAL_FACTS = {
+  industries: "Industries that move",
+  kinds: "Consumer or business that move",
+  industry: (was: string, will: string) => `Industry: ${was} now, ${will} tried.`,
+  person: (was: string, will: string) => `Industry: set by a person as ${was}. Tried says ${will}.`,
+  kind: (was: string, will: string) => `Consumer or business: ${was} now, ${will} tried.`,
+  none: "none",
+} as const;
 export const ADMIN_READERS = {
   pick: "Read with",
   results: "Results from",

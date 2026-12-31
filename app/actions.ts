@@ -584,7 +584,17 @@ export async function runTrial(form: FormData) {
     const one = async (d: { id: string; url: string }) => {
       try {
         const r = await readDocument(body.get(d.id)!, d.url, "next", reader.model);
-        await db.from("reader_trials").insert({ document_id: d.id, version: NEXT_VERSION, model: reader.model, points: r.points, ...tokens(r.usage) });
+        // What it says of the document itself is kept too, to compare with the live reading (31 Dec 2026).
+        await db.from("reader_trials").insert({
+          document_id: d.id,
+          version: NEXT_VERSION,
+          model: reader.model,
+          points: r.points,
+          industry: r.industry,
+          service_kind: r.service_kind,
+          public_body: r.public_body,
+          ...tokens(r.usage),
+        });
         // Kept with every other reading. What the quote check left out stays in that table, and the trial page never shows it.
         await keepDraw(db, drawRow(d.id, r, { role: "trial", model: reader.model, promptVersion: NEXT_VERSION, text: body.get(d.id) }));
       } catch (e) {
