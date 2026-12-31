@@ -4,7 +4,8 @@ import { Fragment, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { PointsDetail, type BoardRow } from "./board-rows";
 import { RegionFlags } from "./region-flags";
 
-// One document under a company: the same columns as the company, and it opens to its eight points.
+// One document under a company: the same columns as the company, and it opens to its eight points. No median line:
+// the board's median is of companies' averages, a different measure from one document's score.
 export type CompanyDocRow = Pick<BoardRow, "id" | "slug" | "score" | "bar" | "width" | "clarity" | "scored" | "region" | "flags" | "points"> & {
   name: string; // the product, or the document's own name when the product is the company itself
   line: string; // the document's name, and its region, under a product's name; empty otherwise
@@ -114,7 +115,7 @@ export function CompanyRows({ rows }: { rows: CompanyBoardRow[] }) {
                       <RegionFlags flags={d.flags} spoken />
                       {d.line && <span>{d.line}</span>}
                     </td>
-                    <ScoreCell score={d.score} bar={d.bar} width={d.width} median={c.median} />
+                    <ScoreCell score={d.score} bar={d.bar} width={d.width} median={null} />
                     <td className="cl num">{d.clarity}</td>
                     <td className="chev" aria-hidden="true">
                       <Chev />

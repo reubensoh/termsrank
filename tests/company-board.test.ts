@@ -236,6 +236,10 @@ describe("the company board on the home page", () => {
     const score = board(html).match(/<b class="num">(\d+\.\d)<\/b>/)![1];
     expect(html).toContain(COMPANY_BOARD.summary(Number(score), 5));
     expect(html).toContain('class="board companies"');
+    // The companies' median marks company rows only: a document row has no median mark.
+    const docRow = board(html).slice(board(html).indexOf('class="co-doc"'));
+    expect(docRow.slice(0, docRow.indexOf("</tr>"))).not.toContain("<u ");
+    expect(readFileSync("app/globals.css", "utf8")).toContain(".board tr.co-doc td.sc::after { display: none; }");
     state.list = five.slice(0, 4);
     state.all = state.list;
     const fewer = await home();

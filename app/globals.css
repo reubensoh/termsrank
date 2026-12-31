@@ -543,6 +543,7 @@ main.wrap > .problem { margin-left: 0; }
 .board tr.co-doc td.who .rowb { font-size: 16px; font-weight: 600; }
 .board tr.co-doc .scorecell b { font-size: 24px; }
 .board tr.co-doc td.cl { font-size: 15px; }
+.board tr.co-doc td.sc::after { display: none; }
 .det-meta p { margin: 0 0 8px; font-size: 15.5px; color: var(--ink-2); }
 .det-meta b { color: var(--ink); font-weight: 600; }
 .det-points .strip { padding: 12px 0; }
