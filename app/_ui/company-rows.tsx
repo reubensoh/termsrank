@@ -38,7 +38,8 @@ const Chev = () => (
 const ScoreCell = ({ score, bar, width, median }: { score: string; bar: string; width: number; median: number | null }) => (
   <td className="sc">
     <div className="scorecell">
-      <b className="num">{score}</b>
+      {/* The bar's words say the score, so the number is not read twice. */}
+      <b className="num" aria-hidden="true">{score}</b>
       <div className="bar" role="img" aria-label={bar}>
         <i style={{ width: `${width}%` }} />
         {median != null && <u style={{ left: `${median}%` }} />}

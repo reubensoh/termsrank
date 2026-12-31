@@ -77,8 +77,8 @@ export function companyBoard<D extends BoardDoc>(docs: D[], audience: Audience, 
       score: { value: meanOfMeans(list.map((s) => s.docs.map((d) => d.score.value))), ranked: true },
       clarity: clarities.some((c) => c.length) ? meanOfMeans(clarities) : null,
       sets: list,
-      // The brands under the name, unless the only one is the company's own name.
-      brands: products.length === 1 && keyOf(products[0]) === key ? [] : products,
+      // The brands under the name: its other products, never the company's own name (the Reviewer, 1 Jan 2027).
+      brands: products.filter((p) => keyOf(p) !== key),
       low: Math.min(...list.map((s) => s.score)),
       high: Math.max(...list.map((s) => s.score)),
       notCounted: g.notCounted,

@@ -540,7 +540,10 @@ main.wrap > .problem { margin-left: 0; }
 /* The company board (the PO's layout, 1 Jan 2027): each document a row under its company, in the same columns, a size
    down, on the open row's paper. A document opens to its eight points like a row on the documents board. */
 .board tr.co-doc td { height: auto; padding-top: 14px; padding-bottom: 14px; background: var(--paper-2); }
-.board tbody tr.co-doc:hover td { background: var(--track); cursor: pointer; }
+/* The open document is the tinted one. The hover tint only where there is a pointer, so a tapped row on a phone does
+   not stay tinted as if open (the Reviewer, 1 Jan 2027). */
+.board tr.co-doc.open td { background: var(--track); }
+@media (hover: hover) { .board tbody tr.co-doc:hover td { background: var(--track); cursor: pointer; } }
 .board tr.co-doc td.who .rowb { font-size: 16px; font-weight: 600; }
 .board tr.co-doc .scorecell b { font-size: 22px; font-weight: 400; }
 .board tr.co-doc td.cl { font-size: 15px; }
@@ -730,6 +733,10 @@ body > main { flex: 1 0 auto; width: 100%; box-sizing: border-box; }
    covers the first row. The mission's body paragraphs read left-aligned; its headings, aim and close stay centred. */
 @media (max-width: 640px) {
   .board th .sort { display: inline-block; padding: 14px 0 9px; margin: -14px 0 -9px; }
+  /* A narrow score column: the sort arrow drops under its word instead of hiding under the next header. */
+  .board th.sc, .board th.cl { white-space: normal; }
+  /* A joint place's "=" and number stand clear of the company's name. */
+  .board.companies td.who { padding-left: 12px; }
   .form p.small > a { display: inline-block; padding: 6px 0; margin: -6px 0; }
   .mission p:not(.aim):not(.close) { text-align: left; }
 }

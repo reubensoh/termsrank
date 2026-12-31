@@ -96,6 +96,9 @@ describe("the company board", () => {
     expect([meta.low, meta.high, meta.brands]).toEqual([34, 40, ["Facebook", "Instagram"]]);
     // A company whose only product is itself shows no brands line.
     expect(board[0].brands).toEqual([]);
+    // Its own name is never one of its brands, beside other products either.
+    const own = companyBoard([doc("m", "Meta", 50, { board_parent: "Meta" }), doc("f", "Facebook", 40, { board_parent: "Meta" })], "consumer");
+    expect(own[0].brands).toEqual(["Facebook"]);
   });
 
   it("groups a product under a company only when a person set it, never the reader", () => {
@@ -239,9 +242,11 @@ describe("the company board on the home page", () => {
     state.all = five;
     const html = await home();
     // Five companies with the same marks: the median is their one score.
-    const score = board(html).match(/<b class="num">(\d+\.\d)<\/b>/)![1];
+    const score = board(html).match(/<b class="num" aria-hidden="true">(\d+\.\d)<\/b>/)![1];
     expect(html).toContain(COMPANY_BOARD.summary(Number(score), 5));
     expect(html).toContain('class="board companies"');
+    // A company's number is read once, through its bar's words.
+    expect(board(html)).toContain('<b class="num" aria-hidden="true">');
     // The companies' median marks company rows only: a document row has no median mark.
     const docRow = board(html).slice(board(html).indexOf('class="co-doc"'));
     expect(docRow.slice(0, docRow.indexOf("</tr>"))).not.toContain("<u ");
