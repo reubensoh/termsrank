@@ -17,7 +17,7 @@ import {
   setFacts,
   setIndustry,
 } from "../actions";
-import { ADMIN_INDUSTRIES, isHidden } from "@/lib/industries";
+import { ADMIN_INDUSTRIES, isHidden, isSignedInOnly } from "@/lib/industries";
 import { CATCH_UP_AT_ONCE, catchUpList } from "@/lib/catch-up";
 import { waitingCount, WAITING_AT_ONCE } from "@/lib/wait-list";
 import {
@@ -38,6 +38,7 @@ import {
   ADMIN_HELD_KIND,
   ADMIN_PREVIEW,
   ADMIN_CHECK,
+  ADMIN_INDUSTRY,
   PASTE_HOW,
 } from "@/lib/copy";
 import { docName, heldBySystem, labelOf, SUB_KINDS, whereShown } from "@/lib/sub-documents";
@@ -85,7 +86,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
   const { data: docs, error } = await serverClient()
     .from("documents")
     .select(
-      "id, slug, company, title, other_docs, url, status, error, industry, parent, applies_to, region_by, region_flag, region_quote, parent_quote, region_suggested, parent_suggested, site_refused, same_as, kind, kind_quote, kind_by, kind_checked_at, kind_version, held_from, checked_at, checked_by_name, region_checked_at, parent_by, parent_flag, parent_checked_at, reading_started_at, effective_on, awaiting_check, paste_count, read_at, doc_type, replaces, prompt_version, points(n, label, raised_by_rule)",
+      "id, slug, company, title, other_docs, url, status, error, industry, parent, applies_to, region_by, region_flag, region_quote, parent_quote, region_suggested, parent_suggested, site_refused, same_as, kind, kind_quote, kind_by, kind_checked_at, kind_version, held_from, industry_suggested, industry_reason, industry_set_at, checked_at, checked_by_name, region_checked_at, parent_by, parent_flag, parent_checked_at, reading_started_at, effective_on, awaiting_check, paste_count, read_at, doc_type, replaces, prompt_version, points(n, label, raised_by_rule)",
     )
     .order("created_at", { ascending: false });
   // Never an empty list that looks real: a failed query (a migration not yet run, say) stops the page.
@@ -151,6 +152,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
       n.region && ADMIN_LIST.why.region,
       n.parent && ADMIN_LIST.why.parent,
       n.recourse && ADMIN_LIST.why.recourse,
+      n.industry && ADMIN_LIST.why.industry,
     ].filter((w) => typeof w === "string");
   };
   const find = typeof q === "string" ? q.trim().toLowerCase() : "";
@@ -692,11 +694,23 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                         </option>
                       ))}
                     </select>
+                    {isSignedInOnly(d.industry) && (
+                      <input
+                        name="reason"
+                        maxLength={140}
+                        aria-label={ADMIN_INDUSTRY.reason}
+                        placeholder={ADMIN_INDUSTRY.reasonHint}
+                      />
+                    )}
                     <PendingButton
                       className="link"
                       label="Save"
                       busy={BUSY.save}
                     />
+                    {d.industry_suggested && <span className="note">{ADMIN_INDUSTRY.suggested(d.industry_suggested)}</span>}
+                    {d.industry_reason && d.industry_set_at && (
+                      <span className="note">{ADMIN_INDUSTRY.moved(shortDate(d.industry_set_at), d.industry_reason)}</span>
+                    )}
                   </form>
                   <form action={setFacts}>
                     <input type="hidden" name="id" value={d.id} />

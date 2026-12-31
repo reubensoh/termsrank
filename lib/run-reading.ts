@@ -14,7 +14,7 @@ import { serverClient } from "./supabase/server";
 import { MODEL, PROMPT_VERSION } from "./versions";
 import { READINGS_OFF, readingsOn } from "./readings-switch";
 import { isGovernmentAddress } from "./gov-address";
-import { PERSON_ONLY } from "./industries";
+import { PERSON_ONLY, readerIndustry } from "./industries";
 import { addressKey, findByAddress, findSameText, textHash } from "./repeats";
 import { drawRow, keepDraw, tokens, type Usage } from "./draws";
 import { settle, splits } from "./settle";
@@ -109,7 +109,8 @@ export async function runReading(
     const sevenFrom = settled[6].from;
     const raised = sevenFrom !== null && readings[sevenFrom].raised;
 
-    // A reading never changes an industry a person chose in /admin, nor moves a document out of Government or Held.
+    // A reading never changes an industry a person chose in /admin, nor moves a document out of Government or Held,
+    // nor out of Gambling or Adult (the PO, 31 Dec 2026).
     // A public body's own document from a government web address goes straight to Government (the PO, 28 Dec 2026);
     // from anywhere else it is Held for a person. save_reading checks both again under its row lock.
     // Until the industry_by column exists (its migration runs before this code), fall back to the old read.
@@ -118,13 +119,10 @@ export async function runReading(
       ? (await db.from("documents").select("industry, kind_by").eq("id", documentId).maybeSingle()).data
       : first.data;
     const personSet = before?.industry_by === "person" || (PERSON_ONLY as readonly string[]).includes(before?.industry ?? "");
-    const industry = personSet
-      ? before!.industry
-      : reading.public_body
-        ? isGovernmentAddress(page.url || url)
-          ? "Government"
-          : "Held"
-        : reading.industry;
+    const answer = reading.public_body ? (isGovernmentAddress(page.url || url) ? "Government" : "Held") : reading.industry;
+    // Never out of Gambling or Adult on its own: the answer waits for a person (31 Dec 2026).
+    const held = personSet ? { industry: before!.industry, suggested: null } : readerIndustry(before?.industry, answer);
+    const industry = held.industry;
 
     // Clarity is measured from the text, never taken from the AI (the PO, 19 Dec).
     const measures = measure(page.text);
@@ -165,6 +163,7 @@ export async function runReading(
         doc_type: reading.doc_type,
         service_kind: reading.service_kind,
         industry,
+        industry_suggested: held.suggested,
         recourse: reading.recourse,
         own_date: reading.own_date,
         effective_on: reading.effective_on,

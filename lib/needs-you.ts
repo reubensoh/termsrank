@@ -10,6 +10,7 @@ export type NeedsDoc = {
   awaiting_check: boolean;
   region_flag: string | null;
   parent_flag: string | null;
+  industry_suggested?: string | null;
   points?: { n: number; raised_by_rule: boolean }[] | null;
 };
 
@@ -22,11 +23,13 @@ export const needs = (d: NeedsDoc) => ({
   parent: !!d.parent_flag,
   // Point 7 labelled by the recourse rule, for a person to check against the quote.
   recourse: !!d.points?.some((p) => p.n === 7 && p.raised_by_rule),
+  // A reading would move it out of Gambling or Adult, and only a person may (31 Dec 2026).
+  industry: !!d.industry_suggested,
 });
 
 export const needsYou = (d: NeedsDoc) => Object.values(needs(d)).some(Boolean);
 
-export const NEEDS_COLUMNS = "status, error, industry, awaiting_check, region_flag, parent_flag, points(n, raised_by_rule)";
+export const NEEDS_COLUMNS = "status, error, industry, industry_suggested, awaiting_check, region_flag, parent_flag, points(n, raised_by_rule)";
 
 // How many documents need an admin now. Read with the server key; called only for an admin. A failure shows no count,
 // never a wrong one.

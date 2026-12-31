@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { isoDate } from "@/lib/dates";
 import { checkedUrl, countWords, plainUrl, Refused } from "@/lib/fetch-doc";
-import { ADMIN_INDUSTRIES, isSignedInOnly, seesAdult } from "@/lib/industries";
+import { ADMIN_INDUSTRIES, isSignedInOnly, leavesSignedIn, seesAdult } from "@/lib/industries";
 import { FREE_READINGS, PASTE_TRIES, SITE_DAILY } from "@/lib/questions";
 import { readingsLimit } from "@/lib/allowance";
 import { memberKey } from "@/lib/member-key";
@@ -487,10 +487,15 @@ export async function setIndustry(form: FormData) {
   const db = serverClient();
   const id = String(form.get("id"));
   // Moving a document the system held out of Held is a person's choice: no later finding holds it again.
-  const { data: doc } = await db.from("documents").select("held_from").eq("id", id).maybeSingle();
+  const { data: doc } = await db.from("documents").select("held_from, industry").eq("id", id).maybeSingle();
   const released = doc?.held_from != null && industry !== "Held" ? { held_from: null, kind_by: "person" } : {};
+  // Out of Gambling or Adult only with a one-line reason, and every move records who and when (the PO,
+  // 31 Dec 2026). Accepting a reading's suggestion is the same move.
+  const reason = String(form.get("reason") ?? "").replace(/\s+/g, " ").trim().slice(0, 140);
+  if (leavesSignedIn(doc?.industry, industry) && !reason) redirect("/admin?problem=reason");
+  const record = { industry_set_by: viewer.id, industry_set_at: new Date().toISOString(), industry_reason: reason || null, industry_suggested: null };
   // A person's choice sticks: no later reading or change check moves it (28 Dec 2026).
-  const { error } = await db.from("documents").update({ industry, industry_by: "person", ...released }).eq("id", id);
+  const { error } = await db.from("documents").update({ industry, industry_by: "person", ...record, ...released }).eq("id", id);
   if (error) redirect("/admin?problem=save");
   after(() => noticeIfLive(db, id));
   await pingSearch();

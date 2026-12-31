@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { PERSON_ONLY } from "@/lib/industries";
+import { HIDDEN_INDUSTRIES, PERSON_ONLY, SIGNED_IN_INDUSTRIES } from "@/lib/industries";
 import { textHash } from "@/lib/repeats";
 import { MODEL, PROMPT_VERSION } from "@/lib/versions";
 
@@ -275,10 +275,68 @@ describe("reading a document again", () => {
     expect(saved().industry).toBe(industry);
   });
 
-  it.each(["Finance", "Gambling"])("takes the reader's answer over %s, which the reader sets", async (before) => {
+  it("takes the reader's answer over Finance, which the reader sets", async () => {
+    state.before = "Finance";
+    await read();
+    expect(saved()).toMatchObject({ industry: "Other", industry_suggested: null });
+  });
+
+  // The PO, 31 Dec 2026 (pin moved: a reading used to take a document out of Gambling on its own). Out of Gambling or
+  // Adult shows it to more people, so the reading's answer waits for a person.
+  it.each(["Gambling", "Adult"])("keeps %s and saves the reader's answer as a suggestion", async (before) => {
     state.before = before;
     await read();
-    expect(saved().industry).toBe("Other");
+    expect(saved()).toMatchObject({ industry: before, industry_suggested: "Other" });
+  });
+
+  it("keeps Gambling when a public body's answer would make it Government", async () => {
+    state.before = "Gambling";
+    state.publicBody = true;
+    await runReading("doc-1", "https://www.agency.gov.sg/terms", "pasted text");
+    expect(saved()).toMatchObject({ industry: "Gambling", industry_suggested: "Government" });
+  });
+
+  it.each([
+    ["Finance", "Gambling"],
+    ["Gambling", "Adult"],
+    ["Adult", "Gambling"],
+  ])("moves %s into %s at once", async (before, answer) => {
+    state.before = before;
+    state.answer = answer;
+    await read();
+    expect(saved()).toMatchObject({ industry: answer, industry_suggested: null });
+  });
+
+  it("moves Gambling into Held at once, since Held shows to nobody", async () => {
+    state.before = "Gambling";
+    state.publicBody = true;
+    await read();
+    expect(saved()).toMatchObject({ industry: "Held", industry_suggested: null });
+  });
+
+  it("suggests nothing over an industry a person chose", async () => {
+    state.before = "Gambling";
+    state.industryBy = "person";
+    await read();
+    expect(saved()).toMatchObject({ industry: "Gambling", industry_suggested: null });
+  });
+
+  it("holds the same line in the database, under the row lock", () => {
+    const sql = readFileSync("supabase/migrations/20261231010000_industry_hold.sql", "utf8");
+    for (const col of ["industry_suggested text", "industry_set_by uuid", "industry_set_at timestamptz", "industry_reason text"]) {
+      expect(sql).toContain(`add column if not exists ${col}`);
+    }
+    const industry = sql.slice(sql.indexOf("    industry = case"), sql.indexOf("    industry_suggested = case"));
+    // A person's choice first, then Government and Held, then the Gambling and Adult hold.
+    const order = ["when d.industry_by = 'person'", "in ('government', 'held') then d.industry", "in ('gambling', 'adult')", "not in ('gambling', 'adult', 'held') then d.industry"];
+    const at = order.map((o) => industry.indexOf(o));
+    expect(at.every((i) => i >= 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    expect(sql).toContain("not in ('gambling', 'adult', 'held') then p_doc->>'industry'");
+    // The same names as SIGNED_IN_INDUSTRIES and HIDDEN_INDUSTRIES.
+    expect([...SIGNED_IN_INDUSTRIES.map((i) => i.toLowerCase()), ...HIDDEN_INDUSTRIES.map((i) => i.toLowerCase())]).toEqual(["gambling", "adult", "held"]);
+    // The new columns stay out of the public grant.
+    expect(sql).not.toMatch(/grant select/);
   });
 
   // 28 Dec 2026: an industry a person chose in /admin sticks, so a correction out of Government holds.
