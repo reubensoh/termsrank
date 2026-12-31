@@ -1,5 +1,6 @@
 import { leagueOf } from "./league";
 import { NEXT_VALUE, score, type DocType, type Label } from "./questions";
+import { isGovernmentAddress } from "./gov-address";
 import { costOf, LIVE_READER } from "./readers";
 
 export const TRIAL_AT_ONCE = 6; // documents a click, three at once, as for "Update 6"
@@ -12,6 +13,9 @@ export type TrialDoc = {
   title: string;
   doc_type: string;
   service_kind: string | null;
+  url?: string;
+  industry?: string | null;
+  industry_by?: string | null;
   model?: string | null;
   prompt_version?: string | null;
   points: Point[];
@@ -20,6 +24,9 @@ export type Trial = {
   document_id: string;
   model?: string | null;
   points: Point[] | null;
+  industry?: string | null;
+  service_kind?: string | null;
+  public_body?: boolean | null;
   error: string | null;
   input_tokens?: number | null;
   output_tokens?: number | null;
@@ -38,6 +45,24 @@ export function sameQuote(a: Quote[] = [], b: Quote[] = []): boolean {
 
 // The trials one reader made: a trial saved before readers could be chosen was read by the live reader.
 export const byReader = (trials: Trial[], model: string) => trials.filter((t) => (t.model || LIVE_READER) === model);
+
+// The industry a trial reading would file, by the same rule a live reading uses (lib/run-reading.ts): a public body's
+// own document is Government from a government address and Held from any other. Null when the trial kept no answer.
+export function triedIndustry(t: Pick<Trial, "industry" | "public_body">, url = ""): string | null {
+  if (t.public_body) return isGovernmentAddress(url) ? "Government" : "Held";
+  return t.industry ?? null;
+}
+
+// What the trial says of the document itself, beside the live reading. A person's choice of industry is never moved
+// by a reading, so a different answer there is shown but not counted as a move.
+export function factsOf(d: TrialDoc, t: Trial) {
+  const will = triedIndustry(t, d.url);
+  const person = d.industry_by === "person";
+  return {
+    industry: { was: d.industry ?? null, will, person, moved: will !== null && !person && will !== (d.industry ?? null) },
+    kind: { was: d.service_kind, will: t.service_kind ?? null, moved: t.service_kind != null && t.service_kind !== d.service_kind },
+  };
+}
 
 // Each tried document's labels now and with the candidate, its score under each set of marks, and its place among the
 // tried documents of its own league, now and with the candidate. Each point says too whether its quote moved, and
@@ -79,6 +104,7 @@ export function compare(docs: TrialDoc[], trials: Trial[], tried?: string) {
         after,
         points,
         cost,
+        facts: factsOf(d, trial),
         fair: tried === undefined || d.prompt_version === tried,
       };
     });
@@ -94,6 +120,10 @@ export function compare(docs: TrialDoc[], trials: Trial[], tried?: string) {
     quotesMoved: placed.reduce((s, r) => s + r.points.filter((p) => p.quoteMoved).length, 0),
     labels: placed.length * 8,
     placesMoved: placed.filter((r) => r.placeNow !== r.placeAfter).length,
+    // Industry and kind: only trials that kept an answer count (31 Dec 2026).
+    industriesMoved: placed.filter((r) => r.facts.industry.moved).length,
+    kindsMoved: placed.filter((r) => r.facts.kind.moved).length,
+    factsKept: placed.filter((r) => r.facts.industry.will !== null).length,
     // The average cost of a reading at list price, from the readings whose tokens were kept.
     costEach: costs.length ? costs.reduce((s, c) => s + c, 0) / costs.length : null,
     costed: costs.length,
@@ -107,11 +137,16 @@ export function summary(reader: string, version: string, c: Compared): string {
   const lines = [
     `Reader: ${reader}. Instructions: ${version}.`,
     `Documents tried: ${c.rows.length}. Labels that move: ${c.labelsMoved} of ${c.labels}. Quotes that move: ${c.quotesMoved} of ${c.labels}. Places that move: ${c.placesMoved}.`,
+    `Industries that move: ${c.industriesMoved} of ${c.factsKept}. Consumer or business that move: ${c.kindsMoved} of ${c.factsKept}.`,
     c.costEach === null ? "Cost: not recorded." : `Cost at list price: US$${c.costEach.toFixed(3)} a reading, from ${c.costed}.`,
   ];
   for (const r of c.rows) {
     const note = r.fair ? "" : ` Live reading made with ${r.prompt_version ?? "older"} instructions.`;
     lines.push("", `${r.company}, ${r.title}: ${r.now.toFixed(1)} now, ${r.after.toFixed(1)} tried.${note}`);
+    const { industry, kind } = r.facts;
+    if (industry.moved) lines.push(`  Industry: ${industry.was ?? "none"} to ${industry.will}`);
+    if (industry.person && industry.will !== null && industry.will !== industry.was) lines.push(`  Industry: set by a person as ${industry.was}; tried says ${industry.will}`);
+    if (kind.moved) lines.push(`  Consumer or business: ${kind.was ?? "none"} to ${kind.will}`);
     for (const p of r.points.filter((x) => x.moved || x.quoteMoved)) {
       lines.push(`  ${p.n}. ${p.was} to ${p.will}${p.moved ? "" : " (label same)"}${p.quoteMoved ? ", quote moved" : ""}`);
       if (p.moved) lines.push(`     Now: ${p.wasFinding}`, `     Tried: ${p.finding}`);

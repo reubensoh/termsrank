@@ -394,3 +394,69 @@ describe("choosing the AI that reads a trial (the PO, 24 Dec 2026)", () => {
     expect(text).not.toContain("  1. ");
   });
 });
+
+// 31 Dec 2026: before any change to the instructions, a trial must show whether the industry or the consumer or business
+// answer would move, as well as the labels. Made up documents only.
+describe("what a trial says of the document itself", () => {
+  const at = "2026-12-31T00:00:00Z";
+  const trial = (id: string, extra: Partial<Trial>): Trial => ({
+    document_id: id,
+    points: doc(id, "C C C C C C C C").points,
+    error: null,
+    created_at: at,
+    ...extra,
+  });
+  const live = (id: string, extra: Partial<TrialDoc>): TrialDoc => ({ ...doc(id, "C C C C C C C C"), url: "https://shop.test/terms", industry: "Shopping", industry_by: null, ...extra });
+
+  it("counts an industry or a consumer or business answer that moves", () => {
+    const c = compare(
+      [live("a", {}), live("b", {}), live("c", { service_kind: "consumer" })],
+      [
+        trial("a", { industry: "Shopping", service_kind: "consumer", public_body: false }),
+        trial("b", { industry: "Gambling", service_kind: "consumer", public_body: false }),
+        trial("c", { industry: "Shopping", service_kind: "business", public_body: false }),
+      ],
+    );
+    expect(c.factsKept).toBe(3);
+    expect(c.industriesMoved).toBe(1);
+    expect(c.kindsMoved).toBe(1);
+    expect(c.rows.find((r) => r.id === "b")!.facts.industry).toEqual({ was: "Shopping", will: "Gambling", person: false, moved: true });
+    expect(summary("Reader", "event-10", c)).toContain("Industries that move: 1 of 3. Consumer or business that move: 1 of 3.");
+    expect(summary("Reader", "event-10", c)).toContain("  Industry: Shopping to Gambling");
+    expect(summary("Reader", "event-10", c)).toContain("  Consumer or business: consumer to business");
+  });
+
+  it("files a public body's document as a live reading would: Government from a government address, Held otherwise", () => {
+    const c = compare(
+      [live("g", { url: "https://www.agency.gov.sg/terms", industry: "Government" }), live("h", { industry: "Other" })],
+      [trial("g", { industry: "Other", service_kind: "consumer", public_body: true }), trial("h", { industry: "Other", service_kind: "consumer", public_body: true })],
+    );
+    expect(c.rows.find((r) => r.id === "g")!.facts.industry).toMatchObject({ will: "Government", moved: false });
+    expect(c.rows.find((r) => r.id === "h")!.facts.industry).toMatchObject({ was: "Other", will: "Held", moved: true });
+  });
+
+  it("never counts a move against a person's choice, but says so", () => {
+    const c = compare([live("p", { industry: "Other", industry_by: "person" })], [trial("p", { industry: "Gambling", service_kind: "consumer", public_body: false })]);
+    expect(c.industriesMoved).toBe(0);
+    expect(summary("Reader", "event-10", c)).toContain("  Industry: set by a person as Other; tried says Gambling");
+  });
+
+  it("leaves out trials saved before these answers were kept", () => {
+    const c = compare([live("o", {})], [trial("o", {})]);
+    expect(c.factsKept).toBe(0);
+    expect(c.industriesMoved).toBe(0);
+    expect(c.kindsMoved).toBe(0);
+  });
+
+  it("are saved with each trial, and stay admin only", () => {
+    const actions = readFileSync("app/actions.ts", "utf8");
+    const run = actions.slice(actions.indexOf("export async function runTrial"), actions.indexOf("export async function runBundleTrial"));
+    for (const k of ["industry: r.industry,", "service_kind: r.service_kind,", "public_body: r.public_body,"]) expect(run).toContain(k);
+    const sql = readFileSync("supabase/migrations/20261231120000_trial_facts.sql", "utf8");
+    for (const c of ["industry text", "service_kind text", "public_body boolean"]) expect(sql).toContain(`add column if not exists ${c};`);
+    expect(sql).toContain("raise exception 'reader_trials is open to the public';");
+    const page = readFileSync("app/admin/trial/page.tsx", "utf8");
+    expect(page).toContain("industry, service_kind, public_body, error");
+    expect(page).toContain("industry, industry_by, model");
+  });
+});
