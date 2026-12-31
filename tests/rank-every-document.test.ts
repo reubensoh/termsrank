@@ -76,7 +76,11 @@ describe("ranking every document (28 Dec 2026)", () => {
     expect(page).toContain("inIndustry.filter(isMain)");
     const home = readFileSync("app/page.tsx", "utf8");
     expect(home).toContain("const industryMedian = medianFrom(inIndustry);");
-    expect(home).not.toMatch(/medianOf\(/);
+    // Pin moved 1 Jan 2027: the company board's median is of company averages, which lib/companies.ts builds from main
+    // documents only. No other median on the home page.
+    expect(home).toContain("medianOf(companyRows.map((c) => c.score.value))");
+    expect(home.replace("medianOf(companyRows.map((c) => c.score.value))", "")).not.toMatch(/medianOf\(/);
+    expect(readFileSync("lib/companies.ts", "utf8")).toContain("if (!isMain(d) || audienceOf(d) !== audience) continue;");
     const numbers = readFileSync("lib/numbers.ts", "utf8");
     expect(numbers).toContain("isMain(docs.get(r.document_id) ?? {})");
   });

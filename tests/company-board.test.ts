@@ -189,36 +189,69 @@ describe("the company board on the home page", () => {
   ];
   const serverRows = () => [...publicRows(), row("ex-g", "Exchange Rips", "C", { board_parent: "Exchange", industry: "Gambling" })];
 
-  it("leads with companies, under the AI line, with the switch, the lede and each row's line", async () => {
+  const board = (html: string) => html.slice(html.indexOf(`<caption class="sr">${COMPANY_BOARD.caption}`), html.indexOf("</table>", html.indexOf(COMPANY_BOARD.caption)));
+
+  // Pin moved 1 Jan 2027 (the PO's layout pass): no switch, no lede, no row line, no "Documents we read", no one-kind
+  // marker, and no document's own place in the open row. Each document is a row in the company's columns.
+  it("leads with companies under the AI line, each document a row in the same columns", async () => {
     state.list = publicRows();
     state.all = serverRows();
     state.checks = [{ company: "exchange", docs: ["ex"] }];
     const html = await home();
+    const t = board(html);
     expect(html.indexOf(LIST_AI)).toBeGreaterThan(-1);
-    expect(html.indexOf(LIST_AI)).toBeLessThan(html.indexOf(COMPANY_BOARD.lede));
-    expect(html).toContain(`>${COMPANY_BOARD.switchCompanies}</a>`);
-    expect(html).toContain(`href="/?by=documents"`);
-    expect(html).toContain("Facebook, Instagram");
-    expect(html).toContain(COMPANY_BOARD.rowLine(2, "35.0", "100.0"));
-    expect(html).toContain(COMPANY_BOARD.open);
+    expect(html.indexOf(LIST_AI)).toBeLessThan(html.indexOf(COMPANY_BOARD.caption));
+    expect(html).not.toContain(`href="/?by=documents"`);
+    expect(html).not.toContain("Each product and region counts once");
+    // One short line says what the number is, linked to the method page.
+    expect(html).toContain(`<a href="/method#companies">${COMPANY_BOARD.note.replace("'", "&#x27;")}</a>`);
+    expect(t).toContain("Facebook, Instagram");
+    for (const gone of ["1 set.", "Average of", "Documents we read", "Terms only", "Privacy policy only", " consumer terms of service.", " consumer privacy policies."]) expect(t, gone).not.toContain(gone);
+    // Each document has its own row, with its own score and clarity, and its own eight points behind it.
+    for (const id of ["fb", "ig", "bw", "ex"]) {
+      expect(t, id).toContain(`id="doc-${id}"`);
+      expect(t, id).toContain(`id="det-${id}"`);
+    }
+    // A product named for another company keeps its name; the company's own name is never said twice.
+    expect(t).toContain(">Facebook</button>");
+    expect(t.split(">Bitwarden</button>").length - 1).toBe(1);
     // A company row holds both kinds, so the leaderboard has no kind switch (the industry section keeps its own).
     expect(html.slice(html.indexOf('id="leaderboard"'), html.indexOf('id="industries"'))).not.toContain(">Privacy policies</a>");
   });
 
-  it("shows a regional version's own line only beside other sets", async () => {
+  it("gives a regional version its own row", async () => {
     state.list = [row("fb", "Facebook", "C", { board_parent: "Meta" }), row("fb-in", "Facebook", "N", { board_parent: "Meta", applies_to: "India" }), row("rv", "Revolut", "C", { applies_to: "Singapore" })];
     state.all = state.list;
+    const t = board(await home());
+    expect(t).toContain('id="doc-fb"');
+    expect(t).toContain('id="doc-fb-in"');
+  });
+
+  it("shows the median of the companies from 5 companies, as a table's is from 5 documents", async () => {
+    const five = ["A", "B", "C", "D", "E"].map((n) => row(n.toLowerCase(), `Co ${n}`, "C"));
+    state.list = five;
+    state.all = five;
     const html = await home();
-    expect(html).toContain(COMPANY_BOARD.regional("India", "35.0"));
-    expect(html).not.toContain(COMPANY_BOARD.regional("Singapore", "100.0"));
+    // Five companies with the same marks: the median is their one score.
+    const score = board(html).match(/<b class="num">(\d+\.\d)<\/b>/)![1];
+    expect(html).toContain(COMPANY_BOARD.summary(Number(score), 5));
+    expect(html).toContain('class="board companies"');
+    // The companies' median marks company rows only: a document row has no median mark.
+    const docRow = board(html).slice(board(html).indexOf('class="co-doc"'));
+    expect(docRow.slice(0, docRow.indexOf("</tr>"))).not.toContain("<u ");
+    expect(readFileSync("app/globals.css", "utf8")).toContain(".board tr.co-doc td.sc::after { display: none; }");
+    state.list = five.slice(0, 4);
+    state.all = state.list;
+    const fewer = await home();
+    expect(fewer).toContain(COMPANY_BOARD.count(4));
+    expect(fewer).toContain('class="board nomed companies"');
   });
 
   it("holds a mixed company back until a person has looked, with no trace of why", async () => {
     state.list = publicRows();
     state.all = serverRows();
     const html = await home();
-    const board = html.slice(html.indexOf(COMPANY_BOARD.lede));
-    expect(board).not.toContain(">Exchange</button>");
+    expect(board(html)).not.toContain(">Exchange</button>");
     expect(html).not.toContain("Exchange Rips");
     expect(html).toContain(COMPANY_BOARD.count(2));
   });
@@ -226,11 +259,9 @@ describe("the company board on the home page", () => {
   it("shows the documents board when asked, or when the looks cannot be read", async () => {
     state.list = publicRows();
     state.all = serverRows();
-    expect(await home({ by: "documents" })).not.toContain(COMPANY_BOARD.lede);
+    expect(await home({ by: "documents" })).not.toContain(COMPANY_BOARD.caption);
     state.broken = true;
-    const html = await home();
-    expect(html).not.toContain(COMPANY_BOARD.lede);
-    expect(html).not.toContain(`>${COMPANY_BOARD.switchCompanies}</a>`);
+    expect(await home()).not.toContain(COMPANY_BOARD.caption);
   });
 });
 
@@ -238,8 +269,7 @@ describe("the words for the company board", () => {
   it("say nothing about a company, and use no ranking words", () => {
     const words = [...Object.values(COMPANY_BOARD).filter((v) => typeof v === "string"), ...METHOD_COMPANIES.lines].join(" ");
     expect(words).not.toMatch(/\b(best|worst|top|bottom|safe|trust|bad)\b/i);
-    expect(COMPANY_BOARD.rowLine(1, "1.0", "1.0")).toBe("1 set.");
-    expect(COMPANY_BOARD.only).toEqual({ terms: "Terms only", privacy: "Privacy policy only" });
+    expect(COMPANY_BOARD.summary(27.46, 87)).toBe("Median 27.5 across 87 companies.");
   });
 
   // Pin moved 1 Jan 2027: the PO signed them.

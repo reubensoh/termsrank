@@ -537,18 +537,13 @@ main.wrap > .problem { margin-left: 0; }
 /* The open row's words start where the document's name starts: the rank column, then the cell's own padding, which
    the open row's cell already has (the PO, 29 Dec 2026). */
 .det-in { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 32px; padding-left: var(--rank); }
-/* The company board (1 Jan 2027): the row's own lines under the brands, and the open row's documents, set by set. */
-.board td.who span.co-line { font-size: 14px; color: var(--ink-2); }
-.co-sets { padding-left: var(--rank); max-width: 760px; }
-.co-sets p { margin: 0 0 8px; font-size: 15.5px; }
-.co-head b { font-weight: 600; }
-.co-set { padding: 8px 0; border-top: 1px solid var(--rule); }
-.co-set .co-name { margin: 0 0 4px; font-weight: 600; }
-.co-set .co-name small { margin-left: 8px; font-weight: 400; color: var(--ink-2); font-size: 14px; }
-.co-set ul { list-style: none; margin: 0; padding: 0; }
-.co-set li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 4px 0; font-size: 15px; }
-.co-set li small { grid-column: 1; grid-row: 2; color: var(--ink-2); font-size: 13.5px; }
-.co-set li b { grid-column: 2; grid-row: 1; }
+/* The company board (the PO's layout, 1 Jan 2027): each document a row under its company, in the same columns, a size
+   down, on the open row's paper. A document opens to its eight points like a row on the documents board. */
+.board tr.co-doc td { height: auto; padding-top: 10px; padding-bottom: 10px; background: var(--paper-2); }
+.board tr.co-doc td.who .rowb { font-size: 16px; font-weight: 600; }
+.board tr.co-doc .scorecell b { font-size: 24px; }
+.board tr.co-doc td.cl { font-size: 15px; }
+.board tr.co-doc td.sc::after { display: none; }
 .det-meta p { margin: 0 0 8px; font-size: 15.5px; color: var(--ink-2); }
 .det-meta b { color: var(--ink); font-weight: 600; }
 .det-points .strip { padding: 12px 0; }

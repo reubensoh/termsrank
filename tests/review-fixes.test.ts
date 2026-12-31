@@ -15,7 +15,8 @@ describe("the reviewer's fixes", () => {
   });
 
   it("calls the home page's company table by its name on /method", () => {
-    expect(METHOD_SCOPE).toContain("So does the By company table.");
+    // Pin moved 1 Jan 2027: the company board replaced the By company table.
+    expect(METHOD_SCOPE).toContain("So does the company board.");
     expect(METHOD_SCOPE.join(" ")).not.toContain("Parent companies");
   });
 
