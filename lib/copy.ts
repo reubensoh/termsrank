@@ -422,7 +422,8 @@ export const BY_PARENT_NOTE = "Average score of their terms of service.";
 // Signed by the PO, 1 Jan 2027: the company board (the CMO's words, 31 Dec 2026, reworded for sets). The board names
 // a company and its numbers only, never a word about the company.
 export const COMPANY_BOARD = {
-  heading: "Companies",
+  // The PO, 1 Jan 2027: "change it to leaderboard" (was "Companies").
+  heading: "Leaderboard",
   head: "Company",
   caption: "Companies, highest average Protection score first",
   count: (n: number) => (n === 1 ? "1 company" : `${n} companies`),

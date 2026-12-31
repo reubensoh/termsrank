@@ -539,9 +539,10 @@ main.wrap > .problem { margin-left: 0; }
 .det-in { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 32px; padding-left: var(--rank); }
 /* The company board (the PO's layout, 1 Jan 2027): each document a row under its company, in the same columns, a size
    down, on the open row's paper. A document opens to its eight points like a row on the documents board. */
-.board tr.co-doc td { height: auto; padding-top: 10px; padding-bottom: 10px; background: var(--paper-2); }
+.board tr.co-doc td { height: auto; padding-top: 14px; padding-bottom: 14px; background: var(--paper-2); }
+.board tbody tr.co-doc:hover td { background: var(--track); cursor: pointer; }
 .board tr.co-doc td.who .rowb { font-size: 16px; font-weight: 600; }
-.board tr.co-doc .scorecell b { font-size: 24px; }
+.board tr.co-doc .scorecell b { font-size: 22px; font-weight: 400; }
 .board tr.co-doc td.cl { font-size: 15px; }
 .board tr.co-doc td.sc::after { display: none; }
 .det-meta p { margin: 0 0 8px; font-size: 15.5px; color: var(--ink-2); }

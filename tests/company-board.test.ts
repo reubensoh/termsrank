@@ -214,6 +214,12 @@ describe("the company board on the home page", () => {
     }
     // A product named for another company keeps its name; the company's own name is never said twice.
     expect(t).toContain(">Facebook</button>");
+    // The PO, 1 Jan 2027: the heading says Leaderboard, and a document row shows its score without a bar.
+    expect(html).toContain(`<h2>${COMPANY_BOARD.heading}<span>`);
+    expect(COMPANY_BOARD.heading).toBe("Leaderboard");
+    const docRow = t.slice(t.indexOf('id="doc-fb"'), t.indexOf("</tr>", t.indexOf('id="doc-fb"')));
+    expect(docRow).not.toContain('class="bar"');
+    expect(docRow).toContain('<span class="vh">');
     expect(t.split(">Bitwarden</button>").length - 1).toBe(1);
     // A company row holds both kinds, so the leaderboard has no kind switch (the industry section keeps its own).
     expect(html.slice(html.indexOf('id="leaderboard"'), html.indexOf('id="industries"'))).not.toContain(">Privacy policies</a>");
