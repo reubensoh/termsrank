@@ -194,6 +194,14 @@ describe("the company board on the home page", () => {
     expect(html.slice(html.indexOf('id="leaderboard"'), html.indexOf('id="industries"'))).not.toContain(">Privacy policies</a>");
   });
 
+  it("shows a regional version's own line only beside other sets", async () => {
+    state.list = [row("fb", "Facebook", "C", { board_parent: "Meta" }), row("fb-in", "Facebook", "N", { board_parent: "Meta", applies_to: "India" }), row("rv", "Revolut", "C", { applies_to: "Singapore" })];
+    state.all = state.list;
+    const html = await home();
+    expect(html).toContain(COMPANY_BOARD.regional("India", "35.0"));
+    expect(html).not.toContain(COMPANY_BOARD.regional("Singapore", "100.0"));
+  });
+
   it("holds a mixed company back until a person has looked, with no trace of why", async () => {
     state.list = publicRows();
     state.all = serverRows();

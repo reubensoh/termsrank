@@ -633,7 +633,8 @@ function CompanyTable({
     brands: c.brands.join(", "),
     lines: [
       COMPANY_BOARD.rowLine(c.sets.length, c.low.toFixed(1), c.high.toFixed(1)),
-      ...c.sets.filter((x) => x.region).map((x) => COMPANY_BOARD.regional(x.region!, x.score.toFixed(1))),
+      // A regional version's own line, beside the others. A company with one set says it in the open row instead.
+      ...(c.sets.length > 1 ? c.sets.filter((x) => x.region).map((x) => COMPANY_BOARD.regional(x.region!, x.score.toFixed(1))) : []),
       ...(c.notCounted ? [COMPANY_BOARD.notCounted(c.notCounted)] : []),
     ],
     rank: c.rank,
