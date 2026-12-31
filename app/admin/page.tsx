@@ -77,7 +77,9 @@ export const maxDuration = 300;
 export default async function Page({ searchParams }: PageProps<"/admin">) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");
-  const { queued, problem, url, saved, q, all, compared, pid, f, n, qf, qn } = await searchParams;
+  const { queued, problem, url, saved, q, all, compared, pid, f, n, qf, qn, in: problemIn } = await searchParams;
+  // A problem from a document's industry form shows in that form (31 Dec 2026).
+  const industryProblem = problemIn === "industry";
   const num = (v: string | string[] | undefined) => (typeof v === "string" && /^\d+$/.test(v) ? Number(v) : 0);
   const counts = [num(f), num(n), num(qf), num(qn)] as const;
   // A batch was just started. The page holds the batch buttons back for a while, then opens itself again.
@@ -636,7 +638,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                       <input type="hidden" name="id" value={d.id} />
                       <input type="hidden" name="read_at" value={d.read_at} />
                       <span className="note">{ADMIN_COMPARE.note}</span>
-                      {pid === d.id && typeof problem === "string" && (
+                      {pid === d.id && typeof problem === "string" && !industryProblem && (
                         <span className="problem" role="alert">{ADMIN_PROBLEMS[problem] ?? "Something went wrong. Try again."}</span>
                       )}
                       {pid === d.id && compared === "0" && (
@@ -694,22 +696,30 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                         </option>
                       ))}
                     </select>
-                    {isSignedInOnly(d.industry) && (
-                      <input
-                        name="reason"
-                        maxLength={140}
-                        aria-label={ADMIN_INDUSTRY.reason}
-                        placeholder={ADMIN_INDUSTRY.reasonHint}
-                      />
-                    )}
                     <PendingButton
                       className="link"
                       label="Save"
                       busy={BUSY.save}
                     />
-                    {d.industry_suggested && <span className="note">{ADMIN_INDUSTRY.suggested(d.industry_suggested)}</span>}
+                    {/* The reason has a row of its own, under the industry, so it reads as a field to fill (31 Dec 2026). */}
+                    {isSignedInOnly(d.industry) && (
+                      <>
+                        <label htmlFor={`reason-${d.id}`}>{ADMIN_INDUSTRY.reason}</label>
+                        <input
+                          id={`reason-${d.id}`}
+                          className="span"
+                          name="reason"
+                          maxLength={140}
+                          placeholder={ADMIN_INDUSTRY.reasonHint}
+                        />
+                      </>
+                    )}
+                    {pid === d.id && typeof problem === "string" && industryProblem && (
+                      <span className="problem span" role="alert">{ADMIN_PROBLEMS[problem] ?? "Something went wrong. Try again."}</span>
+                    )}
+                    {d.industry_suggested && <span className="note span">{ADMIN_INDUSTRY.suggested(d.industry_suggested)}</span>}
                     {d.industry_reason && d.industry_set_at && (
-                      <span className="note">{ADMIN_INDUSTRY.moved(shortDate(d.industry_set_at), d.industry_reason)}</span>
+                      <span className="note span">{ADMIN_INDUSTRY.moved(shortDate(d.industry_set_at), d.industry_reason)}</span>
                     )}
                   </form>
                   <form action={setFacts}>
