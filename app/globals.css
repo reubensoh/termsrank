@@ -795,6 +795,16 @@ body > main { flex: 1 0 auto; width: 100%; box-sizing: border-box; }
 
 /* The corner box: a member's own reading, on every other page while it runs (29 Dec 2026). A bar on phones.
    Several stack up the side, newest at the bottom; the older ones drop their line to stay short (30 Dec 2026). */
+/* Minimise this screen: the reading screen shrinks into its corner box, and the box grows back into the screen when
+   it is opened (the PO, 31 Dec 2026). The browser moves one into the other; a browser without view transitions
+   just changes page. Fast out, gentle stop. */
+::view-transition-group(.morph) { animation-duration: 350ms; animation-timing-function: cubic-bezier(0.2, 0, 0, 1); }
+::view-transition-old(.morph), ::view-transition-new(.morph) { animation-duration: 350ms; }
+/* With less motion asked for, the screen fades into the box without moving. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(.morph) { animation-duration: 0s; }
+  ::view-transition-old(.morph), ::view-transition-new(.morph) { animation-duration: 200ms; }
+}
 .reading-stack { position: fixed; right: 20px; bottom: 20px; z-index: 20; display: flex; flex-direction: column-reverse; gap: 10px; width: 320px; max-width: calc(100vw - 40px); }
 .reading-box { padding: 14px 16px; background: var(--paper); border: 1px solid var(--edge); border-top: 3px solid var(--ink); font-size: 14.5px; line-height: 1.45; }
 .reading-box .rb-text { display: flex; flex-direction: column; gap: 2px; }

@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, ViewTransition } from "react";
 import { READING_BOX as W, MENU_CLOSE } from "@/lib/copy";
 import type { Box, BoxItem } from "@/lib/my-reading";
+import { readingName } from "@/lib/reading-name";
 
 // While a member's reading runs, its status sits in the corner of every other page (a bar on phones), so they can
 // carry on browsing (the PO, 29 Dec 2026). It asks our own server every 15 seconds, only while a reading runs, the
@@ -120,23 +121,25 @@ export function ReadingBox({ initial }: { initial: Box }) {
           {shown.map((item, i) => {
             const words = W[item.state];
             return (
-              <aside key={keyOf(item)} className="reading-box" aria-label={words.title}>
-                <div className="rb-text">
-                  <strong>{words.title}</strong>
-                  <span className="rb-site">{item.address}</span>
-                  {"line" in words && <span className="rb-line">{words.line}</span>}
-                  {i === 0 && pastStack > 0 && <span className="rb-line rb-wide">{W.more(pastStack)}</span>}
-                  {i === 0 && pastNewest > 0 && <span className="rb-more">{W.more(pastNewest)}</span>}
-                </div>
-                {/* The reading screen's moving bar, so the box shows something is happening (the PO, 30 Dec 2026). */}
-                {item.state === "reading" && <div className="pulse rb-pulse" aria-hidden="true" />}
-                <div className="rb-actions">
-                  {"link" in words && <Link href={`/d/${item.slug}`}>{words.link}</Link>}
-                  <button type="button" className="link" onClick={() => setClosed(new Set([...closed, keyOf(item)]))}>
-                    {MENU_CLOSE}
-                  </button>
-                </div>
-              </aside>
+              <ViewTransition key={keyOf(item)} name={readingName(item.slug)} share="morph" default="none">
+                <aside className="reading-box" aria-label={words.title}>
+                  <div className="rb-text">
+                    <strong>{words.title}</strong>
+                    <span className="rb-site">{item.address}</span>
+                    {"line" in words && <span className="rb-line">{words.line}</span>}
+                    {i === 0 && pastStack > 0 && <span className="rb-line rb-wide">{W.more(pastStack)}</span>}
+                    {i === 0 && pastNewest > 0 && <span className="rb-more">{W.more(pastNewest)}</span>}
+                  </div>
+                  {/* The reading screen's moving bar, so the box shows something is happening (the PO, 30 Dec 2026). */}
+                  {item.state === "reading" && <div className="pulse rb-pulse" aria-hidden="true" />}
+                  <div className="rb-actions">
+                    {"link" in words && <Link href={`/d/${item.slug}`}>{words.link}</Link>}
+                    <button type="button" className="link" onClick={() => setClosed(new Set([...closed, keyOf(item)]))}>
+                      {MENU_CLOSE}
+                    </button>
+                  </div>
+                </aside>
+              </ViewTransition>
             );
           })}
         </div>

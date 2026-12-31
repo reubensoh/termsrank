@@ -1,5 +1,7 @@
 import { cardPlace } from "@/lib/card-place";
 import Link from "next/link";
+import { ViewTransition } from "react";
+import { readingName } from "@/lib/reading-name";
 import { after } from "next/server";
 import { headers } from "next/headers";
 import { countsAsView, countView } from "@/lib/views";
@@ -624,7 +626,7 @@ async function progress(
   // Only the document and the day are kept, never who looked.
   if (failed && doc.site_refused && countsAsView(await headers(), viewer, { awaiting_check: false })) after(() => countView(doc.id));
   const words = waiting ? AFTER_LINK.waiting : AFTER_LINK.reading;
-  return (
+  const panel = (
     <div className="waiting">
       {!failed && <Live />}
       {/* A reading that waits for the AI's spending limit says so, rather than seem stuck (26 Dec 2026). */}
@@ -734,6 +736,13 @@ async function progress(
         </p>
       )}
     </div>
+  );
+  // Minimise this screen shrinks it into its corner box: the two share a name, and the browser moves one into the
+  // other (the PO, 31 Dec 2026). A failed reading has no box, so it has no name.
+  return failed ? panel : (
+    <ViewTransition name={readingName(doc.slug)} share="morph" default="none">
+      {panel}
+    </ViewTransition>
   );
 }
 
