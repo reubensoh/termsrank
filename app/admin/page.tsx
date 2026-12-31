@@ -16,10 +16,13 @@ import {
   removeDoc,
   setFacts,
   setIndustry,
+  lookedAtCompany,
 } from "../actions";
+import { loadMixed } from "@/lib/companies";
 import { ADMIN_INDUSTRIES, isHidden, isSignedInOnly } from "@/lib/industries";
 import { CATCH_UP_AT_ONCE, catchUpList } from "@/lib/catch-up";
 import { waitingCount, WAITING_AT_ONCE } from "@/lib/wait-list";
+import { ADMIN_BOARD_CHECK } from "@/lib/copy";
 import {
   ADMIN_APPLIES_TO,
   ADMIN_CATCH_UP,
@@ -165,6 +168,9 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
       d.url.toLowerCase().includes(find),
   );
   const needsYou = shown.filter((d) => why(d).length > 0);
+  // Companies with Gambling or Adult documents beside ordinary ones, waiting for a look before their row shows to the
+  // public (the company board, 1 Jan 2027).
+  const toLook = (await loadMixed(serverClient()).catch(() => [])).filter((m) => !m.looked);
   // Versions: a newer one sits above the one it replaces, and each says when it applies (lib/admin-versions.ts).
   const version = versionLines(docs ?? []);
   // Documents being read come first, then the rest by name, terms before privacy, newest version first.
@@ -223,6 +229,30 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
         <p className="problem">
           {ADMIN_PROBLEMS[problem] ?? "Something went wrong. Try again."}
         </p>
+      )}
+      {toLook.length > 0 && (
+        <section className="sec" id="companies">
+          <h2>{ADMIN_BOARD_CHECK.heading}</h2>
+          {toLook.map((m) => (
+            <div key={m.key} className="facts-form">
+              <p>
+                <b>{m.name}</b> {ADMIN_BOARD_CHECK.why}
+              </p>
+              <ul className="subdocs">
+                {m.ordinary.map((d) => (
+                  <li key={d.id}>
+                    <Link href={`/d/${d.slug}`}>{d.company}</Link>
+                    <small>{d.title ?? docName({ company: d.company, doc_type: d.doc_type ?? null })}</small>
+                  </li>
+                ))}
+              </ul>
+              <form action={lookedAtCompany}>
+                <input type="hidden" name="company" value={m.key} />
+                <button type="submit">{ADMIN_BOARD_CHECK.button}</button>
+              </form>
+            </div>
+          ))}
+        </section>
       )}
       {(needsYou.length > 0 || find) && (
         <section className="sec" id="needs-you">

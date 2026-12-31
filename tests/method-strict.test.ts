@@ -8,10 +8,11 @@ const { default: Method } = await import("@/app/method/page");
 const html = () => renderToStaticMarkup(Method()).replace(/&#x27;/g, "'");
 
 describe("the method page", () => {
-  // Moved 23 Dec 2026: the page is now five blocks, after an outside review.
-  it("comes in five blocks: in short, the questions, the standard, clarity, and how a reading is made (23 Dec 2026)", () => {
+  // Moved 23 Dec 2026: the page is now five blocks, after an outside review. Pin moved 1 Jan 2027: six, with companies
+  // after the standard.
+  it("comes in six blocks: in short, the questions, the standard, companies, clarity, and how a reading is made", () => {
     const heads = [...html().matchAll(/<h2[^>]*>([^<]+)<\/h2>/g)].map((m) => m[1]);
-    expect(heads).toEqual([METHOD_PAGE.short, METHOD_PAGE.questions, "The standard", "Clarity", METHOD_PAGE.making]);
+    expect(heads).toEqual([METHOD_PAGE.short, METHOD_PAGE.questions, "The standard", "Companies", "Clarity", METHOD_PAGE.making]);
   });
 
   it("says the score in short first: the scale, the sum, equal scores and what it takes to rank", () => {

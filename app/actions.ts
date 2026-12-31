@@ -4,6 +4,7 @@ import { safeNext } from "@/lib/signup";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { loadMixed } from "@/lib/companies";
 import { isoDate } from "@/lib/dates";
 import { checkedUrl, countWords, plainUrl, Refused } from "@/lib/fetch-doc";
 import { ADMIN_INDUSTRIES, isSignedInOnly, leavesSignedIn, seesAdult } from "@/lib/industries";
@@ -671,4 +672,22 @@ export async function settleHeld() {
     redirect("/admin/settle?problem=failed");
   }
   redirect("/admin/settle?done=1");
+}
+
+// A person has looked at a company with Gambling or Adult documents beside ordinary ones, and found its ordinary ones
+// are not gambling or adult (the company board, 1 Jan 2027). The look covers the ordinary documents it saw, worked out
+// again here, not taken from the form.
+export async function lookedAtCompany(form: FormData) {
+  const viewer = await getViewer();
+  if (!viewer?.isAdmin) redirect("/");
+  freshMasthead();
+  const key = String(form.get("company") ?? "");
+  const db = serverClient();
+  const company = (await loadMixed(db)).find((m) => m.key === key);
+  if (!company) redirect("/admin#companies");
+  const { error } = await db
+    .from("board_checks")
+    .upsert({ company: key, docs: company.ordinary.map((d) => d.id).sort(), checked_by: viewer.id, checked_at: new Date().toISOString() });
+  if (error) redirect("/admin?problem=save#companies");
+  redirect("/admin#companies");
 }

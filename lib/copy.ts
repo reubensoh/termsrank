@@ -419,6 +419,31 @@ export const TOO_MANY_LINKS = "Too many links today. Try again tomorrow.";
 export const BY_PARENT = "By company";
 // Signed by the PO, 28 Dec 2026 (the site walkthrough, the CMO's pass): was "Average score of each one's terms of service".
 export const BY_PARENT_NOTE = "Average score of their terms of service.";
+// PENDING the PO's signature: the company board (the CMO's words, 31 Dec 2026, reworded for sets). The board names
+// a company and its numbers only, never a word about the company.
+export const COMPANY_BOARD = {
+  switchCompanies: "Companies",
+  switchDocuments: "Documents",
+  heading: "Companies",
+  lede: "Companies ranked by the average Protection score of their documents. Each product and region counts once. Each document keeps its own score and place.",
+  head: "Company",
+  caption: "Companies, highest average Protection score first",
+  open: "Documents we read",
+  only: { terms: "Terms only", privacy: "Privacy policy only" },
+  count: (n: number) => (n === 1 ? "1 company" : `${n} companies`),
+  // One set: its own figure, no range.
+  rowLine: (sets: number, low: string, high: string) => (sets === 1 ? "1 set." : `Average of ${sets} sets, ${low} to ${high}.`),
+  regional: (region: string, score: string) => `${region} version: ${score}.`,
+  notCounted: (n: number) => `${n} not ranked, not counted.`,
+} as const;
+// PENDING the PO's signature: a document page, its company's place, on its own line under the document's own.
+export const companyPlace = (company: string, ordinalPlace: string, count: number) => `${company}: ${ordinalPlace} of ${count} companies.`;
+// PENDING the PO's signature: /admin, a company with Gambling or Adult documents and ordinary ones.
+export const ADMIN_BOARD_CHECK = {
+  heading: "Companies to look at",
+  why: "This company has Gambling or Adult documents and ordinary ones. Check the ordinary ones are not gambling or adult before its row shows to the public.",
+  button: "Looked: show its row",
+} as const;
 // Heading and first line signed by the PO, 27 Dec 2026 (the after-link words, AFTER_LINK.paste).
 export const PASTE_OWN = {
   heading: "Paste the text and we'll read it",
@@ -497,6 +522,25 @@ export const METHOD_STRICT = [
 ] as const;
 
 // Signed by the PO, 21 Dec 2026: the method page, on the one standard (event-8). Never call it the law.
+// PENDING the PO's signature: the method page, how a company's average is made (the company board, 1 Jan 2027). Each
+// line answers one of the points the board was cleared on.
+export const METHOD_COMPANIES = {
+  heading: "Companies",
+  lines: [
+    "A set is what one person agrees to.",
+    "That is one product's terms and privacy policy, in one region.",
+    "A set's score is the average of its documents.",
+    "A company's score is the average of its sets.",
+    "Only documents we have read, that are in force and ranked, count.",
+    "A set may have one document.",
+    "A regional version is a set of its own.",
+    "The average describes the documents we read, not the company.",
+    "It can change when we read more, or a document changes.",
+    "A person decides which company a product belongs to.",
+    "If we have it wrong, email support@termsrank.com.",
+    "Gambling and Adult documents count only for those who can see them.",
+  ],
+} as const;
 export const METHOD_STANDARD_HEADING = "The standard";
 export const METHOD_STANDARD = [
   "We judge every document against a fair deal for you.",
