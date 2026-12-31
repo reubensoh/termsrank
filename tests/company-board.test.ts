@@ -228,6 +228,15 @@ describe("the company board on the home page", () => {
     expect(html.slice(html.indexOf('id="leaderboard"'), html.indexOf('id="industries"'))).not.toContain(">Privacy policies</a>");
   });
 
+  it("flags a company whose every document applies to a place, and no other", async () => {
+    state.list = [row("fb", "Facebook", "C", { board_parent: "Meta" }), row("fb-in", "Facebook", "N", { board_parent: "Meta", applies_to: "India" }), row("rv", "Revolut", "C", { applies_to: "Singapore" })];
+    state.all = state.list;
+    const t = board(await home());
+    const companyRow = (name: string) => t.slice(t.lastIndexOf("<tr", t.indexOf(`>${name}</button>`)), t.indexOf("</tr>", t.indexOf(`>${name}</button>`)));
+    expect(companyRow("Revolut")).toContain("Singapore");
+    expect(companyRow("Meta")).not.toContain("India");
+  });
+
   it("gives a regional version its own row", async () => {
     state.list = [row("fb", "Facebook", "C", { board_parent: "Meta" }), row("fb-in", "Facebook", "N", { board_parent: "Meta", applies_to: "India" }), row("rv", "Revolut", "C", { applies_to: "Singapore" })];
     state.all = state.list;

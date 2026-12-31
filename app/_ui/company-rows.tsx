@@ -3,6 +3,7 @@
 import { Fragment, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { PointsDetail, type BoardRow } from "./board-rows";
 import { RegionFlags } from "./region-flags";
+import type { Flag } from "@/lib/region-address";
 
 // One document under a company: the same columns as the company, and it opens to its eight points. No bar and no
 // median line: the board's median is of companies' averages, a different measure from one document's score.
@@ -16,6 +17,7 @@ export type CompanyBoardRow = {
   id: string;
   company: string;
   brands: string; // "Facebook, Instagram, WhatsApp", or empty
+  flags: Flag[]; // its places, only when every document it has applies to a place (the PO, 1 Jan 2027)
   rank: number;
   shared: boolean;
   joint: string; // "joint 2nd", for screen readers
@@ -106,6 +108,7 @@ export function CompanyRows({ rows }: { rows: CompanyBoardRow[] }) {
                 <button type="button" className="rowb" id={`rowb-${c.id}`} aria-expanded={shown} aria-controls={c.docs.map((d) => `doc-${d.id}`).join(" ")}>
                   {c.company}
                 </button>
+                <RegionFlags flags={c.flags} spoken />
                 {c.brands && <span>{c.brands}</span>}
               </td>
               <ScoreCell score={c.score} bar={c.bar} width={c.width} median={c.median} />

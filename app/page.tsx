@@ -642,6 +642,11 @@ function CompanyTable({
     id: c.id,
     company: c.company,
     brands: c.brands.join(", "),
+    // A company whose every document applies to a place shows those places' flags, as a document row does. One with a
+    // version for everyone shows none (the PO, 1 Jan 2027).
+    flags: c.sets.every((x) => flagsOf(x.region).length)
+      ? [...new Map(c.sets.flatMap((x) => flagsOf(x.region)).map((f) => [f.code, f])).values()]
+      : [],
     rank: c.rank,
     shared: c.shared,
     joint: jointPlace(ordinal(c.rank)),
