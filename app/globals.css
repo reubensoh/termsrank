@@ -379,6 +379,9 @@ main.wrap > .problem { margin-left: 0; }
 .admin-links a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .facts-form form { display: grid; grid-template-columns: 112px minmax(0, 1fr) 140px; gap: 16px; align-items: center; }
 .facts-form form > :last-child { justify-self: end; }
+/* A full-width line under a form row: the industry reason, a problem, a note (31 Dec 2026). */
+.facts-form form > button { justify-self: end; }
+.facts-form form > .span { grid-column: 2 / -1; justify-self: stretch; }
 .facts-form form + form { margin-top: 10px; }
 .facts-form label { color: var(--ink-2); }
 .admin-docs .facts-form input, .admin-docs .facts-form select { width: 100%; min-width: 0; border: 1px solid var(--rule); border-bottom-color: var(--ink-3); background: transparent; color: var(--ink); font: inherit; padding: 6px 8px; height: 36px; }

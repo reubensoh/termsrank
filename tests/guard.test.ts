@@ -276,7 +276,8 @@ describe("the admin industry tag", () => {
 
   it("refuses a name outside the list", async () => {
     state.viewer = { id: "admin", isAdmin: true };
-    await expect(setIndustry(form("Casinos"))).rejects.toMatchObject({ to: "/admin?problem=industry" });
+    // 31 Dec 2026: back to the document's own row, where the problem shows (pin moved).
+    await expect(setIndustry(form("Casinos"))).rejects.toMatchObject({ to: "/admin?problem=industry&pid=doc-1&in=industry#doc-doc-1" });
     expect(state.updates).toEqual([]);
   });
 
@@ -309,7 +310,8 @@ describe("the admin industry tag", () => {
   it.each(["Gambling", "Adult"])("will not move a document out of %s without a reason", async (from) => {
     state.viewer = { id: "admin", isAdmin: true };
     state.behind = { industry: from };
-    await expect(setIndustry(withReason("Finance", "   "))).rejects.toMatchObject({ to: "/admin?problem=reason" });
+    // 31 Dec 2026: back to the document's own row, where the problem shows (pin moved).
+    await expect(setIndustry(withReason("Finance", "   "))).rejects.toMatchObject({ to: "/admin?problem=reason&pid=doc-1&in=industry#doc-doc-1" });
     expect(state.updates).toEqual([]);
   });
 
@@ -347,5 +349,24 @@ describe("signed-out visitors can run the documents rule (22 Dec 2026)", () => {
     for (const t of tables.filter((t) => t !== "admins")) {
       expect(all).toMatch(new RegExp(`grant select on public\\.${t} to anon`));
     }
+  });
+});
+
+// The PO, 31 Dec 2026: the reason box sat squeezed where Save goes, and a missing reason showed at the top of the
+// page, so Save looked as if it did nothing. The reason now has a labelled row of its own, and a problem shows on the
+// document's own row.
+describe("the industry form in /admin", () => {
+  it("gives the reason a labelled row of its own, after Save", async () => {
+    const { readFileSync } = await import("node:fs");
+    const page = readFileSync("app/admin/page.tsx", "utf8");
+    const form = page.slice(page.indexOf("<form action={setIndustry}>"), page.indexOf("<form action={setFacts}>"));
+    expect(form.indexOf('label="Save"')).toBeGreaterThan(-1);
+    expect(form.indexOf('label="Save"')).toBeLessThan(form.indexOf('name="reason"'));
+    expect(form).toContain("<label htmlFor={`reason-${d.id}`}>{ADMIN_INDUSTRY.reason}</label>");
+    expect(form).toContain('id={`reason-${d.id}`}');
+    expect(form).toMatch(/industryProblem && \(\s*<span className="problem span" role="alert">/);
+    const css = readFileSync("app/globals.css", "utf8");
+    expect(css).toContain(".facts-form form > .span { grid-column: 2 / -1; justify-self: stretch; }");
+    expect(css).toContain(".facts-form form > button { justify-self: end; }");
   });
 });
