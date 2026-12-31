@@ -542,7 +542,7 @@ main.wrap > .problem { margin-left: 0; }
 .board tr.co-doc td { height: auto; padding-top: 14px; padding-bottom: 14px; background: var(--paper-2); }
 /* The open document is the tinted one. The hover tint only where there is a pointer, so a tapped row on a phone does
    not stay tinted as if open (the Reviewer, 1 Jan 2027). */
-.board tr.co-doc.open td { background: var(--track); }
+.board tbody tr.co-doc.open td { background: var(--track); }
 @media (hover: hover) { .board tbody tr.co-doc:hover td { background: var(--track); cursor: pointer; } }
 .board tr.co-doc td.who .rowb { font-size: 16px; font-weight: 600; }
 .board tr.co-doc .scorecell b { font-size: 22px; font-weight: 400; }

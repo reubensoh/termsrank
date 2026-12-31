@@ -245,8 +245,12 @@ describe("the company board on the home page", () => {
     const score = board(html).match(/<b class="num" aria-hidden="true">(\d+\.\d)<\/b>/)![1];
     expect(html).toContain(COMPANY_BOARD.summary(Number(score), 5));
     expect(html).toContain('class="board companies"');
-    // A company's number is read once, through its bar's words.
+    // A company's number is read once, from hidden words that stay when the bar is hidden on a phone.
     expect(board(html)).toContain('<b class="num" aria-hidden="true">');
+    expect(board(html)).toContain('<span class="vh">Protection score');
+    expect(board(html)).toContain('<div class="bar" aria-hidden="true">');
+    // The open document's tint beats the general hover rule, so a tapped row on a phone shows as open.
+    expect(readFileSync("app/globals.css", "utf8")).toContain(".board tbody tr.co-doc.open td { background: var(--track); }");
     // The companies' median marks company rows only: a document row has no median mark.
     const docRow = board(html).slice(board(html).indexOf('class="co-doc"'));
     expect(docRow.slice(0, docRow.indexOf("</tr>"))).not.toContain("<u ");

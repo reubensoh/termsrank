@@ -38,9 +38,10 @@ const Chev = () => (
 const ScoreCell = ({ score, bar, width, median }: { score: string; bar: string; width: number; median: number | null }) => (
   <td className="sc">
     <div className="scorecell">
-      {/* The bar's words say the score, so the number is not read twice. */}
+      {/* The score is read once, from hidden words, as on a document row: the bar is hidden on a phone. */}
       <b className="num" aria-hidden="true">{score}</b>
-      <div className="bar" role="img" aria-label={bar}>
+      <span className="vh">{bar}</span>
+      <div className="bar" aria-hidden="true">
         <i style={{ width: `${width}%` }} />
         {median != null && <u style={{ left: `${median}%` }} />}
       </div>
