@@ -7,7 +7,7 @@ import { IndustryPages } from "./_ui/industry-pages";
 import { DenyCards, type DenyCard } from "./_ui/deny-cards";
 import { SearchForm } from "./_ui/search-form";
 import { BoardRows, type BoardRow } from "./_ui/board-rows";
-import { CompanyRows, type CompanyBoardRow } from "./_ui/company-rows";
+import { CompanyRows, type CompanyBoardRow, type CompanyDocRow } from "./_ui/company-rows";
 import {
   AUDIENCES,
   byName,
@@ -16,12 +16,13 @@ import {
   kindWords,
   shownScore,
   loadLeague,
+  medianOf,
+  MIN_FOR_MEDIAN,
   medianFrom,
   ordinal,
   industryOf,
   PAGE,
   isMain,
-  leagueOf,
   placeAll,
   readView,
   visibleRows,
@@ -57,7 +58,6 @@ import {
   barLabel,
   SCORE_HEAD,
   COMPANY_BOARD,
-  rankedLine,
   COMING_SOON,
   freeLeft,
   GAMBLING_SCOPE,
@@ -102,7 +102,8 @@ const RECENT = 12; // cards in "Recently read"
 // Signed by the PO, 27 Dec 2026: what the home page says after a link, each entry its own line (AFTER_LINK.home).
 const PROBLEMS: Record<string, readonly string[]> = AFTER_LINK.home;
 
-type Row = Placed<Awaited<ReturnType<typeof loadLeague>>["docs"][number]> & { median: number | null };
+type Doc = Awaited<ReturnType<typeof loadLeague>>["docs"][number];
+type Row = Placed<Doc> & { median: number | null };
 
 export default async function Home({ searchParams }: PageProps<"/">) {
   const params = await searchParams;
@@ -168,7 +169,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const held = adult ? new Set<string>() : mixed ? heldKeys(mixed) : null;
   const companies = view.by === "companies" && !industry && held !== null;
   const companyRows = companies ? companyBoard(docs, view.audience, held!) : [];
-  const shownCompanies = visibleRows({ key, rows: companyRows, median: null }, view);
+  // The median of the companies' averages, from 5 companies, as a table's median is from 5 documents.
+  const companyMedian = companyRows.length >= MIN_FOR_MEDIAN ? medianOf(companyRows.map((c) => c.score.value)) : null;
+  const shownCompanies = visibleRows({ key, rows: companyRows, median: companyMedian }, view);
 
   // Search looks across every league. Each result keeps its own league's place and median.
   const matches = (d: { company: string; title: string | null; industry: string | null; applies_to?: string | null; url?: string | null }) =>
@@ -304,19 +307,6 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           {/* No prefetch: a page loaded ahead is kept for minutes, so a switch could show an older leaderboard and
               Recently read than the page it came from (the PO, 31 Dec 2026). Each switch asks for the page as it is. */}
           <div className="switches">
-            {/* Companies or documents (the PO, 31 Dec 2026). An industry is chosen on the documents board. */}
-            {held !== null && (
-              <p>
-                {(["companies", "documents"] as const).map((b, n) => (
-                  <Fragment key={b}>
-                    {n > 0 && <Slash />}
-                    <Link href={href({ by: b })} scroll={false} aria-current={(b === "companies") === companies ? "true" : undefined}>
-                      {b === "companies" ? COMPANY_BOARD.switchCompanies : COMPANY_BOARD.switchDocuments}
-                    </Link>
-                  </Fragment>
-                ))}
-              </p>
-            )}
             <p>
               {AUDIENCES.map((a, n) => (
                 <Fragment key={a}>
@@ -345,15 +335,14 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             <>
               <h2>
                 {COMPANY_BOARD.heading}
-                <span>{COMPANY_BOARD.count(companyRows.length)}</span>
+                <span>{companyMedian != null ? COMPANY_BOARD.summary(companyMedian, companyRows.length) : COMPANY_BOARD.count(companyRows.length)}</span>
               </h2>
-              <p className="small">{COMPANY_BOARD.lede}</p>
               {companyRows.length === 0 && <>{(readingsOn() ? LEAGUE_EMPTY : [NOT_READ_OFF]).map((l) => <p key={l}>{l}</p>)}</>}
               {companyRows.length > 0 && (
                 <CompanyTable
                   rows={shownCompanies.rows}
                   order={view.order}
-                  leagues={leagues}
+                  median={companyMedian}
                   sortHref={href({ order: view.order === "desc" ? "asc" : "desc", show: view.show })}
                   clearHref={href({ order: "clear", show: view.show })}
                 />
@@ -395,7 +384,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             </p>
           )}
           <p className="small">
-            {UNDER_TABLE} <Link href="/method">{HOW_WE_SCORE}</Link>
+            {UNDER_TABLE} <Link href={companies ? "/method#companies" : "/method"}>{HOW_WE_SCORE}</Link>
           </p>
         </section>
       )}
@@ -605,54 +594,63 @@ function Board({
   );
 }
 
-// The company board's table: the same frame as the documents board, with no median line, since companies have none.
+// The company board's table: the same frame and median line as the documents board. Each company opens to its
+// documents, each a row in the same columns, which opens to its eight points (the PO, 1 Jan 2027).
 function CompanyTable({
   rows,
   order,
-  leagues,
+  median,
   sortHref,
   clearHref,
 }: {
-  rows: Placed<CompanyRow>[];
+  rows: Placed<CompanyRow<Doc>>[];
   order: Order;
-  leagues: Awaited<ReturnType<typeof loadLeague>>["leagues"];
+  median: number | null;
   sortHref: string;
   clearHref: string;
 }) {
+  const style = median != null ? ({ "--med": median / 100 } as CSSProperties) : undefined;
   const arrow = order === "asc" ? "▲" : "▼";
-  // Each document's own place in its own table, as on its page.
-  const placeOf = (d: CompanyRow["sets"][number]["docs"][number]) => {
-    const key = leagueOf(d);
-    const rows = leagues[key].rows;
-    const at = rows.find((r) => r.id === d.id);
-    return at ? rankedLine(ordinal(at.rank), rows.length, key) : null;
+  const docRow = (c: Placed<CompanyRow<Doc>>, x: CompanyRow<Doc>["sets"][number], d: Doc): CompanyDocRow => {
+    const points = (d.points ?? []) as { n: number; label: Label }[];
+    // The product's name when it is not the company's own, so the company's name never shows twice.
+    const own = x.product.trim().toLowerCase() === c.company.trim().toLowerCase();
+    // A flag says the place, so the name is the kind alone, as on the documents board.
+    const named = flagsOf(x.region).length ? docName(d) : withRegion(docName(d), x.region);
+    return {
+      id: d.id,
+      slug: d.slug ?? "",
+      name: own ? named : x.product,
+      line: own ? "" : named,
+      score: d.score.value.toFixed(1),
+      bar: barLabel(d.score.value),
+      width: d.score.value,
+      clarity: d.clarity != null ? d.clarity.toFixed(1) : "",
+      scored: scoredOn(d.score.applying),
+      region: x.region ? appliesLine(x.region) : null,
+      flags: flagsOf(x.region),
+      points: POINTS.map(({ n }) => {
+        const label = points.find((p) => p.n === n)?.label ?? "X";
+        return { n, label, muted: !applies(d.doc_type, n, label) };
+      }),
+    };
   };
-  const view = (c: Placed<CompanyRow>): CompanyBoardRow => ({
+  const view = (c: Placed<CompanyRow<Doc>>): CompanyBoardRow => ({
     id: c.id,
     company: c.company,
     brands: c.brands.join(", "),
-    lines: [
-      COMPANY_BOARD.rowLine(c.sets.length, c.low.toFixed(1), c.high.toFixed(1)),
-      // A regional version's own line, beside the others. A company with one set says it in the open row instead.
-      ...(c.sets.length > 1 ? c.sets.filter((x) => x.region).map((x) => COMPANY_BOARD.regional(x.region!, x.score.toFixed(1))) : []),
-      ...(c.notCounted ? [COMPANY_BOARD.notCounted(c.notCounted)] : []),
-    ],
     rank: c.rank,
     shared: c.shared,
     joint: jointPlace(ordinal(c.rank)),
     score: c.score.value.toFixed(1),
     bar: barLabel(c.score.value),
     width: c.score.value,
+    median,
     clarity: c.clarity != null ? c.clarity.toFixed(1) : "",
-    sets: c.sets.map((x) => ({
-      key: x.key,
-      name: x.region ? `${x.product}, ${x.region}` : x.product,
-      only: x.only ? COMPANY_BOARD.only[x.only] : null,
-      docs: x.docs.map((d) => ({ id: d.id, slug: d.slug ?? "", name: docName(d), score: d.score.value.toFixed(1), place: placeOf(d) })),
-    })),
+    docs: c.sets.flatMap((x) => x.docs.map((d) => docRow(c, x, d))),
   });
   return (
-    <table className="board nomed companies">
+    <table className={median != null ? "board companies" : "board nomed companies"} style={style}>
       <caption className="sr">{order === "asc" ? TABLE_CAPTION_LOW : order === "clear" ? TABLE_CAPTION_CLEAR : COMPANY_BOARD.caption}</caption>
       <thead>
         <tr>
@@ -671,7 +669,7 @@ function CompanyTable({
           <th className="chev" aria-hidden="true" />
         </tr>
       </thead>
-      <CompanyRows rows={rows.map(view)} heading={COMPANY_BOARD.open} />
+      <CompanyRows rows={rows.map(view)} />
     </table>
   );
 }

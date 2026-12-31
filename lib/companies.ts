@@ -12,19 +12,19 @@ import type { DocType } from "./questions";
 
 export type BoardDoc = Scored & { slug?: string; applies_to?: string | null; board_parent?: string | null };
 
-export type CompanySet = {
+export type CompanySet<D extends BoardDoc = BoardDoc> = {
   key: string;
   product: string;
   region: string | null;
-  docs: BoardDoc[];
+  docs: D[];
   score: number;
   // "terms" or "privacy" when the set has only that kind read; null when it has both.
   only: DocType | null;
 };
 
-export type CompanyRow = Scored & {
+export type CompanyRow<D extends BoardDoc = BoardDoc> = Scored & {
   key: string;
-  sets: CompanySet[];
+  sets: CompanySet<D>[];
   brands: string[];
   low: number;
   high: number;
@@ -35,8 +35,9 @@ const tidy = (s: string | null | undefined) => (s ?? "").replace(/\s+/g, " ").tr
 export const keyOf = (s: string) => tidy(s).toLowerCase();
 export const companyOf = (d: { company: string; board_parent?: string | null }) => tidy(d.board_parent) || tidy(d.company);
 
-export function companyBoard(docs: BoardDoc[], audience: Audience, held: ReadonlySet<string> = new Set()): Placed<CompanyRow>[] {
-  const groups = new Map<string, { name: string; ranked: BoardDoc[]; notCounted: number }>();
+// Generic over the document, so the open row keeps each document's own fields (its points, for the home page).
+export function companyBoard<D extends BoardDoc>(docs: D[], audience: Audience, held: ReadonlySet<string> = new Set()): Placed<CompanyRow<D>>[] {
+  const groups = new Map<string, { name: string; ranked: D[]; notCounted: number }>();
   for (const d of docs) {
     if (!isMain(d) || audienceOf(d) !== audience) continue;
     const key = keyOf(companyOf(d));
@@ -46,14 +47,14 @@ export function companyBoard(docs: BoardDoc[], audience: Audience, held: Readonl
     else g.notCounted++;
     groups.set(key, g);
   }
-  const rows: CompanyRow[] = [];
+  const rows: CompanyRow<D>[] = [];
   for (const [key, g] of groups) {
     if (!g.ranked.length) continue;
-    const sets = new Map<string, CompanySet>();
+    const sets = new Map<string, CompanySet<D>>();
     for (const d of g.ranked) {
       const region = tidy(d.applies_to) || null;
       const k = `${keyOf(d.company)}|${keyOf(region ?? "")}`;
-      const s = sets.get(k) ?? { key: k, product: tidy(d.company), region, docs: [], score: 0, only: null };
+      const s: CompanySet<D> = sets.get(k) ?? { key: k, product: tidy(d.company), region, docs: [], score: 0, only: null };
       s.docs.push(d);
       sets.set(k, s);
     }

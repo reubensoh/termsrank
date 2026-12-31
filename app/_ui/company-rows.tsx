@@ -1,115 +1,133 @@
 "use client";
 
 import { Fragment, useState, type KeyboardEvent, type MouseEvent } from "react";
-import Link from "next/link";
+import { PointsDetail, type BoardRow } from "./board-rows";
+import { RegionFlags } from "./region-flags";
+
+// One document under a company: the same columns as the company, and it opens to its eight points.
+export type CompanyDocRow = Pick<BoardRow, "id" | "slug" | "score" | "bar" | "width" | "clarity" | "scored" | "region" | "flags" | "points"> & {
+  name: string; // the product, or the document's own name when the product is the company itself
+  line: string; // the document's name, and its region, under a product's name; empty otherwise
+};
 
 // One company on the board, worked out on the server: the client only opens and closes it. Names and numbers only.
 export type CompanyBoardRow = {
   id: string;
   company: string;
   brands: string; // "Facebook, Instagram, WhatsApp", or empty
-  lines: string[]; // "Average of 3 sets, 20.7 to 48.1.", any regional versions, any not counted
   rank: number;
   shared: boolean;
   joint: string; // "joint 2nd", for screen readers
   score: string;
   bar: string;
   width: number;
+  median: number | null;
   clarity: string;
-  sets: {
-    key: string;
-    name: string; // the product, with its region when it has one
-    only: string | null; // "Terms only", "Privacy policy only", or none
-    docs: { id: string; slug: string; name: string; score: string; place: string | null }[];
-  }[];
+  docs: CompanyDocRow[];
 };
 
-// A click or tap anywhere on a row opens the documents it averages, as the document board does. One row is open at a
-// time. Escape closes it and puts focus back on the name. Each document is a link to its own page.
-export function CompanyRows({ rows, heading }: { rows: CompanyBoardRow[]; heading: string }) {
+const Chev = () => (
+  <svg width="12" height="8" viewBox="0 0 12 8">
+    <path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+  </svg>
+);
+
+const ScoreCell = ({ score, bar, width, median }: { score: string; bar: string; width: number; median: number | null }) => (
+  <td className="sc">
+    <div className="scorecell">
+      <b className="num">{score}</b>
+      <div className="bar" role="img" aria-label={bar}>
+        <i style={{ width: `${width}%` }} />
+        {median != null && <u style={{ left: `${median}%` }} />}
+      </div>
+    </div>
+  </td>
+);
+
+// A click or tap on a company opens its documents, each a row in the same columns (the PO, 1 Jan 2027). A click on a
+// document opens its eight points, as on the documents board. One company and one document are open at a time.
+// Escape closes the innermost open row and puts focus back on its name.
+export function CompanyRows({ rows }: { rows: CompanyBoardRow[] }) {
   const [open, setOpen] = useState<string | null>(null);
-  const toggle = (id: string) => setOpen((now) => (now === id ? null : id));
-  const onRow = (e: MouseEvent, id: string) => {
+  const [doc, setDoc] = useState<string | null>(null);
+  const onCompany = (e: MouseEvent, id: string) => {
     if ((e.target as HTMLElement).closest("a")) return;
-    toggle(id);
+    setOpen((now) => (now === id ? null : id));
+    setDoc(null);
   };
-  const onKey = (e: KeyboardEvent, id: string) => {
+  const onDoc = (e: MouseEvent, id: string) => {
+    if ((e.target as HTMLElement).closest("a")) return;
+    setDoc((now) => (now === id ? null : id));
+  };
+  const onKey = (e: KeyboardEvent) => {
     if (e.key !== "Escape") return;
-    setOpen(null);
-    document.getElementById(`rowb-${id}`)?.focus();
+    if (doc) {
+      document.getElementById(`rowb-${doc}`)?.focus();
+      setDoc(null);
+    } else if (open) {
+      document.getElementById(`rowb-${open}`)?.focus();
+      setOpen(null);
+    }
   };
   return (
-    <tbody>
-      {rows.map((d) => {
-        const shown = open === d.id;
+    <tbody onKeyDown={onKey}>
+      {rows.map((c) => {
+        const shown = open === c.id;
         return (
-          <Fragment key={d.id}>
-            <tr className={shown ? "open" : undefined} onClick={(e) => onRow(e, d.id)} onKeyDown={(e) => onKey(e, d.id)}>
+          <Fragment key={c.id}>
+            <tr className={shown ? "open" : undefined} onClick={(e) => onCompany(e, c.id)}>
               <td className="rank num">
-                {d.shared ? (
+                {c.shared ? (
                   <>
                     <span aria-hidden="true">
                       <span className="eq">=</span>
-                      {d.rank}
+                      {c.rank}
                     </span>
-                    <span className="sr">{d.joint}</span>
+                    <span className="sr">{c.joint}</span>
                   </>
                 ) : (
-                  d.rank
+                  c.rank
                 )}
               </td>
               <td className="who">
-                <button type="button" className="rowb" id={`rowb-${d.id}`} aria-expanded={shown} aria-controls={`det-${d.id}`}>
-                  {d.company}
+                <button type="button" className="rowb" id={`rowb-${c.id}`} aria-expanded={shown} aria-controls={c.docs.map((d) => `doc-${d.id}`).join(" ")}>
+                  {c.company}
                 </button>
-                {d.brands && <span>{d.brands}</span>}
-                {d.lines.map((l) => (
-                  <span key={l} className="co-line">
-                    {l}
-                  </span>
-                ))}
+                {c.brands && <span>{c.brands}</span>}
               </td>
-              <td className="sc">
-                <div className="scorecell">
-                  <b className="num">{d.score}</b>
-                  <div className="bar" role="img" aria-label={d.bar}>
-                    <i style={{ width: `${d.width}%` }} />
-                  </div>
-                </div>
-              </td>
-              <td className="cl num">{d.clarity}</td>
+              <ScoreCell score={c.score} bar={c.bar} width={c.width} median={c.median} />
+              <td className="cl num">{c.clarity}</td>
               <td className="chev" aria-hidden="true">
-                <svg width="12" height="8" viewBox="0 0 12 8">
-                  <path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-                </svg>
+                <Chev />
               </td>
             </tr>
-            <tr className="det" id={`det-${d.id}`} hidden={!shown} onKeyDown={(e) => onKey(e, d.id)}>
-              <td colSpan={5}>
-                <div className="co-sets">
-                  <p className="co-head">
-                    <b>{heading}</b>
-                  </p>
-                  {d.sets.map((s) => (
-                    <div key={s.key} className="co-set">
-                      <p className="co-name">
-                        {s.name}
-                        {s.only && <small>{s.only}</small>}
-                      </p>
-                      <ul>
-                        {s.docs.map((doc) => (
-                          <li key={doc.id}>
-                            <Link href={`/d/${doc.slug}`}>{doc.name}</Link>
-                            {doc.place && <small>{doc.place}</small>}
-                            <b className="num">{doc.score}</b>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
-                </div>
-              </td>
-            </tr>
+            {c.docs.map((d) => {
+              const docShown = shown && doc === d.id;
+              return (
+                <Fragment key={d.id}>
+                  <tr className={`co-doc${docShown ? " open" : ""}`} id={`doc-${d.id}`} hidden={!shown} onClick={(e) => onDoc(e, d.id)}>
+                    <td className="rank" />
+                    <td className="who">
+                      <button type="button" className="rowb" id={`rowb-${d.id}`} aria-expanded={docShown} aria-controls={`det-${d.id}`}>
+                        {d.name}
+                      </button>
+                      <RegionFlags flags={d.flags} spoken />
+                      {d.line && <span>{d.line}</span>}
+                    </td>
+                    <ScoreCell score={d.score} bar={d.bar} width={d.width} median={c.median} />
+                    <td className="cl num">{d.clarity}</td>
+                    <td className="chev" aria-hidden="true">
+                      <Chev />
+                    </td>
+                  </tr>
+                  <tr className="det" id={`det-${d.id}`} hidden={!docShown}>
+                    <td colSpan={5}>
+                      <PointsDetail d={d} />
+                    </td>
+                  </tr>
+                </Fragment>
+              );
+            })}
           </Fragment>
         );
       })}

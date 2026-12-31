@@ -90,41 +90,49 @@ export function BoardRows({ rows }: { rows: BoardRow[] }) {
             </tr>
             <tr className="det" id={`det-${d.id}`} hidden={!shown} onKeyDown={(e) => onKey(e, d.id)}>
               <td colSpan={5}>
-                <div className="det-in">
-                  <div className="det-meta">
-                    <p>
-                      <b>{d.scored}</b>
-                    </p>
-                    {d.region && <p>{d.region}</p>}
-                    <p>
-                      <Link href={`/d/${d.slug}`}>{OPEN_ROW.full}</Link>
-                    </p>
-                  </div>
-                  <div className="det-points">
-                    <div className="strip">
-                      {d.points.map((p) => (
-                        <div key={p.n}>
-                          <LineMark label={p.label} muted={p.muted} />
-                          {p.n} {POINTS[p.n - 1].short}
-                          {/* The mark is a picture, so a screen reader hears its words too. */}
-                          <span className="vh">: {labelWords(p.label, p.n)}</span>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="key">
-                      {KEY.map((l) => (
-                        <span key={l}>
-                          <LineMark label={l} /> {labelWords(l, 0)}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </div>
+                <PointsDetail d={d} />
               </td>
             </tr>
           </Fragment>
         );
       })}
     </tbody>
+  );
+}
+
+// The open row of one document: how many points it is scored on, any region, the link to the full reading, and its
+// eight marks with the key. The company board opens each document to the same (the PO, 1 Jan 2027).
+export function PointsDetail({ d }: { d: Pick<BoardRow, "scored" | "region" | "slug" | "points"> }) {
+  return (
+    <div className="det-in">
+      <div className="det-meta">
+        <p>
+          <b>{d.scored}</b>
+        </p>
+        {d.region && <p>{d.region}</p>}
+        <p>
+          <Link href={`/d/${d.slug}`}>{OPEN_ROW.full}</Link>
+        </p>
+      </div>
+      <div className="det-points">
+        <div className="strip">
+          {d.points.map((p) => (
+            <div key={p.n}>
+              <LineMark label={p.label} muted={p.muted} />
+              {p.n} {POINTS[p.n - 1].short}
+              {/* The mark is a picture, so a screen reader hears its words too. */}
+              <span className="vh">: {labelWords(p.label, p.n)}</span>
+            </div>
+          ))}
+        </div>
+        <div className="key">
+          {KEY.map((l) => (
+            <span key={l}>
+              <LineMark label={l} /> {labelWords(l, 0)}
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }

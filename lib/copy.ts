@@ -422,19 +422,12 @@ export const BY_PARENT_NOTE = "Average score of their terms of service.";
 // Signed by the PO, 1 Jan 2027: the company board (the CMO's words, 31 Dec 2026, reworded for sets). The board names
 // a company and its numbers only, never a word about the company.
 export const COMPANY_BOARD = {
-  switchCompanies: "Companies",
-  switchDocuments: "Documents",
   heading: "Companies",
-  lede: "Companies ranked by average Protection score of documents we read. Each product and region counts once. Each document keeps its own score and place.",
   head: "Company",
   caption: "Companies, highest average Protection score first",
-  open: "Documents we read",
-  only: { terms: "Terms only", privacy: "Privacy policy only" },
   count: (n: number) => (n === 1 ? "1 company" : `${n} companies`),
-  // One set: its own figure, no range.
-  rowLine: (sets: number, low: string, high: string) => (sets === 1 ? "1 set." : `Average of ${sets} sets, ${low} to ${high}.`),
-  regional: (region: string, score: string) => `${region} version: ${score}.`,
-  notCounted: (n: number) => `${n} not ranked, not counted.`,
+  // PENDING the PO's signature (1 Jan 2027): the board's median, from 5 companies, as a table's is from 5 documents.
+  summary: (median: number, n: number) => `Median ${median.toFixed(1)} across ${n} companies.`,
 } as const;
 // Signed by the PO, 1 Jan 2027: a document page, its company's place, on its own line under the document's own.
 export const companyPlace = (company: string, ordinalPlace: string, count: number) => `${company}: ${ordinalPlace} of ${count} companies.`;
