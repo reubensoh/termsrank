@@ -433,7 +433,7 @@ describe("a re-read of a finished document", () => {
   });
 
   it("never reads a site we leave out, even from text we hold", async () => {
-    await expect(runReading("doc-1", "https://telegram.org/tos", "pasted text", { again: true })).rejects.toThrow("cannot read that address");
+    await expect(runReading("doc-1", "https://left-out.test/tos", "pasted text", { again: true })).rejects.toThrow("cannot read that address");
     expect(saves()).toEqual([]);
   });
 

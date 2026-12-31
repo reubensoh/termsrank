@@ -117,7 +117,7 @@ describe("a tester pasting the text of their own failed link", () => {
 
   it.each([
     ["someone else added the link", { created_by: "other" }, "/"],
-    ["the document is left out for now", { url: "https://telegram.org/tos" }, "/d/shop?problem=closed"],
+    ["the document is left out for now", { url: "https://left-out.test/tos" }, "/d/shop?problem=closed"],
     // The PO, 23 Dec 2026: a site that reserves its text from machine reading is never pasted.
     ["its site reserves its text, as the reading found", { created_by: "other", site_refused: true, error: "This site reserves its text from machine reading." }, "/d/shop?problem=closed"],
     ["its site reserves its text, as the last check found", { site_refused: true, refusal_reason: "tdm" }, "/d/shop?problem=closed"],
@@ -203,9 +203,9 @@ describe("the admin controls", () => {
     expect(state.runs[0]).toEqual(["doc-1", "https://shop.test/terms", words(250), { again: true }]);
   });
 
-  it("never read Telegram again, from its page or from pasted text", async () => {
+  it("never read a site we leave out again, from its page or from pasted text", async () => {
     state.viewer = { id: "admin", isAdmin: true };
-    state.doc = { ...failed, status: "done", url: "https://telegram.org/tos" };
+    state.doc = { ...failed, status: "done", url: "https://left-out.test/tos" };
     expect(await landing(readAgain(form({})))).toBe("/admin?problem=left-out");
     expect(state.jobs).toEqual([]);
   });

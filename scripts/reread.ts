@@ -1,6 +1,6 @@
 // Reads every finished document once more, from the text we already hold. No page is fetched.
-// The ruling (brief 5): one re-read, stored text only, Telegram left out. A person then checks every point 7 the
-// recourse rule set, and Telegram's point 7, by eye, the same day.
+// The ruling (brief 5): one re-read, stored text only, any site we leave out skipped (Telegram until 1 Jan 2027).
+// A person then checks every point 7 the recourse rule set by eye, the same day.
 //
 // Usage, from the project folder (readings stay off on the site; this run alone may read):
 //   READINGS_ENABLED=true npx tsx --tsconfig scripts/tsconfig.json --env-file=.env.local scripts/reread.ts

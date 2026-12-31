@@ -61,13 +61,13 @@ beforeEach(() => {
 });
 
 describe("which documents are read again after the questions change", () => {
-  it("finished ones under an older prompt only; never Telegram, never a tester's text waiting for an admin", () => {
+  it("finished ones under an older prompt only; never a site we leave out, never a tester's text waiting for an admin", () => {
     const docs = [
       row("a"),
       row("b", { prompt_version: "event-5" }),
       row("c", { status: "failed" }),
       row("d", { awaiting_check: true }),
-      { ...row("e"), url: "https://telegram.org/tos" },
+      { ...row("e"), url: "https://left-out.test/tos" },
       row("f", { prompt_version: null }),
       row("g", { reading_started_at: new Date().toISOString() }),
       row("h", { reading_started_at: "2026-01-01T00:00:00Z" }),
