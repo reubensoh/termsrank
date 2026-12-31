@@ -130,7 +130,7 @@ describe("which documents get a region", () => {
       row("person", { region_by: "person", parent_by: "person", kind_by: "person" }),
       row("person-region", { region_by: "person" }),
       row("failed", { status: "failed" }),
-      row("tg", { url: "https://telegram.org/tos" }),
+      row("tg", { url: "https://left-out.test/tos" }),
       row("busy", { reading_started_at: new Date().toISOString() }),
       // Found before kinds were asked for (21 Dec 2026): only its kind is left to find.
       row("no-kind-yet", { region_checked_at: done, parent_checked_at: done }),

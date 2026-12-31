@@ -266,8 +266,8 @@ describe("with readings on", () => {
 
   it("a link we leave out adds nothing, from the search box or the admin list", async () => {
     state.viewer = { id: "a", email: "a@b.c", isAdmin: true };
-    expect(await landing(search(form({ q: "https://telegram.org/tos?x=1" })))).toBe("/?problem=address");
-    expect(await landing(readMany(form({ links: "https://telegram.org/tos" })))).toBe("/admin?queued=0");
+    expect(await landing(search(form({ q: "https://left-out.test/tos?x=1" })))).toBe("/?problem=address");
+    expect(await landing(readMany(form({ links: "https://left-out.test/tos" })))).toBe("/admin?queued=0");
     expect([state.calls, state.writes]).toEqual([[], []]);
   });
 

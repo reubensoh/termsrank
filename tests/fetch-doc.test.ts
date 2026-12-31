@@ -165,11 +165,11 @@ describe("an address", () => {
   });
 
   it("we leave out is never asked, even through a redirect", async () => {
-    await refused(fetchDocument("https://telegram.org/tos"), /cannot read that address/);
+    await refused(fetchDocument("https://left-out.test/tos"), /cannot read that address/);
     expect(asked).toEqual([]);
-    routes["https://shop.example/terms"] = move("https://telegram.org/tos");
+    routes["https://shop.example/terms"] = move("https://left-out.test/tos");
     await refused(fetchDocument("https://shop.example/terms"), /cannot read that address/);
-    expect(asked.filter((a) => a.includes("telegram"))).toEqual([]);
+    expect(asked.filter((a) => a.includes("left-out"))).toEqual([]);
   });
 });
 
