@@ -284,8 +284,55 @@ describe("the admin industry tag", () => {
     state.viewer = { id: "admin", isAdmin: true };
     await expect(setIndustry(form("Government"))).rejects.toMatchObject({ to: "/admin" });
     await expect(setIndustry(form("Gambling"))).rejects.toMatchObject({ to: "/admin" });
-    // 28 Dec 2026: a person's choice is recorded, so no reading moves it.
-    expect(state.updates).toEqual([{ industry: "Government", industry_by: "person" }, { industry: "Gambling", industry_by: "person" }]);
+    // 28 Dec 2026: a person's choice is recorded, so no reading moves it. 31 Dec 2026: with who and when (pin moved).
+    expect(state.updates).toEqual([
+      expect.objectContaining({ industry: "Government", industry_by: "person" }),
+      expect.objectContaining({ industry: "Gambling", industry_by: "person" }),
+    ]);
+  });
+
+  // The PO, 31 Dec 2026: every move records who and when, and moving out of Gambling or Adult needs a reason.
+  const withReason = (industry: string, reason: string) => {
+    const f = form(industry);
+    f.set("reason", reason);
+    return f;
+  };
+
+  it("records who and when on every move, and clears a waiting suggestion", async () => {
+    state.viewer = { id: "admin", isAdmin: true };
+    state.behind = { industry: "Finance" };
+    await expect(setIndustry(form("Shopping"))).rejects.toMatchObject({ to: "/admin" });
+    expect(state.updates[0]).toMatchObject({ industry: "Shopping", industry_by: "person", industry_set_by: "admin", industry_reason: null, industry_suggested: null });
+    expect(new Date(state.updates[0].industry_set_at as string).getTime()).not.toBeNaN();
+  });
+
+  it.each(["Gambling", "Adult"])("will not move a document out of %s without a reason", async (from) => {
+    state.viewer = { id: "admin", isAdmin: true };
+    state.behind = { industry: from };
+    await expect(setIndustry(withReason("Finance", "   "))).rejects.toMatchObject({ to: "/admin?problem=reason" });
+    expect(state.updates).toEqual([]);
+  });
+
+  it("moves it out with a reason, and keeps the reason", async () => {
+    state.viewer = { id: "admin", isAdmin: true };
+    state.behind = { industry: "Gambling" };
+    await expect(setIndustry(withReason("Other", "  General terms;  names fantasy products, sets no rules. "))).rejects.toMatchObject({ to: "/admin" });
+    expect(state.updates[0]).toMatchObject({ industry: "Other", industry_set_by: "admin", industry_reason: "General terms; names fantasy products, sets no rules." });
+  });
+
+  it("needs no reason to move between Gambling and Adult, or into Held", async () => {
+    state.viewer = { id: "admin", isAdmin: true };
+    state.behind = { industry: "Gambling" };
+    await expect(setIndustry(form("Adult"))).rejects.toMatchObject({ to: "/admin" });
+    await expect(setIndustry(form("Held"))).rejects.toMatchObject({ to: "/admin" });
+    expect(state.updates.map((u) => u.industry)).toEqual(["Adult", "Held"]);
+  });
+
+  it("keeps a reason to one line of 140 characters", async () => {
+    state.viewer = { id: "admin", isAdmin: true };
+    state.behind = { industry: "Adult" };
+    await expect(setIndustry(withReason("Other", "x".repeat(300)))).rejects.toMatchObject({ to: "/admin" });
+    expect((state.updates[0].industry_reason as string).length).toBe(140);
   });
 });
 

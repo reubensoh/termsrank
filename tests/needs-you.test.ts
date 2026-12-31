@@ -24,6 +24,9 @@ describe("the count beside Admin (the PO, 29 Dec 2026)", () => {
     expect(needs(doc({ region_flag: "check" })).region).toBe(true);
     expect(needs(doc({ parent_flag: "check" })).parent).toBe(true);
     expect(needs(doc({ points: [{ n: 7, raised_by_rule: true }] })).recourse).toBe(true);
+    // 31 Dec 2026: a reading would move it out of Gambling or Adult, and only a person may.
+    expect(needs(doc({ industry: "Gambling", industry_suggested: "Other" })).industry).toBe(true);
+    expect(needs(doc({ industry: "Gambling" })).industry).toBe(false);
   });
 
   it("reads the documents with the server key, and shows no count if that fails", async () => {

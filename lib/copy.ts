@@ -293,7 +293,15 @@ export const ADMIN_LIST = {
   noIndustry: "No industry",
   notSorted: "Not sorted",
   heads: { doc: "Document", industry: "Industry", state: "State", read: "Read on" },
-  why: { publish: "Waiting to publish", failed: "Reading failed", region: "Region to check", parent: "Parent to check", recourse: "Recourse rule label" },
+  why: {
+    publish: "Waiting to publish",
+    failed: "Reading failed",
+    region: "Region to check",
+    parent: "Parent to check",
+    recourse: "Recourse rule label",
+    // PENDING the PO's signature: admins only (31 Dec 2026).
+    industry: "Industry to check",
+  },
 } as const;
 // Signed by the PO, 21 Dec 2026: admins only, a region or parent the AI suggested, to accept or reject.
 export const ADMIN_SUGGESTED = {
@@ -380,6 +388,14 @@ export const ADMIN_CHECK = {
   by: (name: string) => `Checked by ${name}.`,
   remove: "Remove the check",
   tick: "Tick the line first. Then mark it as checked.",
+} as const;
+// PENDING the PO's signature: admins only, a document's industry (31 Dec 2026). Moving a document out of Gambling or
+// Adult needs a reason, and a reading only suggests such a move.
+export const ADMIN_INDUSTRY = {
+  reason: "Reason",
+  reasonHint: "Needed to move it out of Gambling or Adult",
+  suggested: (industry: string) => `The latest reading says ${industry}. To move it, choose that and give a reason.`,
+  moved: (on: string, reason: string) => `Moved on ${on}: ${reason}`,
 } as const;
 // Signed by the PO, 21 Dec 2026: admins only, when an older version of a document applies.
 export const ADMIN_VERSIONS = { until: (date: string) => `Until ${date}`, replaced: "Replaced" } as const;
@@ -775,6 +791,8 @@ export const ADMIN_PROBLEMS: Record<string, string> = {
   attest: ADMIN_CHECK.tick,
   short: "Paste at least 200 words.",
   how: PASTE_HOW.missing,
+  // PENDING the PO's signature: admins only (31 Dec 2026).
+  reason: "Give a reason to move it out of Gambling or Adult.",
 };
 
 // PENDING the PO's signature: admins only, the numbers page (23 Dec 2026).

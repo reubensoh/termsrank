@@ -48,6 +48,16 @@ const signedInOnly = new Set<string>(SIGNED_IN_INDUSTRIES.map(norm));
 export const isHidden = (industry: string | null | undefined) => hidden.has(norm(industry));
 export const isSignedInOnly = (industry: string | null | undefined) => signedInOnly.has(norm(industry));
 
+// Moving a document out of Gambling or Adult shows it to more people, so only a person does it, with a reason
+// (the PO, 31 Dec 2026). Into Held is not out: Held shows to nobody.
+export const leavesSignedIn = (before: string | null | undefined, after: string | null | undefined) =>
+  isSignedInOnly(before) && !isSignedInOnly(after) && !isHidden(after);
+
+// What a reading may store. A reading that would move a document out of Gambling or Adult keeps the industry it has,
+// and its answer waits as a suggestion for a person to accept in /admin. Moving in stays immediate.
+export const readerIndustry = (before: string | null | undefined, answer: string) =>
+  leavesSignedIn(before, answer) ? { industry: before as string, suggested: answer } : { industry: answer, suggested: null };
+
 // Whether this viewer sees Gambling and Adult: an admin, or someone who ticked 18 or over.
 export const seesAdult = (viewer: { isAdmin: boolean; over18: boolean } | null | undefined) => !!viewer && (viewer.isAdmin || viewer.over18);
 
