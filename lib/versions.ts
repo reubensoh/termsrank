@@ -16,5 +16,8 @@
 // event-10 (24 Dec): three sentences added to question 6, none removed. When an assignment clause sets the cap, one of
 // the two quotes is that clause; using the person's content in the company's own advertising is R unless they opt
 // in; a name, trademark or logo is not the person's content (the PO and the team).
-export const PROMPT_VERSION = "event-10";
+// event-11 (31 Dec): the same rules in fewer words, tried first. Betting on sport counts as betting; the reader keeps
+// question 3's line on aggregate data used for other purposes, and question 6's line on which clause the finding names
+// (the PO).
+export const PROMPT_VERSION = "event-11";
 export const MODEL = process.env.ANTHROPIC_MODEL || "claude-opus-5-5";
