@@ -242,11 +242,12 @@ describe("the words for the company board", () => {
     expect(COMPANY_BOARD.only).toEqual({ terms: "Terms only", privacy: "Privacy policy only" });
   });
 
-  it("are pending the PO's signature, the method page's included", () => {
+  // Pin moved 1 Jan 2027: the PO signed them.
+  it("are signed by the PO, the method page's included", () => {
     const copy = readFileSync("lib/copy.ts", "utf8");
     for (const name of ["export const COMPANY_BOARD", "export const companyPlace", "export const ADMIN_BOARD_CHECK", "export const METHOD_COMPANIES"]) {
       const before = copy.slice(0, copy.indexOf(name)).split("\n").slice(-3).join("\n");
-      expect(before, name).toContain("PENDING the PO's signature");
+      expect(before, name).toContain("Signed by the PO, 1 Jan 2027");
     }
   });
 

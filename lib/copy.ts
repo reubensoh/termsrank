@@ -419,7 +419,7 @@ export const TOO_MANY_LINKS = "Too many links today. Try again tomorrow.";
 export const BY_PARENT = "By company";
 // Signed by the PO, 28 Dec 2026 (the site walkthrough, the CMO's pass): was "Average score of each one's terms of service".
 export const BY_PARENT_NOTE = "Average score of their terms of service.";
-// PENDING the PO's signature: the company board (the CMO's words, 31 Dec 2026, reworded for sets). The board names
+// Signed by the PO, 1 Jan 2027: the company board (the CMO's words, 31 Dec 2026, reworded for sets). The board names
 // a company and its numbers only, never a word about the company.
 export const COMPANY_BOARD = {
   switchCompanies: "Companies",
@@ -436,9 +436,9 @@ export const COMPANY_BOARD = {
   regional: (region: string, score: string) => `${region} version: ${score}.`,
   notCounted: (n: number) => `${n} not ranked, not counted.`,
 } as const;
-// PENDING the PO's signature: a document page, its company's place, on its own line under the document's own.
+// Signed by the PO, 1 Jan 2027: a document page, its company's place, on its own line under the document's own.
 export const companyPlace = (company: string, ordinalPlace: string, count: number) => `${company}: ${ordinalPlace} of ${count} companies.`;
-// PENDING the PO's signature: /admin, a company with Gambling or Adult documents and ordinary ones.
+// Signed by the PO, 1 Jan 2027: /admin, a company with Gambling or Adult documents and ordinary ones.
 export const ADMIN_BOARD_CHECK = {
   heading: "Companies to look at",
   why: "This company has Gambling or Adult documents and ordinary ones. Check the ordinary ones are not gambling or adult before its row shows to the public.",
@@ -522,7 +522,7 @@ export const METHOD_STRICT = [
 ] as const;
 
 // Signed by the PO, 21 Dec 2026: the method page, on the one standard (event-8). Never call it the law.
-// PENDING the PO's signature: the method page, how a company's average is made (the company board, 1 Jan 2027). Each
+// Signed by the PO, 1 Jan 2027: the method page, how a company's average is made (the company board, 1 Jan 2027). Each
 // line answers one of the points the board was cleared on.
 export const METHOD_COMPANIES = {
   heading: "Companies",
