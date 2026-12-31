@@ -299,7 +299,7 @@ export const ADMIN_LIST = {
     region: "Region to check",
     parent: "Parent to check",
     recourse: "Recourse rule label",
-    // PENDING the PO's signature: admins only (31 Dec 2026).
+    // Signed by the PO, 31 Dec 2026: admins only.
     industry: "Industry to check",
   },
 } as const;
@@ -389,7 +389,7 @@ export const ADMIN_CHECK = {
   remove: "Remove the check",
   tick: "Tick the line first. Then mark it as checked.",
 } as const;
-// PENDING the PO's signature: admins only, a document's industry (31 Dec 2026). Moving a document out of Gambling or
+// Signed by the PO, 31 Dec 2026: admins only, a document's industry. Moving a document out of Gambling or
 // Adult needs a reason, and a reading only suggests such a move.
 export const ADMIN_INDUSTRY = {
   reason: "Reason",
@@ -791,7 +791,7 @@ export const ADMIN_PROBLEMS: Record<string, string> = {
   attest: ADMIN_CHECK.tick,
   short: "Paste at least 200 words.",
   how: PASTE_HOW.missing,
-  // PENDING the PO's signature: admins only (31 Dec 2026).
+  // Signed by the PO, 31 Dec 2026: admins only.
   reason: "Give a reason to move it out of Gambling or Adult.",
 };
 
