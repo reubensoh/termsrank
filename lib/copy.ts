@@ -374,8 +374,8 @@ export const ADMIN_HELD_KIND = {
 export const METHOD_SCOPE = [
   "Extra terms rank if they answer 4 points themselves.",
   "The median counts main documents only.",
-  // Signed by the PO, 29 Dec 2026: the table is called "By company" on the home page.
-  "So does the By company table.",
+  // PENDING the PO's signature (1 Jan 2027): was "So does the By company table.", a table the company board replaced.
+  "So does the company board.",
   "That way a company's extra terms never count twice.",
   "Government documents come from government web addresses.",
 ] as const;
@@ -426,6 +426,9 @@ export const COMPANY_BOARD = {
   head: "Company",
   caption: "Companies, highest average Protection score first",
   count: (n: number) => (n === 1 ? "1 company" : `${n} companies`),
+  // PENDING the PO's signature (1 Jan 2027): under the heading, linked to the method page, so a company's number is
+  // read as an average of documents we read, not a score of the company.
+  note: "A company's score averages the documents we read.",
   // PENDING the PO's signature (1 Jan 2027): the board's median, from 5 companies, as a table's is from 5 documents.
   summary: (median: number, n: number) => `Median ${median.toFixed(1)} across ${n} companies.`,
 } as const;

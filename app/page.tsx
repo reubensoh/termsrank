@@ -337,6 +337,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 {COMPANY_BOARD.heading}
                 <span>{companyMedian != null ? COMPANY_BOARD.summary(companyMedian, companyRows.length) : COMPANY_BOARD.count(companyRows.length)}</span>
               </h2>
+              <p className="small">
+                <Link href="/method#companies">{COMPANY_BOARD.note}</Link>
+              </p>
               {companyRows.length === 0 && <>{(readingsOn() ? LEAGUE_EMPTY : [NOT_READ_OFF]).map((l) => <p key={l}>{l}</p>)}</>}
               {companyRows.length > 0 && (
                 <CompanyTable

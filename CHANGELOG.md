@@ -5,7 +5,7 @@ Changes you can see on https://termsrank.com, newest first. Each entry is added 
 
 ## 1 January 2027
 
-- **A simpler company leaderboard.** The leaderboard now shows companies only, with their median. Open a company to see
+- **A simpler company leaderboard.** The Companies and Documents switch has gone: the leaderboard shows companies, with their median. Open a company to see
   each of its documents on its own row, with its own scores. Open a document to see its eight points.
   https://termsrank.com
 - **Companies on the leaderboard.** The leaderboard now opens on companies. Each company's score is the average of

@@ -203,6 +203,8 @@ describe("the company board on the home page", () => {
     expect(html.indexOf(LIST_AI)).toBeLessThan(html.indexOf(COMPANY_BOARD.caption));
     expect(html).not.toContain(`href="/?by=documents"`);
     expect(html).not.toContain("Each product and region counts once");
+    // One short line says what the number is, linked to the method page.
+    expect(html).toContain(`<a href="/method#companies">${COMPANY_BOARD.note.replace("'", "&#x27;")}</a>`);
     expect(t).toContain("Facebook, Instagram");
     for (const gone of ["1 set.", "Average of", "Documents we read", "Terms only", "Privacy policy only", " consumer terms of service.", " consumer privacy policies."]) expect(t, gone).not.toContain(gone);
     // Each document has its own row, with its own score and clarity, and its own eight points behind it.
