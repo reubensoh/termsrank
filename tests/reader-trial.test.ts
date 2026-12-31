@@ -19,9 +19,9 @@ const doc = (id: string, labels: string): TrialDoc => ({
 });
 
 describe("the candidate instructions", () => {
-  // Pin moved 24 Dec 2026: event-10 is now the live text, and the candidate is the live text again.
-  it("are now the live instructions, event-10, at the same marks (the PO, 24 Dec 2026)", () => {
-    expect(PROMPT_VERSION).toBe("event-10");
+  // Pin moved 31 Dec 2026: event-11 is now the live text, and the candidate is the live text again.
+  it("are now the live instructions, event-11, at the same marks (the PO, 31 Dec 2026)", () => {
+    expect(PROMPT_VERSION).toBe("event-11");
     expect(NEXT_VERSION).toBe(PROMPT_VERSION);
     expect(SYSTEM_NEXT).toBe(SYSTEM);
     expect(VALUE).toEqual({ C: 1, CC: 0.75, N: 0.35, X: 0.25, R: 0, U: 0 });
@@ -69,11 +69,11 @@ describe("the candidate instructions", () => {
     expect(SYSTEM_NEXT).toContain("A way to leave is free only when the document says leaving costs nothing, or the service is free.");
     expect(SYSTEM_NEXT).toContain("Posting new terms a stated time before they apply counts as notice, is CC at most");
     expect(SYSTEM_NEXT).toContain('On this question, "from time to time", "at any time", or posting minor updates, does not make it R when material changes are notified first.');
-    expect(SYSTEM_NEXT).toContain("The company deciding for itself what counts as material does not make it R on its own, and the finding names it.");
+    expect(SYSTEM_NEXT).toContain("The company deciding for itself what counts as material, which changes reduce rights, or what falls under such an exception does not make it R on its own, and the finding names it.");
   });
 
   it("make closing without notice or for any reason R, unless only for a serious breach or a legal need (the PO, 20 Dec 2026)", () => {
-    expect(SYSTEM_NEXT).toContain("R: can close the account for any or no reason; or can close it without notice for anything wider than a serious or material breach of the terms or a legal need, such as risk, harm or protecting the community;");
+    expect(SYSTEM_NEXT).toContain("R: can close the account for any or no reason, even when both sides may do it; or can close it without notice for anything wider than a serious or material breach of the terms or a legal need, such as risk, harm or protecting the community;");
     expect(SYSTEM_NEXT).not.toContain("R: can close at any time, for any or no reason, without notice");
   });
 
@@ -82,18 +82,18 @@ describe("the candidate instructions", () => {
     expect(SYSTEM_NEXT).toContain("Any wider exception, such as changes the company calls urgent, or for an emergency, harm or risk, makes it R.");
     expect(SYSTEM_NEXT).toContain("Either way, the finding names the exception in the document's own words.");
     expect(SYSTEM_NEXT).toContain("beyond fees for time used, or what the law requires it to hold.");
-    expect(SYSTEM_NEXT).toContain("The finding gives the reasons for closing in the document's own words, and says whether the person can get their data out.");
+    expect(SYSTEM_NEXT).toContain("The finding gives the reasons for closing in the document's own words, says whether the person can get their data out");
   });
 
   it("treat a transfer of the whole business the same way on questions 3 and 6, and only that (20 Dec 2026)", () => {
-    expect(SYSTEM_NEXT).toContain("A transfer of all or part of the business to a buyer who takes it over, such as in a merger or sale, is not a sale of data, and the finding names it. Data sold on its own, apart from the business, is a sale.");
+    expect(SYSTEM_NEXT).toContain("A transfer of all or part of the business to a buyer who takes it over, such as in a merger or sale, is not a sale of data. Data sold on its own, apart from the business, is a sale.");
     expect(SYSTEM_NEXT).not.toContain("assign any of its rights on their own");
   });
 
   it("weigh assignment on question 6 by who can receive the licence (the PO, 21 Dec 2026)", () => {
     expect(SYSTEM_NEXT).toContain("The same holds for a clause letting the company assign its rights to a business that takes over the service, or to affiliates that run the service for it.");
-    expect(SYSTEM_NEXT).toContain("A clause letting it assign its rights to its affiliates or group in general makes it CC at most, and the finding names it.");
-    expect(SYSTEM_NEXT).toContain("A clause letting it assign its rights to anyone else, or to anyone it chooses, lets the licence go by itself: that is R, and the finding names it.");
+    expect(SYSTEM_NEXT).toContain("A clause letting it assign its rights to its affiliates or group in general makes it CC at most.");
+    expect(SYSTEM_NEXT).toContain("A clause letting it assign its rights to anyone else, or to anyone it chooses, lets the licence go by itself:");
   });
 
   it("say how to tell a business service from a consumer one, and judge both the same way (21 Dec 2026)", () => {
@@ -106,14 +106,14 @@ describe("the candidate instructions", () => {
     expect(SYSTEM_NEXT).toContain("(d) tracking: watching what the person does, in this service or elsewhere, to build a profile of them or to choose ads.");
     expect(SYSTEM_NEXT).toContain("Running, securing and fixing the service is not tracking, nor are profiles used only to stop fraud or abuse.");
     expect(SYSTEM_NEXT).toContain("Neither is choosing the content the service shows the person, such as a feed, from what they do in it, or ads chosen only from what is on screen at the time.");
-    expect(SYSTEM_NEXT).toContain('Choosing ads from what the person does, in this service or elsewhere, such as their "offsite activity", is tracking.');
+    expect(SYSTEM_NEXT).toContain('Choosing ads from what the person does, in this service or elsewhere, such as their "offsite activity", or from data about them');
     expect(SYSTEM_NEXT).toContain("Any text on selling, sharing, profiles or ads makes this point present, so its label is never X.");
     expect(SYSTEM_NEXT).not.toContain("Neither is choosing what the service shows the person");
     expect(SYSTEM_NEXT).toContain("Fair deal: no sale, no sharing for advertising or for others' own purposes, no tracking, only (a).");
     expect(SYSTEM_NEXT).toContain("CC: as the fair deal, but analytics used only in aggregate or de-identified form to improve the service; or sharing for advertising, or tracking, only with the person's opt-in consent.");
     expect(SYSTEM_NEXT).toContain("tracks the person, or lets others track them in the service, such as through advertising tools or social plugins, without opt-in consent; with or without an opt-out.");
-    expect(SYSTEM_NEXT).toContain("Using data from other companies' sites and apps, or from the company's other services, to choose ads is tracking, even when no data goes to advertisers.");
-    expect(SYSTEM_NEXT).toContain("The finding names each use that applies, and quotes any statement that the company does not sell data or share it with advertisers.");
+    expect(SYSTEM_NEXT).toContain("from other companies' sites and apps or the company's other services, is tracking, even when no data goes to advertisers.");
+    expect(SYSTEM_NEXT).toContain("The finding names each use that applies and who receives the data, quotes the document's own words on the form of any aggregate data, names any transfer of the business, and quotes any statement that the company does not sell data or share it with advertisers.");
     expect(SYSTEM_NEXT).not.toContain("or pass it on for others' own use?");
   });
 
@@ -130,7 +130,7 @@ describe("the candidate instructions", () => {
 
   it("keep a named, narrow item kept only to stop abuse inside the CC line on questions 2 and 4, never raising a label (the PO, 21 Dec 2026)", () => {
     expect(SYSTEM_NEXT).toContain("CC: periods for some data, vague for the rest; or stated periods, with a named, narrow item kept for good only to stop abuse or enforce the terms, such as the IP address of an account closed for a breach, or a one-way hash used to stop repeat sign-ups.");
-    expect(SYSTEM_NEXT).toContain('R: keeps broad kinds of data for good, such as logs, usage data, account data or "certain data"; or keeps data after deletion beyond a stated legal need, other than a narrow item as in CC. The finding names any such item.');
+    expect(SYSTEM_NEXT).toContain('R: keeps broad kinds of data for good, such as logs, usage data, account data or "certain data"; keeps data after deletion beyond a stated legal need, other than a narrow item as in CC;');
     expect(SYSTEM_NEXT).toContain("CC: deletion for everyone with stated exceptions such as legal holds, or a named, narrow item kept after deletion only to stop abuse or enforce the terms, as in question 2; or deletion for everyone with no stated time; or deletion only for some people.");
     expect(SYSTEM_NEXT).toContain("R: says some data cannot be deleted beyond a stated legal need, other than a narrow item as in CC; deletion is at their discretion; or deletion costs a fee. The finding names any such item.");
     expect(SYSTEM_NEXT).not.toContain("makes it CC at most, and the finding names it. Keeping broad");
@@ -172,7 +172,7 @@ describe("the candidate instructions", () => {
 describe("the event-10 sentences, now live (the PO, 24 Dec 2026)", () => {
   it("makes the assignment clause that caps question 6 one of the two quotes (24 Dec 2026)", () => {
     expect(SYSTEM).toContain(
-      "A clause letting it assign its rights to its affiliates or group in general makes it CC at most, and the finding names it. When a clause on assigning the company's rights sets the cap on this question, one of the two quotes is that clause, and the finding names it.",
+      "A clause letting it assign its rights to its affiliates or group in general makes it CC at most.",
     );
   });
 
@@ -190,7 +190,7 @@ describe("the event-9 sentences, now live (the PO, 24 Dec 2026)", () => {
       "A promise that changes which reduce the person's rights will not apply without their explicit consent counts, for those changes, as notice with a stated period. On its own it earns CC at most.",
     );
     expect(SYSTEM).toContain("It never lowers what the notice earns, and an R ground elsewhere in this rule still makes it R.");
-    expect(SYSTEM).toContain("The finding names the promise in the document's own words, and says so if the company decides which changes reduce rights.");
+    expect(SYSTEM).toContain("The finding names the promise in the document's own words.");
   });
 
   it("keeps question 5 on the terms as a whole, and adds no new exception that skips notice", () => {
@@ -205,13 +205,14 @@ describe("the event-9 sentences, now live (the PO, 24 Dec 2026)", () => {
 
   it("makes deletion left to the company's option or discretion R on question 2, but not a plain may delete (the PO, 24 Dec 2026)", () => {
     expect(SYSTEM).toContain(
-      "or keeps data after deletion beyond a stated legal need, other than a narrow item as in CC. The finding names any such item. Words that leave deletion after the person leaves to the company's option or discretion, such as \"at our option\" or \"at our discretion\", are R, as in question 4. A plain \"may delete\" or \"reserves the right to delete\" is not R on its own. The finding quotes the words.",
+      // Pin moved 31 Dec 2026: event-11 folds the option or discretion rule into the R line.
+      "keeps data after deletion beyond a stated legal need, other than a narrow item as in CC; or leaves deletion after the person leaves to the company's option or discretion, such as \"at our option\" or \"at our discretion\", as in question 4. A plain \"may delete\" or \"reserves the right to delete\" is not R on its own.",
     );
   });
 
   it("does not count sharing only to stop fraud, cheating or abuse as sharing for others' own purposes (the PO, 24 Dec 2026)", () => {
     expect(SYSTEM).toContain(
-      "nor are profiles used only to stop fraud or abuse. Sharing only to stop fraud, cheating or abuse, such as telling others that an account was banned for it, is not sharing for others' own purposes. The finding names who receives it.",
+      "Sharing only to stop fraud, cheating or abuse, such as telling others that an account was banned for it, is not sharing for others' own purposes.",
     );
   });
 
@@ -226,11 +227,11 @@ describe("the event-9 sentences, now live (the PO, 24 Dec 2026)", () => {
   it("on closing, counts notice only before the closure, and a no-refund clause as keeping money unless for the person's own serious breach", () => {
     expect(SYSTEM).toContain("On closing, notice means notice before the closure takes effect: a closure that takes effect on the notice itself is without notice.");
     expect(SYSTEM).toContain(
-      "Closing because the person becomes insolvent, where the person may also close for the company's insolvency, does not make it R on its own. Closing for any or no reason is R even when both sides may do it.",
+      "Closing because the person becomes insolvent, where the person may also close for the company's insolvency, does not make it R on its own.",
     );
     expect(SYSTEM).not.toContain("both sides alike");
     // The live rule on closing for any or no reason still stands.
-    expect(SYSTEM).toContain("R: can close the account for any or no reason;");
+    expect(SYSTEM).toContain("R: can close the account for any or no reason, even when both sides may do it;"); // Pin moved 31 Dec 2026.
     expect(SYSTEM).toContain("A no-refund clause that applies when the company closes the account counts as keeping money.");
     expect(SYSTEM).toContain(
       "Keeping the fees for the rest of a fixed term the person chose, when the company closes for the person's own serious or material breach after notice, is not beyond fees for time used. Keeping them for any other closure is.",

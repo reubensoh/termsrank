@@ -28,14 +28,15 @@ describe("the reader's instructions", async () => {
   const request = sent.request!;
   const schema = JSON.stringify(request.output_config.format);
 
-  it("tell it to answer Gambling for betting, casino and lottery businesses, in the signed words", () => {
+  it("tell it to answer Gambling for betting, casino and lottery businesses, in the event-11 words", () => {
     expect(request.system).toContain(
-      "If the business offers betting, casino or lottery services, answer Gambling, whatever else it does and whatever this document covers.",
+      "If the business mainly offers betting, casino or lottery services, games for money or paid contests for prizes, answer Gambling, whatever this document covers.",
     );
   });
 
-  it("count betting on sport and games played for money as Gambling, and keep the sentence whole", () => {
-    expect(request.system).toContain("whatever this document covers. Betting on sport, and games played for money, count as Gambling.");
+  // Pin moved 31 Dec 2026: event-11 counts betting on sport as betting, and games for money sit in the line above.
+  it("count betting on sport as betting", () => {
+    expect(request.system).toContain("whatever this document covers. If any of these is one service among many"); expect(request.system).toContain("Betting on sport counts as betting.");
   });
 
   it("answer Adult for a business that mainly offers sexual content for adults", () => {
@@ -102,8 +103,8 @@ describe("the reader's instructions", async () => {
   });
 
   it("carry a new prompt version, so older readings show their own", () => {
-    // Pin moved 24 Dec 2026: event-10 is live.
-    expect(PROMPT_VERSION).toBe("event-10");
+    // Pin moved 31 Dec 2026: event-11 is live.
+    expect(PROMPT_VERSION).toBe("event-11");
   });
 });
 
