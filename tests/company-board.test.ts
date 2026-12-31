@@ -96,6 +96,9 @@ describe("the company board", () => {
     expect([meta.low, meta.high, meta.brands]).toEqual([34, 40, ["Facebook", "Instagram"]]);
     // A company whose only product is itself shows no brands line.
     expect(board[0].brands).toEqual([]);
+    // Its own name is never one of its brands, beside other products either.
+    const own = companyBoard([doc("m", "Meta", 50, { board_parent: "Meta" }), doc("f", "Facebook", 40, { board_parent: "Meta" })], "consumer");
+    expect(own[0].brands).toEqual(["Facebook"]);
   });
 
   it("groups a product under a company only when a person set it, never the reader", () => {
@@ -214,9 +217,24 @@ describe("the company board on the home page", () => {
     }
     // A product named for another company keeps its name; the company's own name is never said twice.
     expect(t).toContain(">Facebook</button>");
+    // The PO, 1 Jan 2027: the heading says Leaderboard, and a document row shows its score without a bar.
+    expect(html).toContain(`<h2>${COMPANY_BOARD.heading}<span>`);
+    expect(COMPANY_BOARD.heading).toBe("Leaderboard");
+    const docRow = t.slice(t.indexOf('id="doc-fb"'), t.indexOf("</tr>", t.indexOf('id="doc-fb"')));
+    expect(docRow).not.toContain('class="bar"');
+    expect(docRow).toContain('<span class="vh">');
     expect(t.split(">Bitwarden</button>").length - 1).toBe(1);
     // A company row holds both kinds, so the leaderboard has no kind switch (the industry section keeps its own).
     expect(html.slice(html.indexOf('id="leaderboard"'), html.indexOf('id="industries"'))).not.toContain(">Privacy policies</a>");
+  });
+
+  it("flags a company whose every document applies to a place, and no other", async () => {
+    state.list = [row("fb", "Facebook", "C", { board_parent: "Meta" }), row("fb-in", "Facebook", "N", { board_parent: "Meta", applies_to: "India" }), row("rv", "Revolut", "C", { applies_to: "Singapore" })];
+    state.all = state.list;
+    const t = board(await home());
+    const companyRow = (name: string) => t.slice(t.lastIndexOf("<tr", t.indexOf(`>${name}</button>`)), t.indexOf("</tr>", t.indexOf(`>${name}</button>`)));
+    expect(companyRow("Revolut")).toContain("Singapore");
+    expect(companyRow("Meta")).not.toContain("India");
   });
 
   it("gives a regional version its own row", async () => {
@@ -233,9 +251,15 @@ describe("the company board on the home page", () => {
     state.all = five;
     const html = await home();
     // Five companies with the same marks: the median is their one score.
-    const score = board(html).match(/<b class="num">(\d+\.\d)<\/b>/)![1];
+    const score = board(html).match(/<b class="num" aria-hidden="true">(\d+\.\d)<\/b>/)![1];
     expect(html).toContain(COMPANY_BOARD.summary(Number(score), 5));
     expect(html).toContain('class="board companies"');
+    // A company's number is read once, from hidden words that stay when the bar is hidden on a phone.
+    expect(board(html)).toContain('<b class="num" aria-hidden="true">');
+    expect(board(html)).toContain('<span class="vh">Protection score');
+    expect(board(html)).toContain('<div class="bar" aria-hidden="true">');
+    // The open document's tint beats the general hover rule, so a tapped row on a phone shows as open.
+    expect(readFileSync("app/globals.css", "utf8")).toContain(".board tbody tr.co-doc.open td { background: var(--track); }");
     // The companies' median marks company rows only: a document row has no median mark.
     const docRow = board(html).slice(board(html).indexOf('class="co-doc"'));
     expect(docRow.slice(0, docRow.indexOf("</tr>"))).not.toContain("<u ");
