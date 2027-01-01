@@ -313,6 +313,15 @@ describe("the words for the company board", () => {
     }
   });
 
+  it("hide the sort arrow on a phone, so the score and clarity headers sit on one line (the PO, 1 Jan 2027)", () => {
+    const css = readFileSync("app/globals.css", "utf8");
+    const phone = css.slice(css.indexOf("small links get a finger-sized target"));
+    const block = phone.slice(0, phone.indexOf("\n}\n"));
+    expect(block).toContain("@media (max-width: 640px)");
+    expect(block).toContain(".board th .sort span { display: none; }");
+    expect(block).not.toContain("white-space: normal");
+  });
+
   it("keep a company's place off the share card, which carries the document's own place", () => {
     for (const f of ["lib/share.ts", "app/d/[slug]/opengraph-image.tsx"]) {
       let src = "";
