@@ -680,6 +680,17 @@ export async function settleHeld() {
 // A person has looked at a company with Gambling or Adult documents beside ordinary ones, and found its ordinary ones
 // are not gambling or adult (the company board, 1 Jan 2027). The look covers the ordinary documents it saw, worked out
 // again here, not taken from the form.
+// Admin: a page showed an earlier version again, and a person keeps the live reading (1 Jan 2027). The date and version
+// stay as the record; only the count of checks in a row goes back to none.
+export async function keepLiveReading(form: FormData) {
+  const viewer = await getViewer();
+  if (!viewer?.isAdmin) redirect("/");
+  freshMasthead();
+  const { error } = await serverClient().from("documents").update({ swap_back_times: 0 }).eq("id", String(form.get("id")));
+  if (error) redirect("/admin?problem=save#swap-back");
+  redirect("/admin#swap-back");
+}
+
 export async function lookedAtCompany(form: FormData) {
   const viewer = await getViewer();
   if (!viewer?.isAdmin) redirect("/");

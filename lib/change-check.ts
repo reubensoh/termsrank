@@ -49,17 +49,27 @@ type Doc = {
   reading_started_at: string | null;
   created_by?: string | null;
   member_key?: string | null;
+  swap_back_version?: string | null;
+  swap_back_times?: number | null;
 };
 export const mayCheck = (d: Doc) => d.paste_count === 0 && !d.site_refused && !isHidden(d.industry) && !leftOut(d.url) && !busyNow(d);
 
-export type CheckResult = { due: number; checked: number; changed: number; failed: number };
+export type CheckResult = { due: number; checked: number; changed: number; failed: number; swappedBack: number };
+
+type Db = ReturnType<typeof serverClient>;
+
+// An earlier version of this document whose text matches the page now: the site is showing an older text again.
+export async function earlierVersion(db: Db, id: string, text: string): Promise<string | null> {
+  const { data } = await db.from("document_versions").select("id, body").eq("document_id", id);
+  return ((data ?? []) as { id: string; body: string }[]).find((v) => changedSentences(String(v.body), text) < MEANINGFUL)?.id ?? null;
+}
 
 export async function runChangeCheck(now = new Date(), clock = () => Date.now()): Promise<CheckResult> {
   const start = clock();
   const db = serverClient();
   const { data, error } = await db
     .from("documents")
-    .select("id, url, industry, paste_count, site_refused, reading_started_at, created_by, member_key")
+    .select("id, url, industry, paste_count, site_refused, reading_started_at, created_by, member_key, swap_back_version, swap_back_times")
     .eq("status", "done")
     .eq("awaiting_check", false);
   if (error) throw new Error(`Change check failed: ${error.message}`);
@@ -68,16 +78,31 @@ export async function runChangeCheck(now = new Date(), clock = () => Date.now())
   // A member's link, not an admin's: its new version is published on its own only if the site still links to it.
   const members = (d: Doc) => !!d.member_key || (!!d.created_by && !isAdmin.has(d.created_by));
   const due = (data ?? []).filter((d) => mayCheck(d) && dueOn(d.id, now));
-  const result: CheckResult = { due: due.length, checked: 0, changed: 0, failed: 0 };
+  const result: CheckResult = { due: due.length, checked: 0, changed: 0, failed: 0, swappedBack: 0 };
 
   const one = async (d: Doc) => {
     try {
       const page = await fetchDocument(d.url);
       const { data: held } = await db.from("document_texts").select("body").eq("document_id", d.id).maybeSingle();
       result.checked++;
-      if (!held?.body || changedSentences(String(held.body), page.text) < MEANINGFUL) return;
+      if (!held?.body) return;
+      if (changedSentences(String(held.body), page.text) < MEANINGFUL) {
+        // The live text is back: a swap is no longer in a row. Its date and version stay as the record.
+        if (d.swap_back_times) await db.from("documents").update({ swap_back_times: 0 }).eq("id", d.id);
+        return;
+      }
       // A newer version replaces this one: its page holds that version now.
       if (await replacementOf(db, d.id)) return;
+      // The page shows an earlier version we hold (1 Jan 2027: a site can serve two texts under one date). Nothing is
+      // read or published: a person decides, and keeps the live reading unless the swap has settled.
+      const seen = await earlierVersion(db, d.id, page.text);
+      if (seen) {
+        result.swappedBack++;
+        const times = d.swap_back_version === seen ? (d.swap_back_times ?? 0) + 1 : 1;
+        await db.from("documents").update({ swap_back_at: now.toISOString(), swap_back_version: seen, swap_back_times: times }).eq("id", d.id);
+        console.log("change check: an earlier version is showing again, held for a person", d.url);
+        return;
+      }
       result.changed++;
       // The page changed. If a member added it and its site no longer links to it, the new version waits for a person
       // instead of going live (the PO, 27 Dec 2026): the page may now hold someone else's words.

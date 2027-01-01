@@ -10,6 +10,8 @@ const state = vi.hoisted(() => ({
   admins: [] as { user_id: string }[],
   linked: true,
   asked: [] as string[],
+  versions: {} as Record<string, { id: string; body: string }[]>,
+  updates: [] as [string, Record<string, unknown>][],
 }));
 vi.mock("@/lib/site-links", () => ({ siteLinksTo: async (url: string) => (state.asked.push(url), state.linked) }));
 vi.mock("@/lib/fetch-doc", () => ({
@@ -32,10 +34,12 @@ vi.mock("@/lib/supabase/server", () => ({
             return q;
           },
           maybeSingle: async () => ({ data: table === "document_texts" && state.bodies[id] ? { body: state.bodies[id] } : null }),
-          then: (ok: (v: unknown) => void) => ok({ data: table === "admins" ? state.admins : state.docs, error: null }),
+          then: (ok: (v: unknown) => void) =>
+            ok({ data: table === "admins" ? state.admins : table === "document_versions" ? (state.versions[id] ?? []) : state.docs, error: null }),
         };
         return q;
       },
+      update: (vals: Record<string, unknown>) => ({ eq: async (_col: string, id: string) => void state.updates.push([id, vals]) }),
     }),
   }),
 }));
@@ -53,7 +57,7 @@ const dayFor = (id: string) => {
   throw new Error("never due");
 };
 
-beforeEach(() => Object.assign(state, { docs: [], bodies: {}, pages: {}, replaced: new Set(), runs: [], admins: [], linked: true, asked: [] }));
+beforeEach(() => Object.assign(state, { docs: [], bodies: {}, pages: {}, replaced: new Set(), runs: [], admins: [], linked: true, asked: [], versions: {}, updates: [] }));
 
 describe("the change check (22 Dec 2026)", () => {
   it("checks each document once a week", () => {
@@ -81,11 +85,11 @@ describe("the change check (22 Dec 2026)", () => {
     state.bodies.a = text();
     const at = dayFor("a");
     state.pages["https://a.test/terms"] = text("Copyright 2027.");
-    expect(await runChangeCheck(at)).toEqual({ due: 1, checked: 1, changed: 0, failed: 0 });
+    expect(await runChangeCheck(at)).toEqual({ due: 1, checked: 1, changed: 0, failed: 0, swappedBack: 0 });
     expect(state.runs).toEqual([]);
     const changed = text("We may now sell your made up data. You give up your made up rights. You agree to new made up fees.");
     state.pages["https://a.test/terms"] = changed;
-    expect(await runChangeCheck(at)).toEqual({ due: 1, checked: 1, changed: 1, failed: 0 });
+    expect(await runChangeCheck(at)).toEqual({ due: 1, checked: 1, changed: 1, failed: 0, swappedBack: 0 });
     expect(state.runs).toEqual([["a", "https://a.test/terms", changed, { again: true, changed: true, fetched: true }]]);
   });
 
@@ -120,6 +124,45 @@ describe("the change check (22 Dec 2026)", () => {
     expect(state.runs[0][3]).toEqual({ again: true, changed: true, fetched: true });
   });
 
+  // 1 Jan 2027: a site can serve two texts under one date. A fetch that matches an earlier version we hold is a swap
+  // back: it reads nothing, publishes nothing, and is held for a person, who keeps the live reading unless it settles.
+  it("reads and publishes nothing when the page shows an earlier version again, and holds it for a person", async () => {
+    const other = text("Disputes go to your own courts. There is no cap on what we owe. Your licence has economic value to us.");
+    state.docs = [doc("a")];
+    state.bodies.a = text();
+    state.versions.a = [{ id: "v-old", body: text() }, { id: "v-other", body: other }];
+    const at = dayFor("a");
+    // A date or a banner on the earlier text is still that text.
+    state.pages["https://a.test/terms"] = `${other} Copyright 2027.`;
+    expect(await runChangeCheck(at)).toEqual({ due: 1, checked: 1, changed: 0, failed: 0, swappedBack: 1 });
+    expect(state.runs).toEqual([]);
+    expect(state.updates).toEqual([["a", { swap_back_at: at.toISOString(), swap_back_version: "v-other", swap_back_times: 1 }]]);
+
+    // Seen again the next week: two in a row. A person still decides.
+    state.updates = [];
+    state.docs = [doc("a", { swap_back_version: "v-other", swap_back_times: 1 })];
+    await runChangeCheck(at);
+    expect(state.runs).toEqual([]);
+    expect(state.updates[0][1]).toMatchObject({ swap_back_version: "v-other", swap_back_times: 2 });
+
+    // The live text is back: the count goes to none, and the date and version stay as the record.
+    state.updates = [];
+    state.pages["https://a.test/terms"] = text();
+    state.docs = [doc("a", { swap_back_version: "v-other", swap_back_times: 2 })];
+    await runChangeCheck(at);
+    expect(state.updates).toEqual([["a", { swap_back_times: 0 }]]);
+    expect(state.runs).toEqual([]);
+
+    // A text we have never held is still read again, as before.
+    state.updates = [];
+    const fresh = text("We may now sell your made up data. You give up your made up rights. You agree to new made up fees.");
+    state.pages["https://a.test/terms"] = fresh;
+    state.docs = [doc("a")];
+    expect((await runChangeCheck(at)).changed).toBe(1);
+    expect(state.runs).toEqual([["a", "https://a.test/terms", fresh, { again: true, changed: true, fetched: true }]]);
+    expect(state.updates).toEqual([]);
+  });
+
   it("leaves a document a newer version replaces, and counts a page that failed", async () => {
     state.docs = [doc("a")];
     state.bodies.a = text();
@@ -135,7 +178,7 @@ describe("the change check (22 Dec 2026)", () => {
     state.docs = [doc("a")];
     let t = 0;
     const result = await runChangeCheck(dayFor("a"), () => (t += 300_000));
-    expect(result).toEqual({ due: 1, checked: 0, changed: 0, failed: 0 });
+    expect(result).toEqual({ due: 1, checked: 0, changed: 0, failed: 0, swappedBack: 0 });
   });
 });
 

@@ -17,12 +17,13 @@ import {
   setFacts,
   setIndustry,
   lookedAtCompany,
+  keepLiveReading,
 } from "../actions";
 import { loadMixed } from "@/lib/companies";
 import { ADMIN_INDUSTRIES, isHidden, isSignedInOnly } from "@/lib/industries";
 import { CATCH_UP_AT_ONCE, catchUpList } from "@/lib/catch-up";
 import { waitingCount, WAITING_AT_ONCE } from "@/lib/wait-list";
-import { ADMIN_BOARD_CHECK } from "@/lib/copy";
+import { ADMIN_BOARD_CHECK, ADMIN_SWAP_BACK } from "@/lib/copy";
 import {
   ADMIN_APPLIES_TO,
   ADMIN_CATCH_UP,
@@ -91,7 +92,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
   const { data: docs, error } = await serverClient()
     .from("documents")
     .select(
-      "id, slug, company, title, other_docs, url, status, error, industry, parent, applies_to, region_by, region_flag, region_quote, parent_quote, region_suggested, parent_suggested, site_refused, same_as, kind, kind_quote, kind_by, kind_checked_at, kind_version, held_from, industry_suggested, industry_reason, industry_set_at, checked_at, checked_by_name, region_checked_at, parent_by, parent_flag, parent_checked_at, reading_started_at, effective_on, awaiting_check, paste_count, read_at, doc_type, replaces, prompt_version, points(n, label, raised_by_rule)",
+      "id, slug, company, title, other_docs, url, status, error, industry, parent, applies_to, region_by, region_flag, region_quote, parent_quote, region_suggested, parent_suggested, site_refused, same_as, kind, kind_quote, kind_by, kind_checked_at, kind_version, held_from, industry_suggested, industry_reason, industry_set_at, checked_at, checked_by_name, region_checked_at, parent_by, parent_flag, parent_checked_at, reading_started_at, effective_on, awaiting_check, paste_count, read_at, doc_type, replaces, prompt_version, swap_back_at, swap_back_version, swap_back_times, points(n, label, raised_by_rule)",
     )
     .order("created_at", { ascending: false });
   // Never an empty list that looks real: a failed query (a migration not yet run, say) stops the page.
@@ -117,6 +118,25 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
         o.doc_type === d.doc_type &&
         o.company.trim().toLowerCase() === d.company.trim().toLowerCase(),
     );
+
+  // Pages whose site showed an earlier version again, for a person (1 Jan 2027), with our reading of that earlier text.
+  const swapBack = (docs ?? []).filter((d) => (d.swap_back_times ?? 0) > 0 && d.swap_back_version);
+  const { data: earlier } = swapBack.length
+    ? await serverClient()
+        .from("document_versions")
+        .select("id, read_at, points")
+        .in(
+          "id",
+          swapBack.map((d) => d.swap_back_version as string),
+        )
+    : { data: [] };
+  const earlierOf = new Map((earlier ?? []).map((v) => [v.id as string, v as { read_at: string | null; points: { n: number; label: string }[] }]));
+  const labelsOf = (pts: { n: number; label: string }[] | null) =>
+    [...(pts ?? [])]
+      .sort((a, b) => a.n - b.n)
+      .map((p) => p.label)
+      .join(" ");
+  const sgDay = (at: string | null) => (at ? new Date(at).toLocaleDateString("en-GB", { timeZone: "Asia/Singapore", day: "numeric", month: "short", year: "numeric" }) : "");
 
   // Every document the system judged a sub-document, held now or shown by a person since (a record, not a gate).
   const systemHeld = (docs ?? []).filter((d) => !!d.kind && d.kind !== "main" && !!d.kind_checked_at);
@@ -229,6 +249,38 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
         <p className="problem">
           {ADMIN_PROBLEMS[problem] ?? "Something went wrong. Try again."}
         </p>
+      )}
+      {swapBack.length > 0 && (
+        <section className="sec" id="swap-back">
+          <h2>{ADMIN_SWAP_BACK.heading(swapBack.length)}</h2>
+          {swapBack.map((d) => {
+            const v = earlierOf.get(d.swap_back_version as string);
+            const live = labelsOf(d.points as { n: number; label: string }[] | null);
+            const then = labelsOf(v?.points ?? null);
+            return (
+              <div key={d.id} className="facts-form">
+                <p>
+                  <Link href={`/d/${d.slug}`}>{d.company}</Link> <small>{d.title ?? docName({ company: d.company, doc_type: d.doc_type ?? null })}</small>
+                </p>
+                <p>
+                  {ADMIN_SWAP_BACK.why} {ADMIN_SWAP_BACK.times(d.swap_back_times ?? 0, sgDay(d.swap_back_at))}
+                </p>
+                <p>
+                  {ADMIN_SWAP_BACK.live(live)}
+                  <br />
+                  {ADMIN_SWAP_BACK.then(then, sgDay(v?.read_at ?? null))}
+                </p>
+                <p>
+                  <b>{live === then ? ADMIN_SWAP_BACK.same : ADMIN_SWAP_BACK.differ}</b> {ADMIN_SWAP_BACK.how}
+                </p>
+                <form action={keepLiveReading}>
+                  <input type="hidden" name="id" value={d.id} />
+                  <button type="submit">{ADMIN_SWAP_BACK.button}</button>
+                </form>
+              </div>
+            );
+          })}
+        </section>
       )}
       {toLook.length > 0 && (
         <section className="sec" id="companies">
