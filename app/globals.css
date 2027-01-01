@@ -733,8 +733,9 @@ body > main { flex: 1 0 auto; width: 100%; box-sizing: border-box; }
    covers the first row. The mission's body paragraphs read left-aligned; its headings, aim and close stay centred. */
 @media (max-width: 640px) {
   .board th .sort { display: inline-block; padding: 14px 0 9px; margin: -14px 0 -9px; }
-  /* A narrow score column: the sort arrow drops under its word instead of hiding under the next header. */
-  .board th.sc, .board th.cl { white-space: normal; }
+  /* The PO, 1 Jan 2027: on a phone the sort arrow is hidden, so Protection and Clarity sit on one line, level with #
+     and Company. The column's aria-sort still tells a screen reader the order. */
+  .board th .sort span { display: none; }
   /* A joint place's "=" and number stand clear of the company's name. */
   .board.companies td.who { padding-left: 12px; }
   .form p.small > a { display: inline-block; padding: 6px 0; margin: -6px 0; }
