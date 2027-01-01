@@ -441,6 +441,19 @@ export const ADMIN_BOARD_CHECK = {
   why: "This company has Gambling or Adult documents and ordinary ones. Check the ordinary ones are not gambling or adult before its row shows to the public.",
   button: "Looked: show its row",
 } as const;
+// Admin only (1 Jan 2027): a page whose site showed an earlier version again. The change check read and published
+// nothing, so a person decides.
+export const ADMIN_SWAP_BACK = {
+  heading: (n: number) => `Pages showing an earlier version again (${n})`,
+  why: "Its page showed a text we read before, so the nightly check read nothing and published nothing. The live reading stays.",
+  times: (n: number, on: string) => (n === 1 ? `Seen once, on ${on}.` : `Seen ${n} checks in a row, last on ${on}.`),
+  live: (labels: string) => `Live reading: ${labels}`,
+  then: (labels: string, on: string) => `Our reading of that earlier text (${on}): ${labels}`,
+  same: "Both readings give the same labels.",
+  differ: "The two readings give different labels. Ask the PO before it is read again.",
+  how: "Keep the live reading unless the swap has settled: seen twice in a row, a week apart. Then read it again from its page.",
+  button: "Keep the live reading",
+} as const;
 // Heading and first line signed by the PO, 27 Dec 2026 (the after-link words, AFTER_LINK.paste).
 export const PASTE_OWN = {
   heading: "Paste the text and we'll read it",
