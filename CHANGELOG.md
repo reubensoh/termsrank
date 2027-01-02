@@ -3,6 +3,13 @@
 Changes you can see on https://termsrank.com, newest first. Each entry is added on the day the change went live
 (Singapore time). It says what changed and where to see it.
 
+## 3 January 2027
+
+- **A link for each point.** Each point in a reading now has its own link, with a picture for sharing. Open a reading
+  and choose "Link to this point". https://termsrank.com
+- **Readings for programs.** A feed of new readings, a list of every reading, and a copy of each reading are now
+  there for programs to use. https://termsrank.com/feed.xml and https://termsrank.com/readings.json
+
 ## 1 January 2027
 
 - **The leaderboard on a phone.** The Protection heading now sits on one line, level with the other headings.
