@@ -66,7 +66,8 @@ describe("search engines", () => {
   it("index a published document at its termsrank.com address, and never a gated one", async () => {
     state.doc = row("Alpha");
     const open = await generateMetadata({ params: Promise.resolve({ slug: "alpha" }) } as never);
-    expect(open.alternates).toEqual({ canonical: "/d/alpha" });
+    // Its JSON copy is named too (the PO, 2 Jan 2027).
+    expect(open.alternates).toEqual({ canonical: "/d/alpha", types: { "application/json": "/d/alpha/reading.json" } });
     expect(open.robots).toBeUndefined();
     for (const more of [{ industry: "Gambling" }, { industry: "Adult" }, { awaiting_check: true }, { status: "failed" }]) {
       state.doc = row("Alpha", more);

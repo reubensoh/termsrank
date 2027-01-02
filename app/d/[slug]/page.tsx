@@ -23,7 +23,7 @@ import { OpenAll } from "@/app/_ui/open-all";
 import { LineMark } from "@/app/_ui/linemark";
 import { audienceOf, docName, industryOf, isMain, leagueOf, loadLeague, medianFrom, medianOf, MIN_FOR_MEDIAN, ordinal } from "@/lib/league";
 import { companyBoard, companyPlaceOf, heldKeys, loadMixed } from "@/lib/companies";
-import { shortUrl, sourceHref } from "@/lib/show-url";
+import { fragment, shortUrl, sourceHref } from "@/lib/show-url";
 import { applies, labelWords, notCovered, PASTE_TRIES, POINTS, score, VALUE, type DocType, type Label } from "@/lib/questions";
 import { sourceOf, versionsOf } from "@/lib/replaces";
 import { CARD, CARD_COLUMNS, shareOf } from "@/lib/share";
@@ -31,6 +31,7 @@ import { DOC_COLUMNS, HELD_COLUMNS } from "@/lib/columns";
 import { getViewer, publicClient, serverClient, visitorClient } from "@/lib/supabase/server";
 import { replacementOf } from "@/lib/replacement-of";
 import { addsTo, heldReading, mainOf, shownSub, subDocumentsOf } from "@/lib/sub-shown";
+import { POINT_PAGE } from "@/lib/copy";
 import { ADDS_TO, ADMIN_HELD_HERE, ADMIN_HELD_KIND, ADMIN_PROBLEMS, PASTE_HOW, SEE_OTHER, SUB_DOCS } from "@/lib/copy";
 import { otherReading } from "@/lib/other-reading";
 import { heldBySystem, SUB_KINDS } from "@/lib/sub-documents";
@@ -41,13 +42,6 @@ import { leftOut } from "@/lib/left-out";
 
 type Quote = { text: string; section: string };
 
-// Links straight to the quoted line in the source page.
-function fragment(url: string, quote: string) {
-  const w = quote.split(/\s+/).filter(Boolean);
-  const enc = (s: string) => encodeURIComponent(s).replace(/-/g, "%2D");
-  if (w.length <= 8) return `${url}#:~:text=${enc(w.join(" "))}`;
-  return `${url}#:~:text=${enc(w.slice(0, 4).join(" "))},${enc(w.slice(-4).join(" "))}`;
-}
 
 export async function generateMetadata({ params }: PageProps<"/d/[slug]">) {
   const { slug } = await params;
@@ -72,7 +66,8 @@ export async function generateMetadata({ params }: PageProps<"/d/[slug]">) {
   return {
     title,
     description: share.description,
-    alternates: { canonical: `/d/${data!.slug}` },
+    // Its JSON copy, for programs (the PO, 2 Jan 2027).
+    alternates: { canonical: `/d/${data!.slug}`, types: { "application/json": `/d/${data!.slug}/reading.json` } },
     openGraph: { siteName: SITE, type: "article", locale: "en_GB", title: share.name, description: share.description, url: share.url, images: [image] },
     twitter: { card: "summary_large_image", title: share.name, description: share.description, images: [image] },
   };
@@ -175,6 +170,8 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
   const held = place && isMain(doc) ? (adult ? new Set<string>() : await loadMixed(serverClient()).then(heldKeys, () => null)) : null;
   const companyAt = held ? companyPlaceOf(companyBoard(current, audienceOf({ service_kind: doc.service_kind ?? null }), held), doc.id) : null;
   const addsToList = isMain(doc) ? [] : await addsTo(slug, adult);
+  // Point links only where a signed-out visitor sees this reading, in force and not replaced.
+  const pointLinks = !hidden && !signedInOnly && !doc.awaiting_check && !upcoming && !replaced;
   const back = key === "consumer-terms" ? "/" : `/?${new URLSearchParams({ ...(key.startsWith("business") ? { for: "business" } : {}), ...(key.endsWith("privacy") ? { kind: "privacy" } : {}) })}`;
 
   return (
@@ -377,6 +374,12 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
                     </blockquote>
                   ))}
                 </div>
+                {/* Its own address and picture, where a point may have one (the PO, 2 Jan 2027). */}
+                {pointLinks && p.label !== "X" && p.label !== "U" && p.quotes.length > 0 && (
+                  <p className="small">
+                    <Link href={`/d/${doc.slug}/point/${p.n}`}>{POINT_PAGE.link}</Link>
+                  </p>
+                )}
               </div>
             </details>
           );

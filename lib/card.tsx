@@ -93,3 +93,21 @@ export const docCard = (d: DocCard) =>
     </div>,
     [d.place, d.check].filter(Boolean).join(" ") || null,
   );
+
+// One point's card (the PO, 2 Jan 2027): the company, the question, our answer and the document's own words. No AI
+// words on a card, as on the reading's card; the check line only when the reading is checked.
+type PointCard = { company: string; kind: string; question: string; answer: string; quote: string; check: string | null };
+export const pointCard = (d: PointCard) => {
+  const words = d.quote.trim().split(/\s+/).length;
+  return render(
+    <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, justifyContent: "center" }}>
+      <div style={{ display: "flex", fontSize: 28, color: INK_2 }}>{`${d.company} · ${d.kind}`}</div>
+      <div style={{ display: "flex", marginTop: 10, fontFamily: "Serif", fontSize: 50, lineHeight: 1.1, letterSpacing: -1 }}>{d.question}</div>
+      <div style={{ display: "flex", marginTop: 14, fontSize: 32, fontWeight: 600 }}>{d.answer}</div>
+      <div style={{ display: "block", marginTop: 20, paddingLeft: 22, borderLeft: `6px solid ${TRACK}`, fontFamily: "Serif", fontSize: words > 45 ? 24 : words > 25 ? 28 : 34, lineHeight: 1.3, color: INK_2 }}>
+        {`“${d.quote.trim()}”`}
+      </div>
+    </div>,
+    d.check,
+  );
+};
