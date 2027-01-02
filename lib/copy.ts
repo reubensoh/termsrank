@@ -1222,3 +1222,9 @@ export const READING_BOX = {
   spoken: (address: string) => `Your reading of ${address} is ready.`,
   spokenCheck: (address: string) => `We've read ${address}. It's not published yet.`,
 } as const;
+
+// PENDING the PO's signature (2 Jan 2027): one point's own page and its link on the reading page.
+export const POINT_PAGE = {
+  link: "Link to this point",
+  whole: "See the whole reading",
+} as const;

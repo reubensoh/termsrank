@@ -22,3 +22,11 @@ export function sourceHref(url: string) {
     return url;
   }
 }
+
+// Links straight to the quoted line in the source page.
+export function fragment(url: string, quote: string) {
+  const w = quote.split(/\s+/).filter(Boolean);
+  const enc = (s: string) => encodeURIComponent(s).replace(/-/g, "%2D");
+  if (w.length <= 8) return `${url}#:~:text=${enc(w.join(" "))}`;
+  return `${url}#:~:text=${enc(w.slice(0, 4).join(" "))},${enc(w.slice(-4).join(" "))}`;
+}
