@@ -34,7 +34,8 @@ async function logReading(db: ReturnType<typeof serverClient>, documentId: strin
 // "again" re-reads a finished document, from text we hold or from its page: it stays on show while it is read, and a
 // failure leaves the old reading as it was (the failure is thrown to the caller instead).
 // "awaiting" marks a tester's pasted text, which waits for an admin. Once a site refuses us, that stays recorded.
-// "changed" is for a published document whose page changed, found by the weekly change check (lib/change-check.ts).
+// "changed" marked a reading the nightly change check asked for. That check is gone (the PO, 2 Jan 2027), so nothing
+// passes it now; it stays so the reading log can still name those older readings.
 // "named" is for a link a person who is not an admin added: the company's name comes from its site, and a reading from a
 // site nobody has published before waits for an admin (lib/sites.ts).
 // "followed" is for a legal page found from a home page's links: its own links are never followed in turn.
@@ -179,7 +180,7 @@ export async function runReading(
     });
     if (error) throw error;
     // The sums behind the score, for its page. Shown only, never ranked, so a failure here is no failed reading.
-    // The text's fingerprint goes with it, for the repeat check.
+    // The text's fingerprint goes with it, for the repeat check. A new version the change check saw is now read.
     await db
       .from("documents")
       .update({ clarity_measures: measures, ...(typeof page.text === "string" ? { text_hash: textHash(page.text) } : {}) })

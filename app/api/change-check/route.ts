@@ -1,4 +1,3 @@
-import { runChangeCheck } from "@/lib/change-check";
 import { recheckOld } from "@/lib/not-read";
 import { recordPlaces } from "@/lib/places";
 import { regionsFromAddresses } from "@/lib/region-address";
@@ -12,6 +11,8 @@ export const maxDuration = 300;
 export const dynamic = "force-dynamic";
 
 // Called once a day by Vercel Cron (vercel.json), which sends the project's CRON_SECRET. Nothing runs without it.
+// It no longer fetches any company's terms or reads them again (the PO, 2 Jan 2027): a reading is refreshed only when
+// a person asks for it. The address keeps its old name so the schedule and its secret stay as they are.
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) return new Response("Not allowed", { status: 401 });
@@ -30,5 +31,5 @@ export async function GET(request: Request) {
   if (!readingsOn()) return Response.json({ off: true, places, notRead, regions, orphans, indexNow });
   // Readings that wait for the AI's spending limit go first, up to six, in case the limit has reset (26 Dec 2026).
   const waiting = await readWaiting().catch(() => null);
-  return Response.json({ ...(await runChangeCheck()), waiting, places, notRead, regions, orphans, indexNow });
+  return Response.json({ waiting, places, notRead, regions, orphans, indexNow });
 }
