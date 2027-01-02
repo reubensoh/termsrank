@@ -88,7 +88,8 @@ describe("the independent copy of a page we read (29 Dec 2026, cleared with cond
     expect(run).toContain("await inBackground(() => keepArchiveCopy(db, documentId, archive.at, archive.hash, { publicBound: archive.publicBound }));");
     expect(run.indexOf("keepArchiveCopy(db")).toBeGreaterThan(run.indexOf('db.rpc("save_reading"'));
     // The change check fetched the page itself, so its new version is copied too.
-    expect(readFileSync("lib/change-check.ts", "utf8")).toContain("{ again: true, changed: true, fetched: true,");
+    // The change check no longer reads anything (the PO, 2 Jan 2027), so it asks for no copy.
+    expect(readFileSync("lib/change-check.ts", "utf8")).not.toContain("runReading");
     const sql = readFileSync("supabase/migrations/20261229010000_archive_copy.sql", "utf8");
     expect(sql).toContain("array['archive_url', 'archived_at', 'archived_hash', 'archive_status']");
     expect(sql).toContain("raise exception 'an archive column is open to the public'");

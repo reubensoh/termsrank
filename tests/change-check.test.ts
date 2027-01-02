@@ -80,48 +80,46 @@ describe("the change check (22 Dec 2026)", () => {
     expect(mayCheck(doc("a", { reading_started_at: new Date().toISOString() }))).toBe(false);
   });
 
-  it("reads again only a page whose text really changed, from the text it fetched", async () => {
+  // The PO, 2 Jan 2027: no automatic rereads. A changed page is noted, never read, and the first day seen is kept.
+  it("reads nothing when a page changed, and keeps the first day it saw the new version", async () => {
     state.docs = [doc("a")];
     state.bodies.a = text();
     const at = dayFor("a");
     state.pages["https://a.test/terms"] = text("Copyright 2027.");
     expect(await runChangeCheck(at)).toEqual({ due: 1, checked: 1, changed: 0, failed: 0, swappedBack: 0 });
-    expect(state.runs).toEqual([]);
+    expect(state.updates).toEqual([]);
     const changed = text("We may now sell your made up data. You give up your made up rights. You agree to new made up fees.");
     state.pages["https://a.test/terms"] = changed;
     expect(await runChangeCheck(at)).toEqual({ due: 1, checked: 1, changed: 1, failed: 0, swappedBack: 0 });
-    expect(state.runs).toEqual([["a", "https://a.test/terms", changed, { again: true, changed: true, fetched: true }]]);
+    expect(state.runs).toEqual([]);
+    expect(state.updates).toEqual([["a", { changed_seen_at: at.toISOString() }]]);
+
+    // Seen again a week later: still nothing read, and the first day stays.
+    state.updates = [];
+    state.docs = [doc("a", { changed_seen_at: at.toISOString() })];
+    await runChangeCheck(at);
+    expect(state.runs).toEqual([]);
+    expect(state.updates).toEqual([]);
+
+    // The old text is back: the note goes.
+    state.pages["https://a.test/terms"] = text();
+    await runChangeCheck(at);
+    expect(state.updates).toEqual([["a", { swap_back_times: 0, changed_seen_at: null }]]);
   });
 
-  // The PO, 27 Dec 2026: a changed page may now hold someone else's words.
-  it("holds a member's changed page for a person when its site no longer links to it, and never asks for an admin's", async () => {
+  it("never reads and never asks the site for links, whoever added the page", async () => {
     const changed = text("We may now sell your made up data. You give up your made up rights. You agree to new made up fees.");
-    state.admins = [{ user_id: "admin-1" }];
-    state.docs = [doc("a", { created_by: "member-1" })];
-    state.bodies.a = text();
-    state.pages["https://a.test/terms"] = changed;
-    state.linked = false;
-    await runChangeCheck(dayFor("a"));
-    expect(state.runs).toEqual([["a", "https://a.test/terms", changed, { again: true, changed: true, fetched: true, awaiting: true }]]);
-
-    state.runs = [];
-    state.linked = true;
-    await runChangeCheck(dayFor("a"));
-    expect(state.runs).toEqual([["a", "https://a.test/terms", changed, { again: true, changed: true, fetched: true }]]);
-
-    // A deleted member's link keeps its key, so it is still checked.
-    state.runs = [];
-    state.linked = false;
-    state.docs = [doc("a", { created_by: null, member_key: "k" })];
-    await runChangeCheck(dayFor("a"));
-    expect(state.runs[0][3]).toEqual({ again: true, changed: true, fetched: true, awaiting: true });
-
-    state.runs = [];
-    state.asked = [];
-    state.docs = [doc("a", { created_by: "admin-1" })];
-    await runChangeCheck(dayFor("a"));
+    for (const over of [{ created_by: "member-1" }, { created_by: null, member_key: "k" }, { created_by: "admin-1" }]) {
+      state.docs = [doc("a", over)];
+      state.bodies.a = text();
+      state.pages["https://a.test/terms"] = changed;
+      await runChangeCheck(dayFor("a"));
+    }
+    expect(state.runs).toEqual([]);
     expect(state.asked).toEqual([]);
-    expect(state.runs[0][3]).toEqual({ again: true, changed: true, fetched: true });
+    const src = (await import("node:fs")).readFileSync("lib/change-check.ts", "utf8");
+    expect(src).not.toContain("runReading");
+    expect((await import("node:fs")).readFileSync("lib/run-reading.ts", "utf8")).toContain("changed_seen_at: null");
   });
 
   // 1 Jan 2027: a site can serve two texts under one date. A fetch that matches an earlier version we hold is a swap
@@ -150,17 +148,17 @@ describe("the change check (22 Dec 2026)", () => {
     state.pages["https://a.test/terms"] = text();
     state.docs = [doc("a", { swap_back_version: "v-other", swap_back_times: 2 })];
     await runChangeCheck(at);
-    expect(state.updates).toEqual([["a", { swap_back_times: 0 }]]);
+    expect(state.updates).toEqual([["a", { swap_back_times: 0, changed_seen_at: null }]]);
     expect(state.runs).toEqual([]);
 
-    // A text we have never held is still read again, as before.
+    // A text we have never held is noted as a new version, and not read (the PO, 2 Jan 2027).
     state.updates = [];
     const fresh = text("We may now sell your made up data. You give up your made up rights. You agree to new made up fees.");
     state.pages["https://a.test/terms"] = fresh;
     state.docs = [doc("a")];
     expect((await runChangeCheck(at)).changed).toBe(1);
-    expect(state.runs).toEqual([["a", "https://a.test/terms", fresh, { again: true, changed: true, fetched: true }]]);
-    expect(state.updates).toEqual([]);
+    expect(state.runs).toEqual([]);
+    expect(state.updates).toEqual([["a", { changed_seen_at: at.toISOString() }]]);
   });
 
   it("leaves a document a newer version replaces, and counts a page that failed", async () => {

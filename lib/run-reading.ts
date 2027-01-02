@@ -179,10 +179,10 @@ export async function runReading(
     });
     if (error) throw error;
     // The sums behind the score, for its page. Shown only, never ranked, so a failure here is no failed reading.
-    // The text's fingerprint goes with it, for the repeat check.
+    // The text's fingerprint goes with it, for the repeat check. A new version the change check saw is now read.
     await db
       .from("documents")
-      .update({ clarity_measures: measures, ...(typeof page.text === "string" ? { text_hash: textHash(page.text) } : {}) })
+      .update({ clarity_measures: measures, changed_seen_at: null, ...(typeof page.text === "string" ? { text_hash: textHash(page.text) } : {}) })
       .eq("id", documentId);
     // Where the document applies and who provides the service, found from the same text. A failure here is no failed reading.
     await findFacts(documentId, url, page.text, { answer: facts ?? undefined }).catch((e) => console.error("facts failed", url, e));

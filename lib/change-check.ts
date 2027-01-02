@@ -4,14 +4,13 @@ import { fetchDocument } from "./fetch-doc";
 import { isHidden } from "./industries";
 import { leftOut } from "./left-out";
 import { replacementOf } from "./replacement-of";
-import { runReading } from "./run-reading";
-import { siteLinksTo } from "./site-links";
 import { serverClient } from "./supabase/server";
 
-// The change check (the PO, 22 Dec 2026, no cap for now: the spend is watched instead). Once a day, a seventh of the
-// published documents have their page fetched again, so each is checked once a week. Fetching costs no AI. Only a page
-// whose text really changed is read again, and its old reading is kept as an earlier version. Pasted documents are
-// never fetched, and a site that refused our reader is never asked again here.
+// The change check (the PO, 22 Dec 2026). Once a day, a seventh of the published documents have their page fetched
+// again, so each is checked once a week. Fetching costs no AI. A page whose text really changed is never read again
+// here (the PO, 2 Jan 2027: no automatic rereads): the day we first saw the new version is kept in changed_seen_at, and
+// the reading stays as it is until someone reads it again. Pasted documents are never fetched, and a site that refused
+// our reader is never asked again here.
 export const CHECK_DAYS = 7;
 export const AT_ONCE = 3;
 // Fewer changed sentences than this is a date, a counter or a banner, not a new version.
@@ -47,10 +46,9 @@ type Doc = {
   paste_count: number;
   site_refused: boolean | null;
   reading_started_at: string | null;
-  created_by?: string | null;
-  member_key?: string | null;
   swap_back_version?: string | null;
   swap_back_times?: number | null;
+  changed_seen_at?: string | null;
 };
 export const mayCheck = (d: Doc) => d.paste_count === 0 && !d.site_refused && !isHidden(d.industry) && !leftOut(d.url) && !busyNow(d);
 
@@ -69,14 +67,10 @@ export async function runChangeCheck(now = new Date(), clock = () => Date.now())
   const db = serverClient();
   const { data, error } = await db
     .from("documents")
-    .select("id, url, industry, paste_count, site_refused, reading_started_at, created_by, member_key, swap_back_version, swap_back_times")
+    .select("id, url, industry, paste_count, site_refused, reading_started_at, swap_back_version, swap_back_times, changed_seen_at")
     .eq("status", "done")
     .eq("awaiting_check", false);
   if (error) throw new Error(`Change check failed: ${error.message}`);
-  const { data: admins } = await db.from("admins").select("user_id");
-  const isAdmin = new Set((admins ?? []).map((a) => a.user_id));
-  // A member's link, not an admin's: its new version is published on its own only if the site still links to it.
-  const members = (d: Doc) => !!d.member_key || (!!d.created_by && !isAdmin.has(d.created_by));
   const due = (data ?? []).filter((d) => mayCheck(d) && dueOn(d.id, now));
   const result: CheckResult = { due: due.length, checked: 0, changed: 0, failed: 0, swappedBack: 0 };
 
@@ -87,8 +81,9 @@ export async function runChangeCheck(now = new Date(), clock = () => Date.now())
       result.checked++;
       if (!held?.body) return;
       if (changedSentences(String(held.body), page.text) < MEANINGFUL) {
-        // The live text is back: a swap is no longer in a row. Its date and version stay as the record.
-        if (d.swap_back_times) await db.from("documents").update({ swap_back_times: 0 }).eq("id", d.id);
+        // The live text is back: a swap is no longer in a row. Its date and version stay as the record. A new version
+        // seen before and gone again is no longer showing.
+        if (d.swap_back_times || d.changed_seen_at) await db.from("documents").update({ swap_back_times: 0, changed_seen_at: null }).eq("id", d.id);
         return;
       }
       // A newer version replaces this one: its page holds that version now.
@@ -104,11 +99,9 @@ export async function runChangeCheck(now = new Date(), clock = () => Date.now())
         return;
       }
       result.changed++;
-      // The page changed. If a member added it and its site no longer links to it, the new version waits for a person
-      // instead of going live (the PO, 27 Dec 2026): the page may now hold someone else's words.
-      const hold = members(d) && !(await siteLinksTo(page.url || d.url));
-      if (hold) console.log("change check: no longer linked from its site, held", d.url);
-      await runReading(d.id, d.url, page.text, { again: true, changed: true, fetched: true, ...(hold ? { awaiting: true } : {}) });
+      // The page changed: nothing is read. The first day we saw it is kept, and a later check keeps that day. Whoever
+      // reads it again goes through the same link test as any reading (run-reading.ts).
+      if (!d.changed_seen_at) await db.from("documents").update({ changed_seen_at: now.toISOString() }).eq("id", d.id);
     } catch (e) {
       result.failed++;
       console.error("change check", d.url, e);
