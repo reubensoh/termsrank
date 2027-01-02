@@ -89,6 +89,16 @@ export const privacyNotice = (f: LegalFacts): Section[] => [
       "An AI model, Claude, made by Anthropic, reads each document.",
     ],
   },
+  // PENDING the PO's signature (29 Dec 2026): we never train AI on your data. Walk the talk: the first of our own eight
+  // points, which our own reader would look for in any privacy notice.
+  {
+    heading: "Training on your data",
+    lines: [
+      "We never use your data to train AI models.",
+      "That includes text you paste and emails you send.",
+      "Anthropic may not train on anything we send it.",
+    ],
+  },
   {
     heading: "Who handles data for us",
     lines: [
@@ -106,6 +116,18 @@ export const privacyNotice = (f: LegalFacts): Section[] => [
       "Supabase may handle its logs in other countries.",
       "Supabase lists the companies it uses.",
       "Google may keep our email in many countries.",
+    ],
+  },
+  // PENDING the PO's signature (29 Dec 2026): no sale, no ads, no tracking, no profile. "We use no" binds what comes
+  // next: any analytics, pixel or session replay tool needs these lines changed first, in the same release. Request
+  // logs are not profiles; they are covered under "When you browse".
+  {
+    heading: "What we never do",
+    lines: [
+      "We never sell your data.",
+      "We never share it with advertisers or data brokers.",
+      "We use no ads, ad tools or tracking tools.",
+      "We build no profile of you from what you view.",
     ],
   },
   {
@@ -150,6 +172,15 @@ export const termsOfUse = (f: LegalFacts): Section[] => [
       // Signed by the PO, 29 Dec 2026: the dated record, stated in advance.
       "A reading covers the text as it was that day.",
       "Read the document itself before you rely on it.",
+    ],
+  },
+  // PENDING the PO's signature (29 Dec 2026): we never train AI on your data or content, as in the privacy notice.
+  {
+    heading: "Training on your data",
+    lines: [
+      "We never train AI on your data or content.",
+      "That includes text you paste and emails you send.",
+      "Anthropic may not train on anything we send it.",
     ],
   },
   {

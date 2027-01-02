@@ -339,6 +339,49 @@ describe("our own privacy notice and terms", () => {
     expect(LEGAL_FACTS.signed).toBe("29 December 2026"); // moved with the terms line, 29 Dec 2026
   });
 
+  it("say we never train AI on your data, in both documents, naming AI once in each (29 Dec 2026)", () => {
+    const n = privacyNotice(filled);
+    const t = termsOfUse(filled);
+    const after = (list: { heading: string }[], heading: string) => list[list.findIndex((s) => s.heading === heading) + 1].heading;
+    expect(after(n, "The documents we read")).toBe("Training on your data");
+    expect(after(t, "What a reading is")).toBe("Training on your data");
+    expect(n.find((s) => s.heading === "Training on your data")!.lines).toEqual([
+      "We never use your data to train AI models.",
+      "That includes text you paste and emails you send.",
+      "Anthropic may not train on anything we send it.",
+    ]);
+    expect(t.find((s) => s.heading === "Training on your data")!.lines).toEqual([
+      "We never train AI on your data or content.",
+      "That includes text you paste and emails you send.",
+      "Anthropic may not train on anything we send it.",
+    ]);
+    for (const list of [n, t]) {
+      const section = list.find((s) => s.heading === "Training on your data")!;
+      expect(`${section.heading} ${section.lines.join(" ")}`.match(/\bAI\b/g)).toHaveLength(1);
+    }
+    // Who reads the text stays named where it was.
+    expect(n.find((s) => s.heading === "The documents we read")!.lines.at(-1)).toBe("An AI model, Claude, made by Anthropic, reads each document.");
+  });
+
+  it("say what we never do: no sale, no ads, no tracking, no profile (29 Dec 2026)", () => {
+    const n = privacyNotice(filled);
+    expect(n[n.findIndex((s) => s.heading === "Who handles data for us") + 1].heading).toBe("What we never do");
+    expect(n.find((s) => s.heading === "What we never do")!.lines).toEqual([
+      "We never sell your data.",
+      "We never share it with advertisers or data brokers.",
+      "We use no ads, ad tools or tracking tools.",
+      "We build no profile of you from what you view.",
+    ]);
+  });
+
+  it("keep that promise true: no analytics, ad or tracking package (29 Dec 2026)", () => {
+    // "We use no ads, ad tools or tracking tools." Adding any such package means changing those lines first.
+    const pkg = JSON.parse(readFileSync("package.json", "utf8")) as Record<string, Record<string, string> | undefined>;
+    const names = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies });
+    const tracker = /analytics|insights|gtag|tagmanager|segment|mixpanel|posthog|amplitude|plausible|umami|hotjar|fullstory|logrocket|clarity|pixel|sentry|datadog|heap/i;
+    expect(names.filter((n) => tracker.test(n))).toEqual([]);
+  });
+
   it("never carry a blank or a drafting note once filled", () => {
     for (const s of [...privacyNotice(filled), ...termsOfUse(filled)]) {
       expect(s.lines.every((l) => l.trim().length > 0)).toBe(true);
