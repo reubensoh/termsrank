@@ -75,5 +75,7 @@ export async function roomForOneMore(db: SupabaseClient, owner: { created_by: st
     (d: { created_by: string | null; member_key: string | null; status: string; ai_used: boolean | null }) =>
       (d.status !== "failed" || d.ai_used) && (d.member_key !== null || (d.created_by !== null && !adminIds.has(d.created_by))),
   ).length;
-  return counted < siteLimit;
+  // Readings kept after their document went (a deleted account, or a paste tried again) count too, as add_document counts.
+  const { count: kept } = await db.from("used_readings").select("member_key", { count: "exact", head: true }).gte("used_at", since);
+  return counted + (kept ?? 0) < siteLimit;
 }

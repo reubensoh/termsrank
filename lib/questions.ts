@@ -54,6 +54,9 @@ export const isMain = (d: { kind?: string | null }) => !d.kind || d.kind === "ma
 export const FREE_READINGS = 3; // for each person, in total, unless an admin sets theirs
 export const SITE_DAILY = 50; // new links a day from everyone but admins (the security audit, finding 4)
 export const PASTE_TRIES = 3; // for each failed link
+// Characters. Set from the longest document we hold, 257,456 characters on 2 Jan 2027, with room to spare (the security
+// fixes, fix B): a paste longer than any real document is not one, and would cost a great deal to read.
+export const MAX_PASTE = 300_000;
 
 export function applies(type: DocType, n: number, label: Label) {
   if (label === "U") return false;
