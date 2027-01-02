@@ -72,7 +72,8 @@ export async function generateMetadata({ params }: PageProps<"/d/[slug]">) {
   return {
     title,
     description: share.description,
-    alternates: { canonical: `/d/${data!.slug}` },
+    // Its JSON copy, for programs (the PO, 2 Jan 2027).
+    alternates: { canonical: `/d/${data!.slug}`, types: { "application/json": `/d/${data!.slug}/reading.json` } },
     openGraph: { siteName: SITE, type: "article", locale: "en_GB", title: share.name, description: share.description, url: share.url, images: [image] },
     twitter: { card: "summary_large_image", title: share.name, description: share.description, images: [image] },
   };
