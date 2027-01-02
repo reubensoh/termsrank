@@ -8,7 +8,7 @@ import { loadMixed } from "@/lib/companies";
 import { isoDate } from "@/lib/dates";
 import { checkedUrl, countWords, plainUrl, Refused } from "@/lib/fetch-doc";
 import { ADMIN_INDUSTRIES, isSignedInOnly, leavesSignedIn, seesAdult } from "@/lib/industries";
-import { FREE_READINGS, PASTE_TRIES, SITE_DAILY } from "@/lib/questions";
+import { FREE_READINGS, MAX_PASTE, PASTE_TRIES, SITE_DAILY } from "@/lib/questions";
 import { readingsLimit } from "@/lib/allowance";
 import { memberKey } from "@/lib/member-key";
 import { busyNow } from "@/lib/busy";
@@ -191,7 +191,6 @@ export async function readPasted(form: FormData) {
 }
 
 const MIN_WORDS = 200;
-const MAX_PASTE = 400_000; // characters: what the reader reads at most
 
 // A tester: paste the text of a link they added, when the page itself could not be read. This covers sites that
 // refuse our reader (the PO, 17 Dec): a person opens the page and copies it. Our reader
@@ -206,8 +205,8 @@ export async function pasteOwn(form: FormData) {
     .select("id, slug, url, industry, created_by, site_refused, error, refusal_reason")
     .eq("id", String(form.get("id") ?? ""))
     .maybeSingle();
-  // An admin pastes in /admin instead. A page whose site blocks our reader may be pasted by anyone signed in, and becomes
-  // theirs (the PO, 22 Dec 2026).
+  // An admin pastes in /admin instead. A page whose site blocks our reader may be pasted by anyone signed in (the PO,
+  // 22 Dec 2026). It stays with the person who added it; the reading counts against the person who pasted (27 Dec).
   if (!doc || viewer.isAdmin || (doc.created_by !== viewer.id && !doc.site_refused)) redirect("/");
   // A Gambling or Adult page is pasted only by someone who ticked 18 or over, as only they may see it (the security audit).
   if (isSignedInOnly(doc.industry) && !seesAdult(viewer)) redirect(`/d/${doc.slug}`);

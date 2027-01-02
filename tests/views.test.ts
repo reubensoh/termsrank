@@ -39,12 +39,32 @@ describe("counting a view", () => {
 
   it("is counted from the document page, after the page is sent", () => {
     const page = readFileSync("app/d/[slug]/page.tsx", "utf8");
-    expect(page).toContain("if (countsAsView(await headers(), viewer ?? (await getViewer()), doc)) after(() => countView(doc.id));");
+    expect(page).toContain("if (countsAsView(h, viewer ?? (await getViewer()), doc) && firstOpening(h, doc.id)) after(() => countView(doc.id));");
   });
 
   it("is told in the privacy notice", () => {
     const facts = { company: "x", hostLogs: "x", keepEmails: "x", keepAccounts: "x", keepCopies: "x" } as never;
     const lines = privacyNotice(facts).flatMap((s) => s.lines);
     expect(lines).toContain("We count how often each page is viewed and shared. We do not record who did either.");
+  });
+});
+
+describe("one person reopening a page (the security fixes, 2 Jan 2027)", () => {
+  it("counts the first opening, not a reload within half an hour, and again after it", async () => {
+    const { firstOpening, SEEN_FOR } = await import("@/lib/views");
+    const one = h({ "user-agent": browser, "x-forwarded-for": "203.0.113.5, 10.0.0.1" });
+    const t = 1_800_000_000_000;
+    expect(firstOpening(one, "doc-a", t)).toBe(true);
+    expect(firstOpening(one, "doc-a", t + 1000)).toBe(false);
+    expect(firstOpening(one, "doc-b", t + 1000)).toBe(true);
+    expect(firstOpening(h({ "user-agent": browser, "x-forwarded-for": "203.0.113.6" }), "doc-a", t + 1000)).toBe(true);
+    expect(firstOpening(one, "doc-a", t + SEEN_FOR + 1)).toBe(true);
+  });
+
+  it("keeps it in memory only: nothing about the person reaches the database", () => {
+    const src = readFileSync("lib/views.ts", "utf8");
+    expect(src).toContain("const seen = new Map<string, number>()");
+    expect(src).not.toMatch(/rpc\("count_view", \{[^}]*(address|agent|key)/);
+    expect(readFileSync("app/d/[slug]/page.tsx", "utf8").match(/firstOpening\(h, doc\.id\)/g)).toHaveLength(2);
   });
 });

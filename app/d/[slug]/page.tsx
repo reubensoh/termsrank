@@ -4,7 +4,7 @@ import { ViewTransition } from "react";
 import { readingName } from "@/lib/reading-name";
 import { after } from "next/server";
 import { headers } from "next/headers";
-import { countsAsView, countView } from "@/lib/views";
+import { countsAsView, countView, firstOpening } from "@/lib/views";
 import { CLARITY_WEIGHTS, clarity, isMeasures, measure, type ClarityMeasures, type ClarityPart } from "@/lib/clarity";
 import { checkLine, MARK_KEY, NOT_CHECKED, NOT_FOUND, READING_AI } from "@/lib/copy";
 import { BUSY, CLARITY_HEADING, CLARITY_NOT_RANKED, CLARITY_TABLE, clarityWeightsLine, CLARITY_SCORE, CLARITY_NOT_SCORED, newVersion, REPLACED, replacedOn, SEE_NEW, SEE_NOW, SEE_OLD, shareText, SITE, startsOn, adminHidden, SIGN_IN_TO_SEE, OVER_18, notYetInForce, companyLine, appliesLine, PASTE_OWN, UNSTEADY, MAIN_SCORE, rankedLine, industryMedianLine, pointsHeading, answersHeading, companyPlace } from "@/lib/copy";
@@ -138,7 +138,8 @@ export default async function Page({ params, searchParams }: PageProps<"/d/[slug
   if (signedInOnly && !viewer) return <Notice lines={[SIGN_IN_TO_SEE]} signIn />;
   if (signedInOnly && !seesAdult(viewer)) return <Over18Notice />;
   // Counted after the page is sent. Only the document and the day are kept, never who viewed it.
-  if (countsAsView(await headers(), viewer ?? (await getViewer()), doc)) after(() => countView(doc.id));
+  const h = await headers();
+  if (countsAsView(h, viewer ?? (await getViewer()), doc) && firstOpening(h, doc.id)) after(() => countView(doc.id));
 
   const type = doc.doc_type as DocType;
   const points = (doc.points as { n: number; label: Label; finding: string; quotes: Quote[] }[]).sort((a, b) => a.n - b.n);
@@ -632,7 +633,10 @@ async function progress(
   const why = failed ? failureWords(doc.error) : null;
   // A page our reader could not get in to counts its lookups, which order the list of such sites (the PO, 23 Dec 2026).
   // Only the document and the day are kept, never who looked.
-  if (failed && doc.site_refused && countsAsView(await headers(), viewer, { awaiting_check: false })) after(() => countView(doc.id));
+  if (failed && doc.site_refused) {
+    const h = await headers();
+    if (countsAsView(h, viewer, { awaiting_check: false }) && firstOpening(h, doc.id)) after(() => countView(doc.id));
+  }
   const words = waiting ? AFTER_LINK.waiting : AFTER_LINK.reading;
   const panel = (
     <div className="waiting">

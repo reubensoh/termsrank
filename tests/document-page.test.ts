@@ -51,7 +51,11 @@ const current = {
 };
 vi.mock("@/app/actions", () => ({ pasteOwn: vi.fn(), readPasted: vi.fn() }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
-vi.mock("next/headers", () => ({ headers: async () => new Headers({ "user-agent": "Mozilla/5.0 (test reader)" }) }));
+// Each opening comes from another address, so the half-hour rule for one person reopening a page never applies here.
+vi.mock("next/headers", () => {
+  let n = 0;
+  return { headers: async () => new Headers({ "user-agent": "Mozilla/5.0 (test reader)", "x-forwarded-for": `198.51.100.${(n++ % 250) + 1}` }) };
+});
 vi.mock("@/lib/readings-switch", () => ({ readingsOn: () => current.on }));
 vi.mock("@/lib/supabase/server", () => ({
   getViewer: async () => current.viewer,
